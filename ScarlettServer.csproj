@@ -20,6 +20,9 @@
   <ItemGroup>
     <Resource Include="assets\server.png" />
     <Resource Include="assets\backdrop.png" />
+    <EmbeddedResource Include="locales\en.json" />
+    <EmbeddedResource Include="locales\es.json" />
+    <None Include="locales\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

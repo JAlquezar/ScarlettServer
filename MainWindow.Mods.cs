@@ -31,7 +31,7 @@ public partial class MainWindow
         _apiHost.UpdateConfig(_config);
         RefreshModsList();
         RefreshUiState();
-        AppendLog($"[mods] Escaneada server-mods\\: {_config.RequiredMods.Count} mod(s) registrados.");
+        AppendLog($"[mods] Scanned server-mods\\: {_config.RequiredMods.Count} mod(s).");
     }
 
     private void OnAddUrlMod(object sender, RoutedEventArgs e)
@@ -41,7 +41,7 @@ public partial class MainWindow
         string sha = TxtUrlModSha.Text.Trim();
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
         {
-            MessageBox.Show(this, "Indica nombre y URL del mod.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, I18n.T("str.srv.mod_invalid"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -80,9 +80,11 @@ public partial class MainWindow
                 FontSize = 13,
             });
             string src = !string.IsNullOrWhiteSpace(mod.FileName)
-                ? $"Archivo local: {mod.FileName} ({mod.SizeBytes / 1024.0:0.#} KB)"
-                : $"URL: {mod.DownloadUrl}";
-            string shaText = string.IsNullOrWhiteSpace(mod.Sha256) ? "sin SHA-256" : $"SHA-256: {mod.Sha256[..Math.Min(16, mod.Sha256.Length)]}…";
+                ? I18n.F("str.srv.mod_local_fmt", mod.FileName, $"{mod.SizeBytes / 1024.0:0.#}")
+                : I18n.F("str.srv.mod_url_fmt", mod.DownloadUrl);
+            string shaText = string.IsNullOrWhiteSpace(mod.Sha256)
+                ? I18n.T("str.srv.mod_nosha")
+                : $"SHA-256: {mod.Sha256[..Math.Min(16, mod.Sha256.Length)]}…";
             left.Children.Add(new TextBlock
             {
                 Text = $"{src} · {shaText}",
@@ -94,7 +96,7 @@ public partial class MainWindow
             var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var chkReq = new CheckBox
             {
-                Content = "Obligatorio",
+                Content = I18n.T("str.srv.mod_required"),
                 IsChecked = mod.Required,
                 Margin = new Thickness(0, 0, 12, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -103,7 +105,7 @@ public partial class MainWindow
             chkReq.Unchecked += (_, _) => SaveModRequiredState(mod, false);
             actions.Children.Add(chkReq);
 
-            var btnDel = new Button { Content = "Quitar", Style = (Style)FindResource("Btn") };
+            var btnDel = new Button { Content = I18n.T("str.srv.mod_remove"), Style = (Style)FindResource("Btn") };
             btnDel.Click += (_, _) =>
             {
                 _config.RequiredMods.Remove(mod);

@@ -26,6 +26,7 @@ public sealed class ServerConfig
     public string PasswordHash { get; set; } = "";
     public bool EnableMasterDirectory { get; set; } = true;
     public string MasterServerUrl { get; set; } = "";
+    public string Language { get; set; } = "auto";
     public bool EnforceRequiredMods { get; set; }
     public List<ServerModEntry> RequiredMods { get; set; } = new();
 
@@ -97,6 +98,8 @@ public static class ServerConfigStore
                     cfg.RoomCode = GenerateRoomCode();
                 if (string.IsNullOrWhiteSpace(cfg.TransportMode))
                     cfg.TransportMode = "native-udp";
+                if (string.IsNullOrWhiteSpace(cfg.Language))
+                    cfg.Language = "auto";
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 return cfg;
             }

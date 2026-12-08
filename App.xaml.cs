@@ -30,6 +30,10 @@ public partial class App : Application
             return;
         }
 
+        ServerConfig startupCfg = ServerConfigStore.Load(configPath);
+        string? extraLocales = configPath is null ? null : Path.Combine(ServerConfigStore.BaseDirectoryOf(configPath), "locales");
+        I18n.Apply(startupCfg.Language, extraLocales);
+
         var win = new MainWindow(configPath);
         MainWindow = win;
         win.Show();

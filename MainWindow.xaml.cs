@@ -36,6 +36,7 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         SourceInitialized += (_, _) => ApplyDarkTitleBar();
+        I18n.LanguageChanged += OnLanguageChanged;
 
         _apiHost.Log += line => Dispatcher.BeginInvoke(() => AppendLog(line));
         _apiHost.StateChanged += () => Dispatcher.BeginInvoke(() =>
@@ -48,7 +49,7 @@ public partial class MainWindow : Window
         _externalRelay.Line += line => Dispatcher.BeginInvoke(() => AppendLog($"[relay] {line}"));
         _externalRelay.Exited += code => Dispatcher.BeginInvoke(() =>
         {
-            AppendLog($"[relay] proceso externo finalizado (código {code?.ToString() ?? "—"})");
+            AppendLog($"[relay] external process exited ({code?.ToString() ?? "—"})");
             RefreshUiState();
         });
 
@@ -56,23 +57,89 @@ public partial class MainWindow : Window
         _statsTimer.Start();
 
         PopulateFields();
+        PopulateLanguageSelector();
         RefreshPlayersList();
         RefreshModsList();
         RefreshBansList();
         RefreshUiState();
     }
 
+    private string? ExtraLocalesDir =>
+        _configPath is null ? null : Path.Combine(ServerConfigStore.BaseDirectoryOf(_configPath), "locales");
+
+    private void OnLanguageChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(OnLanguageChanged);
+            return;
+        }
+
+        UpdatePasswordLabel();
+        RefreshUiState();
+        RefreshPlayersList();
+        RefreshModsList();
+        RefreshBansList();
+        if (!string.IsNullOrWhiteSpace(_selectedPlayerId))
+            SelectPlayer(_selectedPlayerId);
+        else
+            TxtSelectedPlayerHeader.Text = I18n.T("str.srv.player_select_hdr");
+    }
+
+    private void PopulateLanguageSelector()
+    {
+        _suppressUiEvents = true;
+        CmbUiLanguage.Items.Clear();
+        CmbUiLanguage.Items.Add(new ComboBoxItem { Content = I18n.T("str.srv.lang_auto"), Tag = "auto" });
+
+        foreach (LocaleDescriptor loc in I18n.DiscoverLocales(ExtraLocalesDir))
+            CmbUiLanguage.Items.Add(new ComboBoxItem { Content = loc.DisplayLabel, Tag = loc.Code });
+
+        string selected = string.IsNullOrWhiteSpace(_config.Language) ? "auto" : _config.Language;
+        CmbUiLanguage.SelectedIndex = 0;
+        foreach (object item in CmbUiLanguage.Items)
+        {
+            if (item is ComboBoxItem cbi && string.Equals(cbi.Tag as string, selected, StringComparison.OrdinalIgnoreCase))
+            {
+                CmbUiLanguage.SelectedItem = cbi;
+                break;
+            }
+        }
+        _suppressUiEvents = false;
+    }
+
+    private void OnLanguageSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents) return;
+        string code = (CmbUiLanguage.SelectedItem as ComboBoxItem)?.Tag as string ?? "auto";
+        _config.Language = code;
+        ServerConfigStore.Save(_config, _configPath);
+        I18n.Apply(code, ExtraLocalesDir);
+        PopulateLanguageSelector();
+    }
+
+    private void OnOpenLocales(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(I18n.AppLocalesDir);
+        Process.Start(new ProcessStartInfo(I18n.AppLocalesDir) { UseShellExecute = true });
+    }
+    private void OnExportLocaleTemplate(object sender, RoutedEventArgs e)
+        => MessageBox.Show(this, I18n.F("str.srv.lang_exported_fmt", I18n.ExportTemplate(I18n.AppLocalesDir)), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+    private void OnReloadLocales(object sender, RoutedEventArgs e)
+    {
+        I18n.Apply(_config.Language, ExtraLocalesDir);
+        PopulateLanguageSelector();
+        AppendLog($"[i18n] {I18n.T("str.srv.lang_reloaded")}");
+    }
+
     private void OnNavTab(object sender, RoutedEventArgs e)
     {
-        if (PageDashboard is null)
-            return;
-
+        if (PageDashboard is null) return;
         PageDashboard.Visibility = TabDashboard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageAdmin.Visibility = TabAdmin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-
         if (TabAdmin.IsChecked == true) RefreshPlayersList();
         if (TabServerMods.IsChecked == true) RefreshModsList();
         if (TabBans.IsChecked == true) RefreshBansList();
@@ -102,6 +169,8 @@ public partial class MainWindow : Window
         TxtMasterServerUrl.Text = _config.MasterServerUrl;
         TxtRelayExePath.Text = _config.RelayExePath;
         ChkEnforceMods.IsChecked = _config.EnforceRequiredMods;
+        TxtModReason.Text = I18n.T("str.srv.mod_reason_default");
+        TxtBanIpReason.Text = I18n.T("str.srv.ban_ip_default");
         PwdServerPassword.Clear();
         _clearPasswordPending = false;
         UpdatePasswordLabel();
@@ -111,8 +180,8 @@ public partial class MainWindow : Window
     private void UpdatePasswordLabel()
     {
         TxtPasswordStatus.Text = _config.HasPassword && !_clearPasswordPending
-            ? "Contraseña activa (deja vacío para conservarla o escribe una nueva)"
-            : "Sin contraseña (acceso libre)";
+            ? I18n.T("str.srv.cfg_pass_active")
+            : I18n.T("str.srv.cfg_pass_none");
     }
 
     private void OnTransportChanged(object sender, SelectionChangedEventArgs e)
@@ -127,18 +196,18 @@ public partial class MainWindow : Window
     {
         if (!int.TryParse(TxtInfoPort.Text.Trim(), out int infoPort) || infoPort is < 1024 or > 65535)
         {
-            MessageBox.Show(this, "El puerto HTTP debe estar entre 1024 y 65535.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, I18n.T("str.srv.port_http_invalid"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
         if (!int.TryParse(TxtRelayPort.Text.Trim(), out int relayPort) || relayPort is < 1024 or > 65535)
         {
-            MessageBox.Show(this, "El puerto UDP debe estar entre 1024 y 65535.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, I18n.T("str.srv.port_udp_invalid"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
         if (!int.TryParse(TxtMaxPlayers.Text.Trim(), out int maxPlayers) || maxPlayers is < 1 or > 256)
             maxPlayers = 32;
 
-        _config.ServerName = string.IsNullOrWhiteSpace(TxtServerName.Text) ? "Mi Servidor Scarlett" : TxtServerName.Text.Trim();
+        _config.ServerName = string.IsNullOrWhiteSpace(TxtServerName.Text) ? "Scarlett Server" : TxtServerName.Text.Trim();
         _config.Motd = TxtMotd.Text.Trim();
         _config.Description = TxtDescription.Text.Trim();
         _config.Region = string.IsNullOrWhiteSpace(TxtRegion.Text) ? "EU" : TxtRegion.Text.Trim();
@@ -186,22 +255,24 @@ public partial class MainWindow : Window
 
         DotServerState.Fill = (Brush)FindResource(apiUp ? "Ok" : "Muted");
         TxtServerStatus.Text = apiUp
-            ? $"Activo en {_apiHost.BoundPrefix} · Modo {_config.Visibility.ToUpperInvariant()} · {_config.TransportMode}"
-            : "Detenido. Configura puertos, contraseña o mods requeridos y pulsa Iniciar servidor.";
+            ? I18n.F("str.srv.status_active_fmt", _apiHost.BoundPrefix, _config.Visibility.ToUpperInvariant(), _config.TransportMode)
+            : I18n.T("str.srv.status_stopped");
 
-        TxtStatPlayers.Text = $"Online: {_apiHost.PlayersOnline} / {_config.MaxPlayers}";
-        TxtStatUnique.Text = $"Únicos: {_apiHost.Players.Count}";
-        TxtStatBans.Text = $"Bans: {_apiHost.Moderation.ActiveCount}";
-        TxtStatMods.Text = $"Mods: {_config.RequiredMods.Count} {(_config.EnforceRequiredMods ? "(oblig.)" : "")}".Trim();
+        TxtStatPlayers.Text = I18n.F("str.srv.stat_online_fmt", _apiHost.PlayersOnline, _config.MaxPlayers);
+        TxtStatUnique.Text = I18n.F("str.srv.stat_unique_fmt", _apiHost.Players.Count);
+        TxtStatBans.Text = I18n.F("str.srv.stat_bans_fmt", _apiHost.Moderation.ActiveCount);
+        TxtStatMods.Text = _config.EnforceRequiredMods
+            ? $"{I18n.F("str.srv.stat_mods_fmt", _config.RequiredMods.Count)} {I18n.T("str.srv.stat_mods_req")}"
+            : I18n.F("str.srv.stat_mods_fmt", _config.RequiredMods.Count);
         TxtStatRelay.Text = nativeUp
-            ? $"Native UDP :{_config.RelayPort} ({_udpRelay.ActivePeers} peers · {_udpRelay.PacketsForwarded} pkts)"
-            : (extUp ? $"Relay ext :{_config.RelayPort}" : "UDP: inactivo");
+            ? I18n.F("str.srv.stat_udp_native_fmt", _config.RelayPort, _udpRelay.ActivePeers, _udpRelay.PacketsForwarded)
+            : (extUp ? I18n.F("str.srv.stat_udp_ext_fmt", _config.RelayPort) : I18n.T("str.srv.stat_udp_off"));
     }
 
     private void OnSaveConfig(object sender, RoutedEventArgs e)
     {
         if (ReadAndSaveFields())
-            AppendLog("[config] Configuración guardada.");
+            AppendLog("[config] Saved.");
     }
 
     private void OnStartServer(object sender, RoutedEventArgs e)
@@ -219,10 +290,7 @@ public partial class MainWindow : Window
 
             RefreshUiState();
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private void OnStopServer(object sender, RoutedEventArgs e)
@@ -230,7 +298,7 @@ public partial class MainWindow : Window
         _udpRelay.Stop();
         _externalRelay.Stop();
         _apiHost.Stop();
-        AppendLog("[server] Servidor detenido por el usuario.");
+        AppendLog("[server] Stopped by user.");
         RefreshUiState();
     }
 
@@ -248,7 +316,7 @@ public partial class MainWindow : Window
         string? found = ServerConfigStore.AutoDetectRelayExe();
         if (found is null)
         {
-            MessageBox.Show(this, "No se detectó relay externo en las rutas habituales.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, I18n.T("str.srv.relay_not_found"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         TxtRelayExePath.Text = found;
@@ -256,7 +324,7 @@ public partial class MainWindow : Window
 
     private void OnBrowseRelay(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "Ejecutables|*.exe" };
+        var dlg = new OpenFileDialog { Filter = "Executables|*.exe" };
         if (dlg.ShowDialog() == true) TxtRelayExePath.Text = dlg.FileName;
     }
 
@@ -265,7 +333,7 @@ public partial class MainWindow : Window
         string host = string.IsNullOrWhiteSpace(TxtPublicHost.Text) ? "127.0.0.1" : TxtPublicHost.Text.Trim();
         string addr = $"{host}:{TxtInfoPort.Text.Trim()}";
         Clipboard.SetText(addr);
-        AppendLog($"[ui] Copiado al portapapeles: {addr}");
+        AppendLog($"[ui] Copied: {addr}");
     }
 
     private void OnCopyFirewallScript(object sender, RoutedEventArgs e)
@@ -277,17 +345,13 @@ public partial class MainWindow : Window
             $"New-NetFirewallRule -DisplayName \"ScarlettServer HTTP\" -Direction Inbound -Protocol TCP -LocalPort {info} -Action Allow\n" +
             $"New-NetFirewallRule -DisplayName \"ScarlettServer UDP\" -Direction Inbound -Protocol UDP -LocalPort {relay} -Action Allow";
         Clipboard.SetText(script);
-        AppendLog("[ui] Script PowerShell de URLACL + Firewall copiado.");
+        AppendLog("[ui] PowerShell URLACL + Firewall script copied.");
     }
 
     private void OnOpenConfigFolder(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(ServerConfigStore.BaseDirectoryOf(_configPath)) { UseShellExecute = true });
 
-    private void OnClearLog(object sender, RoutedEventArgs e)
-    {
-        _log.Clear();
-        ServerLogBox.Clear();
-    }
+    private void OnClearLog(object sender, RoutedEventArgs e) { _log.Clear(); ServerLogBox.Clear(); }
 
     private void AppendLog(string line)
     {
@@ -304,6 +368,7 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        I18n.LanguageChanged -= OnLanguageChanged;
         _statsTimer.Stop();
         _udpRelay.Dispose();
         _externalRelay.Dispose();

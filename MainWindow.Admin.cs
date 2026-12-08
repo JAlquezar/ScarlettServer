@@ -31,8 +31,7 @@ public partial class MainWindow
         foreach (PlayerRecord rec in all)
         {
             bool online = _apiHost.IsPlayerOnline(rec.PlayerId);
-            if (onlyOnline && !online)
-                continue;
+            if (onlyOnline && !online) continue;
             if (!string.IsNullOrEmpty(query)
                 && !rec.Username.Contains(query, StringComparison.OrdinalIgnoreCase)
                 && !rec.PlayerId.Contains(query, StringComparison.OrdinalIgnoreCase))
@@ -55,7 +54,7 @@ public partial class MainWindow
             row.Children.Add(header);
             row.Children.Add(new TextBlock
             {
-                Text = $"Nv.{rec.Stats.Level} · ${rec.Stats.Money + rec.Stats.Bank:N0} · {rec.LastIp}",
+                Text = $"Lv.{rec.Stats.Level} · ${rec.Stats.Money + rec.Stats.Bank:N0} · {rec.LastIp}",
                 FontSize = 11,
                 Foreground = (Brush)FindResource("Muted"),
                 Margin = new Thickness(0, 2, 0, 0),
@@ -85,8 +84,7 @@ public partial class MainWindow
             return;
 
         TxtSelectedPlayerHeader.Text = $"{rec.Username} ({rec.PlayerId[..Math.Min(8, rec.PlayerId.Length)]})";
-        TxtSelectedPlayerMeta.Text =
-            $"IP: {rec.LastIp} · Conexiones: {rec.ConnectionsCount} · Visto: {rec.LastSeenUtc.LocalDateTime:g}";
+        TxtSelectedPlayerMeta.Text = I18n.F("str.srv.player_meta_fmt", rec.LastIp, rec.ConnectionsCount, rec.LastSeenUtc.LocalDateTime.ToString("g"));
         TxtEditCash.Text = rec.Stats.Money.ToString(CultureInfo.InvariantCulture);
         TxtEditBank.Text = rec.Stats.Bank.ToString(CultureInfo.InvariantCulture);
         TxtEditLevel.Text = rec.Stats.Level.ToString(CultureInfo.InvariantCulture);
@@ -94,8 +92,8 @@ public partial class MainWindow
         TxtEditPosY.Text = rec.Stats.PosY.ToString("0.##", CultureInfo.InvariantCulture);
         TxtEditPosZ.Text = rec.Stats.PosZ.ToString("0.##", CultureInfo.InvariantCulture);
         TxtPlayerInventory.Text = rec.Stats.Inventory.Count == 0
-            ? "Inventario: vacío"
-            : "Inventario: " + string.Join(", ", rec.Stats.Inventory.Select(i => $"{i.Name} x{i.Quantity}"));
+            ? I18n.T("str.srv.inventory_empty")
+            : I18n.F("str.srv.inventory_fmt", string.Join(", ", rec.Stats.Inventory.Select(i => $"{i.Name} x{i.Quantity}")));
 
         RefreshPlayersList();
     }
@@ -104,7 +102,7 @@ public partial class MainWindow
     {
         PlayerRecord? rec = string.IsNullOrWhiteSpace(_selectedPlayerId) ? null : _apiHost.Players.GetById(_selectedPlayerId);
         if (rec is null)
-            MessageBox.Show(this, "Selecciona primero un jugador en la lista.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, I18n.T("str.srv.select_player_first"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         return rec;
     }
 
@@ -185,7 +183,7 @@ public partial class MainWindow
         if (string.IsNullOrWhiteSpace(msg)) return;
         var ids = _apiHost.GetOnlineSessions().Select(s => s.PlayerId).Distinct(StringComparer.OrdinalIgnoreCase);
         _apiHost.Commands.Broadcast(ids, "announce", new Dictionary<string, string> { ["text"] = msg });
-        AppendLog($"[admin] Anuncio global: {msg}");
+        AppendLog($"[admin] {msg}");
         TxtAnnounceMsg.Clear();
     }
 
@@ -243,7 +241,9 @@ public partial class MainWindow
                 Text = $"{ban.Username ?? "(IP)"}  ·  IP: {ban.IpAddress ?? "—"}",
                 FontWeight = FontWeights.SemiBold,
             });
-            string exp = ban.ExpiresUtc.HasValue ? $"Expira: {ban.ExpiresUtc.Value.LocalDateTime:g}" : "Permanente";
+            string exp = ban.ExpiresUtc.HasValue
+                ? I18n.F("str.srv.ban_exp_fmt", ban.ExpiresUtc.Value.LocalDateTime.ToString("g"))
+                : I18n.T("str.srv.dur_perm");
             left.Children.Add(new TextBlock
             {
                 Text = $"{ban.Reason} · {exp}",
@@ -252,7 +252,7 @@ public partial class MainWindow
                 Margin = new Thickness(0, 3, 0, 0),
             });
 
-            var btn = new Button { Content = "Desbanear", Style = (Style)FindResource("Btn") };
+            var btn = new Button { Content = I18n.T("str.srv.unban"), Style = (Style)FindResource("Btn") };
             string banId = ban.Id;
             btn.Click += (_, _) =>
             {

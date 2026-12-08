@@ -1,0 +1,121 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace ScarlettServer;
+
+public sealed class ServerConfig
+{
+    public string ServerId { get; set; } = Guid.NewGuid().ToString("N")[..12];
+    public string ServerName { get; set; } = "Mi Servidor Scarlett";
+    public string Description { get; set; } = "Servidor privado / comunitario alojado con Scarlett Server.";
+    public string Motd { get; set; } = "¡Bienvenidos! Usa F7 -> Online -> Join by Room Code.";
+    public string Region { get; set; } = "EU";
+    public string Tags { get; set; } = "coop,p2p,chill";
+    public string Visibility { get; set; } = "private";
+    public int MaxPlayers { get; set; } = 16;
+    public string PublicHost { get; set; } = "";
+    public int InfoPort { get; set; } = 27020;
+    public int RelayPort { get; set; } = 27019;
+    public string RoomCode { get; set; } = ServerConfigStore.GenerateRoomCode();
+    public string RelayExePath { get; set; } = "";
+    public string PasswordSalt { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public bool EnableMasterDirectory { get; set; } = true;
+    public string MasterServerUrl { get; set; } = "";
+
+    public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
+}
+
+public static class PasswordHasher
+{
+    public static (string Salt, string Hash) CreateHash(string password)
+    {
+        byte[] saltBytes = RandomNumberGenerator.GetBytes(16);
+        string salt = Convert.ToHexString(saltBytes);
+        string hash = Compute(salt, password);
+        return (salt, hash);
+    }
+
+    public static bool Verify(string salt, string expectedHash, string candidate)
+    {
+        if (string.IsNullOrEmpty(expectedHash))
+            return true;
+
+        string actual = Compute(salt, candidate ?? string.Empty);
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(actual),
+            Encoding.UTF8.GetBytes(expectedHash));
+    }
+
+    private static string Compute(string salt, string password)
+    {
+        byte[] data = Encoding.UTF8.GetBytes($"{salt}:{password}");
+        return Convert.ToHexString(SHA256.HashData(data));
+    }
+}
+
+public static class ServerConfigStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static string DefaultPath =>
+        Path.Combine(AppContext.BaseDirectory, "server-config.json");
+
+    public static ServerConfig Load(string? path = null)
+    {
+        string target = string.IsNullOrWhiteSpace(path) ? DefaultPath : path;
+        try
+        {
+            if (File.Exists(target))
+            {
+                var cfg = JsonSerializer.Deserialize<ServerConfig>(File.ReadAllText(target)) ?? new ServerConfig();
+                if (string.IsNullOrWhiteSpace(cfg.ServerId))
+                    cfg.ServerId = Guid.NewGuid().ToString("N")[..12];
+                if (string.IsNullOrWhiteSpace(cfg.RoomCode))
+                    cfg.RoomCode = GenerateRoomCode();
+                return cfg;
+            }
+        }
+        catch
+        {
+            // Fall back to fresh defaults if config file is corrupt.
+        }
+
+        return new ServerConfig();
+    }
+
+    public static void Save(ServerConfig config, string? path = null)
+    {
+        string target = string.IsNullOrWhiteSpace(path) ? DefaultPath : path;
+        string? dir = Path.GetDirectoryName(target);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+
+        File.WriteAllText(target, JsonSerializer.Serialize(config, JsonOptions));
+    }
+
+    public static string GenerateRoomCode()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        Span<char> buf = stackalloc char[7];
+        for (int i = 0; i < 7; i++)
+        {
+            if (i == 3) { buf[i] = '-'; continue; }
+            buf[i] = chars[RandomNumberGenerator.GetInt32(chars.Length)];
+        }
+        return new string(buf);
+    }
+
+    public static string? AutoDetectRelayExe()
+    {
+        string[] candidates =
+        [
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScarlettLauncher", "Larp", "mods", "relay", "menyoo-relay.exe"),
+            @"D:\GTA 6\GTA6.Xbox.v1.0.2.1-CYBERLEEK\_port\larpcity\Larp\mods\relay\menyoo-relay.exe",
+        ];
+
+        return candidates.FirstOrDefault(File.Exists);
+    }
+}

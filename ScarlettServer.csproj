@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ScarlettServer</AssemblyName>
+    <RootNamespace>ScarlettServer</RootNamespace>
+    <Version>0.1.0</Version>
+    <Authors>JAlquezar</Authors>
+    <Company>Scarlett</Company>
+    <Product>Scarlett Server Host</Product>
+    <Description>Dedicated &amp; Community Server Host for Scarlett Launcher (Co-Op Relay, Master Directory, Password Auth).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+</Project>

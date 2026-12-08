@@ -1,0 +1,74 @@
+using System.IO;
+using System.Windows;
+using ScarlettServer.Services;
+
+namespace ScarlettServer;
+
+public partial class App : Application
+{
+    private ServerApiHost? _headlessApi;
+    private RelayProcess? _headlessRelay;
+
+    private void OnStartup(object sender, StartupEventArgs e)
+    {
+        bool headless = false;
+        string? configPath = null;
+
+        for (int i = 0; i < e.Args.Length; i++)
+        {
+            if (e.Args[i].Equals("--headless", StringComparison.OrdinalIgnoreCase))
+                headless = true;
+            else if (e.Args[i].Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
+                configPath = e.Args[++i];
+        }
+
+        if (headless)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            StartHeadless(configPath);
+            return;
+        }
+
+        var win = new MainWindow(configPath);
+        MainWindow = win;
+        win.Show();
+    }
+
+    private void StartHeadless(string? configPath)
+    {
+        ServerConfig cfg = ServerConfigStore.Load(configPath);
+        if (!File.Exists(string.IsNullOrWhiteSpace(configPath) ? ServerConfigStore.DefaultPath : configPath))
+            ServerConfigStore.Save(cfg, configPath);
+
+        _headlessApi = new ServerApiHost();
+        _headlessRelay = new RelayProcess();
+        _headlessApi.Log += line => Console.WriteLine(line);
+        _headlessRelay.Line += line => Console.WriteLine($"[relay] {line}");
+
+        Console.CancelKeyPress += (_, args) =>
+        {
+            args.Cancel = true;
+            Dispatcher.BeginInvoke(new Action(() => Shutdown()));
+        };
+
+        try
+        {
+            _headlessApi.Start(cfg);
+            if (!string.IsNullOrWhiteSpace(cfg.RelayExePath) && File.Exists(cfg.RelayExePath))
+                _headlessRelay.Start(cfg.RelayExePath, cfg.RelayPort);
+
+            Console.WriteLine($"[headless] ScarlettServer v0.1.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility})");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[headless] failed to start: {ex.Message}");
+            Shutdown(1);
+        }
+    }
+
+    private void OnExit(object sender, ExitEventArgs e)
+    {
+        _headlessRelay?.Dispose();
+        _headlessApi?.Dispose();
+    }
+}

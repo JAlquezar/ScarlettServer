@@ -1,0 +1,141 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using ScarlettServer.Services;
+
+namespace ScarlettServer;
+
+public partial class MainWindow
+{
+    private void OnToggleEnforceMods(object sender, RoutedEventArgs e)
+    {
+        if (_suppressUiEvents) return;
+        _config.EnforceRequiredMods = ChkEnforceMods.IsChecked == true;
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        RefreshUiState();
+    }
+
+    private void OnOpenModsFolder(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(_apiHost.ModsDirectory);
+        Process.Start(new ProcessStartInfo(_apiHost.ModsDirectory) { UseShellExecute = true });
+    }
+
+    private void OnScanModsFolder(object sender, RoutedEventArgs e)
+    {
+        _config.RequiredMods = ServerModsService.ScanLocalModsFolder(_apiHost.ModsDirectory, _config.RequiredMods);
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        RefreshModsList();
+        RefreshUiState();
+        AppendLog($"[mods] Escaneada server-mods\\: {_config.RequiredMods.Count} mod(s) registrados.");
+    }
+
+    private void OnAddUrlMod(object sender, RoutedEventArgs e)
+    {
+        string name = TxtUrlModName.Text.Trim();
+        string url = TxtUrlModUrl.Text.Trim();
+        string sha = TxtUrlModSha.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
+        {
+            MessageBox.Show(this, "Indica nombre y URL del mod.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        string id = name.ToLowerInvariant().Replace(' ', '-');
+        _config.RequiredMods.Add(new ServerModEntry
+        {
+            Id = id,
+            Name = name,
+            Version = "1.0.0",
+            DownloadUrl = url,
+            Sha256 = sha,
+            Required = true,
+        });
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        TxtUrlModName.Clear();
+        TxtUrlModUrl.Clear();
+        TxtUrlModSha.Clear();
+        RefreshModsList();
+        RefreshUiState();
+    }
+
+    private void RefreshModsList()
+    {
+        if (ListServerModsCards is null)
+            return;
+
+        ListServerModsCards.Children.Clear();
+        foreach (ServerModEntry mod in _config.RequiredMods)
+        {
+            var left = new StackPanel();
+            left.Children.Add(new TextBlock
+            {
+                Text = $"{mod.Name}  ({mod.Id})",
+                FontWeight = FontWeights.SemiBold,
+                FontSize = 13,
+            });
+            string src = !string.IsNullOrWhiteSpace(mod.FileName)
+                ? $"Archivo local: {mod.FileName} ({mod.SizeBytes / 1024.0:0.#} KB)"
+                : $"URL: {mod.DownloadUrl}";
+            string shaText = string.IsNullOrWhiteSpace(mod.Sha256) ? "sin SHA-256" : $"SHA-256: {mod.Sha256[..Math.Min(16, mod.Sha256.Length)]}…";
+            left.Children.Add(new TextBlock
+            {
+                Text = $"{src} · {shaText}",
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("Muted"),
+                Margin = new Thickness(0, 3, 0, 0),
+            });
+
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var chkReq = new CheckBox
+            {
+                Content = "Obligatorio",
+                IsChecked = mod.Required,
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            chkReq.Checked += (_, _) => SaveModRequiredState(mod, true);
+            chkReq.Unchecked += (_, _) => SaveModRequiredState(mod, false);
+            actions.Children.Add(chkReq);
+
+            var btnDel = new Button { Content = "Quitar", Style = (Style)FindResource("Btn") };
+            btnDel.Click += (_, _) =>
+            {
+                _config.RequiredMods.Remove(mod);
+                ServerConfigStore.Save(_config, _configPath);
+                _apiHost.UpdateConfig(_config);
+                RefreshModsList();
+                RefreshUiState();
+            };
+            actions.Children.Add(btnDel);
+
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(left);
+            Grid.SetColumn(actions, 1);
+            row.Children.Add(actions);
+
+            ListServerModsCards.Children.Add(new Border
+            {
+                Style = (Style)FindResource("Card"),
+                Padding = new Thickness(12),
+                Margin = new Thickness(0, 0, 0, 8),
+                Child = row,
+            });
+        }
+    }
+
+    private void SaveModRequiredState(ServerModEntry mod, bool required)
+    {
+        mod.Required = required;
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        RefreshUiState();
+    }
+}

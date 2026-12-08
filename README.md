@@ -1,29 +1,40 @@
-# Scarlett Server Host
+# Scarlett Server Host (`v0.2.0`)
 
-Standalone Windows server host & community master directory for **Scarlett Launcher** (FiveM-style server browser). Run it on a second PC, home server, or Windows VPS with either the dark desktop UI or `--headless` CLI mode.
+Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
-- **Stack:** .NET 8 (`net8.0-windows`), WPF + `HttpListener`, zero external NuGet packages
-- **License:** Apache-2.0 (`LICENSE` + `NOTICE.md`)
-- **Version:** `0.1.0`
+- **Zero external NuGet dependencies** (`.NET 8`, WPF + `--headless` CLI).
+- **Zero dependency on Menyoo or external mods** in core mode: uses `ScarlettUdpRelay` (async UDP peer relay built in C#), `PlayerDatabase`, `ModerationService`, `ServerModsService`, and `AdminCommandQueue`.
+- **Does a dedicated 2nd PC need GTA 6 installed?** **No.** A dedicated server PC does **not** need the ~121 GB game files or a high-end GPU. It only needs Windows 10/11 + **.NET 8 Desktop Runtime** (or a self-contained build) and open TCP/UDP ports (or a virtual LAN such as Tailscale / ZeroTier).
 
-## Features
-- **Public or Private Hosting:** Advertise on a Master Directory (`public`) or keep unlisted (`private` — joinable only by knowing the IP:port).
-- **Password Protection:** Salted SHA-256 verification on `/api/join` (clients never see the hash or room code without the password).
-- **Managed Relay Hosting:** Starts and monitors `menyoo-relay.exe --bind 0.0.0.0:<RelayPort>` for 6-character room codes.
-- **Built-in Master Directory:** Toggle **Enable Master Directory** to make this instance act as a community hub (`/api/directory` + `/api/heartbeat`) for other servers.
-- **Headless Mode:** `ScarlettServer.exe --headless [--config path\to\server-config.json]`
+---
 
-## Ports to Forward (Router / Windows Firewall)
-- **TCP `27020`** (default `InfoPort`): Server browser `/api/info`, `/api/join`, `/api/directory`
-- **UDP `27019`** (default `RelayPort`): Menyoo Co-Op relay traffic
-- **UDP `7788`** (optional direct P2P): Gameplay traffic
+## Features (`v0.2.0`)
 
-> Note: On Windows, binding `http://+:27020/` for LAN/Internet access requires either running as Administrator once or adding a URL ACL:
-> `netsh http add urlacl url=http://+:27020/ user=Everyone`
-> Without it, `ScarlettServer` automatically falls back to `http://localhost:27020/` for local testing.
+1. **Original Native UDP Transport (`native-udp`)**: built-in async UDP peer relay (`ScarlettUdpRelay.cs`) tracking peer registrations and datagram forwarding without third-party binaries. (An optional `external-relay` adapter remains available if an admin chooses to wrap a custom executable.)
+2. **Unique Player Registry & Persistent Stats (`data/players.json`)**: tracks `PlayerId`, `Username`, `AvatarColor`, `Bio`, known IPs, connection counts, cash, bank balance, level, XP, coordinates, and inventory across sessions.
+3. **Server Required Mods (`server-mods/`)**: drop `.zip`, `.asi`, `.dll`, or `.luau` mods into `server-mods\`, scan SHA-256 checksums in one click, optionally enforce them at `/api/join` (returns `HTTP 428` with missing mods), and serve direct downloads via `/api/mods/download/{file}`.
+4. **Moderation & Live Admin Panel**: kick online players, apply timed (`1h` / `24h`) or permanent bans by `PlayerId` and/or IP (`data/bans.json`), edit player cash/bank/level, give items, teleport coordinates, trigger entity spawn commands, and broadcast announcements via `/api/commands/poll`.
+5. **FiveM-Style Community Master Directory**: hosts `/api/directory` + `/api/heartbeat` or publishes public servers to an external Master URL every 30 s.
+6. **Headless CLI Mode**: run on a headless 2nd PC or Windows VPS without UI:
+   ```powershell
+   ScarlettServer.exe --headless --config C:\path\to\server-config.json
+   ```
 
-## Build & Run
+## HTTP Endpoints
+
+| Method & Route | Purpose |
+|---|---|
+| `GET /api/info` | Server metadata, transport mode, online count, required mods list |
+| `GET /api/mods` | Required/optional mods manifest and enforcement flag |
+| `GET /api/mods/download/{fileName}` | Path-traversal-safe binary mod download |
+| `POST /api/join` | Password SHA-256 auth, ban check, required mod enforcement, player upsert, session token |
+| `GET /api/player/profile?playerId=...` | Synced player stats for this server (no IPs exposed) |
+| `POST /api/player/sync` | Token-authenticated stats persistence |
+| `GET /api/commands/poll?token=...` | Polls queued admin actions (kick, money, items, teleport, spawn, announce) |
+| `GET /api/directory` / `POST /api/heartbeat` | FiveM-style public community directory |
+
+## Build
+
 ```powershell
-dotnet build ScarlettServer.csproj -c Release -o ..\build\ScarlettServer
-..\build\ScarlettServer\ScarlettServer.exe
+dotnet build ScarlettServer.csproj -c Release -o ..\..\_build\ScarlettServer
 ```

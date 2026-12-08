@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ScarlettServer.Services;
 
 namespace ScarlettServer;
 
@@ -9,21 +10,24 @@ public sealed class ServerConfig
 {
     public string ServerId { get; set; } = Guid.NewGuid().ToString("N")[..12];
     public string ServerName { get; set; } = "Mi Servidor Scarlett";
-    public string Description { get; set; } = "Servidor privado / comunitario alojado con Scarlett Server.";
-    public string Motd { get; set; } = "¡Bienvenidos! Usa F7 -> Online -> Join by Room Code.";
+    public string Description { get; set; } = "Servidor dedicado alojado con Scarlett Server.";
+    public string Motd { get; set; } = "¡Bienvenidos! Disfruta del servidor.";
     public string Region { get; set; } = "EU";
-    public string Tags { get; set; } = "coop,p2p,chill";
+    public string Tags { get; set; } = "scarlett,freeroam,coop";
     public string Visibility { get; set; } = "private";
-    public int MaxPlayers { get; set; } = 16;
+    public int MaxPlayers { get; set; } = 32;
     public string PublicHost { get; set; } = "";
     public int InfoPort { get; set; } = 27020;
     public int RelayPort { get; set; } = 27019;
     public string RoomCode { get; set; } = ServerConfigStore.GenerateRoomCode();
+    public string TransportMode { get; set; } = "native-udp";
     public string RelayExePath { get; set; } = "";
     public string PasswordSalt { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public bool EnableMasterDirectory { get; set; } = true;
     public string MasterServerUrl { get; set; } = "";
+    public bool EnforceRequiredMods { get; set; }
+    public List<ServerModEntry> RequiredMods { get; set; } = new();
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -58,10 +62,26 @@ public static class PasswordHasher
 
 public static class ServerConfigStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+    };
 
     public static string DefaultPath =>
         Path.Combine(AppContext.BaseDirectory, "server-config.json");
+
+    public static string BaseDirectoryOf(string? configPath = null)
+    {
+        string target = string.IsNullOrWhiteSpace(configPath) ? DefaultPath : configPath;
+        return Path.GetDirectoryName(Path.GetFullPath(target)) ?? AppContext.BaseDirectory;
+    }
+
+    public static string DataDirectory(string? configPath = null) =>
+        Path.Combine(BaseDirectoryOf(configPath), "data");
+
+    public static string ServerModsDirectory(string? configPath = null) =>
+        Path.Combine(BaseDirectoryOf(configPath), "server-mods");
 
     public static ServerConfig Load(string? path = null)
     {
@@ -70,11 +90,14 @@ public static class ServerConfigStore
         {
             if (File.Exists(target))
             {
-                var cfg = JsonSerializer.Deserialize<ServerConfig>(File.ReadAllText(target)) ?? new ServerConfig();
+                var cfg = JsonSerializer.Deserialize<ServerConfig>(File.ReadAllText(target), JsonOptions) ?? new ServerConfig();
                 if (string.IsNullOrWhiteSpace(cfg.ServerId))
                     cfg.ServerId = Guid.NewGuid().ToString("N")[..12];
                 if (string.IsNullOrWhiteSpace(cfg.RoomCode))
                     cfg.RoomCode = GenerateRoomCode();
+                if (string.IsNullOrWhiteSpace(cfg.TransportMode))
+                    cfg.TransportMode = "native-udp";
+                cfg.RequiredMods ??= new List<ServerModEntry>();
                 return cfg;
             }
         }

@@ -16,12 +16,14 @@ namespace ScarlettServer;
 public partial class MainWindow : Window
 {
     private readonly string? _configPath;
-    private readonly ServerApiHost _apiHost = new();
-    private readonly RelayProcess _relay = new();
+    private readonly ServerApiHost _apiHost;
+    private readonly ScarlettUdpRelay _udpRelay = new();
+    private readonly RelayProcess _externalRelay = new();
     private readonly StringBuilder _log = new();
     private readonly DispatcherTimer _statsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private ServerConfig _config;
     private bool _clearPasswordPending;
+    private bool _suppressUiEvents;
 
     public MainWindow(string? configPath = null)
     {
@@ -30,15 +32,23 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_config.RelayExePath))
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
 
+        _apiHost = new ServerApiHost(_configPath);
+
         InitializeComponent();
         SourceInitialized += (_, _) => ApplyDarkTitleBar();
 
         _apiHost.Log += line => Dispatcher.BeginInvoke(() => AppendLog(line));
-        _apiHost.StateChanged += () => Dispatcher.BeginInvoke(RefreshUiState);
-        _relay.Line += line => Dispatcher.BeginInvoke(() => AppendLog($"[relay] {line}"));
-        _relay.Exited += code => Dispatcher.BeginInvoke(() =>
+        _apiHost.StateChanged += () => Dispatcher.BeginInvoke(() =>
         {
-            AppendLog($"[relay] proceso finalizado (código {code?.ToString() ?? "—"})");
+            RefreshUiState();
+            RefreshPlayersList();
+            RefreshBansList();
+        });
+        _udpRelay.Line += line => Dispatcher.BeginInvoke(() => AppendLog(line));
+        _externalRelay.Line += line => Dispatcher.BeginInvoke(() => AppendLog($"[relay] {line}"));
+        _externalRelay.Exited += code => Dispatcher.BeginInvoke(() =>
+        {
+            AppendLog($"[relay] proceso externo finalizado (código {code?.ToString() ?? "—"})");
             RefreshUiState();
         });
 
@@ -46,11 +56,31 @@ public partial class MainWindow : Window
         _statsTimer.Start();
 
         PopulateFields();
+        RefreshPlayersList();
+        RefreshModsList();
+        RefreshBansList();
         RefreshUiState();
+    }
+
+    private void OnNavTab(object sender, RoutedEventArgs e)
+    {
+        if (PageDashboard is null)
+            return;
+
+        PageDashboard.Visibility = TabDashboard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageAdmin.Visibility = TabAdmin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        if (TabAdmin.IsChecked == true) RefreshPlayersList();
+        if (TabServerMods.IsChecked == true) RefreshModsList();
+        if (TabBans.IsChecked == true) RefreshBansList();
     }
 
     private void PopulateFields()
     {
+        _suppressUiEvents = true;
         TxtServerName.Text = _config.ServerName;
         TxtMotd.Text = _config.Motd;
         TxtDescription.Text = _config.Description;
@@ -64,12 +94,18 @@ public partial class MainWindow : Window
         TxtRelayPort.Text = _config.RelayPort.ToString();
         TxtRoomCode.Text = _config.RoomCode;
 
+        bool external = string.Equals(_config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase);
+        CmbTransportMode.SelectedIndex = external ? 1 : 0;
+        PanelExternalRelay.Visibility = external ? Visibility.Visible : Visibility.Collapsed;
+
         ChkEnableMasterDirectory.IsChecked = _config.EnableMasterDirectory;
         TxtMasterServerUrl.Text = _config.MasterServerUrl;
         TxtRelayExePath.Text = _config.RelayExePath;
+        ChkEnforceMods.IsChecked = _config.EnforceRequiredMods;
         PwdServerPassword.Clear();
         _clearPasswordPending = false;
         UpdatePasswordLabel();
+        _suppressUiEvents = false;
     }
 
     private void UpdatePasswordLabel()
@@ -77,6 +113,14 @@ public partial class MainWindow : Window
         TxtPasswordStatus.Text = _config.HasPassword && !_clearPasswordPending
             ? "Contraseña activa (deja vacío para conservarla o escribe una nueva)"
             : "Sin contraseña (acceso libre)";
+    }
+
+    private void OnTransportChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PanelExternalRelay is null)
+            return;
+        string mode = (CmbTransportMode.SelectedItem as ComboBoxItem)?.Tag as string ?? "native-udp";
+        PanelExternalRelay.Visibility = mode == "external-relay" ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool ReadAndSaveFields()
@@ -92,7 +136,7 @@ public partial class MainWindow : Window
             return false;
         }
         if (!int.TryParse(TxtMaxPlayers.Text.Trim(), out int maxPlayers) || maxPlayers is < 1 or > 256)
-            maxPlayers = 16;
+            maxPlayers = 32;
 
         _config.ServerName = string.IsNullOrWhiteSpace(TxtServerName.Text) ? "Mi Servidor Scarlett" : TxtServerName.Text.Trim();
         _config.Motd = TxtMotd.Text.Trim();
@@ -106,9 +150,11 @@ public partial class MainWindow : Window
         _config.InfoPort = infoPort;
         _config.RelayPort = relayPort;
         _config.RoomCode = string.IsNullOrWhiteSpace(TxtRoomCode.Text) ? ServerConfigStore.GenerateRoomCode() : TxtRoomCode.Text.Trim();
+        _config.TransportMode = (CmbTransportMode.SelectedItem as ComboBoxItem)?.Tag as string ?? "native-udp";
         _config.EnableMasterDirectory = ChkEnableMasterDirectory.IsChecked == true;
         _config.MasterServerUrl = TxtMasterServerUrl.Text.Trim();
         _config.RelayExePath = TxtRelayExePath.Text.Trim();
+        _config.EnforceRequiredMods = ChkEnforceMods.IsChecked == true;
 
         string newPass = PwdServerPassword.Password;
         if (_clearPasswordPending)
@@ -132,25 +178,30 @@ public partial class MainWindow : Window
     private void RefreshUiState()
     {
         bool apiUp = _apiHost.IsRunning;
-        bool relayUp = _relay.IsRunning;
+        bool nativeUp = _udpRelay.IsRunning;
+        bool extUp = _externalRelay.IsRunning;
 
         BtnStartServer.IsEnabled = !apiUp;
         BtnStopServer.IsEnabled = apiUp;
 
         DotServerState.Fill = (Brush)FindResource(apiUp ? "Ok" : "Muted");
         TxtServerStatus.Text = apiUp
-            ? $"Activo en {_apiHost.BoundPrefix} · Modo {_config.Visibility.ToUpperInvariant()} · Sala {_config.RoomCode}"
-            : "Detenido. Configura puertos, contraseña o Master Directory y pulsa Iniciar servidor.";
+            ? $"Activo en {_apiHost.BoundPrefix} · Modo {_config.Visibility.ToUpperInvariant()} · {_config.TransportMode}"
+            : "Detenido. Configura puertos, contraseña o mods requeridos y pulsa Iniciar servidor.";
 
-        TxtStatPlayers.Text = $"Jugadores: {_apiHost.PlayersOnline} / {_config.MaxPlayers}";
-        TxtStatDirectory.Text = _config.EnableMasterDirectory ? $"Directorio: {_apiHost.DirectoryCount}" : "Directorio: off";
-        TxtStatRelay.Text = relayUp ? $"Relay UDP: :{_config.RelayPort}" : "Relay UDP: inactivo";
+        TxtStatPlayers.Text = $"Online: {_apiHost.PlayersOnline} / {_config.MaxPlayers}";
+        TxtStatUnique.Text = $"Únicos: {_apiHost.Players.Count}";
+        TxtStatBans.Text = $"Bans: {_apiHost.Moderation.ActiveCount}";
+        TxtStatMods.Text = $"Mods: {_config.RequiredMods.Count} {(_config.EnforceRequiredMods ? "(oblig.)" : "")}".Trim();
+        TxtStatRelay.Text = nativeUp
+            ? $"Native UDP :{_config.RelayPort} ({_udpRelay.ActivePeers} peers · {_udpRelay.PacketsForwarded} pkts)"
+            : (extUp ? $"Relay ext :{_config.RelayPort}" : "UDP: inactivo");
     }
 
     private void OnSaveConfig(object sender, RoutedEventArgs e)
     {
         if (ReadAndSaveFields())
-            AppendLog("[config] Configuración guardada en server-config.json");
+            AppendLog("[config] Configuración guardada.");
     }
 
     private void OnStartServer(object sender, RoutedEventArgs e)
@@ -161,15 +212,11 @@ public partial class MainWindow : Window
         try
         {
             _apiHost.Start(_config);
-            if (!string.IsNullOrWhiteSpace(_config.RelayExePath) && File.Exists(_config.RelayExePath))
-            {
-                _relay.Start(_config.RelayExePath, _config.RelayPort);
-                AppendLog($"[relay] menyoo-relay.exe escuchando en UDP 0.0.0.0:{_config.RelayPort}");
-            }
+            if (_config.TransportMode == "external-relay" && !string.IsNullOrWhiteSpace(_config.RelayExePath) && File.Exists(_config.RelayExePath))
+                _externalRelay.Start(_config.RelayExePath, _config.RelayPort);
             else
-            {
-                AppendLog("[relay] aviso: no hay menyoo-relay.exe configurado (API HTTP / directorio / auth siguen activos).");
-            }
+                _udpRelay.Start(_config.RelayPort);
+
             RefreshUiState();
         }
         catch (Exception ex)
@@ -180,7 +227,8 @@ public partial class MainWindow : Window
 
     private void OnStopServer(object sender, RoutedEventArgs e)
     {
-        _relay.Stop();
+        _udpRelay.Stop();
+        _externalRelay.Stop();
         _apiHost.Stop();
         AppendLog("[server] Servidor detenido por el usuario.");
         RefreshUiState();
@@ -200,7 +248,7 @@ public partial class MainWindow : Window
         string? found = ServerConfigStore.AutoDetectRelayExe();
         if (found is null)
         {
-            MessageBox.Show(this, "No se detectó menyoo-relay.exe en las rutas habituales.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "No se detectó relay externo en las rutas habituales.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         TxtRelayExePath.Text = found;
@@ -208,9 +256,8 @@ public partial class MainWindow : Window
 
     private void OnBrowseRelay(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "menyoo-relay.exe|menyoo-relay.exe|Ejecutables|*.exe" };
-        if (dlg.ShowDialog() == true)
-            TxtRelayExePath.Text = dlg.FileName;
+        var dlg = new OpenFileDialog { Filter = "Ejecutables|*.exe" };
+        if (dlg.ShowDialog() == true) TxtRelayExePath.Text = dlg.FileName;
     }
 
     private void OnCopyConnectAddr(object sender, RoutedEventArgs e)
@@ -228,17 +275,13 @@ public partial class MainWindow : Window
         string script =
             $"netsh http add urlacl url=http://+:{info}/ user=Everyone\n" +
             $"New-NetFirewallRule -DisplayName \"ScarlettServer HTTP\" -Direction Inbound -Protocol TCP -LocalPort {info} -Action Allow\n" +
-            $"New-NetFirewallRule -DisplayName \"ScarlettServer Relay\" -Direction Inbound -Protocol UDP -LocalPort {relay} -Action Allow";
+            $"New-NetFirewallRule -DisplayName \"ScarlettServer UDP\" -Direction Inbound -Protocol UDP -LocalPort {relay} -Action Allow";
         Clipboard.SetText(script);
-        AppendLog("[ui] Script PowerShell de URLACL + Firewall copiado al portapapeles.");
+        AppendLog("[ui] Script PowerShell de URLACL + Firewall copiado.");
     }
 
-    private void OnOpenConfigFolder(object sender, RoutedEventArgs e)
-    {
-        string dir = Path.GetDirectoryName(string.IsNullOrWhiteSpace(_configPath) ? ServerConfigStore.DefaultPath : _configPath)
-            ?? AppContext.BaseDirectory;
-        Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
-    }
+    private void OnOpenConfigFolder(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(ServerConfigStore.BaseDirectoryOf(_configPath)) { UseShellExecute = true });
 
     private void OnClearLog(object sender, RoutedEventArgs e)
     {
@@ -262,7 +305,8 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         _statsTimer.Stop();
-        _relay.Dispose();
+        _udpRelay.Dispose();
+        _externalRelay.Dispose();
         _apiHost.Dispose();
     }
 

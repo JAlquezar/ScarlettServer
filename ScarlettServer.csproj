@@ -8,12 +8,18 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ScarlettServer</AssemblyName>
     <RootNamespace>ScarlettServer</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>JAlquezar</Authors>
     <Company>Scarlett</Company>
     <Product>Scarlett Server Host</Product>
-    <Description>Dedicated &amp; Community Server Host for Scarlett Launcher (Co-Op Relay, Master Directory, Password Auth).</Description>
+    <Description>Original Dedicated &amp; Community Server Host for Scarlett Launcher (Native UDP Relay, Player Stats DB, Required Mods, Moderation/Admin, Master Directory).</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <ApplicationIcon>server.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="assets\server.png" />
+    <Resource Include="assets\backdrop.png" />
+  </ItemGroup>
 
 </Project>

@@ -7,9 +7,10 @@
     <SolidColorBrush x:Key="Bg" Color="#0E1014"/>
     <SolidColorBrush x:Key="Panel" Color="#151820"/>
     <SolidColorBrush x:Key="Panel2" Color="#1D222D"/>
-    <SolidColorBrush x:Key="CardBg" Color="#E6151820"/>
-    <SolidColorBrush x:Key="Stroke" Color="#262C3B"/>
-    <SolidColorBrush x:Key="StrokeBright" Color="#374056"/>
+    <SolidColorBrush x:Key="CardBg" Color="#B212161F"/>
+    <SolidColorBrush x:Key="CardHeroBg" Color="#C2171C28"/>
+    <SolidColorBrush x:Key="Stroke" Color="#283040"/>
+    <SolidColorBrush x:Key="StrokeBright" Color="#3C465E"/>
     <SolidColorBrush x:Key="Text" Color="#F0F3F8"/>
     <SolidColorBrush x:Key="Muted" Color="#8F97A8"/>
     <SolidColorBrush x:Key="Scarlet" Color="#E23B4E"/>
@@ -41,6 +42,44 @@
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="Padding" Value="16"/>
+    </Style>
+
+    <Style x:Key="SubNav" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="Background" Value="#CC151923"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Bd"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="16"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#1E2432"/>
+                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#33E23B4E"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Scarlet}"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <Style TargetType="TextBox">

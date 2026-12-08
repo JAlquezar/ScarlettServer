@@ -23,9 +23,32 @@ public sealed record ServerInfoPayload(
     bool HasPassword,
     string Visibility,
     string GameVersion,
-    long UptimeSeconds);
+    long UptimeSeconds,
+    string TransportMode,
+    bool EnforceRequiredMods,
+    int RequiredModsCount,
+    ServerModEntry[] RequiredMods,
+    int RegisteredPlayersCount);
 
-internal sealed record JoinRequestPayload(string? PlayerName, string? Password);
+public sealed class ActiveSession
+{
+    public string SessionToken { get; init; } = "";
+    public string PlayerId { get; init; } = "";
+    public string Username { get; init; } = "Player";
+    public string Ip { get; init; } = "";
+    public DateTimeOffset ConnectedUtc { get; init; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+}
+
+internal sealed record JoinRequestPayload(
+    string? PlayerId,
+    string? PlayerName,
+    string? AvatarColor,
+    string? Bio,
+    string? Password,
+    string[]? InstalledModIds);
+
+internal sealed record SyncStatsPayload(string? SessionToken, PlayerStats? Stats);
 
 internal sealed class DirectoryEntry
 {
@@ -34,10 +57,10 @@ internal sealed class DirectoryEntry
 }
 
 /// <summary>
-/// Lightweight zero-NuGet HTTP API hosting <c>/api/info</c>, password-checked <c>/api/join</c>,
-/// and optional FiveM-style community master directory (<c>/api/directory</c> + <c>/api/heartbeat</c>).
+/// Original zero-NuGet HTTP API hosting server metadata, authentication, player profiles/stats sync,
+/// required mod downloads, moderation/bans, live admin command polling, and Master Directory sync.
 /// </summary>
-public sealed class ServerApiHost : IDisposable
+public sealed partial class ServerApiHost : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -47,19 +70,39 @@ public sealed class ServerApiHost : IDisposable
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
 
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _players = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _kickedTokens = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DirectoryEntry> _directory = new(StringComparer.OrdinalIgnoreCase);
+
+    private string _modsDir;
     private HttpListener? _listener;
     private CancellationTokenSource? _cts;
     private DateTimeOffset _startedAt;
     private ServerConfig _config = new();
+
+    public ServerApiHost(string? configPath = null)
+    {
+        string dataDir = ServerConfigStore.DataDirectory(configPath);
+        _modsDir = ServerConfigStore.ServerModsDirectory(configPath);
+        Directory.CreateDirectory(dataDir);
+        Directory.CreateDirectory(_modsDir);
+
+        Players = new PlayerDatabase(Path.Combine(dataDir, "players.json"));
+        Moderation = new ModerationService(Path.Combine(dataDir, "bans.json"));
+        Commands = new AdminCommandQueue();
+    }
+
+    public PlayerDatabase Players { get; }
+    public ModerationService Moderation { get; }
+    public AdminCommandQueue Commands { get; }
+    public string ModsDirectory => _modsDir;
 
     public event Action<string>? Log;
     public event Action? StateChanged;
 
     public bool IsRunning => _listener is { IsListening: true };
     public string BoundPrefix { get; private set; } = "";
-    public int PlayersOnline => PruneAndCountPlayers();
+    public int PlayersOnline => PruneAndCountOnline();
     public int DirectoryCount => PruneAndCountDirectory();
 
     public void Start(ServerConfig config)
@@ -69,8 +112,11 @@ public sealed class ServerApiHost : IDisposable
 
         _config = config;
         _startedAt = DateTimeOffset.UtcNow;
-        _players.Clear();
+        _sessions.Clear();
+        _kickedTokens.Clear();
         _directory.Clear();
+        Players.Load();
+        Moderation.Load();
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";
@@ -96,7 +142,7 @@ public sealed class ServerApiHost : IDisposable
         _cts = new CancellationTokenSource();
         _ = AcceptLoopAsync(_cts.Token);
         _ = HeartbeatLoopAsync(_cts.Token);
-        Log?.Invoke($"[server] API HTTP escuchando en {BoundPrefix}");
+        Log?.Invoke($"[server] API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         StateChanged?.Invoke();
     }
 
@@ -108,156 +154,103 @@ public sealed class ServerApiHost : IDisposable
         _listener = null;
         _cts?.Dispose();
         _cts = null;
+        _sessions.Clear();
         StateChanged?.Invoke();
     }
 
     public void UpdateConfig(ServerConfig config) => _config = config;
+
+    public IReadOnlyList<ActiveSession> GetOnlineSessions()
+    {
+        PruneAndCountOnline();
+        return _sessions.Values.OrderBy(s => s.Username).ToList();
+    }
+
+    public bool IsPlayerOnline(string playerId)
+    {
+        PruneAndCountOnline();
+        return _sessions.Values.Any(s => s.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void KickPlayer(string playerId, string reason = "Expulsado por administración.")
+    {
+        foreach (var kv in _sessions)
+        {
+            if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase)
+                && _sessions.TryRemove(kv.Key, out _))
+            {
+                _kickedTokens[kv.Key] = reason;
+            }
+        }
+        Log?.Invoke($"[admin] Kick a {playerId}: {reason}");
+        StateChanged?.Invoke();
+    }
+
+    public BanRecord BanPlayer(
+        string? playerId,
+        string? username,
+        string? ip,
+        string reason,
+        TimeSpan? duration,
+        bool includeIp)
+    {
+        BanRecord ban = Moderation.BanPlayer(playerId, username, ip, reason, duration, includeIp);
+        if (!string.IsNullOrWhiteSpace(playerId))
+            KickPlayer(playerId, $"Baneado: {ban.Reason}");
+
+        if (includeIp && !string.IsNullOrWhiteSpace(ip))
+        {
+            foreach (var kv in _sessions)
+            {
+                if (kv.Value.Ip.Equals(ip, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
+                    _kickedTokens[kv.Key] = $"IP baneada: {ban.Reason}";
+            }
+        }
+
+        Log?.Invoke($"[admin] Ban aplicado ({ban.Id}) -> {username ?? playerId ?? ip}: {ban.Reason}");
+        StateChanged?.Invoke();
+        return ban;
+    }
+
+    public void ExecuteAdminAction(string playerId, string type, Dictionary<string, string>? payload = null)
+    {
+        payload ??= new Dictionary<string, string>();
+        if (type == "set_money"
+            && long.TryParse(payload.GetValueOrDefault("cash"), out long cash)
+            && long.TryParse(payload.GetValueOrDefault("bank"), out long bank))
+        {
+            Players.SetMoney(playerId, cash, bank);
+        }
+        else if (type == "give_item")
+        {
+            string item = payload.GetValueOrDefault("name") ?? "item";
+            int qty = int.TryParse(payload.GetValueOrDefault("quantity"), out int q) ? Math.Max(1, q) : 1;
+            Players.GiveItem(playerId, payload.GetValueOrDefault("itemId") ?? item, item, qty);
+        }
+        else if (type == "teleport"
+            && double.TryParse(payload.GetValueOrDefault("x"), out double x)
+            && double.TryParse(payload.GetValueOrDefault("y"), out double y)
+            && double.TryParse(payload.GetValueOrDefault("z"), out double z))
+        {
+            Players.SetPosition(playerId, x, y, z);
+        }
+
+        Commands.Enqueue(playerId, type, payload);
+        Log?.Invoke($"[admin] Comando '{type}' enviado a {playerId}");
+        StateChanged?.Invoke();
+    }
 
     private async Task AcceptLoopAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested && _listener is { IsListening: true } listener)
         {
             HttpListenerContext ctx;
-            try
-            {
-                ctx = await listener.GetContextAsync();
-            }
-            catch (Exception) when (ct.IsCancellationRequested || _listener is null)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                Log?.Invoke($"[server] accept error: {ex.Message}");
-                continue;
-            }
+            try { ctx = await listener.GetContextAsync(); }
+            catch (Exception) when (ct.IsCancellationRequested || _listener is null) { break; }
+            catch (Exception ex) { Log?.Invoke($"[server] accept error: {ex.Message}"); continue; }
 
             _ = Task.Run(() => HandleRequestAsync(ctx), ct);
         }
-    }
-
-    private async Task HandleRequestAsync(HttpListenerContext ctx)
-    {
-        string path = (ctx.Request.Url?.AbsolutePath ?? "/").TrimEnd('/').ToLowerInvariant();
-        string method = ctx.Request.HttpMethod.ToUpperInvariant();
-
-        try
-        {
-            if (method == "GET" && path == "/api/info")
-            {
-                await WriteJsonAsync(ctx.Response, 200, BuildInfo(ResolveHostFromRequest(ctx.Request)));
-                return;
-            }
-
-            if (method == "POST" && path == "/api/join")
-            {
-                await HandleJoinAsync(ctx);
-                return;
-            }
-
-            if (_config.EnableMasterDirectory && method == "GET" && path == "/api/directory")
-            {
-                PruneAndCountDirectory();
-                var servers = _directory.Values.Select(d => d.Info).ToList();
-                if (string.Equals(_config.Visibility, "public", StringComparison.OrdinalIgnoreCase)
-                    && !servers.Any(s => s.Id == _config.ServerId))
-                {
-                    servers.Insert(0, BuildInfo(ResolveHostFromRequest(ctx.Request)));
-                }
-                await WriteJsonAsync(ctx.Response, 200, new { updatedAt = DateTimeOffset.UtcNow, servers });
-                return;
-            }
-
-            if (_config.EnableMasterDirectory && method == "POST" && path == "/api/heartbeat")
-            {
-                await HandleHeartbeatAsync(ctx);
-                return;
-            }
-
-            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Not found" });
-        }
-        catch (Exception ex)
-        {
-            Log?.Invoke($"[server] request error ({path}): {ex.Message}");
-            try { await WriteJsonAsync(ctx.Response, 500, new { ok = false, message = ex.Message }); }
-            catch { /* response closed */ }
-        }
-    }
-
-    private async Task HandleJoinAsync(HttpListenerContext ctx)
-    {
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        string body = await reader.ReadToEndAsync();
-        JoinRequestPayload? req = JsonSerializer.Deserialize<JoinRequestPayload>(body, JsonOptions);
-
-        string player = string.IsNullOrWhiteSpace(req?.PlayerName) ? "Player" : req.PlayerName.Trim();
-        if (_config.HasPassword && !PasswordHasher.Verify(_config.PasswordSalt, _config.PasswordHash, req?.Password ?? ""))
-        {
-            Log?.Invoke($"[server] acceso denegado a '{player}' (contraseña incorrecta)");
-            await WriteJsonAsync(ctx.Response, 401, new
-            {
-                ok = false,
-                message = "Contraseña incorrecta.",
-                relayAddress = "",
-                roomCode = "",
-                motd = "",
-                serverName = _config.ServerName,
-            });
-            return;
-        }
-
-        int current = PruneAndCountPlayers();
-        if (!_players.ContainsKey(player) && current >= _config.MaxPlayers)
-        {
-            await WriteJsonAsync(ctx.Response, 403, new
-            {
-                ok = false,
-                message = $"Servidor lleno ({current}/{_config.MaxPlayers}).",
-                relayAddress = "",
-                roomCode = "",
-                motd = "",
-                serverName = _config.ServerName,
-            });
-            return;
-        }
-
-        _players[player] = DateTimeOffset.UtcNow;
-        StateChanged?.Invoke();
-
-        string host = ResolveHostFromRequest(ctx.Request);
-        string relayAddress = $"{host}:{_config.RelayPort}";
-        Log?.Invoke($"[server] '{player}' conectado -> relay {relayAddress} (sala {_config.RoomCode})");
-
-        await WriteJsonAsync(ctx.Response, 200, new
-        {
-            ok = true,
-            message = "Acceso concedido.",
-            relayAddress,
-            roomCode = _config.RoomCode,
-            motd = _config.Motd,
-            serverName = _config.ServerName,
-        });
-    }
-
-    private async Task HandleHeartbeatAsync(HttpListenerContext ctx)
-    {
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        string body = await reader.ReadToEndAsync();
-        ServerInfoPayload? info = JsonSerializer.Deserialize<ServerInfoPayload>(body, JsonOptions);
-        if (info is null || string.IsNullOrWhiteSpace(info.Id))
-        {
-            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Payload inválido" });
-            return;
-        }
-
-        string host = string.IsNullOrWhiteSpace(info.Host)
-            ? (ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1")
-            : info.Host;
-
-        ServerInfoPayload normalized = info with { Host = host };
-        _directory[info.Id] = new DirectoryEntry { Info = normalized, LastSeenUtc = DateTimeOffset.UtcNow };
-        StateChanged?.Invoke();
-        await WriteJsonAsync(ctx.Response, 200, new { ok = true });
     }
 
     private async Task HeartbeatLoopAsync(CancellationToken ct)
@@ -281,44 +274,38 @@ public sealed class ServerApiHost : IDisposable
         }
     }
 
-    private ServerInfoPayload BuildInfo(string host) => new(
-        _config.ServerId,
-        _config.ServerName,
-        _config.Description,
-        _config.Motd,
-        _config.Region,
-        _config.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-        host,
-        _config.RelayPort,
-        _config.InfoPort,
-        PruneAndCountPlayers(),
-        Math.Max(1, _config.MaxPlayers),
-        _config.HasPassword,
-        _config.Visibility,
-        "1.0.2.1",
-        (long)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds);
-
-    private string ResolveHostFromRequest(HttpListenerRequest req)
+    private ServerInfoPayload BuildInfo(string host)
     {
-        if (!string.IsNullOrWhiteSpace(_config.PublicHost))
-            return _config.PublicHost.Trim();
-
-        string? hostHeader = req.UserHostName;
-        if (!string.IsNullOrWhiteSpace(hostHeader))
-        {
-            int colon = hostHeader.LastIndexOf(':');
-            return colon > 0 && !hostHeader.EndsWith(']') ? hostHeader[..colon] : hostHeader;
-        }
-
-        return "127.0.0.1";
+        ServerModEntry[] mods = _config.RequiredMods.ToArray();
+        return new ServerInfoPayload(
+            _config.ServerId,
+            _config.ServerName,
+            _config.Description,
+            _config.Motd,
+            _config.Region,
+            _config.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            host,
+            _config.RelayPort,
+            _config.InfoPort,
+            PruneAndCountOnline(),
+            Math.Max(1, _config.MaxPlayers),
+            _config.HasPassword,
+            _config.Visibility,
+            "1.0.2.1",
+            (long)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds,
+            string.IsNullOrWhiteSpace(_config.TransportMode) ? "native-udp" : _config.TransportMode,
+            _config.EnforceRequiredMods,
+            mods.Count(m => m.Required),
+            mods,
+            Players.Count);
     }
 
-    private int PruneAndCountPlayers()
+    private int PruneAndCountOnline()
     {
         DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddMinutes(-30);
-        foreach (var kv in _players)
-            if (kv.Value < cutoff) _players.TryRemove(kv.Key, out _);
-        return _players.Count;
+        foreach (var kv in _sessions)
+            if (kv.Value.LastSeenUtc < cutoff) _sessions.TryRemove(kv.Key, out _);
+        return _sessions.Values.Select(s => s.PlayerId).Distinct(StringComparer.OrdinalIgnoreCase).Count();
     }
 
     private int PruneAndCountDirectory()
@@ -327,16 +314,6 @@ public sealed class ServerApiHost : IDisposable
         foreach (var kv in _directory)
             if (kv.Value.LastSeenUtc < cutoff) _directory.TryRemove(kv.Key, out _);
         return _directory.Count;
-    }
-
-    private static async Task WriteJsonAsync(HttpListenerResponse res, int status, object payload)
-    {
-        res.StatusCode = status;
-        res.ContentType = "application/json; charset=utf-8";
-        byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, JsonOptions));
-        res.ContentLength64 = bytes.Length;
-        await res.OutputStream.WriteAsync(bytes);
-        res.Close();
     }
 
     public void Dispose() => Stop();

@@ -7,6 +7,7 @@ namespace ScarlettServer;
 public partial class App : Application
 {
     private ServerApiHost? _headlessApi;
+    private ScarlettUdpRelay? _headlessUdp;
     private RelayProcess? _headlessRelay;
 
     private void OnStartup(object sender, StartupEventArgs e)
@@ -40,9 +41,11 @@ public partial class App : Application
         if (!File.Exists(string.IsNullOrWhiteSpace(configPath) ? ServerConfigStore.DefaultPath : configPath))
             ServerConfigStore.Save(cfg, configPath);
 
-        _headlessApi = new ServerApiHost();
+        _headlessApi = new ServerApiHost(configPath);
+        _headlessUdp = new ScarlettUdpRelay();
         _headlessRelay = new RelayProcess();
         _headlessApi.Log += line => Console.WriteLine(line);
+        _headlessUdp.Line += line => Console.WriteLine(line);
         _headlessRelay.Line += line => Console.WriteLine($"[relay] {line}");
 
         Console.CancelKeyPress += (_, args) =>
@@ -54,10 +57,18 @@ public partial class App : Application
         try
         {
             _headlessApi.Start(cfg);
-            if (!string.IsNullOrWhiteSpace(cfg.RelayExePath) && File.Exists(cfg.RelayExePath))
+            if (string.Equals(cfg.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(cfg.RelayExePath)
+                && File.Exists(cfg.RelayExePath))
+            {
                 _headlessRelay.Start(cfg.RelayExePath, cfg.RelayPort);
+            }
+            else
+            {
+                _headlessUdp.Start(cfg.RelayPort);
+            }
 
-            Console.WriteLine($"[headless] ScarlettServer v0.1.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility})");
+            Console.WriteLine($"[headless] ScarlettServer v0.2.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
         }
         catch (Exception ex)
         {
@@ -68,6 +79,7 @@ public partial class App : Application
 
     private void OnExit(object sender, ExitEventArgs e)
     {
+        _headlessUdp?.Dispose();
         _headlessRelay?.Dispose();
         _headlessApi?.Dispose();
     }

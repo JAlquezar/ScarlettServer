@@ -200,6 +200,11 @@
     "str.srv.res_running": "RUNNING",
     "str.srv.res_stopped": "STOPPED",
     "str.srv.res_start_btn": "Start",
-    "str.srv.res_stop_btn": "Stop"
+    "str.srv.res_stop_btn": "Stop",
+    "str.srv.web_admin_btn": "Open Web Admin (/admin)",
+    "str.srv.web_admin_no_key": "Tip: Generate an Admin API Key in the Security tab before signing into /admin.",
+    "str.srv.check_update_btn": "Check Host Update",
+    "str.srv.update_up_to_date_fmt": "Scarlett Server Host is up to date ({0}).",
+    "str.srv.update_avail_fmt": "Update available: {0} (current: {1}).\nDownload SHA-256 verified update and restart now?"
   }
 }

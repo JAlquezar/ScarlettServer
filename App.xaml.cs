@@ -15,6 +15,7 @@ public partial class App : Application
         bool headless = false;
         string? configPath = null;
         string? profileName = null;
+        int waitPid = 0;
 
         for (int i = 0; i < e.Args.Length; i++)
         {
@@ -24,7 +25,20 @@ public partial class App : Application
                 configPath = e.Args[++i];
             else if (e.Args[i].Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
                 profileName = e.Args[++i];
+            else if (e.Args[i].Equals("--wait-pid", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
+                int.TryParse(e.Args[++i], out waitPid);
         }
+
+        if (waitPid > 0)
+        {
+            try
+            {
+                using var prev = System.Diagnostics.Process.GetProcessById(waitPid);
+                prev.WaitForExit(10_000);
+            }
+            catch { /* already exited */ }
+        }
+        ServerUpdater.CleanupOldFiles();
 
         if (string.IsNullOrWhiteSpace(configPath) && !string.IsNullOrWhiteSpace(profileName))
             configPath = DeploymentTools.ResolveProfileConfigPath(profileName);
@@ -78,7 +92,7 @@ public partial class App : Application
                 _headlessUdp.Start(cfg.RelayPort, _headlessApi.WorldSync);
             }
 
-            Console.WriteLine($"[headless] ScarlettServer v0.5.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
+            Console.WriteLine($"[headless] ScarlettServer v1.0.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
         }
         catch (Exception ex)
         {

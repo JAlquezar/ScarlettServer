@@ -1,0 +1,231 @@
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text.Json;
+using ScarlettServer;
+using ScarlettServer.Services;
+using Xunit;
+
+namespace ScarlettServer.Tests;
+
+public sealed class ServerCoreTests
+{
+    private static string LocateRepoRoot()
+    {
+        DirectoryInfo? dir = new(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "ScarlettServer.csproj")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("Could not locate ScarlettServer root.");
+    }
+
+    private static int GetFreeTcpPort()
+    {
+        using var tcp = new TcpListener(IPAddress.Loopback, 0);
+        tcp.Start();
+        return ((IPEndPoint)tcp.LocalEndpoint).Port;
+    }
+
+    [Fact]
+    public void PasswordHasher_CreateAndVerify_RoundTrip()
+    {
+        (string salt, string hash) = PasswordHasher.CreateHash("ScarlettHost!99");
+        Assert.False(string.IsNullOrEmpty(salt));
+        Assert.False(string.IsNullOrEmpty(hash));
+        Assert.True(PasswordHasher.Verify(salt, hash, "ScarlettHost!99"));
+        Assert.False(PasswordHasher.Verify(salt, hash, "wrong"));
+    }
+
+    [Fact]
+    public void PlayerDatabase_UpsertAndStats_PersistsToDisk()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-db-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            string file = Path.Combine(tmp, "players.json");
+            var db = new PlayerDatabase(file);
+            db.UpsertOnJoin("p1", "Alice", "#E23B4E", "Pilot", "127.0.0.1");
+            var stats = new PlayerStats { Money = 12_345, Bank = 99_000, Level = 14 };
+            db.UpdateStats("p1", stats);
+
+            var reloaded = new PlayerDatabase(file);
+            PlayerRecord? rec = reloaded.GetById("p1");
+            Assert.NotNull(rec);
+            Assert.Equal("Alice", rec!.Username);
+            Assert.Equal(12_345, rec.Stats.Money);
+            Assert.Equal(14, rec.Stats.Level);
+        }
+        finally
+        {
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ModerationService_PlayerAndIpBan_MatchesAndUnbans()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-ban-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var mod = new ModerationService(Path.Combine(tmp, "bans.json"));
+            BanRecord ban = mod.BanPlayer("p-bad", "Griefer", "10.0.0.5", "Rule breach", TimeSpan.FromHours(1), includeIp: true);
+            Assert.NotNull(mod.FindActiveBan("p-bad", null));
+            Assert.NotNull(mod.FindActiveBan(null, "10.0.0.5"));
+
+            Assert.True(mod.Unban(ban.Id));
+            Assert.Null(mod.FindActiveBan("p-bad", "10.0.0.5"));
+        }
+        finally
+        {
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AccessControlService_RolesAndWhitelist_EnforcesStaffBypass()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-acl-{Guid.NewGuid():N}");
+        try
+        {
+            var acl = new AccessControlService(tmp);
+            acl.SetRole("staff-1", "mod");
+            Assert.True(acl.IsWhitelisted("staff-1"));
+            Assert.False(acl.IsWhitelisted("guest-1"));
+
+            acl.AddToWhitelist("guest-1", "Friend");
+            Assert.True(acl.IsWhitelisted("guest-1"));
+        }
+        finally
+        {
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void QueueAndRateLimiter_OrdersByRolePriorityAndRateLimitsIp()
+    {
+        var gate = new QueueAndRateLimiter();
+        gate.EnqueueOrRefresh("u1", "NormalUser", "player");
+        gate.EnqueueOrRefresh("u2", "VipUser", "vip");
+        (int ownerPos, int total) = gate.EnqueueOrRefresh("u3", "OwnerUser", "owner");
+        (int vipPosAfter, _) = gate.EnqueueOrRefresh("u2", "VipUser", "vip");
+        Assert.Equal(1, ownerPos);
+        Assert.Equal(2, vipPosAfter);
+        Assert.Equal(3, total);
+
+        Assert.True(gate.TryConsumeJoinAttempt("192.0.2.10", 2).Allowed);
+        Assert.True(gate.TryConsumeJoinAttempt("192.0.2.10", 2).Allowed);
+        Assert.False(gate.TryConsumeJoinAttempt("192.0.2.10", 2).Allowed);
+    }
+
+    [Fact]
+    public void WorldAndResources_CatalogSyncAndTraversalProtection()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-world-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var res = new ResourcePackService(tmp);
+            ResourceInfo sample = res.CreateSampleResource();
+            Assert.Equal("welcome-banner", sample.Id);
+            Assert.NotNull(res.ResolveDownloadPath("welcome-banner", "client.json"));
+            Assert.Null(res.ResolveDownloadPath("welcome-banner", "../../windows/win.ini"));
+
+            var sync = new WorldSyncService();
+            sync.SetEnvironment("thunder", 23, 45, 0);
+            sync.UpsertEntityState("p1", 10, 20, 30, 180, "infernus");
+            WorldStateSnapshot snap = sync.GetSnapshot();
+            Assert.Equal("thunder", snap.Weather);
+            Assert.Equal(23, snap.GameHour);
+            Assert.Single(snap.Entities);
+        }
+        finally
+        {
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Locales_EnglishAndSpanish_HaveFullKeyParity()
+    {
+        string repoRoot = LocateRepoRoot();
+        using JsonDocument en = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "locales", "en.json")));
+        using JsonDocument es = JsonDocument.Parse(File.ReadAllText(Path.Combine(repoRoot, "locales", "es.json")));
+
+        var enKeys = en.RootElement.GetProperty("strings").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
+        var esKeys = es.RootElement.GetProperty("strings").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
+
+        Assert.Equal(enKeys.Keys.OrderBy(k => k), esKeys.Keys.OrderBy(k => k));
+        Assert.All(enKeys.Values, v => Assert.False(string.IsNullOrWhiteSpace(v)));
+        Assert.All(esKeys.Values, v => Assert.False(string.IsNullOrWhiteSpace(v)));
+    }
+
+    [Fact]
+    public async Task ServerApiHost_LoadTest_Handles72ConcurrentSessionsAndWebAdmin()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-load-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        int port = GetFreeTcpPort();
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+
+        var cfg = new ServerConfig
+        {
+            ServerId = "load-test",
+            ServerName = "Scarlett Load Test",
+            InfoPort = port,
+            RelayPort = port + 1,
+            MaxPlayers = 100,
+            RateLimitPerMinute = 0,
+            AdminApiKey = "load-secret-key",
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        host.Start(cfg);
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{port}") };
+
+            string adminHtml = await http.GetStringAsync("/admin");
+            Assert.Contains("SCARLETT", adminHtml);
+
+            Task<string>[] joins = Enumerable.Range(1, 72).Select(async i =>
+            {
+                HttpResponseMessage res = await http.PostAsJsonAsync("/api/join", new
+                {
+                    playerId = $"load-p-{i}",
+                    playerName = $"Runner{i}",
+                });
+                res.EnsureSuccessStatusCode();
+                using JsonDocument doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                return doc.RootElement.GetProperty("sessionToken").GetString()!;
+            }).ToArray();
+
+            string[] tokens = await Task.WhenAll(joins);
+            Assert.Equal(72, tokens.Length);
+            Assert.Equal(72, host.PlayersOnline);
+
+            await Task.WhenAll(tokens.Select(async tok =>
+            {
+                HttpResponseMessage poll = await http.GetAsync($"/api/commands/poll?token={Uri.EscapeDataString(tok)}");
+                poll.EnsureSuccessStatusCode();
+            }));
+        }
+        finally
+        {
+            host.Stop();
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+}

@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v0.5.0</span>
+          <span class="pill scarlet">Actual: v1.0.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v0.5.0 (2026-12-09)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.0.0 (2026-12-09)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -248,14 +248,14 @@
       },
       {
         id: 6,
-        status: "next",
-        badge: "Siguiente",
+        status: "done",
+        badge: "Completada",
         version: "v1.0.0",
         title: "Tanda 6 · Panel Web Remoto, Auto-Update y Distribución",
         tasks: [
-          { done: false, text: "Panel Web Admin embebido en puerto privado con token para gestionar el 2º PC desde el navegador del PC principal o móvil" },
-          { done: false, text: "Suite dotnet test + CI en GitHub Actions y test de carga con 64+ sesiones concurrentes" },
-          { done: false, text: "Auto-updater integrado del host y build win-x64 self-contained single-file listo para copiar sin runtime previo" }
+          { done: true, text: "Panel Web Admin embebido en /admin (zero NuGet/CDN, con token X-Admin-Key) para gestionar el 2º PC desde navegador o móvil" },
+          { done: true, text: "Suite dotnet test + CI en GitHub Actions incluyendo test de carga con 72 sesiones concurrentes" },
+          { done: true, text: "Auto-updater integrado SHA-256 (ServerUpdater + --wait-pid) y build win-x64 self-contained single-file listo para copiar" }
         ]
       }
     ];

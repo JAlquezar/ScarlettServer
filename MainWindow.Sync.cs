@@ -162,4 +162,39 @@ public partial class MainWindow
         AppendLog($"[deploy] Watchdog + Windows Service scripts -> {deployDir}");
         Process.Start(new ProcessStartInfo(deployDir) { UseShellExecute = true });
     }
+
+    private void OnOpenWebAdmin(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_config.AdminApiKey))
+            MessageBox.Show(this, I18n.T("str.srv.web_admin_no_key"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+
+        string url = $"http://localhost:{_config.InfoPort}/admin";
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    private async void OnCheckHostUpdate(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            HostReleaseInfo? release = await ServerUpdater.CheckLatestAsync(cts.Token);
+            if (release is null || !release.IsNewer)
+            {
+                MessageBox.Show(this, I18n.F("str.srv.update_up_to_date_fmt", ServerUpdater.CurrentTag),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (MessageBox.Show(this, I18n.F("str.srv.update_avail_fmt", release.Tag, ServerUpdater.CurrentTag),
+                    Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            {
+                await ServerUpdater.DownloadVerifyAndRestartAsync(release, cts.Token);
+                Close();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 }

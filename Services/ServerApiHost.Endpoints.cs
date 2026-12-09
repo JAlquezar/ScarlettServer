@@ -15,6 +15,16 @@ public sealed partial class ServerApiHost
 
         try
         {
+            if (method == "GET" && path == "/admin")
+            {
+                byte[] html = Encoding.UTF8.GetBytes(WebAdminPanel.RenderHtml());
+                ctx.Response.StatusCode = 200;
+                ctx.Response.ContentType = "text/html; charset=utf-8";
+                ctx.Response.ContentLength64 = html.Length;
+                await ctx.Response.OutputStream.WriteAsync(html);
+                ctx.Response.Close();
+                return;
+            }
             if (path.StartsWith("/api/admin/", StringComparison.Ordinal))
             {
                 await HandleAdminApiAsync(ctx, method, path);

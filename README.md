@@ -1,4 +1,4 @@
-# Scarlett Server Host (`v0.5.0`)
+# Scarlett Server Host (`v1.0.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
@@ -8,7 +8,7 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 
 ---
 
-## Features (`v0.5.0`)
+## Features (`v1.0.0`)
 
 1. **Original Native UDP Transport (`native-udp`)**: built-in async UDP peer relay (`ScarlettUdpRelay.cs`) tracking peer registrations and datagram forwarding without third-party binaries. (An optional `external-relay` adapter remains available if an admin chooses to wrap a custom executable.)
 2. **Unique Player Registry & Persistent Stats (`data/players.json`)**: tracks `PlayerId`, `Username`, `AvatarColor`, `Bio`, known IPs, connection counts, cash, bank balance, level, XP, coordinates, and inventory across sessions.
@@ -18,7 +18,8 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 6. **Roles, Whitelist, Priority Queue & Rate-Limiting (`v0.3.0`)**: per-player roles (`owner`/`admin`/`mod`/`vip`/`player`), whitelist authorization (`data/whitelist.json`), role-prioritized waiting queue (`HTTP 202`) when full, sliding-window IP rate-limiting (`HTTP 429`), daily rotated logs (`logs/server-yyyy-MM-dd.log`), separate admin audit trail (`logs/audit.log`), scheduled `.zip` backups of `data/`, and remote `/api/admin/*` endpoints secured by `X-Admin-Key`.
 7. **Economy Item Catalog, Waypoints, Rich Identity & Discord Webhooks (`v0.4.0`)**: editable `data/items.json` catalog & `data/waypoints.json` with 1-click individual or mass teleport, rich server branding (`BannerUrl`, `RulesText`, `DiscordUrl`, `WebsiteUrl`), rotating global announcements & scheduled restart countdowns, plus zero-NuGet Discord Webhook embeds for start/stop/joins/kicks/bans.
 8. **Real-Time World Sync, Modular Resources & 2nd-PC Deployment (`v0.5.0`)**: server-authoritative weather/clock/entity sync (`WorldSyncService` + UDP `SYNC:` / `PING` / `WORLD:` broadcasts in `ScarlettUdpRelay`), hot-reloadable `resources/<id>/manifest.json` packs with SHA-256 verification and safe distribution (`/api/resources`), multi-instance `--profile <name>`, auto-restart headless watchdog, and 2nd-PC startup Scheduled Task script generator.
-9. **Headless CLI Mode**: run on a headless 2nd PC or Windows VPS without UI:
+9. **Embedded Web Admin Panel, Self-Updater & Load-Tested CI (`v1.0.0`)**: self-contained mobile/desktop Web Admin UI served on `GET /admin` (secured by `X-Admin-Key`), SHA-256 host self-updater (`ServerUpdater` with `--wait-pid` & rollback), automated `dotnet test` suite (including a 72-session concurrent load test), and self-contained `win-x64` single-file GitHub Actions CI/Release pipelines.
+10. **Headless CLI Mode**: run on a headless 2nd PC or Windows VPS without UI:
    ```powershell
    ScarlettServer.exe --headless --profile main-eu
    ```
@@ -27,6 +28,7 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 
 | Method & Route | Purpose |
 |---|---|
+| `GET /admin` | Self-contained HTML5 remote Web Admin panel (`X-Admin-Key`) |
 | `GET /api/info` | Server metadata, transport mode, banner/rules/links, online count, required mods list |
 | `GET /api/rules` | Server rules text and Discord/website links |
 | `GET /api/items` | Editable server item catalog (`data/items.json`) |

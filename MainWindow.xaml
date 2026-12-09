@@ -1,7 +1,7 @@
 <Window x:Class="ScarlettServer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Scarlett Server Host v0.3.0"
+        Title="Scarlett Server Host v0.4.0"
         Icon="assets/server.png"
         Width="1160" Height="760"
         MinWidth="960" MinHeight="640"
@@ -42,7 +42,7 @@
               <Ellipse x:Name="DotServerState" Width="10" Height="10" Fill="{StaticResource Muted}" Margin="0,0,8,0"/>
               <TextBlock Text="SCARLETT SERVER HOST" FontSize="18" FontWeight="Bold"/>
               <Border Background="#26E23B4E" BorderBrush="#4DE23B4E" BorderThickness="1" CornerRadius="8" Padding="8,2" Margin="10,0,0,0">
-                <TextBlock Text="v0.3.0 · 100% Original · Apache-2.0" FontSize="11" Foreground="#FF8B98"/>
+                <TextBlock Text="v0.4.0 · 100% Original · Apache-2.0" FontSize="11" Foreground="#FF8B98"/>
               </Border>
             </StackPanel>
 
@@ -86,6 +86,7 @@
         <RadioButton x:Name="TabServerMods" Content="{DynamicResource str.srv.tab_mods}" Style="{StaticResource SubNav}" GroupName="srvnav" Checked="OnNavTab"/>
         <RadioButton x:Name="TabBans" Content="{DynamicResource str.srv.tab_bans}" Style="{StaticResource SubNav}" GroupName="srvnav" Checked="OnNavTab"/>
         <RadioButton x:Name="TabSecurity" Content="{DynamicResource str.srv.tab_security}" Style="{StaticResource SubNav}" GroupName="srvnav" Checked="OnNavTab"/>
+        <RadioButton x:Name="TabWorld" Content="{DynamicResource str.srv.tab_world}" Style="{StaticResource SubNav}" GroupName="srvnav" Checked="OnNavTab"/>
         <RadioButton x:Name="TabConfig" Content="{DynamicResource str.srv.tab_config}" Style="{StaticResource SubNav}" GroupName="srvnav" Checked="OnNavTab"/>
       </StackPanel>
 
@@ -247,6 +248,7 @@
             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="{DynamicResource str.srv.admin_actions_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                <ComboBox x:Name="CmbCatalogItem" Margin="0,0,0,8" SelectionChanged="OnAdminCatalogItemSelected"/>
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -471,6 +473,140 @@
                 </DockPanel>
                 <TextBox x:Name="TxtAuditLog" Height="175" IsReadOnly="True" VerticalScrollBarVisibility="Auto"
                          HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" FontFamily="Cascadia Code, Consolas" FontSize="11.5"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
+      <!-- TAB 5.5: WORLD, ECONOMY, IDENTITY & DISCORD WEBHOOKS -->
+      <ScrollViewer x:Name="PageWorld" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource str.srv.world_items_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="0.9*"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBox x:Name="TxtItemId" ToolTip="{DynamicResource str.srv.world_item_id_tip}"/>
+                  <TextBox x:Name="TxtItemName" Grid.Column="2" ToolTip="{DynamicResource str.srv.world_item_name_tip}"/>
+                  <TextBox x:Name="TxtItemCategory" Grid.Column="4" Text="general" ToolTip="{DynamicResource str.srv.world_item_cat_tip}"/>
+                </Grid>
+                <Grid Margin="0,6,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBox x:Name="TxtItemWeight" Text="1.0" ToolTip="{DynamicResource str.srv.world_item_weight_tip}"/>
+                  <TextBox x:Name="TxtItemMaxStack" Grid.Column="2" Text="5" ToolTip="{DynamicResource str.srv.world_item_stack_tip}"/>
+                  <Button Grid.Column="4" Content="{DynamicResource str.srv.world_item_add}" Style="{StaticResource BtnAccent}" Click="OnSaveItem"/>
+                </Grid>
+                <StackPanel x:Name="ListItemsCards"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource str.srv.world_wp_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.3*"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="6"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBox x:Name="TxtWpName" ToolTip="{DynamicResource str.srv.world_wp_name_tip}"/>
+                  <TextBox x:Name="TxtWpX" Grid.Column="2" Text="0"/>
+                  <TextBox x:Name="TxtWpY" Grid.Column="4" Text="0"/>
+                  <TextBox x:Name="TxtWpZ" Grid.Column="6" Text="20"/>
+                  <Button Grid.Column="8" Content="{DynamicResource str.srv.world_wp_add}" Style="{StaticResource BtnAccent}" Click="OnSaveWaypoint"/>
+                </Grid>
+                <StackPanel x:Name="ListWaypointsCards"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource str.srv.world_rich_hdr}" Style="{StaticResource H2}"/>
+                <TextBlock Text="{DynamicResource str.srv.world_banner_url}" Style="{StaticResource LabelSmall}"/>
+                <TextBox x:Name="TxtBannerUrl"/>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource str.srv.world_discord_url}" Style="{StaticResource LabelSmall}"/>
+                    <TextBox x:Name="TxtDiscordUrl"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="{DynamicResource str.srv.world_web_url}" Style="{StaticResource LabelSmall}"/>
+                    <TextBox x:Name="TxtWebsiteUrl"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{DynamicResource str.srv.world_rules}" Style="{StaticResource LabelSmall}"/>
+                <TextBox x:Name="TxtRulesText" Height="64" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource str.srv.world_sched_hdr}" Style="{StaticResource H2}"/>
+                <CheckBox x:Name="ChkAutoAnnounce" Content="{DynamicResource str.srv.world_auto_announce}" Margin="0,8,0,6"/>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource str.srv.world_announce_mins}" Style="{StaticResource LabelSmall}"/>
+                    <TextBox x:Name="TxtAutoAnnounceMins"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="{DynamicResource str.srv.world_restart_mins}" Style="{StaticResource LabelSmall}"/>
+                    <TextBox x:Name="TxtScheduledRestartMins"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="{DynamicResource str.srv.world_announce_msgs}" Style="{StaticResource LabelSmall}"/>
+                <TextBox x:Name="TxtAutoAnnounceMsgs" Height="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource str.srv.world_webhook_hdr}" Style="{StaticResource H2}"/>
+                <TextBlock Text="{DynamicResource str.srv.world_webhook_url}" Style="{StaticResource LabelSmall}"/>
+                <TextBox x:Name="TxtWebhookUrl"/>
+                <CheckBox x:Name="ChkWebhookJoin" Content="{DynamicResource str.srv.world_wh_join}" Margin="0,8,0,4"/>
+                <CheckBox x:Name="ChkWebhookMod" Content="{DynamicResource str.srv.world_wh_mod}" Margin="0,0,0,10"/>
+                <WrapPanel HorizontalAlignment="Right">
+                  <Button Content="{DynamicResource str.srv.world_wh_test}" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OnTestWebhook"/>
+                  <Button Content="{DynamicResource str.srv.save_config}" Style="{StaticResource BtnAccent}" Click="OnSaveWorldConfig"/>
+                </WrapPanel>
               </StackPanel>
             </Border>
           </StackPanel>

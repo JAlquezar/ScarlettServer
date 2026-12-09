@@ -29,7 +29,11 @@ public sealed record ServerInfoPayload(
     ServerModEntry[] RequiredMods,
     int RegisteredPlayersCount,
     bool WhitelistEnabled = false,
-    int QueueLength = 0);
+    int QueueLength = 0,
+    string BannerUrl = "",
+    string RulesText = "",
+    string DiscordUrl = "",
+    string WebsiteUrl = "");
 
 public sealed class ActiveSession
 {
@@ -96,6 +100,7 @@ public sealed partial class ServerApiHost : IDisposable
         Gate = new QueueAndRateLimiter();
         Logs = new ServerLogService(BaseDirectory);
         Commands = new AdminCommandQueue();
+        World = new WorldCatalogService(dataDir);
     }
 
     public string? ConfigFilePath { get; }
@@ -136,6 +141,7 @@ public sealed partial class ServerApiHost : IDisposable
         Players.Load();
         Moderation.Load();
         Access.Load();
+        World.Load();
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";
@@ -162,12 +168,15 @@ public sealed partial class ServerApiHost : IDisposable
         _ = AcceptLoopAsync(_cts.Token);
         _ = HeartbeatLoopAsync(_cts.Token);
         _ = AutoBackupLoopAsync(_cts.Token);
+        _ = AutoAnnounceLoopAsync(_cts.Token);
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
+        _ = DiscordWebhookService.SendEventFireAndForget(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
         StateChanged?.Invoke();
     }
 
     public void Stop()
     {
+        bool wasRunning = IsRunning;
         _cts?.Cancel();
         try { _listener?.Stop(); } catch { /* closing */ }
         try { _listener?.Close(); } catch { /* closing */ }
@@ -176,6 +185,8 @@ public sealed partial class ServerApiHost : IDisposable
         _cts = null;
         _sessions.Clear();
         Gate.ClearQueue();
+        if (wasRunning)
+            _ = DiscordWebhookService.SendEventFireAndForget(_config, "stop", "Server Stopped", "Graceful server shutdown.", 0x949BA4);
         StateChanged?.Invoke();
     }
 
@@ -202,6 +213,7 @@ public sealed partial class ServerApiHost : IDisposable
         }
         Logs.WriteAudit(actor, "kick", playerId, reason);
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Kick -> {playerId}: {reason}");
+        _ = DiscordWebhookService.SendEventFireAndForget(_config, "kick", "Player Kicked", $"`{playerId}` kicked by {actor}: {reason}", 0xE6A23C);
         StateChanged?.Invoke();
     }
 
@@ -230,6 +242,7 @@ public sealed partial class ServerApiHost : IDisposable
         string target = username ?? playerId ?? ip ?? "unknown";
         Logs.WriteAudit(actor, includeIp ? "ban_ip" : "ban", target, ban.Reason);
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Ban {ban.Id} -> {target}: {ban.Reason}");
+        _ = DiscordWebhookService.SendEventFireAndForget(_config, "ban", "Player Banned", $"`{target}` banned by {actor}: {ban.Reason}", 0xE23B4E);
         StateChanged?.Invoke();
         return ban;
     }
@@ -344,7 +357,11 @@ public sealed partial class ServerApiHost : IDisposable
             mods,
             Players.Count,
             _config.EnableWhitelist,
-            Gate.QueueCount);
+            Gate.QueueCount,
+            _config.BannerUrl,
+            _config.RulesText,
+            _config.DiscordUrl,
+            _config.WebsiteUrl);
     }
 
     private int PruneAndCountOnline()

@@ -36,6 +36,17 @@ public sealed class ServerConfig
     public bool AutoBackupEnabled { get; set; } = true;
     public int AutoBackupIntervalMinutes { get; set; } = 60;
     public int BackupRetentionCount { get; set; } = 14;
+    public string BannerUrl { get; set; } = "";
+    public string RulesText { get; set; } = "";
+    public string DiscordUrl { get; set; } = "";
+    public string WebsiteUrl { get; set; } = "";
+    public string DiscordWebhookUrl { get; set; } = "";
+    public bool WebhookOnJoin { get; set; } = true;
+    public bool WebhookOnModeration { get; set; } = true;
+    public bool AutoAnnounceEnabled { get; set; }
+    public int AutoAnnounceIntervalMinutes { get; set; } = 15;
+    public List<string> AutoAnnounceMessages { get; set; } = new();
+    public int ScheduledRestartMinutes { get; set; }
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -108,6 +119,7 @@ public static class ServerConfigStore
                 if (string.IsNullOrWhiteSpace(cfg.Language))
                     cfg.Language = "auto";
                 cfg.RequiredMods ??= new List<ServerModEntry>();
+                cfg.AutoAnnounceMessages ??= new List<string>();
                 return cfg;
             }
         }

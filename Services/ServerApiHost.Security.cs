@@ -11,6 +11,7 @@ internal sealed record AdminWhitelistRequest(string? PlayerId, string? Action, s
 internal sealed record AdminKickRequest(string? PlayerId, string? Reason);
 internal sealed record AdminBanRequest(string? PlayerId, string? Username, string? Ip, string? Reason, int? Hours, bool IncludeIp);
 internal sealed record AdminBackupRequest(string? Note);
+internal sealed record AdminAnnounceRequest(string? Text, string? Message);
 
 public sealed partial class ServerApiHost
 {
@@ -115,6 +116,22 @@ public sealed partial class ServerApiHost
             TimeSpan? dur = req.Hours is > 0 ? TimeSpan.FromHours(req.Hours.Value) : null;
             BanRecord rec = BanPlayer(req.PlayerId, req.Username, req.Ip, req.Reason ?? "Baneado remotamente.", dur, req.IncludeIp, "RemoteAPI");
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, banId = rec.Id });
+            return;
+        }
+
+        if (method == "POST" && path == "/api/admin/announce")
+        {
+            AdminAnnounceRequest? req = JsonSerializer.Deserialize<AdminAnnounceRequest>(body, JsonOptions);
+            string msg = (req?.Text ?? req?.Message ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(msg))
+            {
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta text." });
+                return;
+            }
+            BroadcastAnnouncement(msg);
+            Logs.WriteAudit("RemoteAPI", "announce", "*", msg);
+            EmitLog("INFO", "announce", msg);
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, message = msg });
             return;
         }
 

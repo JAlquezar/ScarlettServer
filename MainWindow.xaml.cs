@@ -55,11 +55,13 @@ public partial class MainWindow : Window
         _statsTimer.Start();
 
         PopulateFields();
+        PopulateWorldFields();
         PopulateLanguageSelector();
         RefreshPlayersList();
         RefreshModsList();
         RefreshBansList();
         RefreshSecurityViews();
+        RefreshWorldViews();
         RefreshUiState();
     }
 
@@ -80,6 +82,7 @@ public partial class MainWindow : Window
         RefreshModsList();
         RefreshBansList();
         RefreshSecurityViews();
+        RefreshWorldViews();
         if (!string.IsNullOrWhiteSpace(_selectedPlayerId))
             SelectPlayer(_selectedPlayerId);
         else
@@ -140,11 +143,13 @@ public partial class MainWindow : Window
         PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSecurity.Visibility = TabSecurity.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageWorld.Visibility = TabWorld.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (TabAdmin.IsChecked == true) RefreshPlayersList();
         if (TabServerMods.IsChecked == true) RefreshModsList();
         if (TabBans.IsChecked == true) RefreshBansList();
         if (TabSecurity.IsChecked == true) RefreshSecurityViews();
+        if (TabWorld.IsChecked == true) RefreshWorldViews();
     }
 
     private void PopulateFields()

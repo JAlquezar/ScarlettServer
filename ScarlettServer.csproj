@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ScarlettServer</AssemblyName>
     <RootNamespace>ScarlettServer</RootNamespace>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Authors>JAlquezar</Authors>
     <Company>Scarlett</Company>
     <Product>Scarlett Server Host</Product>

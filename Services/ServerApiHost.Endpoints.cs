@@ -25,6 +25,8 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 200, BuildInfo(ResolveHostFromRequest(ctx.Request)));
                 return;
             }
+            if (await HandleWorldRoutesAsync(ctx, method, path))
+                return;
             if (method == "GET" && path == "/api/mods")
             {
                 await WriteJsonAsync(ctx.Response, 200, new { enforce = _config.EnforceRequiredMods, mods = _config.RequiredMods });
@@ -183,6 +185,7 @@ public sealed partial class ServerApiHost
         string host = ResolveHostFromRequest(ctx.Request);
         string relayAddress = $"{host}:{_config.RelayPort}";
         EmitLog("INFO", "join", $"'{rec.Username}' ({rec.PlayerId}, {role}) conectado -> {relayAddress}");
+        _ = DiscordWebhookService.SendEventFireAndForget(_config, "join", "Player Joined", $"**{rec.Username}** (`{role}`) joined via `{_config.TransportMode}`.", 0x3B82F6);
 
         await WriteJsonAsync(ctx.Response, 200, new
         {

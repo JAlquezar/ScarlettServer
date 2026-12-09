@@ -222,7 +222,7 @@ public partial class MainWindow
     private void OnCopyApiKey(object sender, RoutedEventArgs e)
     {
         if (!string.IsNullOrWhiteSpace(TxtAdminApiKey.Text))
-            Clipboard.SetText(TxtAdminApiKey.Text);
+            TrySetClipboardText(TxtAdminApiKey.Text);
     }
 
     private void OnClearApiKey(object sender, RoutedEventArgs e)

@@ -342,7 +342,7 @@ public partial class MainWindow : Window
     {
         string host = string.IsNullOrWhiteSpace(TxtPublicHost.Text) ? "127.0.0.1" : TxtPublicHost.Text.Trim();
         string addr = $"{host}:{TxtInfoPort.Text.Trim()}";
-        Clipboard.SetText(addr);
+        TrySetClipboardText(addr);
         AppendLog($"[ui] Copied: {addr}");
     }
 
@@ -354,7 +354,7 @@ public partial class MainWindow : Window
             $"netsh http add urlacl url=http://+:{info}/ \"sddl=D:(A;;GX;;;WD)\"\n" +
             $"New-NetFirewallRule -DisplayName \"ScarlettServer HTTP\" -Direction Inbound -Protocol TCP -LocalPort {info} -Action Allow\n" +
             $"New-NetFirewallRule -DisplayName \"ScarlettServer UDP\" -Direction Inbound -Protocol UDP -LocalPort {relay} -Action Allow";
-        Clipboard.SetText(script);
+        TrySetClipboardText(script);
         AppendLog("[ui] PowerShell URLACL + Firewall script copied.");
     }
 

@@ -197,4 +197,21 @@ public partial class MainWindow
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
+
+    private static bool TrySetClipboardText(string text)
+    {
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                Clipboard.SetDataObject(text, false);
+                return true;
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                Thread.Sleep(30);
+            }
+        }
+        return false;
+    }
 }

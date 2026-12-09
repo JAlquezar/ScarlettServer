@@ -351,7 +351,7 @@ public partial class MainWindow : Window
         string info = TxtInfoPort.Text.Trim();
         string relay = TxtRelayPort.Text.Trim();
         string script =
-            $"netsh http add urlacl url=http://+:{info}/ user=Everyone\n" +
+            $"netsh http add urlacl url=http://+:{info}/ \"sddl=D:(A;;GX;;;WD)\"\n" +
             $"New-NetFirewallRule -DisplayName \"ScarlettServer HTTP\" -Direction Inbound -Protocol TCP -LocalPort {info} -Action Allow\n" +
             $"New-NetFirewallRule -DisplayName \"ScarlettServer UDP\" -Direction Inbound -Protocol UDP -LocalPort {relay} -Action Allow";
         Clipboard.SetText(script);

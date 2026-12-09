@@ -165,7 +165,7 @@ public sealed partial class ServerApiHost : IDisposable
             _listener.Start();
             BoundPrefix = localPrefix;
             EmitLog("WARN", "http", $"Sin permisos URLACL para '+'; escuchando solo en {localPrefix}");
-            EmitLog("WARN", "http", $"Para LAN/Internet (Admin): netsh http add urlacl url={lanPrefix} user=Everyone");
+            EmitLog("WARN", "http", $"Para LAN/Internet (Admin): netsh http add urlacl url={lanPrefix} \"sddl=D:(A;;GX;;;WD)\"");
         }
 
         _cts = new CancellationTokenSource();

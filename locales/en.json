@@ -184,6 +184,22 @@
     "str.srv.world_webhook_url": "Discord Webhook URL (https://discord.com/api/webhooks/...)",
     "str.srv.world_wh_join": "Send alert when a player joins",
     "str.srv.world_wh_mod": "Send alert on kicks and bans",
-    "str.srv.world_wh_test": "Test Webhook"
+    "str.srv.world_wh_test": "Test Webhook",
+    "str.srv.deploy_scripts_btn": "Generate Watchdog + Windows Service scripts",
+    "str.srv.sync_hdr": "REAL-TIME WORLD SYNC (WEATHER & CLOCK)",
+    "str.srv.sync_hour_tip": "Game hour (0-23)",
+    "str.srv.sync_min_tip": "Game minute (0-59)",
+    "str.srv.sync_scale_tip": "Clock speed (0=frozen, 1=normal)",
+    "str.srv.sync_apply": "Apply world",
+    "str.srv.sync_summary_fmt": "Weather: {0} · Clock: {1} · Speed x{2} · Synced entities: {3}",
+    "str.srv.res_hdr": "MODULAR RESOURCES (RESOURCES/*/MANIFEST.JSON)",
+    "str.srv.res_reload": "Hot-Reload resources",
+    "str.srv.res_sample": "+ Sample resource",
+    "str.srv.res_open": "Open resources\\",
+    "str.srv.res_empty": "No modular resources found in resources\\.",
+    "str.srv.res_running": "RUNNING",
+    "str.srv.res_stopped": "STOPPED",
+    "str.srv.res_start_btn": "Start",
+    "str.srv.res_stop_btn": "Stop"
   }
 }

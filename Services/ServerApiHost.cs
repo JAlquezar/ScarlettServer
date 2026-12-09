@@ -101,6 +101,8 @@ public sealed partial class ServerApiHost : IDisposable
         Logs = new ServerLogService(BaseDirectory);
         Commands = new AdminCommandQueue();
         World = new WorldCatalogService(dataDir);
+        WorldSync = new WorldSyncService();
+        Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath));
     }
 
     public string? ConfigFilePath { get; }
@@ -142,6 +144,8 @@ public sealed partial class ServerApiHost : IDisposable
         Moderation.Load();
         Access.Load();
         World.Load();
+        WorldSync.SetEnvironment(_config.Weather, _config.GameHour, _config.GameMinute, _config.TimeScale);
+        Resources.ScanAndReload();
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";

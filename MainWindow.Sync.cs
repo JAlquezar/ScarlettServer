@@ -1,0 +1,165 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using ScarlettServer.Services;
+
+namespace ScarlettServer;
+
+public partial class MainWindow
+{
+    private void PopulateSyncFields()
+    {
+        if (CmbWorldWeather is null) return;
+        _suppressUiEvents = true;
+        foreach (ComboBoxItem item in CmbWorldWeather.Items.OfType<ComboBoxItem>())
+        {
+            if (string.Equals(item.Tag as string, _config.Weather, StringComparison.OrdinalIgnoreCase))
+            {
+                CmbWorldWeather.SelectedItem = item;
+                break;
+            }
+        }
+        TxtWorldHour.Text = _config.GameHour.ToString();
+        TxtWorldMinute.Text = _config.GameMinute.ToString();
+        TxtWorldTimeScale.Text = _config.TimeScale.ToString();
+        _suppressUiEvents = false;
+        RefreshWorldSyncSummary();
+    }
+
+    private void RefreshWorldSyncSummary()
+    {
+        if (TxtWorldSyncSummary is null) return;
+        WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
+        TxtWorldSyncSummary.Text = I18n.F(
+            "str.srv.sync_summary_fmt",
+            snap.Weather.ToUpperInvariant(),
+            $"{snap.GameHour:00}:{snap.GameMinute:00}",
+            snap.TimeScale,
+            snap.Entities.Count);
+    }
+
+    private void RefreshResourcesList()
+    {
+        if (ListResourcesCards is null) return;
+        ListResourcesCards.Children.Clear();
+
+        IReadOnlyList<ResourceInfo> list = _apiHost.Resources.GetAll();
+        if (list.Count == 0)
+        {
+            ListResourcesCards.Children.Add(new TextBlock
+            {
+                Text = I18n.T("str.srv.res_empty"),
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("Muted"),
+            });
+            return;
+        }
+
+        foreach (ResourceInfo res in list)
+        {
+            var left = new StackPanel();
+            string stateLabel = res.Running ? I18n.T("str.srv.res_running") : I18n.T("str.srv.res_stopped");
+            left.Children.Add(new TextBlock
+            {
+                Text = $"{res.Name} v{res.Version} [{stateLabel}]",
+                FontWeight = FontWeights.SemiBold,
+                FontSize = 13,
+                Foreground = (Brush)FindResource(res.Running ? "Ok" : "Muted"),
+            });
+            string shaShort = string.IsNullOrEmpty(res.Sha256) ? "no-entry" : res.Sha256[..Math.Min(12, res.Sha256.Length)];
+            left.Children.Add(new TextBlock
+            {
+                Text = $"{res.EntryFile} · {shaShort}… · {res.SizeBytes} B",
+                FontSize = 11,
+                Foreground = (Brush)FindResource("Muted"),
+            });
+
+            var btnToggle = new Button
+            {
+                Content = I18n.T(res.Running ? "str.srv.res_stop_btn" : "str.srv.res_start_btn"),
+                Style = (Style)FindResource(res.Running ? "Btn" : "BtnAccent"),
+                Padding = new Thickness(9, 3, 9, 3),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            string resId = res.Id;
+            bool nextState = !res.Running;
+            btnToggle.Click += (_, _) =>
+            {
+                _apiHost.Resources.SetRunning(resId, nextState);
+                AppendLog($"[resources] {resId} -> {(nextState ? "started" : "stopped")}");
+                RefreshResourcesList();
+            };
+
+            var dock = new DockPanel();
+            DockPanel.SetDock(btnToggle, Dock.Right);
+            dock.Children.Add(btnToggle);
+            dock.Children.Add(left);
+
+            ListResourcesCards.Children.Add(new Border
+            {
+                Background = (Brush)FindResource("Panel"),
+                BorderBrush = (Brush)FindResource("Stroke"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 7, 10, 7),
+                Margin = new Thickness(0, 0, 0, 6),
+                Child = dock,
+            });
+        }
+    }
+
+    private void OnApplyWorldState(object sender, RoutedEventArgs e)
+    {
+        string weather = (CmbWorldWeather.SelectedItem as ComboBoxItem)?.Tag as string ?? "clear";
+        int hour = int.TryParse(TxtWorldHour.Text.Trim(), out int h) ? Math.Clamp(h, 0, 23) : 12;
+        int minute = int.TryParse(TxtWorldMinute.Text.Trim(), out int m) ? Math.Clamp(m, 0, 59) : 0;
+        int scale = int.TryParse(TxtWorldTimeScale.Text.Trim(), out int ts) ? Math.Clamp(ts, 0, 60) : 1;
+
+        _config.Weather = weather;
+        _config.GameHour = hour;
+        _config.GameMinute = minute;
+        _config.TimeScale = scale;
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        _apiHost.WorldSync.SetEnvironment(weather, hour, minute, scale);
+
+        RefreshWorldSyncSummary();
+        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale})");
+    }
+
+    private void OnReloadResources(object sender, RoutedEventArgs e)
+    {
+        IReadOnlyList<ResourceInfo> reloaded = _apiHost.Resources.ScanAndReload();
+        RefreshResourcesList();
+        AppendLog($"[resources] Hot-reloaded ({reloaded.Count}).");
+    }
+
+    private void OnCreateSampleResource(object sender, RoutedEventArgs e)
+    {
+        ResourceInfo sample = _apiHost.Resources.CreateSampleResource();
+        RefreshResourcesList();
+        AppendLog($"[resources] Created sample resource '{sample.Name}'.");
+    }
+
+    private void OnOpenResourcesDir(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(_apiHost.Resources.DirectoryPath);
+        Process.Start(new ProcessStartInfo(_apiHost.Resources.DirectoryPath) { UseShellExecute = true });
+    }
+
+    private void OnGenerateDeployScripts(object sender, RoutedEventArgs e)
+    {
+        string exePath = Process.GetCurrentProcess().MainModule?.FileName
+            ?? Path.Combine(AppContext.BaseDirectory, "ScarlettServer.exe");
+        string deployDir = DeploymentTools.WriteDeploymentScripts(
+            ServerConfigStore.BaseDirectoryOf(_configPath),
+            exePath,
+            _configPath,
+            _profileName);
+
+        AppendLog($"[deploy] Watchdog + Windows Service scripts -> {deployDir}");
+        Process.Start(new ProcessStartInfo(deployDir) { UseShellExecute = true });
+    }
+}

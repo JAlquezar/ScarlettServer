@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v0.4.0</span>
+          <span class="pill scarlet">Actual: v0.5.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v0.4.0 (2026-12-09)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v0.5.0 (2026-12-09)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -236,20 +236,20 @@
       },
       {
         id: 5,
-        status: "next",
-        badge: "Siguiente",
+        status: "done",
+        badge: "Completada",
         version: "v0.5.0",
         title: "Tanda 5 · Sincronización ScarlettNet, Recursos y Servicio Windows",
         tasks: [
-          { done: false, text: "Evolución de ScarlettUdpRelay a bucle de sincronización real-time (posiciones, vehículos, clima y hora del servidor)" },
-          { done: false, text: "Sistema modular de recursos/plugins (resources/ con manifest.json, distribución SHA-256 al cliente y hot-reload)" },
-          { done: false, text: "Soporte multi-instancia (--profile <nombre>), watchdog de auto-reinicio y script de instalación como Windows Service (2º PC)" }
+          { done: true, text: "Evolución de ScarlettUdpRelay a bucle real-time (SYNC:, PING/PONG, WORLD:{json} y /api/world/state)" },
+          { done: true, text: "Sistema modular de recursos (resources/ con manifest.json, SHA-256, /api/resources y hot-reload)" },
+          { done: true, text: "Soporte multi-instancia (--profile <nombre>), watchdog de auto-reinicio y script de servicio de arranque Windows (2º PC)" }
         ]
       },
       {
         id: 6,
-        status: "planned",
-        badge: "Planificada",
+        status: "next",
+        badge: "Siguiente",
         version: "v1.0.0",
         title: "Tanda 6 · Panel Web Remoto, Auto-Update y Distribución",
         tasks: [

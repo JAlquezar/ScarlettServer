@@ -1,0 +1,118 @@
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace ScarlettServer.Services;
+
+internal sealed record WorldSyncInput(
+    string? SessionToken,
+    double X,
+    double Y,
+    double Z,
+    double Heading,
+    string? VehicleModel,
+    double Speed);
+
+internal sealed record AdminWorldUpdateInput(string? Weather, int? GameHour, int? GameMinute, int? TimeScale);
+
+public sealed partial class ServerApiHost
+{
+    public WorldSyncService WorldSync { get; }
+    public ResourcePackService Resources { get; }
+
+    private async Task<bool> HandleSyncAndResourceRoutesAsync(HttpListenerContext ctx, string method, string path)
+    {
+        if (method == "GET" && path == "/api/world/state")
+        {
+            await WriteJsonAsync(ctx.Response, 200, WorldSync.GetSnapshot());
+            return true;
+        }
+
+        if (method == "POST" && path == "/api/world/sync")
+        {
+            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
+            WorldSyncInput? input = JsonSerializer.Deserialize<WorldSyncInput>(await reader.ReadToEndAsync(), JsonOptions);
+            string? token = input?.SessionToken ?? ctx.Request.QueryString["token"];
+            if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
+            {
+                await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Invalid session token." });
+                return true;
+            }
+
+            session.LastSeenUtc = DateTimeOffset.UtcNow;
+            if (input is not null)
+                WorldSync.UpsertEntityState(session.PlayerId, input.X, input.Y, input.Z, input.Heading, input.VehicleModel, input.Speed);
+
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, world = WorldSync.GetSnapshot() });
+            return true;
+        }
+
+        if (method == "GET" && path == "/api/resources")
+        {
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, resources = Resources.GetAll() });
+            return true;
+        }
+
+        if (method == "GET" && path.StartsWith("/api/resources/download/", StringComparison.Ordinal))
+        {
+            string rest = path["/api/resources/download/".Length..];
+            int slash = rest.IndexOf('/');
+            if (slash <= 0 || slash >= rest.Length - 1)
+            {
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Expected /api/resources/download/{id}/{file}" });
+                return true;
+            }
+
+            string id = Uri.UnescapeDataString(rest[..slash]);
+            string relFile = Uri.UnescapeDataString(rest[(slash + 1)..]);
+            string? fullPath = Resources.ResolveDownloadPath(id, relFile);
+            if (fullPath is null)
+            {
+                await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Resource file not found." });
+                return true;
+            }
+
+            ctx.Response.StatusCode = 200;
+            ctx.Response.ContentType = "application/octet-stream";
+            await using FileStream fs = File.OpenRead(fullPath);
+            ctx.Response.ContentLength64 = fs.Length;
+            await fs.CopyToAsync(ctx.Response.OutputStream);
+            ctx.Response.Close();
+            return true;
+        }
+
+        return false;
+    }
+
+    private async Task<bool> HandleAdminWorldOrResourceAsync(HttpListenerContext ctx, string method, string path, string body)
+    {
+        if (method == "POST" && path == "/api/admin/world")
+        {
+            AdminWorldUpdateInput? req = JsonSerializer.Deserialize<AdminWorldUpdateInput>(body, JsonOptions);
+            WorldStateSnapshot cur = WorldSync.GetSnapshot();
+            string weather = req?.Weather ?? cur.Weather;
+            int hour = req?.GameHour ?? cur.GameHour;
+            int minute = req?.GameMinute ?? cur.GameMinute;
+            int scale = req?.TimeScale ?? cur.TimeScale;
+
+            WorldSync.SetEnvironment(weather, hour, minute, scale);
+            Logs.WriteAudit("RemoteAPI", "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale}");
+            StateChanged?.Invoke();
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, world = WorldSync.GetSnapshot() });
+            return true;
+        }
+
+        if (method == "POST" && path == "/api/admin/resources/reload")
+        {
+            IReadOnlyList<ResourceInfo> reloaded = Resources.ScanAndReload();
+            Logs.WriteAudit("RemoteAPI", "resources_reload", "*", $"count={reloaded.Count}");
+            EmitLog("INFO", "resources", $"Hot-reloaded {reloaded.Count} modular resources.");
+            StateChanged?.Invoke();
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, count = reloaded.Count, resources = reloaded });
+            return true;
+        }
+
+        return false;
+    }
+}

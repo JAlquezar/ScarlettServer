@@ -15,6 +15,7 @@ namespace ScarlettServer;
 public partial class MainWindow : Window
 {
     private readonly string? _configPath;
+    private readonly string? _profileName;
     private readonly ServerApiHost _apiHost;
     private readonly ScarlettUdpRelay _udpRelay = new();
     private readonly RelayProcess _externalRelay = new();
@@ -23,9 +24,10 @@ public partial class MainWindow : Window
     private bool _clearPasswordPending;
     private bool _suppressUiEvents;
 
-    public MainWindow(string? configPath = null)
+    public MainWindow(string? configPath = null, string? profileName = null)
     {
         _configPath = configPath;
+        _profileName = profileName;
         _config = ServerConfigStore.Load(_configPath);
         if (string.IsNullOrWhiteSpace(_config.RelayExePath))
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
@@ -294,7 +296,7 @@ public partial class MainWindow : Window
             if (_config.TransportMode == "external-relay" && !string.IsNullOrWhiteSpace(_config.RelayExePath) && File.Exists(_config.RelayExePath))
                 _externalRelay.Start(_config.RelayExePath, _config.RelayPort);
             else
-                _udpRelay.Start(_config.RelayPort);
+                _udpRelay.Start(_config.RelayPort, _apiHost.WorldSync);
 
             RefreshUiState();
         }

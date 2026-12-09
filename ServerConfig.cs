@@ -47,6 +47,10 @@ public sealed class ServerConfig
     public int AutoAnnounceIntervalMinutes { get; set; } = 15;
     public List<string> AutoAnnounceMessages { get; set; } = new();
     public int ScheduledRestartMinutes { get; set; }
+    public string Weather { get; set; } = "clear";
+    public int GameHour { get; set; } = 12;
+    public int GameMinute { get; set; }
+    public int TimeScale { get; set; } = 1;
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -101,6 +105,9 @@ public static class ServerConfigStore
 
     public static string ServerModsDirectory(string? configPath = null) =>
         Path.Combine(BaseDirectoryOf(configPath), "server-mods");
+
+    public static string ResourcesDirectory(string? configPath = null) =>
+        Path.Combine(BaseDirectoryOf(configPath), "resources");
 
     public static ServerConfig Load(string? path = null)
     {

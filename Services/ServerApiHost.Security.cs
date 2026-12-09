@@ -146,6 +146,9 @@ public sealed partial class ServerApiHost
             return;
         }
 
+        if (await HandleAdminWorldOrResourceAsync(ctx, method, path, body))
+            return;
+
         await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Endpoint admin no encontrado." });
     }
 

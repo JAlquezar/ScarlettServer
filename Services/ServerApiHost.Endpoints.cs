@@ -27,6 +27,8 @@ public sealed partial class ServerApiHost
             }
             if (await HandleWorldRoutesAsync(ctx, method, path))
                 return;
+            if (await HandleSyncAndResourceRoutesAsync(ctx, method, path))
+                return;
             if (method == "GET" && path == "/api/mods")
             {
                 await WriteJsonAsync(ctx.Response, 200, new { enforce = _config.EnforceRequiredMods, mods = _config.RequiredMods });

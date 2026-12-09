@@ -25,6 +25,7 @@ public partial class MainWindow
         TxtWebhookUrl.Text = _config.DiscordWebhookUrl;
         ChkWebhookJoin.IsChecked = _config.WebhookOnJoin;
         ChkWebhookMod.IsChecked = _config.WebhookOnModeration;
+        PopulateSyncFields();
         _suppressUiEvents = false;
     }
 
@@ -33,6 +34,8 @@ public partial class MainWindow
         RefreshItemsCatalog();
         RefreshWaypointsList();
         PopulateAdminCatalogCombo();
+        RefreshResourcesList();
+        RefreshWorldSyncSummary();
     }
 
     private void PopulateAdminCatalogCombo()

@@ -1,0 +1,158 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+
+namespace ScarlettServer.Services;
+
+public sealed record EntitySyncState(
+    string PlayerId,
+    double X,
+    double Y,
+    double Z,
+    double Heading,
+    string VehicleModel,
+    double Speed,
+    DateTimeOffset UpdatedUtc);
+
+public sealed record WorldStateSnapshot(
+    string Weather,
+    int GameHour,
+    int GameMinute,
+    int TimeScale,
+    long TickCount,
+    IReadOnlyList<EntitySyncState> Entities);
+
+/// <summary>
+/// Server-authoritative real-time world state manager (weather, game clock, and active entity positions)
+/// synchronized via ScarlettUdpRelay and HTTP /api/world/* endpoints.
+/// </summary>
+public sealed class WorldSyncService
+{
+    public static readonly string[] ValidWeathers =
+        ["clear", "clouds", "rain", "thunder", "fog", "sunset"];
+
+    private static readonly JsonSerializerOptions CompactJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
+    private readonly ConcurrentDictionary<string, EntitySyncState> _entities = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _clockGate = new();
+    private string _weather = "clear";
+    private int _gameHour = 12;
+    private int _gameMinute;
+    private int _timeScale = 1;
+    private long _tickCount;
+    private DateTimeOffset _lastClockTickUtc = DateTimeOffset.UtcNow;
+
+    public void SetEnvironment(string? weather, int hour, int minute, int timeScale)
+    {
+        lock (_clockGate)
+        {
+            string clean = (weather ?? "clear").Trim().ToLowerInvariant();
+            _weather = ValidWeathers.Contains(clean) ? clean : "clear";
+            _gameHour = Math.Clamp(hour, 0, 23);
+            _gameMinute = Math.Clamp(minute, 0, 59);
+            _timeScale = Math.Clamp(timeScale, 0, 60);
+            _tickCount++;
+            _lastClockTickUtc = DateTimeOffset.UtcNow;
+        }
+    }
+
+    public void AdvanceClockIfDue()
+    {
+        lock (_clockGate)
+        {
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            if (_timeScale <= 0)
+            {
+                _lastClockTickUtc = now;
+                return;
+            }
+
+            double elapsedSec = (now - _lastClockTickUtc).TotalSeconds;
+            if (elapsedSec < 5.0)
+                return;
+
+            int deltaGameMinutes = Math.Max(1, (int)Math.Floor(elapsedSec * _timeScale / 60.0));
+            if (deltaGameMinutes <= 0)
+                return;
+
+            int totalMin = _gameHour * 60 + _gameMinute + deltaGameMinutes;
+            totalMin %= 24 * 60;
+            _gameHour = totalMin / 60;
+            _gameMinute = totalMin % 60;
+            _tickCount++;
+            _lastClockTickUtc = now;
+        }
+    }
+
+    public void UpsertEntityState(
+        string playerId,
+        double x,
+        double y,
+        double z,
+        double heading = 0,
+        string? vehicleModel = null,
+        double speed = 0)
+    {
+        if (string.IsNullOrWhiteSpace(playerId))
+            return;
+
+        string id = playerId.Trim();
+        _entities[id] = new EntitySyncState(
+            id,
+            Math.Round(x, 2),
+            Math.Round(y, 2),
+            Math.Round(z, 2),
+            Math.Round(heading, 2),
+            string.IsNullOrWhiteSpace(vehicleModel) ? "" : vehicleModel.Trim(),
+            Math.Round(speed, 2),
+            DateTimeOffset.UtcNow);
+    }
+
+    public void RemoveEntity(string playerId)
+    {
+        if (!string.IsNullOrWhiteSpace(playerId))
+            _entities.TryRemove(playerId.Trim(), out _);
+    }
+
+    public int PruneStaleEntities()
+    {
+        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-45);
+        foreach (var kv in _entities)
+        {
+            if (kv.Value.UpdatedUtc < cutoff)
+                _entities.TryRemove(kv.Key, out _);
+        }
+        return _entities.Count;
+    }
+
+    public WorldStateSnapshot GetSnapshot()
+    {
+        PruneStaleEntities();
+        lock (_clockGate)
+        {
+            return new WorldStateSnapshot(
+                _weather,
+                _gameHour,
+                _gameMinute,
+                _timeScale,
+                _tickCount,
+                _entities.Values.OrderBy(e => e.PlayerId).ToList());
+        }
+    }
+
+    public string SerializeCompactState()
+    {
+        WorldStateSnapshot snap = GetSnapshot();
+        return JsonSerializer.Serialize(new
+        {
+            weather = snap.Weather,
+            hour = snap.GameHour,
+            minute = snap.GameMinute,
+            timeScale = snap.TimeScale,
+            tick = snap.TickCount,
+            entities = snap.Entities.Count,
+        }, CompactJson);
+    }
+}

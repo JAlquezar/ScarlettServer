@@ -14,6 +14,7 @@ public partial class App : Application
     {
         bool headless = false;
         string? configPath = null;
+        string? profileName = null;
 
         for (int i = 0; i < e.Args.Length; i++)
         {
@@ -21,7 +22,12 @@ public partial class App : Application
                 headless = true;
             else if (e.Args[i].Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
                 configPath = e.Args[++i];
+            else if (e.Args[i].Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
+                profileName = e.Args[++i];
         }
+
+        if (string.IsNullOrWhiteSpace(configPath) && !string.IsNullOrWhiteSpace(profileName))
+            configPath = DeploymentTools.ResolveProfileConfigPath(profileName);
 
         if (headless)
         {
@@ -34,7 +40,7 @@ public partial class App : Application
         string? extraLocales = configPath is null ? null : Path.Combine(ServerConfigStore.BaseDirectoryOf(configPath), "locales");
         I18n.Apply(startupCfg.Language, extraLocales);
 
-        var win = new MainWindow(configPath);
+        var win = new MainWindow(configPath, profileName);
         MainWindow = win;
         win.Show();
     }
@@ -69,10 +75,10 @@ public partial class App : Application
             }
             else
             {
-                _headlessUdp.Start(cfg.RelayPort);
+                _headlessUdp.Start(cfg.RelayPort, _headlessApi.WorldSync);
             }
 
-            Console.WriteLine($"[headless] ScarlettServer v0.4.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
+            Console.WriteLine($"[headless] ScarlettServer v0.5.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
         }
         catch (Exception ex)
         {

@@ -3,7 +3,6 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 
 namespace ScarlettServer.Services;
@@ -28,7 +27,9 @@ public sealed record ServerInfoPayload(
     bool EnforceRequiredMods,
     int RequiredModsCount,
     ServerModEntry[] RequiredMods,
-    int RegisteredPlayersCount);
+    int RegisteredPlayersCount,
+    bool WhitelistEnabled = false,
+    int QueueLength = 0);
 
 public sealed class ActiveSession
 {
@@ -57,8 +58,8 @@ internal sealed class DirectoryEntry
 }
 
 /// <summary>
-/// Original zero-NuGet HTTP API hosting server metadata, authentication, player profiles/stats sync,
-/// required mod downloads, moderation/bans, live admin command polling, and Master Directory sync.
+/// Original zero-NuGet HTTP API hosting server metadata, authentication, role/whitelist/queue/rate-limit
+/// guards, player stats sync, required mod downloads, moderation/audit logging, auto-backups, and remote admin API.
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
@@ -82,6 +83,8 @@ public sealed partial class ServerApiHost : IDisposable
 
     public ServerApiHost(string? configPath = null)
     {
+        ConfigFilePath = configPath;
+        BaseDirectory = ServerConfigStore.BaseDirectoryOf(configPath);
         string dataDir = ServerConfigStore.DataDirectory(configPath);
         _modsDir = ServerConfigStore.ServerModsDirectory(configPath);
         Directory.CreateDirectory(dataDir);
@@ -89,11 +92,19 @@ public sealed partial class ServerApiHost : IDisposable
 
         Players = new PlayerDatabase(Path.Combine(dataDir, "players.json"));
         Moderation = new ModerationService(Path.Combine(dataDir, "bans.json"));
+        Access = new AccessControlService(dataDir);
+        Gate = new QueueAndRateLimiter();
+        Logs = new ServerLogService(BaseDirectory);
         Commands = new AdminCommandQueue();
     }
 
+    public string? ConfigFilePath { get; }
+    public string BaseDirectory { get; }
     public PlayerDatabase Players { get; }
     public ModerationService Moderation { get; }
+    public AccessControlService Access { get; }
+    public QueueAndRateLimiter Gate { get; }
+    public ServerLogService Logs { get; }
     public AdminCommandQueue Commands { get; }
     public string ModsDirectory => _modsDir;
 
@@ -105,6 +116,12 @@ public sealed partial class ServerApiHost : IDisposable
     public int PlayersOnline => PruneAndCountOnline();
     public int DirectoryCount => PruneAndCountDirectory();
 
+    public void EmitLog(string level, string category, string message)
+    {
+        LogEntry entry = Logs.WriteLog(level, category, message);
+        Log?.Invoke(entry.Formatted);
+    }
+
     public void Start(ServerConfig config)
     {
         if (IsRunning)
@@ -115,8 +132,10 @@ public sealed partial class ServerApiHost : IDisposable
         _sessions.Clear();
         _kickedTokens.Clear();
         _directory.Clear();
+        Gate.ClearQueue();
         Players.Load();
         Moderation.Load();
+        Access.Load();
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";
@@ -135,14 +154,15 @@ public sealed partial class ServerApiHost : IDisposable
             _listener.Prefixes.Add(localPrefix);
             _listener.Start();
             BoundPrefix = localPrefix;
-            Log?.Invoke($"[server] aviso: sin permisos URLACL para '+' (LAN). Escuchando solo en {localPrefix}");
-            Log?.Invoke($"[server] para LAN/Internet ejecuta como Admin: netsh http add urlacl url={lanPrefix} user=Everyone");
+            EmitLog("WARN", "http", $"Sin permisos URLACL para '+'; escuchando solo en {localPrefix}");
+            EmitLog("WARN", "http", $"Para LAN/Internet (Admin): netsh http add urlacl url={lanPrefix} user=Everyone");
         }
 
         _cts = new CancellationTokenSource();
         _ = AcceptLoopAsync(_cts.Token);
         _ = HeartbeatLoopAsync(_cts.Token);
-        Log?.Invoke($"[server] API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
+        _ = AutoBackupLoopAsync(_cts.Token);
+        EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         StateChanged?.Invoke();
     }
 
@@ -155,6 +175,7 @@ public sealed partial class ServerApiHost : IDisposable
         _cts?.Dispose();
         _cts = null;
         _sessions.Clear();
+        Gate.ClearQueue();
         StateChanged?.Invoke();
     }
 
@@ -172,17 +193,15 @@ public sealed partial class ServerApiHost : IDisposable
         return _sessions.Values.Any(s => s.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase));
     }
 
-    public void KickPlayer(string playerId, string reason = "Expulsado por administración.")
+    public void KickPlayer(string playerId, string reason = "Expulsado por administración.", string actor = "HostUI")
     {
         foreach (var kv in _sessions)
         {
-            if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase)
-                && _sessions.TryRemove(kv.Key, out _))
-            {
+            if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
                 _kickedTokens[kv.Key] = reason;
-            }
         }
-        Log?.Invoke($"[admin] Kick a {playerId}: {reason}");
+        Logs.WriteAudit(actor, "kick", playerId, reason);
+        Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Kick -> {playerId}: {reason}");
         StateChanged?.Invoke();
     }
 
@@ -192,11 +211,12 @@ public sealed partial class ServerApiHost : IDisposable
         string? ip,
         string reason,
         TimeSpan? duration,
-        bool includeIp)
+        bool includeIp,
+        string actor = "HostUI")
     {
-        BanRecord ban = Moderation.BanPlayer(playerId, username, ip, reason, duration, includeIp);
+        BanRecord ban = Moderation.BanPlayer(playerId, username, ip, reason, duration, includeIp, actor);
         if (!string.IsNullOrWhiteSpace(playerId))
-            KickPlayer(playerId, $"Baneado: {ban.Reason}");
+            KickPlayer(playerId, $"Baneado: {ban.Reason}", actor);
 
         if (includeIp && !string.IsNullOrWhiteSpace(ip))
         {
@@ -207,12 +227,14 @@ public sealed partial class ServerApiHost : IDisposable
             }
         }
 
-        Log?.Invoke($"[admin] Ban aplicado ({ban.Id}) -> {username ?? playerId ?? ip}: {ban.Reason}");
+        string target = username ?? playerId ?? ip ?? "unknown";
+        Logs.WriteAudit(actor, includeIp ? "ban_ip" : "ban", target, ban.Reason);
+        Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Ban {ban.Id} -> {target}: {ban.Reason}");
         StateChanged?.Invoke();
         return ban;
     }
 
-    public void ExecuteAdminAction(string playerId, string type, Dictionary<string, string>? payload = null)
+    public void ExecuteAdminAction(string playerId, string type, Dictionary<string, string>? payload = null, string actor = "HostUI")
     {
         payload ??= new Dictionary<string, string>();
         if (type == "set_money"
@@ -236,7 +258,8 @@ public sealed partial class ServerApiHost : IDisposable
         }
 
         Commands.Enqueue(playerId, type, payload);
-        Log?.Invoke($"[admin] Comando '{type}' enviado a {playerId}");
+        Logs.WriteAudit(actor, type, playerId, string.Join(",", payload.Select(kv => $"{kv.Key}={kv.Value}")));
+        Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] {type} -> {playerId}");
         StateChanged?.Invoke();
     }
 
@@ -247,7 +270,7 @@ public sealed partial class ServerApiHost : IDisposable
             HttpListenerContext ctx;
             try { ctx = await listener.GetContextAsync(); }
             catch (Exception) when (ct.IsCancellationRequested || _listener is null) { break; }
-            catch (Exception ex) { Log?.Invoke($"[server] accept error: {ex.Message}"); continue; }
+            catch (Exception ex) { EmitLog("ERROR", "http", $"Accept error: {ex.Message}"); continue; }
 
             _ = Task.Run(() => HandleRequestAsync(ctx), ct);
         }
@@ -267,10 +290,32 @@ public sealed partial class ServerApiHost : IDisposable
                 }
             }
             catch (OperationCanceledException) { break; }
-            catch (Exception ex) { Log?.Invoke($"[server] heartbeat warning: {ex.Message}"); }
+            catch (Exception ex) { EmitLog("WARN", "master", $"Heartbeat warning: {ex.Message}"); }
 
             try { await Task.Delay(TimeSpan.FromSeconds(30), ct); }
             catch (OperationCanceledException) { break; }
+        }
+    }
+
+    private async Task AutoBackupLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            int mins = Math.Clamp(_config.AutoBackupIntervalMinutes, 5, 1440);
+            try { await Task.Delay(TimeSpan.FromMinutes(mins), ct); }
+            catch (OperationCanceledException) { break; }
+
+            if (_config.AutoBackupEnabled)
+            {
+                try
+                {
+                    ServerBackupEntry bk = ServerBackupService.CreateBackup(
+                        BaseDirectory, ConfigFilePath, "Auto-backup programado", _config.BackupRetentionCount);
+                    EmitLog("INFO", "backup", $"Backup automático creado: {bk.FileName}");
+                    StateChanged?.Invoke();
+                }
+                catch (Exception ex) { EmitLog("WARN", "backup", $"Auto-backup error: {ex.Message}"); }
+            }
         }
     }
 
@@ -297,7 +342,9 @@ public sealed partial class ServerApiHost : IDisposable
             _config.EnforceRequiredMods,
             mods.Count(m => m.Required),
             mods,
-            Players.Count);
+            Players.Count,
+            _config.EnableWhitelist,
+            Gate.QueueCount);
     }
 
     private int PruneAndCountOnline()

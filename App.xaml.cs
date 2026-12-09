@@ -72,7 +72,7 @@ public partial class App : Application
                 _headlessUdp.Start(cfg.RelayPort);
             }
 
-            Console.WriteLine($"[headless] ScarlettServer v0.2.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
+            Console.WriteLine($"[headless] ScarlettServer v0.3.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
         }
         catch (Exception ex)
         {

@@ -15,6 +15,11 @@ public sealed partial class ServerApiHost
 
         try
         {
+            if (path.StartsWith("/api/admin/", StringComparison.Ordinal))
+            {
+                await HandleAdminApiAsync(ctx, method, path);
+                return;
+            }
             if (method == "GET" && path == "/api/info")
             {
                 await WriteJsonAsync(ctx.Response, 200, BuildInfo(ResolveHostFromRequest(ctx.Request)));
@@ -72,7 +77,7 @@ public sealed partial class ServerApiHost
         }
         catch (Exception ex)
         {
-            Log?.Invoke($"[server] request error ({path}): {ex.Message}");
+            EmitLog("ERROR", "http", $"Request error ({path}): {ex.Message}");
             try { await WriteJsonAsync(ctx.Response, 500, new { ok = false, message = ex.Message }); }
             catch { /* response closed */ }
         }
@@ -80,16 +85,29 @@ public sealed partial class ServerApiHost
 
     private async Task HandleJoinAsync(HttpListenerContext ctx)
     {
+        string clientIp = ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1";
+        (bool allowedRate, int retrySec) = Gate.TryConsumeJoinAttempt(clientIp, _config.RateLimitPerMinute);
+        if (!allowedRate)
+        {
+            EmitLog("WARN", "security", $"Rate limit excedido desde {clientIp}");
+            await WriteJsonAsync(ctx.Response, 429, new
+            {
+                ok = false,
+                retryAfterSeconds = retrySec,
+                message = $"Demasiados intentos. Reintenta en {retrySec} s.",
+            });
+            return;
+        }
+
         using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
         JoinRequestPayload? req = JsonSerializer.Deserialize<JoinRequestPayload>(await reader.ReadToEndAsync(), JsonOptions);
 
         string player = string.IsNullOrWhiteSpace(req?.PlayerName) ? "Player" : req.PlayerName.Trim();
         string playerId = string.IsNullOrWhiteSpace(req?.PlayerId) ? $"anon-{player.ToLowerInvariant()}" : req.PlayerId.Trim();
-        string clientIp = ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1";
 
         if (_config.HasPassword && !PasswordHasher.Verify(_config.PasswordSalt, _config.PasswordHash, req?.Password ?? ""))
         {
-            Log?.Invoke($"[server] acceso denegado a '{player}' (contraseña incorrecta)");
+            EmitLog("WARN", "auth", $"Contraseña incorrecta para '{player}' ({clientIp})");
             await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Contraseña incorrecta." });
             return;
         }
@@ -98,17 +116,22 @@ public sealed partial class ServerApiHost
         if (ban is not null)
         {
             string exp = ban.ExpiresUtc.HasValue ? $" (hasta {ban.ExpiresUtc:g} UTC)" : " (permanente)";
-            Log?.Invoke($"[server] acceso denegado a '{player}' ({clientIp}) por ban {ban.Id}");
+            EmitLog("WARN", "auth", $"Acceso denegado a '{player}' por ban {ban.Id}");
             await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Baneado: {ban.Reason}{exp}" });
+            return;
+        }
+
+        if (_config.EnableWhitelist && !Access.IsWhitelisted(playerId))
+        {
+            EmitLog("WARN", "whitelist", $"Bloqueado '{player}' ({playerId}) por no estar en whitelist.");
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
             return;
         }
 
         if (_config.EnforceRequiredMods)
         {
             var installed = new HashSet<string>(req?.InstalledModIds ?? [], StringComparer.OrdinalIgnoreCase);
-            var missing = _config.RequiredMods
-                .Where(m => m.Required && !IsModPresent(m, installed))
-                .ToList();
+            var missing = _config.RequiredMods.Where(m => m.Required && !IsModPresent(m, installed)).ToList();
             if (missing.Count > 0)
             {
                 await WriteJsonAsync(ctx.Response, 428, new
@@ -121,13 +144,31 @@ public sealed partial class ServerApiHost
             }
         }
 
+        string role = Access.GetRole(playerId);
         int online = PruneAndCountOnline();
         if (!IsPlayerOnline(playerId) && online >= _config.MaxPlayers)
         {
+            if (_config.EnableQueue)
+            {
+                (int pos, int total) = Gate.EnqueueOrRefresh(playerId, player, role);
+                StateChanged?.Invoke();
+                await WriteJsonAsync(ctx.Response, 202, new
+                {
+                    ok = false,
+                    queued = true,
+                    queuePosition = pos,
+                    queueLength = total,
+                    role,
+                    message = $"Servidor lleno ({online}/{_config.MaxPlayers}). Posición en cola: {pos}/{total} (rol {role}).",
+                });
+                return;
+            }
+
             await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
             return;
         }
 
+        Gate.Remove(playerId);
         PlayerRecord rec = Players.UpsertOnJoin(playerId, player, req?.AvatarColor, req?.Bio, clientIp);
         string sessionToken = Guid.NewGuid().ToString("N");
         _sessions[sessionToken] = new ActiveSession
@@ -141,13 +182,14 @@ public sealed partial class ServerApiHost
 
         string host = ResolveHostFromRequest(ctx.Request);
         string relayAddress = $"{host}:{_config.RelayPort}";
-        Log?.Invoke($"[server] '{rec.Username}' ({rec.PlayerId}) conectado -> {relayAddress}");
+        EmitLog("INFO", "join", $"'{rec.Username}' ({rec.PlayerId}, {role}) conectado -> {relayAddress}");
 
         await WriteJsonAsync(ctx.Response, 200, new
         {
             ok = true,
             message = "Acceso concedido.",
             sessionToken,
+            role,
             transportMode = _config.TransportMode,
             relayAddress,
             roomCode = _config.RoomCode,
@@ -173,6 +215,7 @@ public sealed partial class ServerApiHost
             ok = true,
             playerId = rec.PlayerId,
             username = rec.Username,
+            role = Access.GetRole(rec.PlayerId),
             avatarColor = rec.AvatarColor,
             bio = rec.Bio,
             firstSeenUtc = rec.FirstSeenUtc,
@@ -222,14 +265,12 @@ public sealed partial class ServerApiHost
         }
 
         session.LastSeenUtc = DateTimeOffset.UtcNow;
-        var cmds = Commands.PollForPlayer(session.PlayerId);
-        await WriteJsonAsync(ctx.Response, 200, new { ok = true, commands = cmds });
+        await WriteJsonAsync(ctx.Response, 200, new { ok = true, commands = Commands.PollForPlayer(session.PlayerId) });
     }
 
     private async Task HandleModDownloadAsync(HttpListenerContext ctx, string rawFile)
     {
-        string decoded = Uri.UnescapeDataString(rawFile);
-        string? safePath = ServerModsService.ResolveSafeModFile(_modsDir, decoded);
+        string? safePath = ServerModsService.ResolveSafeModFile(_modsDir, Uri.UnescapeDataString(rawFile));
         if (safePath is null)
         {
             await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Mod no encontrado." });
@@ -266,8 +307,7 @@ public sealed partial class ServerApiHost
 
     private static bool IsModPresent(ServerModEntry mod, HashSet<string> installed)
     {
-        if (!string.IsNullOrWhiteSpace(mod.Id) && installed.Contains(mod.Id))
-            return true;
+        if (!string.IsNullOrWhiteSpace(mod.Id) && installed.Contains(mod.Id)) return true;
         if (!string.IsNullOrWhiteSpace(mod.FileName))
         {
             if (installed.Contains(mod.FileName)) return true;

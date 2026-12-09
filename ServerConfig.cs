@@ -29,6 +29,13 @@ public sealed class ServerConfig
     public string Language { get; set; } = "auto";
     public bool EnforceRequiredMods { get; set; }
     public List<ServerModEntry> RequiredMods { get; set; } = new();
+    public bool EnableWhitelist { get; set; }
+    public bool EnableQueue { get; set; } = true;
+    public int RateLimitPerMinute { get; set; } = 15;
+    public string AdminApiKey { get; set; } = "";
+    public bool AutoBackupEnabled { get; set; } = true;
+    public int AutoBackupIntervalMinutes { get; set; } = 60;
+    public int BackupRetentionCount { get; set; } = 14;
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -133,6 +140,9 @@ public static class ServerConfigStore
         }
         return new string(buf);
     }
+
+    public static string GenerateApiKey() =>
+        Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
 
     public static string? AutoDetectRelayExe()
     {

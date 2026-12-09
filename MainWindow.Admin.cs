@@ -50,7 +50,8 @@ public partial class MainWindow
                 Margin = new Thickness(0, 0, 8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             });
-            header.Children.Add(new TextBlock { Text = rec.Username, FontWeight = FontWeights.SemiBold, FontSize = 13 });
+            string role = _apiHost.Access.GetRole(rec.PlayerId);
+            header.Children.Add(new TextBlock { Text = $"{rec.Username} [{role}]", FontWeight = FontWeights.SemiBold, FontSize = 13 });
             row.Children.Add(header);
             row.Children.Add(new TextBlock
             {
@@ -94,6 +95,7 @@ public partial class MainWindow
         TxtPlayerInventory.Text = rec.Stats.Inventory.Count == 0
             ? I18n.T("str.srv.inventory_empty")
             : I18n.F("str.srv.inventory_fmt", string.Join(", ", rec.Stats.Inventory.Select(i => $"{i.Name} x{i.Quantity}")));
+        SelectComboTag(CmbPlayerRole, _apiHost.Access.GetRole(rec.PlayerId));
 
         RefreshPlayersList();
     }

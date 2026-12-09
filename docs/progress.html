@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scarlett Server Host — Progreso del Proyecto</title>
+  <style>
+    :root {
+      --bg: #0e1014;
+      --panel: #161a21;
+      --panel2: #1e242d;
+      --stroke: #2a313c;
+      --text: #e8ebf0;
+      --muted: #8a94a6;
+      --scarlet: #e23b4e;
+      --scarlet-dark: #3a1a22;
+      --emerald: #3fbf7f;
+      --warn: #f0b429;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top right, rgba(63,191,127,0.12) 0%, transparent 38%),
+        radial-gradient(circle at bottom left, #23121a 0%, var(--bg) 48%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 22px 56px; }
+    .hero {
+      background: var(--panel);
+      border: 1px solid rgba(63,191,127,0.35);
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 6px; }
+    .brand h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+    .brand h1 span { color: var(--scarlet); }
+    .subtitle { color: var(--muted); font-size: 14px; margin: 0; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--panel2);
+      border: 1px solid var(--stroke);
+      color: var(--muted);
+    }
+    .pill.scarlet { background: var(--scarlet-dark); border-color: var(--scarlet); color: #fff; }
+    .pill.ok { color: var(--emerald); border-color: rgba(63,191,127,0.4); }
+    .pill.warn { color: var(--warn); border-color: rgba(240,180,41,0.4); }
+
+    .progress-box { min-width: 280px; flex: 0 1 340px; }
+    .progress-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+    .progress-bar { height: 10px; background: #0b0d11; border-radius: 999px; overflow: hidden; border: 1px solid var(--stroke); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--scarlet), var(--emerald)); transition: width 0.3s ease; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 24px 0 16px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--stroke);
+      background: var(--panel2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    button:hover { background: #28303b; }
+    button.active { background: var(--scarlet-dark); border-color: var(--scarlet); color: #fff; font-weight: 600; }
+    button.accent { background: var(--scarlet); border-color: var(--scarlet); color: #fff; font-weight: 600; }
+    button.accent:hover { background: #f05063; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.done { border-color: rgba(63,191,127,0.35); }
+    .card.next { border-color: rgba(240,180,41,0.45); }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-title { margin: 0; font-size: 16px; font-weight: 600; }
+    .card-ver { font-size: 12px; color: var(--muted); }
+    ul.tasks { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    ul.tasks li { font-size: 13px; color: #cfd5df; display: flex; align-items: flex-start; gap: 8px; }
+    .mark { font-weight: 700; min-width: 14px; }
+    .mark.ok { color: var(--emerald); }
+    .mark.todo { color: var(--muted); }
+
+    .live-strip {
+      margin-top: 22px;
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .live-stats { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); }
+    .live-stats strong { color: var(--text); }
+    a { color: #ff7a89; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer { margin-top: 28px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="brand">
+        <h1><span>SCARLETT</span> SERVER HOST</h1>
+        <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
+        <div class="badges">
+          <span class="pill scarlet">Actual: v0.3.0</span>
+          <span class="pill ok">Apache-2.0 · 0 NuGet</span>
+          <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
+          <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
+        </div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-head">
+          <span>Progreso global del roadmap</span>
+          <strong id="pctLabel">0% (0 / 0 Tandas)</strong>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="pctFill"></div></div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button class="active" data-filter="all">Todas (0)</button>
+        <button data-filter="done">Completadas (0)</button>
+        <button data-filter="next">Siguiente (0)</button>
+        <button data-filter="planned">Planificadas (0)</button>
+      </div>
+      <button class="accent" id="btnLive">Consultar en vivo (Host local + GitHub)</button>
+    </div>
+
+    <section class="grid" id="cards"></section>
+
+    <section class="live-strip">
+      <div class="live-stats">
+        <span>Host local (:27020): <strong id="liveLocal">Pulsa "Consultar en vivo"</strong></span>
+        <span>Release GitHub: <strong id="liveRelease">—</strong></span>
+        <span>Motor de red: <strong>ScarlettUdpRelay (C# nativo)</strong></span>
+      </div>
+      <span style="font-size:12px;color:var(--muted)" id="liveNote">Funciona 100% offline en local vía file://</span>
+    </section>
+
+    <footer>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v0.3.0 (2026-12-09)</span>
+      <span>Archivo local: <code>docs/progress.html</code></span>
+    </footer>
+  </div>
+
+  <script>
+    const PHASES = [
+      {
+        id: 1,
+        status: "done",
+        badge: "Completada",
+        version: "v0.1.0",
+        title: "Tanda 1 · Base del Host Independiente y Master Directory",
+        tasks: [
+          { done: true, text: "Proyecto separado .NET 8 WPF + CLI (--headless --config) bajo Apache-2.0 y sin dependencias NuGet" },
+          { done: true, text: "API HTTP (/api/info, /api/join, /api/directory, /api/heartbeat cada 30 s) con fallback automático a localhost" },
+          { done: true, text: "Contraseñas con SHA-256 + salt aleatorio de 16 bytes y comparación en tiempo constante" },
+          { done: true, text: "Generador de script PowerShell (Firewall TCP/UDP + netsh http add urlacl) en 1 clic" }
+        ]
+      },
+      {
+        id: 2,
+        status: "done",
+        badge: "Completada",
+        version: "v0.2.0 / v0.2.1",
+        title: "Tanda 2 · Motor Propio, Stats, Mods Requeridos, Admin e i18n",
+        tasks: [
+          { done: true, text: "Motor de red 100% original ScarlettUdpRelay en C# async (sin depender de Menyoo) + adaptador externo opcional" },
+          { done: true, text: "PlayerDatabase persistente (data/players.json) con dinero, banco, nivel, posición, inventario e IPs conocidas" },
+          { done: true, text: "ServerModsService (server-mods/ SHA-256, validación HTTP 428 y descargas seguras /api/mods/download/{file})" },
+          { done: true, text: "Panel Jugadores & Admin + Moderación (Kick, Ban 1h/24h/Perm/IP, Desbanear) y cola /api/commands/poll" },
+          { done: true, text: "Icono/backdrop propios, ComboBox & ScrollBar oscuros e i18n EN/ES + packs comunitarios en vivo (v0.2.1)" }
+        ]
+      },
+      {
+        id: 3,
+        status: "done",
+        badge: "Completada",
+        version: "v0.3.0",
+        title: "Tanda 3 · Roles, Whitelist, Seguridad y Auditoría",
+        tasks: [
+          { done: true, text: "Roles y permisos (Owner / Admin / Moderador / VIP / Jugador) + API Key de administración remota segura" },
+          { done: true, text: "Modo Whitelist (whitelist.json), cola de espera prioritaria (Queue) cuando esté lleno y rate-limiting anti-spam en /api/join" },
+          { done: true, text: "Rotación diaria de logs (logs/server-YYYY-MM-DD.log), registro de auditoría Admin (audit.log) y filtros en consola" },
+          { done: true, text: "Backups automáticos programados de data/ en .zip con retención configurable y restauración en 1 clic" }
+        ]
+      },
+      {
+        id: 4,
+        status: "next",
+        badge: "Siguiente",
+        version: "v0.4.0",
+        title: "Tanda 4 · Economía, Waypoints, Identidad y Webhooks",
+        tasks: [
+          { done: false, text: "Catálogo editable de ítems (data/items.json) con categoría, peso y stack máximo para acciones Admin y Roleplay" },
+          { done: false, text: "Waypoints / puntos de teleport guardados para TP individual o masivo en 1 clic desde el panel Admin" },
+          { done: false, text: "Identidad rica del servidor: banner (/api/banner), reglas (/api/rules), enlaces Discord/Web y reinicios/anuncios programados" },
+          { done: false, text: "Webhooks nativos de Discord (HTTP POST sin NuGet) para alertas de arranque, entradas, kicks, bans y acciones Admin" }
+        ]
+      },
+      {
+        id: 5,
+        status: "planned",
+        badge: "Planificada",
+        version: "v0.5.0",
+        title: "Tanda 5 · Sincronización ScarlettNet, Recursos y Servicio Windows",
+        tasks: [
+          { done: false, text: "Evolución de ScarlettUdpRelay a bucle de sincronización real-time (posiciones, vehículos, clima y hora del servidor)" },
+          { done: false, text: "Sistema modular de recursos/plugins (resources/ con manifest.json, distribución SHA-256 al cliente y hot-reload)" },
+          { done: false, text: "Soporte multi-instancia (--profile <nombre>), watchdog de auto-reinicio y script de instalación como Windows Service (2º PC)" }
+        ]
+      },
+      {
+        id: 6,
+        status: "planned",
+        badge: "Planificada",
+        version: "v1.0.0",
+        title: "Tanda 6 · Panel Web Remoto, Auto-Update y Distribución",
+        tasks: [
+          { done: false, text: "Panel Web Admin embebido en puerto privado con token para gestionar el 2º PC desde el navegador del PC principal o móvil" },
+          { done: false, text: "Suite dotnet test + CI en GitHub Actions y test de carga con 64+ sesiones concurrentes" },
+          { done: false, text: "Auto-updater integrado del host y build win-x64 self-contained single-file listo para copiar sin runtime previo" }
+        ]
+      }
+    ];
+
+    const cardsEl = document.getElementById("cards");
+    let currentFilter = "all";
+
+    function updateSummaryAndFilters() {
+      const counts = {
+        all: PHASES.length,
+        done: PHASES.filter(p => p.status === "done").length,
+        next: PHASES.filter(p => p.status === "next").length,
+        planned: PHASES.filter(p => p.status === "planned").length
+      };
+      const pct = counts.all > 0 ? Math.round((counts.done / counts.all) * 100) : 0;
+      document.getElementById("pctLabel").textContent = `${pct}% (${counts.done} / ${counts.all} Tandas)`;
+      document.getElementById("pctFill").style.width = `${pct}%`;
+
+      const labels = {
+        all: `Todas (${counts.all})`,
+        done: `Completadas (${counts.done})`,
+        next: `Siguiente (${counts.next})`,
+        planned: `Planificadas (${counts.planned})`
+      };
+      document.querySelectorAll("[data-filter]").forEach(btn => {
+        const key = btn.dataset.filter;
+        if (labels[key]) btn.textContent = labels[key];
+      });
+    }
+
+    function renderCards() {
+      cardsEl.innerHTML = "";
+      const visible = PHASES.filter(p => currentFilter === "all" || p.status === currentFilter);
+      for (const phase of visible) {
+        const card = document.createElement("article");
+        card.className = `card ${phase.status}`;
+        const pillClass = phase.status === "done" ? "ok" : phase.status === "next" ? "warn" : "";
+        card.innerHTML = `
+          <div class="card-head">
+            <div>
+              <div class="card-ver">${phase.version}</div>
+              <h2 class="card-title">${phase.title}</h2>
+            </div>
+            <span class="pill ${pillClass}">${phase.badge}</span>
+          </div>
+          <ul class="tasks">
+            ${phase.tasks.map(t => `
+              <li>
+                <span class="mark ${t.done ? "ok" : "todo"}">${t.done ? "✓" : "○"}</span>
+                <span>${t.text}</span>
+              </li>
+            `).join("")}
+          </ul>
+        `;
+        cardsEl.appendChild(card);
+      }
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-filter]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderCards();
+      });
+    });
+
+    document.getElementById("btnLive").addEventListener("click", async () => {
+      const localEl = document.getElementById("liveLocal");
+      const relEl = document.getElementById("liveRelease");
+      const noteEl = document.getElementById("liveNote");
+      localEl.textContent = "Consultando…";
+      relEl.textContent = "Consultando…";
+
+      try {
+        const res = await fetch("http://localhost:27020/api/info");
+        if (res.ok) {
+          const info = await res.json();
+          localEl.textContent = `${info.name} · ${info.playersOnline}/${info.maxPlayers} online (${info.transportMode || "native-udp"})`;
+        } else {
+          localEl.textContent = `HTTP ${res.status}`;
+        }
+      } catch {
+        localEl.textContent = "Apagado (o puerto distinto de 27020)";
+      }
+
+      try {
+        const gh = await fetch("https://api.github.com/repos/JAlquezar/ScarlettServer/releases/latest");
+        if (gh.ok) {
+          const data = await gh.json();
+          relEl.textContent = `${data.tag_name} (${(data.published_at || "").slice(0, 10)})`;
+        } else {
+          relEl.textContent = gh.status === 404 ? "Privado / sin releases" : `HTTP ${gh.status}`;
+        }
+      } catch {
+        relEl.textContent = "Sin conexión";
+      }
+      noteEl.textContent = `Actualizado (${new Date().toLocaleTimeString()})`;
+    });
+
+    updateSummaryAndFilters();
+    renderCards();
+  </script>
+</body>
+</html>

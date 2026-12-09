@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -19,7 +18,6 @@ public partial class MainWindow : Window
     private readonly ServerApiHost _apiHost;
     private readonly ScarlettUdpRelay _udpRelay = new();
     private readonly RelayProcess _externalRelay = new();
-    private readonly StringBuilder _log = new();
     private readonly DispatcherTimer _statsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private ServerConfig _config;
     private bool _clearPasswordPending;
@@ -38,7 +36,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => ApplyDarkTitleBar();
         I18n.LanguageChanged += OnLanguageChanged;
 
-        _apiHost.Log += line => Dispatcher.BeginInvoke(() => AppendLog(line));
+        _apiHost.Log += _ => Dispatcher.BeginInvoke(RebuildConsoleText);
         _apiHost.StateChanged += () => Dispatcher.BeginInvoke(() =>
         {
             RefreshUiState();
@@ -61,6 +59,7 @@ public partial class MainWindow : Window
         RefreshPlayersList();
         RefreshModsList();
         RefreshBansList();
+        RefreshSecurityViews();
         RefreshUiState();
     }
 
@@ -80,6 +79,7 @@ public partial class MainWindow : Window
         RefreshPlayersList();
         RefreshModsList();
         RefreshBansList();
+        RefreshSecurityViews();
         if (!string.IsNullOrWhiteSpace(_selectedPlayerId))
             SelectPlayer(_selectedPlayerId);
         else
@@ -139,10 +139,12 @@ public partial class MainWindow : Window
         PageAdmin.Visibility = TabAdmin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageSecurity.Visibility = TabSecurity.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (TabAdmin.IsChecked == true) RefreshPlayersList();
         if (TabServerMods.IsChecked == true) RefreshModsList();
         if (TabBans.IsChecked == true) RefreshBansList();
+        if (TabSecurity.IsChecked == true) RefreshSecurityViews();
     }
 
     private void PopulateFields()
@@ -267,6 +269,7 @@ public partial class MainWindow : Window
         TxtStatRelay.Text = nativeUp
             ? I18n.F("str.srv.stat_udp_native_fmt", _config.RelayPort, _udpRelay.ActivePeers, _udpRelay.PacketsForwarded)
             : (extUp ? I18n.F("str.srv.stat_udp_ext_fmt", _config.RelayPort) : I18n.T("str.srv.stat_udp_off"));
+        TxtStatQueue.Text = I18n.F("str.srv.stat_queue_fmt", _apiHost.Gate.QueueCount);
     }
 
     private void OnSaveConfig(object sender, RoutedEventArgs e)
@@ -351,20 +354,7 @@ public partial class MainWindow : Window
     private void OnOpenConfigFolder(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(ServerConfigStore.BaseDirectoryOf(_configPath)) { UseShellExecute = true });
 
-    private void OnClearLog(object sender, RoutedEventArgs e) { _log.Clear(); ServerLogBox.Clear(); }
-
-    private void AppendLog(string line)
-    {
-        _log.AppendLine($"[{DateTime.Now:HH:mm:ss}] {line}");
-        if (_log.Length > 40_000)
-        {
-            string s = _log.ToString();
-            _log.Clear();
-            _log.Append(s[^20_000..]);
-        }
-        ServerLogBox.Text = _log.ToString();
-        ServerLogBox.ScrollToEnd();
-    }
+    private void AppendLog(string line) => _apiHost.EmitLog("INFO", "host", line);
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {

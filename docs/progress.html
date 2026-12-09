@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v1.0.0</span>
+          <span class="pill scarlet">Actual: v1.1.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.0.0 (2026-12-09)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.1.0 (2026-12-09)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -260,13 +260,14 @@
       },
       {
         id: 7,
-        status: "next",
-        badge: "Planificada",
+        status: "done",
+        badge: "Completada",
         version: "v1.1.0",
-        title: "Tanda 7 · Simulador ScarlettBot y Entidades 3D Co-Op",
+        title: "Tanda 7 · Simulador 3D ScarlettBot y Co-Op In-Game",
         tasks: [
-          { done: false, text: "Compatibilidad completa con ScarlettNet.asi v2.0 (20 Hz SYNC:, WORLD:{json}, teleports Admin in-game)" },
-          { done: false, text: "Simulador headless ScarlettBot para validar visibilidad de jugadores remotos en 3D con un solo PC" }
+          { done: true, text: "Compatibilidad completa con ScarlettNet.asi v2.1 (20 Hz SYNC:, WORLD:{json}, teleports Admin y peds remotos 3D)" },
+          { done: true, text: "BotSimulatorService integrado en UI, Web Admin (/admin) y CLI (--headless --with-bot) orbitando al jugador a 20 Hz en 3D" },
+          { done: true, text: "Suite xUnit verificando el ciclo join + UDP SYNC del bot (9/9 tests) y prueba E2E real con ScarlettNet.asi" }
         ]
       }
     ];

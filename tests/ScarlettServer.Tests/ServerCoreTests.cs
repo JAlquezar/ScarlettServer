@@ -228,4 +228,67 @@ public sealed class ServerCoreTests
             Directory.Delete(tmp, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task BotSimulator_JoinsAndStreamsSyncPackets()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-bot-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        int httpPort = GetFreeTcpPort();
+        int udpPort = GetFreeUdpPort();
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+
+        var cfg = new ServerConfig
+        {
+            ServerId = "bot-test",
+            ServerName = "Scarlett Bot Test",
+            InfoPort = httpPort,
+            RelayPort = udpPort,
+            MaxPlayers = 16,
+            AdminApiKey = "bot-test-key",
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        using var udp = new ScarlettUdpRelay();
+        host.Start(cfg);
+        udp.Start(udpPort, host.WorldSync);
+        try
+        {
+            host.WorldSync.UpsertEntityState("human-tester", 125.0, -340.0, 28.5, 1.2);
+            host.Bot.Start(host, cfg, "TestBot3D");
+
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (DateTime.UtcNow < deadline &&
+                   (host.Bot.PacketsSent < 4 ||
+                    !host.WorldSync.GetSnapshot().Entities.Any(e => e.PlayerId == BotSimulatorService.DefaultBotPlayerId)))
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.True(host.Bot.IsRunning);
+            Assert.True(host.Bot.PacketsSent >= 4);
+            Assert.Contains(host.WorldSync.GetSnapshot().Entities, e => e.PlayerId == BotSimulatorService.DefaultBotPlayerId);
+            Assert.Contains(host.GetOnlineSessions(), s => s.PlayerId == BotSimulatorService.DefaultBotPlayerId);
+
+            host.Bot.Stop(host);
+            Assert.False(host.Bot.IsRunning);
+            Assert.DoesNotContain(host.WorldSync.GetSnapshot().Entities, e => e.PlayerId == BotSimulatorService.DefaultBotPlayerId);
+        }
+        finally
+        {
+            host.Bot.Stop(host);
+            udp.Stop();
+            host.Stop();
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    private static int GetFreeUdpPort()
+    {
+        using var sock = new System.Net.Sockets.UdpClient(0);
+        return ((IPEndPoint)sock.Client.LocalEndPoint!).Port;
+    }
 }

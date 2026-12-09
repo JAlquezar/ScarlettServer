@@ -52,6 +52,7 @@ public static class WebAdminPanel
       <span class="pill" id="stBans">Bans: —</span>
       <span class="pill" id="stQueue">Queue: —</span>
       <span class="pill" id="stWorld">World: —</span>
+      <span class="pill" id="stBot">Bot: Off</span>
     </div>
 
     <div class="grid">
@@ -64,6 +65,7 @@ public static class WebAdminPanel
         <div class="row">
           <button onclick="reloadResources()">Hot-Reload Resources</button>
           <button onclick="createBackup()">Create Data Backup</button>
+          <button id="btnBot" class="accent" onclick="toggleBot()">Spawn 3D Bot</button>
           <button onclick="refreshAll()">Refresh Now</button>
         </div>
         <div class="muted" id="actionLog">Ready.</div>
@@ -108,6 +110,8 @@ public static class WebAdminPanel
         document.getElementById("stUnique").textContent = `Unique: ${st.uniquePlayers}`;
         document.getElementById("stBans").textContent = `Bans: ${st.activeBans}`;
         document.getElementById("stQueue").textContent = `Queue: ${st.queueLength}`;
+        document.getElementById("stBot").textContent = st.botRunning ? `Bot: ON (${st.botPacketsSent} pkt -> ${st.botFollowing || "origin"})` : "Bot: Off";
+        document.getElementById("btnBot").textContent = st.botRunning ? "Stop 3D Bot" : "Spawn 3D Bot";
         const w = await (await fetch("/api/world/state")).json();
         document.getElementById("stWorld").textContent = `World: ${w.weather} ${String(w.gameHour).padStart(2,"0")}:${String(w.gameMinute).padStart(2,"0")}`;
         const box = document.getElementById("playersBox");
@@ -134,6 +138,7 @@ public static class WebAdminPanel
     async function ban(id, name) { await api("/api/admin/ban", "POST", { playerId: id, username: name, reason: "Banned via Web Admin" }); refreshAll(); }
     async function reloadResources() { const r = await api("/api/admin/resources/reload", "POST", {}); document.getElementById("actionLog").textContent = `Resources reloaded: ${r.count}`; }
     async function createBackup() { const r = await api("/api/admin/backup", "POST", { note: "WebAdmin" }); document.getElementById("actionLog").textContent = `Backup created: ${r.fileName}`; }
+    async function toggleBot() { const r = await api("/api/admin/bot", "POST", { action: "toggle" }); document.getElementById("actionLog").textContent = r.running ? `3D Bot active (${r.botName})` : "3D Bot stopped."; refreshAll(); }
     async function applyWorld() {
       await api("/api/admin/world", "POST", { weather: document.getElementById("wWeather").value, gameHour: +document.getElementById("wHour").value, gameMinute: +document.getElementById("wMin").value });
       refreshAll();

@@ -639,7 +639,11 @@
                   <TextBox x:Name="TxtWorldTimeScale" Grid.Column="6" ToolTip="{DynamicResource str.srv.sync_scale_tip}"/>
                   <Button Grid.Column="8" Content="{DynamicResource str.srv.sync_apply}" Style="{StaticResource BtnAccent}" Click="OnApplyWorldState"/>
                 </Grid>
-                <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,8,0,0" Text="—"/>
+                <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,8,0,8" Text="—"/>
+                <DockPanel>
+                  <Button x:Name="BtnToggleBot" Content="{DynamicResource str.srv.bot_start_btn}" Style="{StaticResource Btn}" Padding="10,5" Click="OnToggleTestBot"/>
+                  <TextBlock x:Name="TxtBotStatus" FontSize="11.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" Text="—"/>
+                </DockPanel>
               </StackPanel>
             </Border>
 

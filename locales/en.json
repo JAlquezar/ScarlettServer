@@ -205,6 +205,11 @@
     "str.srv.web_admin_no_key": "Tip: Generate an Admin API Key in the Security tab before signing into /admin.",
     "str.srv.check_update_btn": "Check Host Update",
     "str.srv.update_up_to_date_fmt": "Scarlett Server Host is up to date ({0}).",
-    "str.srv.update_avail_fmt": "Update available: {0} (current: {1}).\nDownload SHA-256 verified update and restart now?"
+    "str.srv.update_avail_fmt": "Update available: {0} (current: {1}).\nDownload SHA-256 verified update and restart now?",
+    "str.srv.bot_start_btn": "Spawn 3D Test Bot",
+    "str.srv.bot_stop_btn": "Stop 3D Test Bot",
+    "str.srv.bot_idle": "Bot idle (spawns a simulated 2nd player orbiting your coords at 20 Hz).",
+    "str.srv.bot_running_fmt": "Bot '{0}' active -> orbiting {1} ({2} UDP SYNC pkts sent)",
+    "str.srv.bot_need_server": "Start the server first before spawning the 3D test bot."
   }
 }

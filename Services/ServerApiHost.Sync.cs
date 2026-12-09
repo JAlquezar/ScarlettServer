@@ -15,11 +15,41 @@ internal sealed record WorldSyncInput(
     double Speed);
 
 internal sealed record AdminWorldUpdateInput(string? Weather, int? GameHour, int? GameMinute, int? TimeScale);
+internal sealed record AdminBotRequest(string? Action, string? Name);
 
 public sealed partial class ServerApiHost
 {
     public WorldSyncService WorldSync { get; }
     public ResourcePackService Resources { get; }
+    public BotSimulatorService Bot { get; } = new();
+
+    public string RegisterInternalSession(string playerId, string username)
+    {
+        PlayerRecord rec = Players.UpsertOnJoin(playerId, username, "#3FBF7F", "Scarlett 3D Test Bot", "127.0.0.1");
+        string token = Guid.NewGuid().ToString("N");
+        _sessions[token] = new ActiveSession
+        {
+            SessionToken = token,
+            PlayerId = rec.PlayerId,
+            Username = rec.Username,
+            Ip = "127.0.0.1",
+        };
+        StateChanged?.Invoke();
+        return token;
+    }
+
+    public void UnregisterInternalSession(string playerId)
+    {
+        bool removed = false;
+        foreach (var kv in _sessions)
+        {
+            if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (_sessions.TryRemove(kv.Key, out _)) removed = true;
+            }
+        }
+        if (removed) StateChanged?.Invoke();
+    }
 
     private async Task<bool> HandleSyncAndResourceRoutesAsync(HttpListenerContext ctx, string method, string path)
     {
@@ -110,6 +140,33 @@ public sealed partial class ServerApiHost
             EmitLog("INFO", "resources", $"Hot-reloaded {reloaded.Count} modular resources.");
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, count = reloaded.Count, resources = reloaded });
+            return true;
+        }
+
+        if (method == "POST" && path == "/api/admin/bot")
+        {
+            AdminBotRequest? req = JsonSerializer.Deserialize<AdminBotRequest>(body, JsonOptions);
+            string action = (req?.Action ?? "toggle").Trim().ToLowerInvariant();
+            bool shouldRun = action switch
+            {
+                "start" => true,
+                "stop" => false,
+                _ => !Bot.IsRunning,
+            };
+
+            if (shouldRun) Bot.Start(this, _config, req?.Name);
+            else Bot.Stop(this);
+
+            Logs.WriteAudit("RemoteAPI", "test_bot", Bot.BotPlayerId, shouldRun ? "started" : "stopped");
+            StateChanged?.Invoke();
+            await WriteJsonAsync(ctx.Response, 200, new
+            {
+                ok = true,
+                running = Bot.IsRunning,
+                botName = Bot.BotName,
+                packetsSent = Bot.PacketsSent,
+                following = Bot.FollowingPlayerId,
+            });
             return true;
         }
 

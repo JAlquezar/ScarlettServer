@@ -38,6 +38,19 @@ public partial class MainWindow
             $"{snap.GameHour:00}:{snap.GameMinute:00}",
             snap.TimeScale,
             snap.Entities.Count);
+
+        if (BtnToggleBot is not null && TxtBotStatus is not null)
+        {
+            bool running = _apiHost.Bot.IsRunning;
+            BtnToggleBot.Content = I18n.T(running ? "str.srv.bot_stop_btn" : "str.srv.bot_start_btn");
+            TxtBotStatus.Text = running
+                ? I18n.F(
+                    "str.srv.bot_running_fmt",
+                    _apiHost.Bot.BotName,
+                    string.IsNullOrWhiteSpace(_apiHost.Bot.FollowingPlayerId) ? "origin" : _apiHost.Bot.FollowingPlayerId,
+                    _apiHost.Bot.PacketsSent)
+                : I18n.T("str.srv.bot_idle");
+        }
     }
 
     private void RefreshResourcesList()
@@ -127,6 +140,24 @@ public partial class MainWindow
 
         RefreshWorldSyncSummary();
         AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale})");
+    }
+
+    private void OnToggleTestBot(object sender, RoutedEventArgs e)
+    {
+        if (_apiHost.Bot.IsRunning)
+        {
+            _apiHost.Bot.Stop(_apiHost);
+        }
+        else
+        {
+            if (!_apiHost.IsRunning)
+            {
+                MessageBox.Show(this, I18n.T("str.srv.bot_need_server"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            _apiHost.Bot.Start(_apiHost, _config);
+        }
+        RefreshWorldSyncSummary();
     }
 
     private void OnReloadResources(object sender, RoutedEventArgs e)

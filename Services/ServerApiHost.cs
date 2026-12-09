@@ -180,6 +180,7 @@ public sealed partial class ServerApiHost : IDisposable
 
     public void Stop()
     {
+        Bot.Stop(this);
         bool wasRunning = IsRunning;
         _cts?.Cancel();
         try { _listener?.Stop(); } catch { /* closing */ }

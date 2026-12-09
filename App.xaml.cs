@@ -13,6 +13,7 @@ public partial class App : Application
     private void OnStartup(object sender, StartupEventArgs e)
     {
         bool headless = false;
+        bool withBot = false;
         string? configPath = null;
         string? profileName = null;
         int waitPid = 0;
@@ -21,6 +22,8 @@ public partial class App : Application
         {
             if (e.Args[i].Equals("--headless", StringComparison.OrdinalIgnoreCase))
                 headless = true;
+            else if (e.Args[i].Equals("--with-bot", StringComparison.OrdinalIgnoreCase))
+                withBot = true;
             else if (e.Args[i].Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
                 configPath = e.Args[++i];
             else if (e.Args[i].Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
@@ -46,7 +49,7 @@ public partial class App : Application
         if (headless)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            StartHeadless(configPath);
+            StartHeadless(configPath, withBot);
             return;
         }
 
@@ -59,7 +62,7 @@ public partial class App : Application
         win.Show();
     }
 
-    private void StartHeadless(string? configPath)
+    private void StartHeadless(string? configPath, bool withBot = false)
     {
         ServerConfig cfg = ServerConfigStore.Load(configPath);
         if (!File.Exists(string.IsNullOrWhiteSpace(configPath) ? ServerConfigStore.DefaultPath : configPath))
@@ -90,6 +93,11 @@ public partial class App : Application
             else
             {
                 _headlessUdp.Start(cfg.RelayPort, _headlessApi.WorldSync);
+            }
+
+            if (withBot)
+            {
+                _headlessApi.Bot.Start(_headlessApi, cfg);
             }
 
             Console.WriteLine($"[headless] ScarlettServer v1.0.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");

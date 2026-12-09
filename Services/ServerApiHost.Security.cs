@@ -44,6 +44,9 @@ public sealed partial class ServerApiHost
                 whitelistEnabled = _config.EnableWhitelist,
                 uniquePlayers = Players.Count,
                 activeBans = Moderation.ActiveCount,
+                botRunning = Bot.IsRunning,
+                botPacketsSent = Bot.PacketsSent,
+                botFollowing = Bot.FollowingPlayerId,
                 sessions = GetOnlineSessions(),
                 queue = Gate.Snapshot(),
             });

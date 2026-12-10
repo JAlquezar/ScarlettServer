@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v1.1.0</span>
+          <span class="pill scarlet">Actual: v1.2.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.1.0 (2026-12-09)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.2.0 (2026-12-10)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -265,9 +265,44 @@
         version: "v1.1.0",
         title: "Tanda 7 · Simulador 3D ScarlettBot y Co-Op In-Game",
         tasks: [
-          { done: true, text: "Compatibilidad completa con ScarlettNet.asi v2.1 (20 Hz SYNC:, WORLD:{json}, teleports Admin y peds remotos 3D)" },
-          { done: true, text: "BotSimulatorService integrado en UI, Web Admin (/admin) y CLI (--headless --with-bot) orbitando al jugador a 20 Hz en 3D" },
-          { done: true, text: "Suite xUnit verificando el ciclo join + UDP SYNC del bot (9/9 tests) y prueba E2E real con ScarlettNet.asi" }
+          { done: true, text: "Compatibilidad completa con ScarlettNet.asi (20 Hz SYNC:, WORLD:{json}, teleports Admin y peds remotos 3D)" },
+          { done: true, text: "BotSimulatorService integrado en UI, Web Admin (/admin) y CLI (--headless --with-bot) con nombre/radio/velocidad configurables" },
+          { done: true, text: "Poderes rápidos Admin (Curar, Modo Dios, Reparar, Munición Infinita), spawner de vehículos y presets de mundo (9/9 tests)" }
+        ]
+      },
+      {
+        id: 8,
+        status: "done",
+        badge: "Completada",
+        version: "v1.2.0",
+        title: "Tanda 8 · Fases 1–2 Online: Chat UDP, Killfeed y Admin Robusto",
+        tasks: [
+          { done: true, text: "ScarlettUdpRelay extendido con paquetes CHAT: y EVENT: (joins, kicks, bajas PvP y mensajes en vivo)" },
+          { done: true, text: "Barra de Chat en vivo en el Dashboard del Host + endpoint HTTP POST /api/admin/chat" },
+          { done: true, text: "Controles Sin Policía (Never Wanted ON/OFF) y Borrar Vehículos spawneados + anti-rebote 350 ms" },
+          { done: true, text: "Catálogo limpio sin modelos inválidos (annihilator/hydra) y test xUnit UDP Chat/Event (10/10 tests)" }
+        ]
+      },
+      {
+        id: 9,
+        status: "next",
+        badge: "Siguiente (Fases 3–4)",
+        version: "v1.3.0 / v1.4.0",
+        title: "Tanda 9 · Fases 3–4: Perfiles de Personaje, Save 100% y Economía",
+        tasks: [
+          { done: false, text: "Gestión de apariencia/personaje por jugador y política de Save 100% online en el servidor" },
+          { done: false, text: "Sincronización bidireccional real de dinero, armas, inventario y garaje persistente" }
+        ]
+      },
+      {
+        id: 10,
+        status: "planned",
+        badge: "Planificada (Fases 5–6)",
+        version: "v1.5.0+",
+        title: "Tanda 10 · Fases 5–6: Arquitectura Autoritativa estilo OneSync",
+        tasks: [
+          { done: false, text: "Routing de vehículos 3D con timestamps, velocidad/cuaterniones y ownership dinámico + culling por distancia" },
+          { done: false, text: "Validación server-side de impactos PvP (compensación de latencia) y modos Deathmatch / Carreras" }
         ]
       }
     ];

@@ -16,12 +16,44 @@ internal sealed record WorldSyncInput(
 
 internal sealed record AdminWorldUpdateInput(string? Weather, int? GameHour, int? GameMinute, int? TimeScale);
 internal sealed record AdminBotRequest(string? Action, string? Name);
+internal sealed record AdminChatInput(string? Sender, string? Message);
 
 public sealed partial class ServerApiHost
 {
     public WorldSyncService WorldSync { get; }
     public ResourcePackService Resources { get; }
     public BotSimulatorService Bot { get; } = new();
+    public ScarlettUdpRelay? UdpRelay { get; private set; }
+
+    public void AttachUdpRelay(ScarlettUdpRelay? relay) => UdpRelay = relay;
+
+    public void BroadcastEvent(string kind, string text)
+    {
+        string cleanKind = SanitizePipeField(kind);
+        string cleanText = SanitizePipeField(text);
+        if (string.IsNullOrWhiteSpace(cleanKind) || string.IsNullOrWhiteSpace(cleanText))
+            return;
+
+        UdpRelay?.BroadcastRaw($"EVENT:{cleanKind}|{cleanText}");
+        EmitLog("INFO", "event", $"[{cleanKind}] {cleanText}");
+    }
+
+    public void SendHostChat(string sender, string message)
+    {
+        string cleanSender = SanitizePipeField(string.IsNullOrWhiteSpace(sender) ? "[Server]" : sender);
+        string cleanMsg = SanitizePipeField(message);
+        if (string.IsNullOrWhiteSpace(cleanMsg))
+            return;
+
+        if (cleanMsg.Length > 180)
+            cleanMsg = cleanMsg[..180];
+
+        UdpRelay?.BroadcastRaw($"CHAT:{cleanSender}|{cleanMsg}");
+        EmitLog("INFO", "chat", $"{cleanSender}: {cleanMsg}");
+    }
+
+    private static string SanitizePipeField(string value)
+        => value.Replace('|', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim();
 
     public string RegisterInternalSession(string playerId, string username)
     {
@@ -167,6 +199,22 @@ public sealed partial class ServerApiHost
                 packetsSent = Bot.PacketsSent,
                 following = Bot.FollowingPlayerId,
             });
+            return true;
+        }
+
+        if (method == "POST" && path == "/api/admin/chat")
+        {
+            AdminChatInput? req = JsonSerializer.Deserialize<AdminChatInput>(body, JsonOptions);
+            string msg = req?.Message?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(msg))
+            {
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Empty chat message." });
+                return true;
+            }
+            string sender = string.IsNullOrWhiteSpace(req?.Sender) ? "[Admin]" : req.Sender.Trim();
+            SendHostChat(sender, msg);
+            Logs.WriteAudit("RemoteAPI", "chat", sender, msg);
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true });
             return true;
         }
 

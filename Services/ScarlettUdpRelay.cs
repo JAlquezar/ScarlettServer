@@ -122,6 +122,10 @@ public sealed class ScarlettUdpRelay : IDisposable
 
                 if (ctrlKind == "SYNC")
                     HandleSyncPacket(payload);
+                else if (ctrlKind == "CHAT")
+                    Line?.Invoke($"[chat] {payload.Replace('|', ':')}");
+                else if (ctrlKind == "EVENT")
+                    Line?.Invoke($"[event] {payload.Replace('|', ' ')}");
             }
 
             if (_peers.TryGetValue(senderKey, out PeerEntry? sender))
@@ -196,6 +200,26 @@ public sealed class ScarlettUdpRelay : IDisposable
         }
     }
 
+    public void BroadcastRaw(string packet)
+    {
+        if (!IsRunning || _udp is null || string.IsNullOrWhiteSpace(packet) || _peers.IsEmpty)
+            return;
+
+        byte[] bytes = Encoding.UTF8.GetBytes(packet);
+        foreach (var kv in _peers)
+        {
+            try
+            {
+                _ = _udp.SendAsync(bytes, kv.Value.EndPoint);
+                Interlocked.Increment(ref _packetsForwarded);
+            }
+            catch
+            {
+                // Ignore transient peer send error.
+            }
+        }
+    }
+
     private void PruneStalePeers()
     {
         DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-60);
@@ -229,6 +253,18 @@ public sealed class ScarlettUdpRelay : IDisposable
         {
             kind = "SYNC";
             payload = text[5..].Trim();
+            return true;
+        }
+        if (text.StartsWith("CHAT:", StringComparison.Ordinal))
+        {
+            kind = "CHAT";
+            payload = text[5..].Trim();
+            return true;
+        }
+        if (text.StartsWith("EVENT:", StringComparison.Ordinal))
+        {
+            kind = "EVENT";
+            payload = text[6..].Trim();
             return true;
         }
         return false;

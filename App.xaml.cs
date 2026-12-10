@@ -71,6 +71,7 @@ public partial class App : Application
         _headlessApi = new ServerApiHost(configPath);
         _headlessUdp = new ScarlettUdpRelay();
         _headlessRelay = new RelayProcess();
+        _headlessApi.AttachUdpRelay(_headlessUdp);
         _headlessApi.Log += line => Console.WriteLine(line);
         _headlessUdp.Line += line => Console.WriteLine(line);
         _headlessRelay.Line += line => Console.WriteLine($"[relay] {line}");
@@ -100,7 +101,7 @@ public partial class App : Application
                 _headlessApi.Bot.Start(_headlessApi, cfg);
             }
 
-            Console.WriteLine($"[headless] ScarlettServer v1.1.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
+            Console.WriteLine($"[headless] ScarlettServer v1.2.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
         }
         catch (Exception ex)
         {

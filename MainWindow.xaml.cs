@@ -33,6 +33,7 @@ public partial class MainWindow : Window
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
 
         _apiHost = new ServerApiHost(_configPath);
+        _apiHost.AttachUdpRelay(_udpRelay);
 
         InitializeComponent();
         SourceInitialized += (_, _) => ApplyDarkTitleBar();

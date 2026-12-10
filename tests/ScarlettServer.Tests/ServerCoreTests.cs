@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using ScarlettServer;
 using ScarlettServer.Services;
@@ -280,6 +281,78 @@ public sealed class ServerCoreTests
         finally
         {
             host.Bot.Stop(host);
+            udp.Stop();
+            host.Stop();
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task UdpRelay_ForwardsChatAndEvents_And_AdminChatBroadcasts()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-chat-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        int httpPort = GetFreeTcpPort();
+        int udpPort = GetFreeUdpPort();
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+
+        var cfg = new ServerConfig
+        {
+            ServerId = "chat-test",
+            ServerName = "Scarlett Chat Test",
+            InfoPort = httpPort,
+            RelayPort = udpPort,
+            MaxPlayers = 16,
+            AdminApiKey = "chat-test-key",
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        using var udp = new ScarlettUdpRelay();
+        host.AttachUdpRelay(udp);
+        host.Start(cfg);
+        udp.Start(udpPort, host.WorldSync);
+        try
+        {
+            using var peer1 = new System.Net.Sockets.UdpClient(0);
+            using var peer2 = new System.Net.Sockets.UdpClient(0);
+            var serverEp = new IPEndPoint(IPAddress.Loopback, udpPort);
+
+            await peer1.SendAsync(Encoding.UTF8.GetBytes("HELLO:tok1"), serverEp);
+            await peer2.SendAsync(Encoding.UTF8.GetBytes("HELLO:tok2"), serverEp);
+            _ = await peer1.ReceiveAsync(); // WELCOME
+            _ = await peer2.ReceiveAsync(); // WELCOME
+
+            await peer1.SendAsync(Encoding.UTF8.GetBytes("CHAT:Alice|Hola mundo"), serverEp);
+            string receivedChat = "";
+            DateTime deadline = DateTime.UtcNow.AddSeconds(3);
+            while (DateTime.UtcNow < deadline && string.IsNullOrEmpty(receivedChat))
+            {
+                var res = await peer2.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
+                string txt = Encoding.UTF8.GetString(res.Buffer);
+                if (txt.StartsWith("CHAT:", StringComparison.Ordinal)) receivedChat = txt;
+            }
+            Assert.Equal("CHAT:Alice|Hola mundo", receivedChat);
+
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{httpPort}") };
+            http.DefaultRequestHeaders.Add("X-Admin-Key", "chat-test-key");
+            HttpResponseMessage adminRes = await http.PostAsJsonAsync("/api/admin/chat", new { sender = "[Admin]", message = "Bienvenidos" });
+            adminRes.EnsureSuccessStatusCode();
+
+            string adminBroadcast = "";
+            deadline = DateTime.UtcNow.AddSeconds(3);
+            while (DateTime.UtcNow < deadline && string.IsNullOrEmpty(adminBroadcast))
+            {
+                var res = await peer1.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(2));
+                string txt = Encoding.UTF8.GetString(res.Buffer);
+                if (txt.StartsWith("CHAT:[Admin]", StringComparison.Ordinal)) adminBroadcast = txt;
+            }
+            Assert.Equal("CHAT:[Admin]|Bienvenidos", adminBroadcast);
+        }
+        finally
+        {
             udp.Stop();
             host.Stop();
             Directory.Delete(tmp, recursive: true);

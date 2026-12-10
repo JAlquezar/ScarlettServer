@@ -1,12 +1,26 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ScarlettServer.Services;
 
 namespace ScarlettServer;
 
 public partial class MainWindow
 {
+    private readonly Dictionary<string, DateTimeOffset> _quickDebounceUtc = new(StringComparer.Ordinal);
+
+    private bool CanDispatchQuickAction(string key)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (_quickDebounceUtc.TryGetValue(key, out DateTimeOffset last)
+            && (now - last).TotalMilliseconds < 350)
+        {
+            return false;
+        }
+        _quickDebounceUtc[key] = now;
+        return true;
+    }
     private void PopulateVehicleSpawnerCombo()
     {
         if (CmbSpawnVehicle is null) return;
@@ -34,6 +48,7 @@ public partial class MainWindow
 
     private void OnQuickHeal(object sender, RoutedEventArgs e)
     {
+        if (!CanDispatchQuickAction("heal")) return;
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
         _apiHost.ExecuteAdminAction(rec.PlayerId, "heal");
@@ -41,6 +56,7 @@ public partial class MainWindow
 
     private void OnQuickGodOn(object sender, RoutedEventArgs e)
     {
+        if (!CanDispatchQuickAction("god_on")) return;
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
         _apiHost.ExecuteAdminAction(rec.PlayerId, "godmode", new Dictionary<string, string> { ["enabled"] = "true" });
@@ -48,6 +64,7 @@ public partial class MainWindow
 
     private void OnQuickGodOff(object sender, RoutedEventArgs e)
     {
+        if (!CanDispatchQuickAction("god_off")) return;
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
         _apiHost.ExecuteAdminAction(rec.PlayerId, "godmode", new Dictionary<string, string> { ["enabled"] = "false" });
@@ -55,6 +72,7 @@ public partial class MainWindow
 
     private void OnQuickRepairVehicle(object sender, RoutedEventArgs e)
     {
+        if (!CanDispatchQuickAction("repair_veh")) return;
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
         _apiHost.ExecuteAdminAction(rec.PlayerId, "repair_vehicle");
@@ -62,6 +80,7 @@ public partial class MainWindow
 
     private void OnQuickInfiniteAmmo(object sender, RoutedEventArgs e)
     {
+        if (!CanDispatchQuickAction("inf_ammo")) return;
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
         _apiHost.ExecuteAdminAction(rec.PlayerId, "give_item", new Dictionary<string, string>
@@ -78,12 +97,54 @@ public partial class MainWindow
 
     private void SendQuickWanted(int level)
     {
+        if (!CanDispatchQuickAction($"wanted_{level}")) return;
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
         _apiHost.ExecuteAdminAction(rec.PlayerId, "wanted", new Dictionary<string, string>
         {
             ["level"] = level.ToString(CultureInfo.InvariantCulture),
         });
+    }
+
+    private void OnQuickNeverWantedOn(object sender, RoutedEventArgs e) => SendNeverWanted(true);
+    private void OnQuickNeverWantedOff(object sender, RoutedEventArgs e) => SendNeverWanted(false);
+
+    private void SendNeverWanted(bool enabled)
+    {
+        if (!CanDispatchQuickAction($"never_wanted_{enabled}")) return;
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "never_wanted", new Dictionary<string, string>
+        {
+            ["enabled"] = enabled ? "true" : "false",
+        });
+    }
+
+    private void OnQuickClearVehicles(object sender, RoutedEventArgs e)
+    {
+        if (!CanDispatchQuickAction("clear_vehicles")) return;
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "clear_vehicles");
+    }
+
+    private void OnHostChatKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            SendHostChatFromInput();
+        }
+    }
+
+    private void OnSendHostChat(object sender, RoutedEventArgs e) => SendHostChatFromInput();
+
+    private void SendHostChatFromInput()
+    {
+        string text = TxtHostChat.Text.Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+        _apiHost.SendHostChat("[Server]", text);
+        TxtHostChat.Clear();
     }
 
     private void OnPullLiveCoords(object sender, RoutedEventArgs e)

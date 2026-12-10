@@ -197,6 +197,7 @@ public sealed partial class ServerApiHost
         string host = ResolveHostFromRequest(ctx.Request);
         string relayAddress = $"{host}:{_config.RelayPort}";
         EmitLog("INFO", "join", $"'{rec.Username}' ({rec.PlayerId}, {role}) conectado -> {relayAddress}");
+        BroadcastEvent("join", $"{rec.Username} joined the server");
         _ = DiscordWebhookService.SendEventFireAndForget(_config, "join", "Player Joined", $"**{rec.Username}** (`{role}`) joined via `{_config.TransportMode}`.", 0x3B82F6);
 
         await WriteJsonAsync(ctx.Response, 200, new

@@ -362,6 +362,36 @@ public sealed class ServerCoreTests
 
             using JsonDocument prof = JsonDocument.Parse(await http.GetStringAsync("/api/player/profile?playerId=char-p1"));
             Assert.Equal("0x3D4B2FC9141785F8", prof.RootElement.GetProperty("characterModel").GetString());
+
+            using JsonDocument? joinDoc = await joinRes.Content.ReadFromJsonAsync<JsonDocument>();
+            string tok = joinDoc!.RootElement.GetProperty("sessionToken").GetString()!;
+            HttpResponseMessage bankDep = await http.PostAsJsonAsync("/api/economy/bank", new { sessionToken = tok, action = "deposit", amount = 2000 });
+            bankDep.EnsureSuccessStatusCode();
+            using JsonDocument depDoc = JsonDocument.Parse(await bankDep.Content.ReadAsStringAsync());
+            Assert.True(depDoc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal(3000, depDoc.RootElement.GetProperty("cash").GetInt64());
+            Assert.Equal(17000, depDoc.RootElement.GetProperty("bank").GetInt64());
+
+            HttpResponseMessage buy1 = await http.PostAsJsonAsync("/api/economy/buy", new { sessionToken = tok, itemId = "sanchez" });
+            buy1.EnsureSuccessStatusCode();
+            using JsonDocument buy1Doc = JsonDocument.Parse(await buy1.Content.ReadAsStringAsync());
+            Assert.True(buy1Doc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.False(buy1Doc.RootElement.GetProperty("alreadyOwned").GetBoolean());
+            Assert.Equal(12000, buy1Doc.RootElement.GetProperty("cash").GetInt64() + buy1Doc.RootElement.GetProperty("bank").GetInt64());
+
+            HttpResponseMessage buy2 = await http.PostAsJsonAsync("/api/economy/buy", new { sessionToken = tok, itemId = "sanchez" });
+            buy2.EnsureSuccessStatusCode();
+            using JsonDocument buy2Doc = JsonDocument.Parse(await buy2.Content.ReadAsStringAsync());
+            Assert.True(buy2Doc.RootElement.GetProperty("ok").GetBoolean());
+            Assert.True(buy2Doc.RootElement.GetProperty("alreadyOwned").GetBoolean());
+            Assert.Equal(12000, buy2Doc.RootElement.GetProperty("cash").GetInt64() + buy2Doc.RootElement.GetProperty("bank").GetInt64());
+
+            HttpResponseMessage liveRes = await http.PostAsJsonAsync("/api/player/live", new { sessionToken = tok, cash = 2500, health = 140, x = 412.5, y = -910.25, z = 29.0 });
+            liveRes.EnsureSuccessStatusCode();
+            using JsonDocument profAfter = JsonDocument.Parse(await http.GetStringAsync($"/api/player/profile?token={Uri.EscapeDataString(tok)}"));
+            JsonElement stAfter = profAfter.RootElement.GetProperty("stats");
+            Assert.Equal(412.5, stAfter.GetProperty("posX").GetDouble());
+            Assert.Contains("sanchez", stAfter.GetProperty("ownedVehicles").EnumerateArray().Select(v => v.GetString()));
         }
         finally
         {

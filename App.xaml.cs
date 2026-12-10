@@ -101,7 +101,7 @@ public partial class App : Application
                 _headlessApi.Bot.Start(_headlessApi, cfg);
             }
 
-            Console.WriteLine($"[headless] ScarlettServer v1.3.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
+            Console.WriteLine($"[headless] ScarlettServer v1.4.0 ready on {_headlessApi.BoundPrefix} ({cfg.Visibility}, {cfg.TransportMode})");
         }
         catch (Exception ex)
         {

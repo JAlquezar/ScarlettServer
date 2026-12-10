@@ -21,6 +21,7 @@ public sealed class PlayerStats
     public double PosY { get; set; }
     public double PosZ { get; set; }
     public List<InventoryItem> Inventory { get; set; } = new();
+    public List<string> OwnedVehicles { get; set; } = new();
 }
 
 public sealed class PlayerRecord
@@ -144,6 +145,7 @@ public sealed class PlayerDatabase
                 PosY = incoming.PosY,
                 PosZ = incoming.PosZ,
                 Inventory = incoming.Inventory ?? new List<InventoryItem>(),
+                OwnedVehicles = (incoming.OwnedVehicles is { Count: > 0 } ? incoming.OwnedVehicles : rec.Stats.OwnedVehicles) ?? new List<string>(),
             };
             rec.LastSeenUtc = DateTimeOffset.UtcNow;
             SaveUnlocked();
@@ -183,6 +185,104 @@ public sealed class PlayerDatabase
             rec.CharacterModel = (model ?? string.Empty).Trim();
             SaveUnlocked();
             return Clone(rec);
+        }
+    }
+
+    public PlayerRecord? MergeLiveSync(string playerId, long? cash, int health, double x, double y, double z)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out PlayerRecord? rec)) return null;
+            rec.Stats.OwnedVehicles ??= new List<string>();
+            rec.Stats.Inventory ??= new List<InventoryItem>();
+            if (cash is >= 0) rec.Stats.Money = cash.Value;
+            if (health > 0) rec.Stats.Health = Math.Clamp(health, 1, 1000);
+            rec.Stats.PosX = Math.Round(x, 2);
+            rec.Stats.PosY = Math.Round(y, 2);
+            rec.Stats.PosZ = Math.Round(z, 2);
+            rec.LastSeenUtc = DateTimeOffset.UtcNow;
+            SaveUnlocked();
+            return Clone(rec);
+        }
+    }
+
+    public (bool Ok, string Code, bool AlreadyOwned, PlayerRecord? Record) TryPurchase(
+        string playerId,
+        string itemId,
+        string itemName,
+        long price,
+        bool isVehicle)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out PlayerRecord? rec))
+                return (false, "player_not_found", false, null);
+
+            rec.Stats.OwnedVehicles ??= new List<string>();
+            rec.Stats.Inventory ??= new List<InventoryItem>();
+            string cleanId = itemId.Trim();
+
+            if (isVehicle && rec.Stats.OwnedVehicles.Contains(cleanId, StringComparer.OrdinalIgnoreCase))
+                return (true, "owned", true, Clone(rec));
+
+            long cost = Math.Max(0, price);
+            long totalFunds = Math.Max(0, rec.Stats.Money) + Math.Max(0, rec.Stats.Bank);
+            if (totalFunds < cost)
+                return (false, "insufficient_funds", false, Clone(rec));
+
+            long takeCash = Math.Min(Math.Max(0, rec.Stats.Money), cost);
+            rec.Stats.Money = Math.Max(0, rec.Stats.Money - takeCash);
+            long rem = cost - takeCash;
+            if (rem > 0)
+                rec.Stats.Bank = Math.Max(0, rec.Stats.Bank - rem);
+
+            if (isVehicle)
+            {
+                rec.Stats.OwnedVehicles.Add(cleanId.ToLowerInvariant());
+            }
+            else
+            {
+                InventoryItem? existing = rec.Stats.Inventory.FirstOrDefault(
+                    i => i.ItemId.Equals(cleanId, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                    existing.Quantity++;
+                else
+                    rec.Stats.Inventory.Add(new InventoryItem { ItemId = cleanId, Name = itemName, Quantity = 1 });
+            }
+
+            rec.LastSeenUtc = DateTimeOffset.UtcNow;
+            SaveUnlocked();
+            return (true, "purchased", false, Clone(rec));
+        }
+    }
+
+    public (bool Ok, string Code, PlayerRecord? Record) TransferBank(string playerId, long amount, bool isDeposit)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out PlayerRecord? rec))
+                return (false, "player_not_found", null);
+            if (amount <= 0)
+                return (false, "invalid_amount", Clone(rec));
+
+            if (isDeposit)
+            {
+                if (rec.Stats.Money < amount)
+                    return (false, "insufficient_funds", Clone(rec));
+                rec.Stats.Money -= amount;
+                rec.Stats.Bank += amount;
+            }
+            else
+            {
+                if (rec.Stats.Bank < amount)
+                    return (false, "insufficient_funds", Clone(rec));
+                rec.Stats.Bank -= amount;
+                rec.Stats.Money += amount;
+            }
+
+            rec.LastSeenUtc = DateTimeOffset.UtcNow;
+            SaveUnlocked();
+            return (true, isDeposit ? "deposited" : "withdrawn", Clone(rec));
         }
     }
 

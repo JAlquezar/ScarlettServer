@@ -39,6 +39,8 @@ public sealed partial class ServerApiHost
                 return;
             if (await HandleSyncAndResourceRoutesAsync(ctx, method, path))
                 return;
+            if (await HandleEconomyRoutesAsync(ctx, method, path))
+                return;
             if (method == "GET" && path == "/api/mods")
             {
                 await WriteJsonAsync(ctx.Response, 200, new { enforce = _config.EnforceRequiredMods, mods = _config.RequiredMods });
@@ -219,6 +221,11 @@ public sealed partial class ServerApiHost
     private async Task HandlePlayerProfileAsync(HttpListenerContext ctx)
     {
         string? playerId = ctx.Request.QueryString["playerId"];
+        if (string.IsNullOrWhiteSpace(playerId) &&
+            TryResolveSession(null, ctx, out ActiveSession? active))
+        {
+            playerId = active.PlayerId;
+        }
         PlayerRecord? rec = string.IsNullOrWhiteSpace(playerId) ? null : Players.GetById(playerId);
         if (rec is null)
         {

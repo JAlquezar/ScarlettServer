@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v1.2.0</span>
+          <span class="pill scarlet">Actual: v1.3.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.2.0 (2026-12-10)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.3.0 (2026-12-10)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -285,21 +285,32 @@
       },
       {
         id: 9,
-        status: "next",
-        badge: "Siguiente (Fases 3–4)",
-        version: "v1.3.0 / v1.4.0",
-        title: "Tanda 9 · Fases 3–4: Perfiles de Personaje, Save 100% y Economía",
+        status: "done",
+        badge: "Completada",
+        version: "v1.3.0",
+        title: "Tanda 9 · Fase 3: Perfiles de Personaje y Eventos Multilingües",
         tasks: [
-          { done: false, text: "Gestión de apariencia/personaje por jugador y política de Save 100% online en el servidor" },
-          { done: false, text: "Sincronización bidireccional real de dinero, armas, inventario y garaje persistente" }
+          { done: true, text: "Persistencia de CharacterModel en PlayerDatabase (/api/join y /api/player/profile)" },
+          { done: true, text: "Eventos estructurados join/leave para traducción automática EN/ES en cliente" },
+          { done: true, text: "Verificación xUnit end-to-end de guardado de personaje y perfil aislado" }
         ]
       },
       {
         id: 10,
+        status: "next",
+        badge: "Siguiente (Fase 4)",
+        version: "v1.4.0",
+        title: "Tanda 10 · Fase 4: Economía Real, Inventario y Persistencia",
+        tasks: [
+          { done: false, text: "Sincronización bidireccional real de dinero, armas, inventario y garaje persistente" }
+        ]
+      },
+      {
+        id: 11,
         status: "planned",
         badge: "Planificada (Fases 5–6)",
         version: "v1.5.0+",
-        title: "Tanda 10 · Fases 5–6: Arquitectura Autoritativa estilo OneSync",
+        title: "Tanda 11 · Fases 5–6: Arquitectura Autoritativa estilo OneSync",
         tasks: [
           { done: false, text: "Routing de vehículos 3D con timestamps, velocidad/cuaterniones y ownership dinámico + culling por distancia" },
           { done: false, text: "Validación server-side de impactos PvP (compensación de latencia) y modos Deathmatch / Carreras" }

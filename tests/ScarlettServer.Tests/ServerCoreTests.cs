@@ -350,6 +350,18 @@ public sealed class ServerCoreTests
                 if (txt.StartsWith("CHAT:[Admin]", StringComparison.Ordinal)) adminBroadcast = txt;
             }
             Assert.Equal("CHAT:[Admin]|Bienvenidos", adminBroadcast);
+
+            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            {
+                playerId = "char-p1",
+                playerName = "Marco",
+                password = "",
+                characterModel = "0x3D4B2FC9141785F8",
+            });
+            joinRes.EnsureSuccessStatusCode();
+
+            using JsonDocument prof = JsonDocument.Parse(await http.GetStringAsync("/api/player/profile?playerId=char-p1"));
+            Assert.Equal("0x3D4B2FC9141785F8", prof.RootElement.GetProperty("characterModel").GetString());
         }
         finally
         {

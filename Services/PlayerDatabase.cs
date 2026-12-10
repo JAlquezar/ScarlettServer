@@ -29,6 +29,7 @@ public sealed class PlayerRecord
     public string Username { get; set; } = "Player";
     public string AvatarColor { get; set; } = "#E23B4E";
     public string Bio { get; set; } = "";
+    public string CharacterModel { get; set; } = "";
     public string LastIp { get; set; } = "";
     public List<string> KnownIps { get; set; } = new();
     public DateTimeOffset FirstSeenUtc { get; set; } = DateTimeOffset.UtcNow;
@@ -92,7 +93,7 @@ public sealed class PlayerDatabase
             return _players.TryGetValue(playerId.Trim(), out PlayerRecord? rec) ? Clone(rec) : null;
     }
 
-    public PlayerRecord UpsertOnJoin(string playerId, string username, string? avatarColor, string? bio, string ip)
+    public PlayerRecord UpsertOnJoin(string playerId, string username, string? avatarColor, string? bio, string ip, string? characterModel = null)
     {
         lock (_gate)
         {
@@ -113,6 +114,7 @@ public sealed class PlayerDatabase
             rec.Username = string.IsNullOrWhiteSpace(username) ? rec.Username : username.Trim();
             if (!string.IsNullOrWhiteSpace(avatarColor)) rec.AvatarColor = avatarColor.Trim();
             if (bio is not null) rec.Bio = bio.Trim();
+            if (!string.IsNullOrWhiteSpace(characterModel)) rec.CharacterModel = characterModel.Trim();
             rec.LastIp = ip;
             if (!string.IsNullOrWhiteSpace(ip) && !rec.KnownIps.Contains(ip, StringComparer.OrdinalIgnoreCase))
                 rec.KnownIps.Add(ip);
@@ -168,6 +170,17 @@ public sealed class PlayerDatabase
             if (!_players.TryGetValue(playerId, out PlayerRecord? rec)) return null;
             rec.Stats.Money = Math.Max(0, rec.Stats.Money + cashDelta);
             rec.Stats.Bank = Math.Max(0, rec.Stats.Bank + bankDelta);
+            SaveUnlocked();
+            return Clone(rec);
+        }
+    }
+
+    public PlayerRecord? SetCharacterModel(string playerId, string model)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetValue(playerId, out PlayerRecord? rec)) return null;
+            rec.CharacterModel = (model ?? string.Empty).Trim();
             SaveUnlocked();
             return Clone(rec);
         }

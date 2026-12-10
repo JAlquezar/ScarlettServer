@@ -183,7 +183,7 @@ public sealed partial class ServerApiHost
         }
 
         Gate.Remove(playerId);
-        PlayerRecord rec = Players.UpsertOnJoin(playerId, player, req?.AvatarColor, req?.Bio, clientIp);
+        PlayerRecord rec = Players.UpsertOnJoin(playerId, player, req?.AvatarColor, req?.Bio, clientIp, req?.CharacterModel);
         string sessionToken = Guid.NewGuid().ToString("N");
         _sessions[sessionToken] = new ActiveSession
         {
@@ -197,7 +197,7 @@ public sealed partial class ServerApiHost
         string host = ResolveHostFromRequest(ctx.Request);
         string relayAddress = $"{host}:{_config.RelayPort}";
         EmitLog("INFO", "join", $"'{rec.Username}' ({rec.PlayerId}, {role}) conectado -> {relayAddress}");
-        BroadcastEvent("join", $"{rec.Username} joined the server");
+        BroadcastEvent("join", rec.Username);
         _ = DiscordWebhookService.SendEventFireAndForget(_config, "join", "Player Joined", $"**{rec.Username}** (`{role}`) joined via `{_config.TransportMode}`.", 0x3B82F6);
 
         await WriteJsonAsync(ctx.Response, 200, new
@@ -234,6 +234,7 @@ public sealed partial class ServerApiHost
             role = Access.GetRole(rec.PlayerId),
             avatarColor = rec.AvatarColor,
             bio = rec.Bio,
+            characterModel = rec.CharacterModel,
             firstSeenUtc = rec.FirstSeenUtc,
             lastSeenUtc = rec.LastSeenUtc,
             connectionsCount = rec.ConnectionsCount,

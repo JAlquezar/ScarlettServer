@@ -1,0 +1,125 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using ScarlettServer.Services;
+
+namespace ScarlettServer;
+
+public partial class MainWindow
+{
+    private void PopulateVehicleSpawnerCombo()
+    {
+        if (CmbSpawnVehicle is null) return;
+        _suppressUiEvents = true;
+        CmbSpawnVehicle.Items.Clear();
+        CmbSpawnVehicle.Items.Add(new ComboBoxItem { Content = I18n.T("str.srv.spawn_pick_veh"), Tag = "" });
+        foreach ((string id, string label) in WorldCatalogService.VerifiedVehicles)
+        {
+            CmbSpawnVehicle.Items.Add(new ComboBoxItem
+            {
+                Content = $"{label} ({id})",
+                Tag = id,
+            });
+        }
+        CmbSpawnVehicle.SelectedIndex = 0;
+        _suppressUiEvents = false;
+    }
+
+    private void OnSpawnVehicleSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents || CmbSpawnVehicle?.SelectedItem is not ComboBoxItem item) return;
+        if (item.Tag is string id && !string.IsNullOrWhiteSpace(id))
+            TxtSpawnEntity.Text = id;
+    }
+
+    private void OnQuickHeal(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "heal");
+    }
+
+    private void OnQuickGodOn(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "godmode", new Dictionary<string, string> { ["enabled"] = "true" });
+    }
+
+    private void OnQuickGodOff(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "godmode", new Dictionary<string, string> { ["enabled"] = "false" });
+    }
+
+    private void OnQuickRepairVehicle(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "repair_vehicle");
+    }
+
+    private void OnQuickInfiniteAmmo(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "give_item", new Dictionary<string, string>
+        {
+            ["itemId"] = "infinite_ammo",
+            ["name"] = "infinite_ammo",
+            ["quantity"] = "1",
+        });
+    }
+
+    private void OnQuickWanted0(object sender, RoutedEventArgs e) => SendQuickWanted(0);
+    private void OnQuickWanted3(object sender, RoutedEventArgs e) => SendQuickWanted(3);
+    private void OnQuickWanted5(object sender, RoutedEventArgs e) => SendQuickWanted(5);
+
+    private void SendQuickWanted(int level)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "wanted", new Dictionary<string, string>
+        {
+            ["level"] = level.ToString(CultureInfo.InvariantCulture),
+        });
+    }
+
+    private void OnPullLiveCoords(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+
+        WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
+        EntitySyncState? live = snap.Entities.FirstOrDefault(
+            ent => ent.PlayerId.Equals(rec.PlayerId, StringComparison.OrdinalIgnoreCase));
+        if (live is null)
+        {
+            MessageBox.Show(this, I18n.T("str.srv.no_live_coords"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        TxtEditPosX.Text = live.X.ToString("0.##", CultureInfo.InvariantCulture);
+        TxtEditPosY.Text = live.Y.ToString("0.##", CultureInfo.InvariantCulture);
+        TxtEditPosZ.Text = live.Z.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private void OnWorldPresetNoon(object sender, RoutedEventArgs e) => ApplyWorldPreset("clear", 12, 0, 1);
+    private void OnWorldPresetSunset(object sender, RoutedEventArgs e) => ApplyWorldPreset("sunset", 19, 30, 1);
+    private void OnWorldPresetMidnight(object sender, RoutedEventArgs e) => ApplyWorldPreset("clouds", 0, 0, 1);
+    private void OnWorldPresetStorm(object sender, RoutedEventArgs e) => ApplyWorldPreset("thunder", 16, 0, 1);
+
+    private void ApplyWorldPreset(string weather, int hour, int minute, int timeScale)
+    {
+        _config.Weather = weather;
+        _config.GameHour = hour;
+        _config.GameMinute = minute;
+        _config.TimeScale = timeScale;
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        _apiHost.WorldSync.SetEnvironment(weather, hour, minute, timeScale);
+        PopulateSyncFields();
+        AppendLog($"[world-sync] Preset -> {weather} {hour:00}:{minute:00}");
+    }
+}

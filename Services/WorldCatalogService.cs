@@ -57,6 +57,40 @@ public sealed class WorldCatalogService
             return _items.OrderBy(i => i.Category).ThenBy(i => i.Name).ToList();
     }
 
+    public static IReadOnlyList<ItemDefinition> GetBuiltInPresets() => DefaultItems();
+
+    public static IReadOnlyList<(string Id, string Label)> VerifiedVehicles { get; } =
+    [
+        ("banshee", "Sport · Bravado Banshee"),
+        ("cheetah2", "Classic · '95 Grotti Cheetah"),
+        ("infernus2", "Classic · '96 Pegassi Infernus"),
+        ("coquette4", "Sport · Invetero Coquette D10"),
+        ("coquette", "Sport · Invetero Coquette"),
+        ("dominator9", "Muscle · Vapid Dominator GT"),
+        ("gauntlet4", "Muscle · Bravado Gauntlet Hellfire"),
+        ("buffalo6", "Sedan · '19 Bravado Buffalo"),
+        ("elegy", "Sport · '90 Annis Elegy"),
+        ("sultan", "Sport · Emperor Sultan"),
+        ("comet", "Sport · Pfister Comet"),
+        ("sanchez", "Bike · Maibatsu Sanchez"),
+        ("bmx", "Bike · Tuff BMX"),
+        ("eboost", "Bike · Shift-E FAN-E"),
+        ("swamp", "Airboat · Bravado Swamp Blaster"),
+        ("sandking_4dr", "Offroad · Vapid Sandking XL"),
+        ("buzzard", "Heli · Bottcher Buzzard"),
+        ("annihilator", "Heli · Annihilator"),
+        ("polmav", "Heli · Police Maverick"),
+        ("lazer", "Jet · P-996 LAZER"),
+        ("hydra", "Jet · Hydra VTOL"),
+        ("jetmax", "Boat · Jetmax"),
+        ("fbi", "Law · FIB Cruiser"),
+        ("riot", "Law · Brute Police Riot"),
+        ("ambulance", "Emergency · Declasse Ambulance"),
+        ("insurgent", "Armored · HVY Insurgent"),
+        ("apc", "Armored · Hauners APC"),
+        ("rhino", "Tank · Hauners Rhino"),
+    ];
+
     public ItemDefinition UpsertItem(string? id, string name, string category, double weight, int maxStack)
     {
         string cleanName = string.IsNullOrWhiteSpace(name) ? "Item" : name.Trim();
@@ -153,11 +187,22 @@ public sealed class WorldCatalogService
 
     private static List<ItemDefinition> DefaultItems() =>
     [
-        new("medkit", "First Aid Kit", "medical", 1.2, 5),
+        new("medkit", "Heal (First Aid Kit)", "medical", 1.2, 5),
+        new("armour_vest", "Full Armor Vest", "combat", 2.8, 2),
         new("repair_kit", "Vehicle Repair Kit", "tools", 3.5, 3),
-        new("water_bottle", "Spring Water", "consumable", 0.5, 10),
-        new("radio_handheld", "Encrypted Radio", "gear", 0.4, 1),
-        new("armour_vest", "Tactical Vest", "combat", 2.8, 2),
+        new("ammo", "Refill Equipped Weapon Ammo", "ammo", 0.5, 10),
+        new("infinite_ammo", "Infinite Ammo Toggle (ON)", "perk", 0.0, 1),
+        new("pistol", "Weapon · Pistol", "weapon", 1.0, 250),
+        new("carbine", "Weapon · Carbine Rifle", "weapon", 3.2, 250),
+        new("shotgun", "Weapon · Pump Shotgun", "weapon", 3.6, 120),
+        new("smg", "Weapon · SMG", "weapon", 2.4, 250),
+        new("sniper", "Weapon · Sniper Rifle", "weapon", 4.5, 60),
+        new("rpg", "Weapon · RPG Launcher", "weapon", 6.5, 20),
+        new("WEAPON_MINIGUN", "Weapon · Minigun", "weapon", 9.0, 500),
+        new("WEAPON_MELEE_KNIFE", "Weapon · Combat Knife", "weapon", 0.4, 1),
+        new("WEAPON_FIREEXTINGUISHER", "Tool · Fire Extinguisher", "gear", 3.0, 200),
+        new("WEAPON_PETROLCAN", "Tool · Jerry Can", "gear", 4.0, 100),
+        new("WEAPON_SNOWBALL", "Fun · Snowball", "gear", 0.2, 10),
     ];
 
     private static List<WaypointEntry> DefaultWaypoints() =>

@@ -15,6 +15,9 @@ public sealed class BotSimulatorService : IDisposable
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
+    private double _orbitRadius = 3.8;
+    private double _angularStep = 0.022;
+    private string _modelHashHex = "0x0";
     private long _packetsSent;
 
     public bool IsRunning => _cts is { IsCancellationRequested: false };
@@ -24,14 +27,25 @@ public sealed class BotSimulatorService : IDisposable
     public string LastCoordsSummary { get; private set; } = "";
     public long PacketsSent => Interlocked.Read(ref _packetsSent);
 
-    public void Start(ServerApiHost apiHost, ServerConfig config, string? customName = null)
+    public void Start(
+        ServerApiHost apiHost,
+        ServerConfig config,
+        string? customName = null,
+        double orbitRadius = 3.8,
+        double angularStep = 0.022,
+        string? modelHashHex = null)
     {
         Stop(apiHost);
 
         lock (_gate)
         {
             BotPlayerId = DefaultBotPlayerId;
-            BotName = string.IsNullOrWhiteSpace(customName) ? "ScarlettBot" : customName.Trim();
+            string cleanName = string.IsNullOrWhiteSpace(customName) ? "ScarlettBot" : customName.Trim();
+            cleanName = cleanName.Replace('|', '_').Replace('\r', ' ').Replace('\n', ' ');
+            BotName = cleanName.Length > 28 ? cleanName[..28] : cleanName;
+            _orbitRadius = Math.Clamp(orbitRadius, 2.0, 15.0);
+            _angularStep = Math.Clamp(angularStep, 0.005, 0.08);
+            _modelHashHex = string.IsNullOrWhiteSpace(modelHashHex) ? "0x0" : modelHashHex.Trim();
             FollowingPlayerId = "";
             LastCoordsSummary = "";
             Interlocked.Exchange(ref _packetsSent, 0);
@@ -93,10 +107,10 @@ public sealed class BotSimulatorService : IDisposable
                 (double anchorX, double anchorY, double anchorZ, string targetId) = ResolveAnchor(apiHost);
                 FollowingPlayerId = targetId;
 
-                angle += 0.022;
+                angle += _angularStep;
                 if (angle >= Math.PI * 2.0) angle -= Math.PI * 2.0;
 
-                const double radius = 3.5;
+                double radius = _orbitRadius;
                 double x = anchorX + Math.Cos(angle) * radius;
                 double y = anchorY + Math.Sin(angle) * radius;
                 double z = anchorZ;
@@ -109,8 +123,8 @@ public sealed class BotSimulatorService : IDisposable
 
                 string pkt = string.Format(
                     CultureInfo.InvariantCulture,
-                    "SYNC:{0}|{1:0.00}|{2:0.00}|{3:0.00}|{4:0.00}|0x0",
-                    BotPlayerId, x, y, z, headingRad);
+                    "SYNC:{0}|{1:0.00}|{2:0.00}|{3:0.00}|{4:0.00}|0x0|{5}|{6}",
+                    BotPlayerId, x, y, z, headingRad, _modelHashHex, BotName);
                 byte[] bytes = Encoding.UTF8.GetBytes(pkt);
                 await udp.SendAsync(bytes, bytes.Length);
 

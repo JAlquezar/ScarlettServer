@@ -34,6 +34,7 @@ public partial class MainWindow
         RefreshItemsCatalog();
         RefreshWaypointsList();
         PopulateAdminCatalogCombo();
+        PopulateVehicleSpawnerCombo();
         RefreshResourcesList();
         RefreshWorldSyncSummary();
     }
@@ -44,13 +45,29 @@ public partial class MainWindow
         _suppressUiEvents = true;
         CmbCatalogItem.Items.Clear();
         CmbCatalogItem.Items.Add(new ComboBoxItem { Content = I18n.T("str.srv.world_pick_item"), Tag = "" });
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ItemDefinition preset in WorldCatalogService.GetBuiltInPresets())
+        {
+            if (seen.Add(preset.Id))
+            {
+                CmbCatalogItem.Items.Add(new ComboBoxItem
+                {
+                    Content = $"{preset.Name} ({preset.Id})",
+                    Tag = preset.Id,
+                });
+            }
+        }
         foreach (ItemDefinition item in _apiHost.World.GetItems())
         {
-            CmbCatalogItem.Items.Add(new ComboBoxItem
+            if (seen.Add(item.Id))
             {
-                Content = $"{item.Name} ({item.Id})",
-                Tag = item.Id,
-            });
+                CmbCatalogItem.Items.Add(new ComboBoxItem
+                {
+                    Content = $"{item.Name} ({item.Id})",
+                    Tag = item.Id,
+                });
+            }
         }
         CmbCatalogItem.SelectedIndex = 0;
         _suppressUiEvents = false;

@@ -53,9 +53,16 @@ public partial class MainWindow
             string role = _apiHost.Access.GetRole(rec.PlayerId);
             header.Children.Add(new TextBlock { Text = $"{rec.Username} [{role}]", FontWeight = FontWeights.SemiBold, FontSize = 13 });
             row.Children.Add(header);
+            EntitySyncState? live = online
+                ? _apiHost.WorldSync.GetSnapshot().Entities.FirstOrDefault(
+                    e => e.PlayerId.Equals(rec.PlayerId, StringComparison.OrdinalIgnoreCase))
+                : null;
+            string coordSuffix = live is not null
+                ? $" · ({live.X:0.#}, {live.Y:0.#}, {live.Z:0.#})"
+                : string.Empty;
             row.Children.Add(new TextBlock
             {
-                Text = $"Lv.{rec.Stats.Level} · ${rec.Stats.Money + rec.Stats.Bank:N0} · {rec.LastIp}",
+                Text = $"Lv.{rec.Stats.Level} · ${rec.Stats.Money + rec.Stats.Bank:N0} · {rec.LastIp}{coordSuffix}",
                 FontSize = 11,
                 Foreground = (Brush)FindResource("Muted"),
                 Margin = new Thickness(0, 2, 0, 0),
@@ -175,7 +182,12 @@ public partial class MainWindow
         string entity = TxtSpawnEntity.Text.Trim();
         if (string.IsNullOrWhiteSpace(entity)) return;
 
-        _apiHost.ExecuteAdminAction(rec.PlayerId, "spawn_entity", new Dictionary<string, string> { ["entity"] = entity });
+        bool warp = ChkSpawnWarpInto?.IsChecked == true;
+        _apiHost.ExecuteAdminAction(rec.PlayerId, "spawn_entity", new Dictionary<string, string>
+        {
+            ["entity"] = entity,
+            ["warpInto"] = warp ? "true" : "false",
+        });
         TxtSpawnEntity.Clear();
     }
 

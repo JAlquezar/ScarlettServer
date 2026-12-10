@@ -50,10 +50,13 @@ public sealed partial class ServerApiHost
 
     public int TeleportAllOnline(WaypointEntry wp, string actor = "HostUI")
     {
-        IReadOnlyList<ActiveSession> online = GetOnlineSessions();
-        foreach (ActiveSession session in online)
+        List<string> ids = GetOnlineSessions()
+            .Select(s => s.PlayerId)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        foreach (string playerId in ids)
         {
-            ExecuteAdminAction(session.PlayerId, "teleport", new Dictionary<string, string>
+            ExecuteAdminAction(playerId, "teleport", new Dictionary<string, string>
             {
                 ["x"] = wp.X.ToString("0.##", CultureInfo.InvariantCulture),
                 ["y"] = wp.Y.ToString("0.##", CultureInfo.InvariantCulture),
@@ -61,7 +64,7 @@ public sealed partial class ServerApiHost
                 ["waypoint"] = wp.Name,
             }, actor);
         }
-        return online.Count;
+        return ids.Count;
     }
 
     public void BroadcastAnnouncement(string text)

@@ -13,6 +13,7 @@ public static class WebAdminPanel
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Scarlett Server Host — Remote Web Admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23e23b4e'/%3E%3Cstop offset='1' stop-color='%238f1f2c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='10' fill='url(%23g)'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='700' font-size='30' fill='%23ffffff'%3ESH%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg:#0b0d12; --panel:rgba(18,22,32,.86); --panel2:#1c222e; --stroke:#262e3d;

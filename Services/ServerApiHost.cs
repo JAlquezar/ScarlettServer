@@ -304,15 +304,16 @@ public sealed partial class ServerApiHost : IDisposable
         {
             try
             {
-                if (string.Equals(_config.Visibility, "public", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(_config.MasterServerUrl))
-                {
-                    string url = _config.MasterServerUrl.Trim().TrimEnd('/') + "/api/heartbeat";
-                    await Http.PostAsJsonAsync(url, BuildInfo(_config.PublicHost), JsonOptions, ct);
-                }
+                await SendHeartbeatOnceAsync(ct);
             }
             catch (OperationCanceledException) { break; }
-            catch (Exception ex) { EmitLog("WARN", "master", $"Heartbeat warning: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                MasterHeartbeatOk = false;
+                MasterHeartbeatVerified = false;
+                MasterHeartbeatSummary = ex.Message;
+                EmitLog("WARN", "master", $"Heartbeat warning: {ex.Message}");
+            }
 
             try { await Task.Delay(TimeSpan.FromSeconds(30), ct); }
             catch (OperationCanceledException) { break; }

@@ -608,7 +608,7 @@ public sealed class ServerCoreTests
     }
 
     [Fact]
-    public void ConsoleCommandProcessor_ExecutesWorldModeAndBotCommands()
+    public async Task ConsoleCommandProcessor_ExecutesWorldModeAndBotCommands()
     {
         string tmp = Path.Combine(Path.GetTempPath(), $"srv-cmd-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tmp);
@@ -638,13 +638,63 @@ public sealed class ServerCoreTests
 
             Assert.True(ConsoleCommandProcessor.TryExecute("/bot squad", host, cfg, cfgPath));
             Assert.Equal(4, host.Bot.ActiveCount);
+            await Task.Delay(80);
             Assert.True(ConsoleCommandProcessor.TryExecute("/bot clear", host, cfg, cfgPath));
             Assert.Equal(0, host.Bot.ActiveCount);
         }
         finally
         {
             host.Stop();
-            Directory.Delete(tmp, recursive: true);
+            await Task.Delay(80);
+            try { Directory.Delete(tmp, recursive: true); } catch { /* ignore OS lock on temp */ }
+        }
+    }
+
+    [Fact]
+    public async Task MasterBackendClient_ChecksReachableAndImportsMods()
+    {
+        int port = GetFreeTcpPort();
+        using var stub = new HttpListener();
+        stub.Prefixes.Add($"http://127.0.0.1:{port}/");
+        stub.Start();
+        _ = Task.Run(async () =>
+        {
+            while (stub.IsListening)
+            {
+                try
+                {
+                    var ctx = await stub.GetContextAsync();
+                    string path = ctx.Request.Url?.AbsolutePath ?? "/";
+                    string json = path == "/api/catalog/mods"
+                        ? "{\"schemaVersion\":1,\"mods\":[{\"id\":\"backend-mod\",\"name\":\"Backend Mod\",\"version\":\"1.2.0\",\"downloadUrl\":\"https://example.com/b.zip\",\"sha256\":\"deadbeef\"}]}"
+                        : "{\"ok\":true,\"httpReachable\":true,\"latencyMs\":4,\"testedHost\":\"203.0.113.5\",\"infoPort\":27020,\"relayPort\":27019,\"serverName\":\"Test\",\"message\":\"Reachable in 4 ms\"}";
+                    byte[] data = Encoding.UTF8.GetBytes(json);
+                    ctx.Response.ContentType = "application/json";
+                    ctx.Response.ContentLength64 = data.Length;
+                    await ctx.Response.OutputStream.WriteAsync(data);
+                    ctx.Response.Close();
+                }
+                catch { break; }
+            }
+        });
+
+        try
+        {
+            string url = $"http://127.0.0.1:{port}";
+            BackendPortProbeResult probe = await MasterBackendClient.CheckPortsViaBackendAsync(url, "203.0.113.5", 27020, 27019, CancellationToken.None);
+            Assert.True(probe.Ok);
+            Assert.True(probe.HttpReachable);
+            Assert.Equal("203.0.113.5", probe.TestedHost);
+
+            IReadOnlyList<ServerModEntry> mods = await MasterBackendClient.FetchBackendModsCatalogAsync(url, CancellationToken.None);
+            ServerModEntry imported = Assert.Single(mods);
+            Assert.Equal("backend-mod", imported.Id);
+            Assert.Equal("1.2.0", imported.Version);
+            Assert.Equal("deadbeef", imported.Sha256);
+        }
+        finally
+        {
+            stub.Stop();
         }
     }
 

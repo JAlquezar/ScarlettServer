@@ -99,6 +99,34 @@ public partial class MainWindow
         if (BtnRestartServer is not null) BtnRestartServer.IsEnabled = apiUp;
         if (TxtHeroServerName is not null) TxtHeroServerName.Text = _config.ServerName;
         if (TxtHeroMetaBadge is not null) TxtHeroMetaBadge.Text = $"{_config.Visibility.ToUpperInvariant()} · {_config.Region.ToUpperInvariant()}";
+        if (TxtHeroMasterBadge is not null && BorderHeroMasterBadge is not null)
+        {
+            bool isPub = string.Equals(_config.Visibility, "public", StringComparison.OrdinalIgnoreCase);
+            if (!isPub)
+            {
+                TxtHeroMasterBadge.Text = I18n.T("str.srv.master_private");
+                TxtHeroMasterBadge.Foreground = (Brush)FindResource("Muted");
+                BorderHeroMasterBadge.BorderBrush = (Brush)FindResource("Stroke");
+            }
+            else if (!apiUp)
+            {
+                TxtHeroMasterBadge.Text = I18n.T("str.srv.master_offline");
+                TxtHeroMasterBadge.Foreground = (Brush)FindResource("Muted");
+                BorderHeroMasterBadge.BorderBrush = (Brush)FindResource("Stroke");
+            }
+            else if (_apiHost.MasterHeartbeatOk)
+            {
+                TxtHeroMasterBadge.Text = I18n.T(_apiHost.MasterHeartbeatVerified ? "str.srv.master_verified" : "str.srv.master_listed");
+                TxtHeroMasterBadge.Foreground = (Brush)FindResource(_apiHost.MasterHeartbeatVerified ? "Ok" : "Warn");
+                BorderHeroMasterBadge.BorderBrush = (Brush)FindResource(_apiHost.MasterHeartbeatVerified ? "Ok" : "Warn");
+            }
+            else
+            {
+                TxtHeroMasterBadge.Text = I18n.T("str.srv.master_pending");
+                TxtHeroMasterBadge.Foreground = (Brush)FindResource("Warn");
+                BorderHeroMasterBadge.BorderBrush = (Brush)FindResource("Warn");
+            }
+        }
         if (TxtRailRoomCode is not null) TxtRailRoomCode.Text = $"ROOM: {_config.RoomCode}";
         if (TxtRailPorts is not null) TxtRailPorts.Text = $"HTTP :{_config.InfoPort} · UDP :{_config.RelayPort}";
 
@@ -268,6 +296,35 @@ public partial class MainWindow
             row.Children.Add(ip);
             row.Children.Add(new TextBlock { Text = s.Username, FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
             ListOverviewScoreboard.Children.Add(row);
+        }
+    }
+
+    private void OnUseLocalMasterBackend(object sender, RoutedEventArgs e)
+    {
+        if (TxtMasterServerUrl is not null)
+            TxtMasterServerUrl.Text = "http://127.0.0.1:27050";
+        ShowToast("http://127.0.0.1:27050");
+    }
+
+    private async void OnCheckPortsViaBackend(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            string backend = await MasterBackendClient.ResolveEffectiveBackendUrlAsync(_config.MasterServerUrl, cts.Token);
+            if (string.IsNullOrWhiteSpace(backend))
+            {
+                ShowToast(I18n.T("str.srv.master_none_err"), isError: true);
+                return;
+            }
+            BackendPortProbeResult res = await MasterBackendClient.CheckPortsViaBackendAsync(
+                backend, _config.PublicHost, _config.InfoPort, _config.RelayPort, cts.Token);
+            AppendLog($"[ports-check] {res.TestedHost}:{res.InfoPort} -> {res.Message}");
+            ShowToast(res.Message, isError: !res.Ok);
+        }
+        catch (Exception ex)
+        {
+            ShowToast(ex.Message, isError: true);
         }
     }
 

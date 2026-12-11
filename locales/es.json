@@ -321,6 +321,15 @@
     "str.srv.rule_deathmatch": "Modo: Deathmatch",
     "str.srv.rule_race": "Modo: Race",
     "str.srv.toast_rule_preset_fmt": "Preset aplicado: {0}",
-    "str.srv.console_slash_hint": "Comandos: /help · /announce <msg> · /weather <clima> · /time <h> [m] · /mode <freeroam|deathmatch|race> · /ff <on|off> · /bot <foot|drive|passenger|pickup|combat|squad|clear> · /kick <nombre> · ↑↓ Historial"
+    "str.srv.console_slash_hint": "Comandos: /help · /announce <msg> · /weather <clima> · /time <h> [m] · /mode <freeroam|deathmatch|race> · /ff <on|off> · /bot <foot|drive|passenger|pickup|combat|squad|clear> · /kick <nombre> · ↑↓ Historial",
+    "str.srv.check_ports_btn": "Probar puertos (Backend)",
+    "str.srv.sync_mods_backend": "Importar del Backend",
+    "str.srv.master_private": "MASTER: PRIVADO",
+    "str.srv.master_offline": "MASTER: INACTIVO",
+    "str.srv.master_listed": "MASTER: LISTADO",
+    "str.srv.master_verified": "MASTER: VERIFICADO ✓",
+    "str.srv.master_pending": "MASTER: PENDIENTE",
+    "str.srv.master_none_err": "No hay URL de Master Backend configurada ni descubierta.",
+    "str.srv.toast_mods_synced_fmt": "Catálogo Backend: +{0} mod(s) importado(s) ({1} disponibles)."
   }
 }

@@ -34,6 +34,42 @@ public partial class MainWindow
         AppendLog($"[mods] Scanned server-mods\\: {_config.RequiredMods.Count} mod(s).");
     }
 
+    private async void OnSyncModsFromBackend(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            string backend = await MasterBackendClient.ResolveEffectiveBackendUrlAsync(_config.MasterServerUrl, cts.Token);
+            if (string.IsNullOrWhiteSpace(backend))
+            {
+                ShowToast(I18n.T("str.srv.master_none_err"), isError: true);
+                return;
+            }
+            IReadOnlyList<ServerModEntry> catalog = await MasterBackendClient.FetchBackendModsCatalogAsync(backend, cts.Token);
+            int added = 0;
+            foreach (ServerModEntry candidate in catalog)
+            {
+                if (_config.RequiredMods.Any(m => m.Id.Equals(candidate.Id, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                _config.RequiredMods.Add(candidate);
+                added++;
+            }
+            if (added > 0)
+            {
+                ServerConfigStore.Save(_config, _configPath);
+                _apiHost.UpdateConfig(_config);
+                RefreshModsList();
+                RefreshUiState();
+            }
+            AppendLog($"[mods] Backend catalog sync -> {added} added ({catalog.Count} total).");
+            ShowToast(I18n.F("str.srv.toast_mods_synced_fmt", added, catalog.Count));
+        }
+        catch (Exception ex)
+        {
+            ShowToast(ex.Message, isError: true);
+        }
+    }
+
     private void OnAddUrlMod(object sender, RoutedEventArgs e)
     {
         string name = TxtUrlModName.Text.Trim();

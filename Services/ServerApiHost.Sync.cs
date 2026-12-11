@@ -1,5 +1,7 @@
 using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
@@ -31,8 +33,59 @@ public sealed partial class ServerApiHost
     public ResourcePackService Resources { get; }
     public BotSimulatorService Bot { get; } = new();
     public ScarlettUdpRelay? UdpRelay { get; private set; }
+    public bool MasterHeartbeatOk { get; private set; }
+    public bool MasterHeartbeatVerified { get; private set; }
+    public string MasterHeartbeatSummary { get; private set; } = "";
 
     public void AttachUdpRelay(ScarlettUdpRelay? relay) => UdpRelay = relay;
+
+    public async Task SendHeartbeatOnceAsync(CancellationToken ct)
+    {
+        if (!string.Equals(_config.Visibility, "public", StringComparison.OrdinalIgnoreCase))
+        {
+            MasterHeartbeatOk = false;
+            MasterHeartbeatVerified = false;
+            MasterHeartbeatSummary = "private";
+            return;
+        }
+
+        string masterUrl = await MasterBackendClient.ResolveEffectiveBackendUrlAsync(_config.MasterServerUrl, ct);
+        if (string.IsNullOrWhiteSpace(masterUrl))
+        {
+            MasterHeartbeatOk = false;
+            MasterHeartbeatVerified = false;
+            MasterHeartbeatSummary = "no-master";
+            return;
+        }
+
+        using HttpResponseMessage res = await Http.PostAsJsonAsync(
+            masterUrl.TrimEnd('/') + "/api/heartbeat",
+            BuildInfo(_config.PublicHost),
+            JsonOptions,
+            ct);
+        string body = await res.Content.ReadAsStringAsync(ct);
+        if (!res.IsSuccessStatusCode)
+        {
+            MasterHeartbeatOk = false;
+            MasterHeartbeatVerified = false;
+            MasterHeartbeatSummary = $"HTTP {(int)res.StatusCode}";
+            return;
+        }
+
+        bool verified = false;
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(body);
+            verified = doc.RootElement.TryGetProperty("verifiedReachable", out JsonElement vr) && vr.GetBoolean();
+        }
+        catch { /* ignore malformed response */ }
+
+        bool changed = !MasterHeartbeatOk || MasterHeartbeatVerified != verified;
+        MasterHeartbeatOk = true;
+        MasterHeartbeatVerified = verified;
+        MasterHeartbeatSummary = verified ? "verified" : "listed";
+        if (changed) StateChanged?.Invoke();
+    }
 
     public void BroadcastEvent(string kind, string text)
     {

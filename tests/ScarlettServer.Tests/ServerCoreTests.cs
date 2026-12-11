@@ -43,6 +43,23 @@ public sealed class ServerCoreTests
     }
 
     [Fact]
+    public void AdminCommandQueue_DeduplicatesRepeatedTeleportInsideWindow()
+    {
+        var queue = new AdminCommandQueue();
+        var destination = new Dictionary<string, string> { ["x"] = "-1042", ["y"] = "-2745", ["z"] = "21.3" };
+
+        queue.Enqueue("player-1", "teleport", new Dictionary<string, string>(destination));
+        queue.Enqueue("player-1", "teleport", new Dictionary<string, string>(destination));
+        Assert.Single(queue.PollForPlayer("player-1"));
+
+        queue.Enqueue("player-1", "teleport", new Dictionary<string, string> { ["x"] = "10", ["y"] = "20", ["z"] = "30" });
+        Assert.Single(queue.PollForPlayer("player-1"));
+
+        queue.Enqueue("player-2", "teleport", new Dictionary<string, string>(destination));
+        Assert.Single(queue.PollForPlayer("player-2"));
+    }
+
+    [Fact]
     public void PlayerDatabase_UpsertAndStats_PersistsToDisk()
     {
         string tmp = Path.Combine(Path.GetTempPath(), $"srv-db-{Guid.NewGuid():N}");

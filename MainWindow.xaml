@@ -669,6 +669,22 @@
                   <TextBox x:Name="TxtWorldTimeScale" Grid.Column="6" ToolTip="{DynamicResource str.srv.sync_scale_tip}"/>
                   <Button Grid.Column="8" Content="{DynamicResource str.srv.sync_apply}" Style="{StaticResource BtnAccent}" Click="OnApplyWorldState"/>
                 </Grid>
+                <Grid Margin="0,8,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="90"/>
+                  </Grid.ColumnDefinitions>
+                  <ComboBox x:Name="CmbGameMode" SelectedIndex="0">
+                    <ComboBoxItem Content="Freeroam" Tag="freeroam"/>
+                    <ComboBoxItem Content="Deathmatch" Tag="deathmatch"/>
+                    <ComboBoxItem Content="Race" Tag="race"/>
+                  </ComboBox>
+                  <CheckBox Grid.Column="2" x:Name="ChkFriendlyFire" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_ff}"/>
+                  <TextBox x:Name="TxtScopeMeters" Grid.Column="4" Text="350" ToolTip="{DynamicResource str.srv.sync_scope_tip}"/>
+                </Grid>
                 <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,8,0,8" Text="—"/>
                 <WrapPanel Margin="0,0,0,10">
                   <Button Content="{DynamicResource str.srv.preset_noon}" Style="{StaticResource Btn}" Margin="0,0,6,6" Padding="9,4" Click="OnWorldPresetNoon"/>

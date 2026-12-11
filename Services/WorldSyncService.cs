@@ -19,16 +19,22 @@ public sealed record WorldStateSnapshot(
     int GameMinute,
     int TimeScale,
     long TickCount,
-    IReadOnlyList<EntitySyncState> Entities);
+    IReadOnlyList<EntitySyncState> Entities,
+    string GameMode = "freeroam",
+    bool FriendlyFire = true,
+    double ScopeRadiusMeters = 350.0);
 
 /// <summary>
-/// Server-authoritative real-time world state manager (weather, game clock, and active entity positions)
-/// synchronized via ScarlettUdpRelay and HTTP /api/world/* endpoints.
+/// Server-authoritative real-time world state manager (weather, game clock, mode/FF/scope rules,
+/// and active entity positions) synchronized via ScarlettUdpRelay and HTTP /api/world/* endpoints.
 /// </summary>
 public sealed class WorldSyncService
 {
     public static readonly string[] ValidWeathers =
         ["clear", "clouds", "rain", "thunder", "fog", "sunset"];
+
+    public static readonly string[] ValidGameModes =
+        ["freeroam", "deathmatch", "race"];
 
     private static readonly JsonSerializerOptions CompactJson = new()
     {
@@ -41,8 +47,28 @@ public sealed class WorldSyncService
     private int _gameHour = 12;
     private int _gameMinute;
     private int _timeScale = 1;
+    private string _gameMode = "freeroam";
+    private bool _friendlyFire = true;
+    private double _scopeRadiusMeters = 350.0;
     private long _tickCount;
     private DateTimeOffset _lastClockTickUtc = DateTimeOffset.UtcNow;
+
+    public string GameMode { get { lock (_clockGate) return _gameMode; } }
+    public bool FriendlyFire { get { lock (_clockGate) return _friendlyFire; } }
+    public double ScopeRadiusMeters { get { lock (_clockGate) return _scopeRadiusMeters; } }
+    public bool IsPvpAllowed { get { lock (_clockGate) return _friendlyFire || string.Equals(_gameMode, "deathmatch", StringComparison.OrdinalIgnoreCase); } }
+
+    public void SetRules(string? gameMode, bool friendlyFire, double scopeRadiusMeters)
+    {
+        lock (_clockGate)
+        {
+            string clean = (gameMode ?? "freeroam").Trim().ToLowerInvariant();
+            _gameMode = ValidGameModes.Contains(clean) ? clean : "freeroam";
+            _friendlyFire = friendlyFire;
+            _scopeRadiusMeters = scopeRadiusMeters <= 0 ? 0.0 : Math.Clamp(scopeRadiusMeters, 50.0, 5000.0);
+            _tickCount++;
+        }
+    }
 
     public void SetEnvironment(string? weather, int hour, int minute, int timeScale)
     {
@@ -138,7 +164,10 @@ public sealed class WorldSyncService
                 _gameMinute,
                 _timeScale,
                 _tickCount,
-                _entities.Values.OrderBy(e => e.PlayerId).ToList());
+                _entities.Values.OrderBy(e => e.PlayerId).ToList(),
+                _gameMode,
+                _friendlyFire,
+                _scopeRadiusMeters);
         }
     }
 
@@ -153,6 +182,9 @@ public sealed class WorldSyncService
             timeScale = snap.TimeScale,
             tick = snap.TickCount,
             entities = snap.Entities.Count,
+            gameMode = snap.GameMode,
+            friendlyFire = snap.FriendlyFire,
+            scope = snap.ScopeRadiusMeters,
         }, CompactJson);
     }
 }

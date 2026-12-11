@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v1.4.0</span>
+          <span class="pill scarlet">Actual: v1.5.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -307,13 +307,14 @@
       },
       {
         id: 11,
-        status: "next",
-        badge: "Siguiente (Fases 5–6)",
-        version: "v1.5.0+",
-        title: "Tanda 11 · Fases 5–6: Arquitectura Autoritativa estilo OneSync",
+        status: "done",
+        badge: "Completada",
+        version: "v1.5.0",
+        title: "Tanda 11 · Fases 5–6: Scope Espacial, Modos y Combate Autoritativo",
         tasks: [
-          { done: false, text: "Routing de vehículos 3D con timestamps, velocidad/cuaterniones y ownership dinámico + culling por distancia" },
-          { done: false, text: "Validación server-side de impactos PvP (compensación de latencia) y modos Deathmatch / Carreras" }
+          { done: true, text: "Scope / culling espacial en ScarlettUdpRelay (20 Hz en rango cercano y throttling 0,5 Hz fuera de radio)" },
+          { done: true, text: "Modos de juego (Freeroam, Deathmatch, Race) y toggle de Fuego Amigo sincronizados por WORLD:{json}" },
+          { done: true, text: "Validación server-side de paquetes HIT: (rango, rate-limit, clamp daño, bloqueo FF) y REVIVE: co-op" }
         ]
       }
     ];

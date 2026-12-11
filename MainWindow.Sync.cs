@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,6 +25,19 @@ public partial class MainWindow
         TxtWorldHour.Text = _config.GameHour.ToString();
         TxtWorldMinute.Text = _config.GameMinute.ToString();
         TxtWorldTimeScale.Text = _config.TimeScale.ToString();
+        if (CmbGameMode is not null)
+        {
+            foreach (ComboBoxItem item in CmbGameMode.Items.OfType<ComboBoxItem>())
+            {
+                if (string.Equals(item.Tag as string, _config.GameMode, StringComparison.OrdinalIgnoreCase))
+                {
+                    CmbGameMode.SelectedItem = item;
+                    break;
+                }
+            }
+        }
+        if (ChkFriendlyFire is not null) ChkFriendlyFire.IsChecked = _config.FriendlyFire;
+        if (TxtScopeMeters is not null) TxtScopeMeters.Text = ((int)_config.ScopeRadiusMeters).ToString(CultureInfo.InvariantCulture);
         _suppressUiEvents = false;
         RefreshWorldSyncSummary();
     }
@@ -32,12 +46,13 @@ public partial class MainWindow
     {
         if (TxtWorldSyncSummary is null) return;
         WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
+        string scopeLabel = snap.ScopeRadiusMeters <= 0 ? "∞" : $"{snap.ScopeRadiusMeters:0}m";
         TxtWorldSyncSummary.Text = I18n.F(
             "str.srv.sync_summary_fmt",
             snap.Weather.ToUpperInvariant(),
             $"{snap.GameHour:00}:{snap.GameMinute:00}",
             snap.TimeScale,
-            snap.Entities.Count);
+            snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel}";
 
         if (BtnToggleBot is not null && TxtBotStatus is not null)
         {
@@ -130,16 +145,25 @@ public partial class MainWindow
         int minute = int.TryParse(TxtWorldMinute.Text.Trim(), out int m) ? Math.Clamp(m, 0, 59) : 0;
         int scale = int.TryParse(TxtWorldTimeScale.Text.Trim(), out int ts) ? Math.Clamp(ts, 0, 60) : 1;
 
+        string mode = (CmbGameMode?.SelectedItem as ComboBoxItem)?.Tag as string ?? "freeroam";
+        bool friendlyFire = ChkFriendlyFire?.IsChecked == true;
+        double scopeMeters = double.TryParse(TxtScopeMeters?.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double sc) ? sc : 350.0;
+
         _config.Weather = weather;
         _config.GameHour = hour;
         _config.GameMinute = minute;
         _config.TimeScale = scale;
+        _config.GameMode = mode;
+        _config.FriendlyFire = friendlyFire;
+        _config.ScopeRadiusMeters = scopeMeters <= 0 ? 0.0 : Math.Clamp(scopeMeters, 50.0, 5000.0);
         ServerConfigStore.Save(_config, _configPath);
         _apiHost.UpdateConfig(_config);
         _apiHost.WorldSync.SetEnvironment(weather, hour, minute, scale);
+        _apiHost.WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
+        _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
 
         RefreshWorldSyncSummary();
-        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale})");
+        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale}, mode={_config.GameMode}, ff={_config.FriendlyFire}, scope={_config.ScopeRadiusMeters:0}m)");
     }
 
     private void OnToggleTestBot(object sender, RoutedEventArgs e)

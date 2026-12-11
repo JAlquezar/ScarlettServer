@@ -146,6 +146,7 @@ public sealed partial class ServerApiHost : IDisposable
         Access.Load();
         World.Load();
         WorldSync.SetEnvironment(_config.Weather, _config.GameHour, _config.GameMinute, _config.TimeScale);
+        WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
         Resources.ScanAndReload();
 
         _listener = new HttpListener();

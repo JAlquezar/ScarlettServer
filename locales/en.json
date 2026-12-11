@@ -190,6 +190,8 @@
     "str.srv.sync_hour_tip": "Game hour (0-23)",
     "str.srv.sync_min_tip": "Game minute (0-59)",
     "str.srv.sync_scale_tip": "Clock speed (0=frozen, 1=normal)",
+    "str.srv.sync_ff": "Friendly Fire (PvP)",
+    "str.srv.sync_scope_tip": "Spatial sync scope radius in meters (50-5000, 0=unlimited)",
     "str.srv.sync_apply": "Apply world",
     "str.srv.sync_summary_fmt": "Weather: {0} · Clock: {1} · Speed x{2} · Synced entities: {3}",
     "str.srv.res_hdr": "MODULAR RESOURCES (RESOURCES/*/MANIFEST.JSON)",

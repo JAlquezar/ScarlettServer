@@ -14,7 +14,14 @@ internal sealed record WorldSyncInput(
     string? VehicleModel,
     double Speed);
 
-internal sealed record AdminWorldUpdateInput(string? Weather, int? GameHour, int? GameMinute, int? TimeScale);
+internal sealed record AdminWorldUpdateInput(
+    string? Weather,
+    int? GameHour,
+    int? GameMinute,
+    int? TimeScale,
+    string? GameMode = null,
+    bool? FriendlyFire = null,
+    double? ScopeRadiusMeters = null);
 internal sealed record AdminBotRequest(string? Action, string? Name);
 internal sealed record AdminChatInput(string? Sender, string? Message);
 
@@ -159,7 +166,15 @@ public sealed partial class ServerApiHost
             int scale = req?.TimeScale ?? cur.TimeScale;
 
             WorldSync.SetEnvironment(weather, hour, minute, scale);
-            Logs.WriteAudit("RemoteAPI", "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale}");
+            if (req?.GameMode is not null || req?.FriendlyFire is not null || req?.ScopeRadiusMeters is not null)
+            {
+                WorldSync.SetRules(
+                    req.GameMode ?? cur.GameMode,
+                    req.FriendlyFire ?? cur.FriendlyFire,
+                    req.ScopeRadiusMeters ?? cur.ScopeRadiusMeters);
+            }
+            UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
+            Logs.WriteAudit("RemoteAPI", "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale} mode={WorldSync.GameMode} ff={WorldSync.FriendlyFire}");
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, world = WorldSync.GetSnapshot() });
             return true;

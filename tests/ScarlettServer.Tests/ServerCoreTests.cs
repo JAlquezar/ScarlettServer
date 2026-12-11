@@ -418,6 +418,102 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public async Task WorldSyncAndUdpRelay_EnforcesSpatialScopeFriendlyFireAndRevive()
+    {
+        var world = new WorldSyncService();
+        world.SetRules("freeroam", friendlyFire: false, scopeRadiusMeters: 100.0);
+        Assert.Equal("freeroam", world.GameMode);
+        Assert.False(world.FriendlyFire);
+        Assert.False(world.IsPvpAllowed);
+        Assert.Equal(100.0, world.ScopeRadiusMeters);
+        string compact = world.SerializeCompactState();
+        Assert.Contains("\"gameMode\":\"freeroam\"", compact);
+        Assert.Contains("\"friendlyFire\":false", compact);
+        Assert.Contains("\"scope\":100", compact);
+
+        world.SetRules("deathmatch", friendlyFire: false, scopeRadiusMeters: 100.0);
+        Assert.True(world.IsPvpAllowed);
+        world.SetRules("freeroam", friendlyFire: false, scopeRadiusMeters: 100.0);
+
+        int udpPort = GetFreeUdpPort();
+        using var udp = new ScarlettUdpRelay();
+        udp.Start(udpPort, world);
+        try
+        {
+            using var sender = new System.Net.Sockets.UdpClient(0);
+            using var nearPeer = new System.Net.Sockets.UdpClient(0);
+            using var farPeer = new System.Net.Sockets.UdpClient(0);
+            var serverEp = new IPEndPoint(IPAddress.Loopback, udpPort);
+
+            await sender.SendAsync(Encoding.UTF8.GetBytes("HELLO:t1"), serverEp);
+            await nearPeer.SendAsync(Encoding.UTF8.GetBytes("HELLO:t2"), serverEp);
+            await farPeer.SendAsync(Encoding.UTF8.GetBytes("HELLO:t3"), serverEp);
+            _ = await sender.ReceiveAsync();
+            _ = await nearPeer.ReceiveAsync();
+            _ = await farPeer.ReceiveAsync();
+
+            await sender.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-sender|0|0|0|0|0|0|Sender|0"), serverEp);
+            await nearPeer.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-near|10|0|0|0|0|0|Near|0"), serverEp);
+            await farPeer.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-far|500|0|0|0|0|0|Far|0"), serverEp);
+            await Task.Delay(80);
+            while (nearPeer.Available > 0) _ = await nearPeer.ReceiveAsync();
+            while (farPeer.Available > 0) _ = await farPeer.ReceiveAsync();
+
+            // 1. Spatial culling: burst 4 rapid SYNCs -> near gets 4, far gets throttled (<= 1)
+            for (int i = 1; i <= 4; i++)
+            {
+                await sender.SendAsync(Encoding.UTF8.GetBytes($"SYNC:p-sender|{i}|0|0|0|0|0|Sender|0"), serverEp);
+                await Task.Delay(25);
+            }
+            await Task.Delay(80);
+            int nearCount = 0;
+            while (nearPeer.Available > 0)
+            {
+                string txt = Encoding.UTF8.GetString((await nearPeer.ReceiveAsync()).Buffer);
+                if (txt.StartsWith("SYNC:p-sender|", StringComparison.Ordinal)) nearCount++;
+            }
+            int farCount = 0;
+            while (farPeer.Available > 0)
+            {
+                string txt = Encoding.UTF8.GetString((await farPeer.ReceiveAsync()).Buffer);
+                if (txt.StartsWith("SYNC:p-sender|", StringComparison.Ordinal)) farCount++;
+            }
+            Assert.Equal(4, nearCount);
+            Assert.True(farCount <= 1, $"Expected farPeer SYNC throttling, got {farCount}");
+
+            // 2. FriendlyFire=false in freeroam blocks HIT
+            await sender.SendAsync(Encoding.UTF8.GetBytes("HIT:p-sender|p-near|0x1234|40"), serverEp);
+            await Task.Delay(80);
+            Assert.Equal(0, nearPeer.Available);
+
+            // 3. FriendlyFire=true allows HIT (clamped) & REVIVE works
+            world.SetRules("freeroam", friendlyFire: true, scopeRadiusMeters: 100.0);
+            await sender.SendAsync(Encoding.UTF8.GetBytes("HIT:p-sender|p-near|0x1234|999"), serverEp);
+            await sender.SendAsync(Encoding.UTF8.GetBytes("REVIVE:p-sender|p-near"), serverEp);
+
+            var nearMsgs = new List<string>();
+            DateTime dl = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < dl && nearMsgs.Count < 2)
+            {
+                if (nearPeer.Available > 0)
+                {
+                    nearMsgs.Add(Encoding.UTF8.GetString((await nearPeer.ReceiveAsync()).Buffer));
+                }
+                else
+                {
+                    await Task.Delay(20);
+                }
+            }
+            Assert.Contains("HIT:p-sender|p-near|0x1234|200", nearMsgs);
+            Assert.Contains("REVIVE:p-sender|p-near", nearMsgs);
+        }
+        finally
+        {
+            udp.Stop();
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

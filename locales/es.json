@@ -190,6 +190,8 @@
     "str.srv.sync_hour_tip": "Hora del juego (0-23)",
     "str.srv.sync_min_tip": "Minuto del juego (0-59)",
     "str.srv.sync_scale_tip": "Velocidad reloj (0=pausa, 1=normal)",
+    "str.srv.sync_ff": "Fuego amigo (PvP)",
+    "str.srv.sync_scope_tip": "Radio de Scope espacial en metros (50-5000, 0=ilimitado)",
     "str.srv.sync_apply": "Aplicar mundo",
     "str.srv.sync_summary_fmt": "Clima: {0} · Reloj: {1} · Vel. x{2} · Entidades sincronizadas: {3}",
     "str.srv.res_hdr": "RECURSOS MODULARES (RESOURCES/*/MANIFEST.JSON)",

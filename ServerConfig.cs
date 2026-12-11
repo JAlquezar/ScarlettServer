@@ -51,6 +51,9 @@ public sealed class ServerConfig
     public int GameHour { get; set; } = 12;
     public int GameMinute { get; set; }
     public int TimeScale { get; set; } = 1;
+    public string GameMode { get; set; } = "freeroam";
+    public bool FriendlyFire { get; set; } = true;
+    public double ScopeRadiusMeters { get; set; } = 350.0;
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -125,6 +128,9 @@ public static class ServerConfigStore
                     cfg.TransportMode = "native-udp";
                 if (string.IsNullOrWhiteSpace(cfg.Language))
                     cfg.Language = "auto";
+                if (string.IsNullOrWhiteSpace(cfg.GameMode))
+                    cfg.GameMode = "freeroam";
+                cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
                 return cfg;

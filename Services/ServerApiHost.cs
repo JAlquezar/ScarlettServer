@@ -120,6 +120,7 @@ public sealed partial class ServerApiHost : IDisposable
     public event Action? StateChanged;
 
     public bool IsRunning => _listener is { IsListening: true };
+    public DateTimeOffset StartedAtUtc => _startedAt;
     public string BoundPrefix { get; private set; } = "";
     public int PlayersOnline => PruneAndCountOnline();
     public int DirectoryCount => PruneAndCountDirectory();

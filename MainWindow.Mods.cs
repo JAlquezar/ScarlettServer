@@ -70,6 +70,22 @@ public partial class MainWindow
             return;
 
         ListServerModsCards.Children.Clear();
+        if (_config.RequiredMods.Count == 0)
+        {
+            ListServerModsCards.Children.Add(new Border
+            {
+                Style = (Style)FindResource("Card"),
+                Padding = new Thickness(18),
+                Child = new TextBlock
+                {
+                    Text = I18n.T("str.srv.mods_empty"),
+                    FontSize = 12.5,
+                    Foreground = (Brush)FindResource("Muted"),
+                    TextAlignment = TextAlignment.Center,
+                },
+            });
+            return;
+        }
         foreach (ServerModEntry mod in _config.RequiredMods)
         {
             var left = new StackPanel();

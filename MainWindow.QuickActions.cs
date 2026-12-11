@@ -133,18 +133,30 @@ public partial class MainWindow
         if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            SendHostChatFromInput();
+            SendChatFromBox(TxtHostChat);
         }
     }
 
-    private void OnSendHostChat(object sender, RoutedEventArgs e) => SendHostChatFromInput();
+    private void OnSendHostChat(object sender, RoutedEventArgs e) => SendChatFromBox(TxtHostChat);
 
-    private void SendHostChatFromInput()
+    private void OnOverviewChatKeyDown(object sender, KeyEventArgs e)
     {
-        string text = TxtHostChat.Text.Trim();
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            SendChatFromBox(TxtOverviewChat);
+        }
+    }
+
+    private void OnSendOverviewChat(object sender, RoutedEventArgs e) => SendChatFromBox(TxtOverviewChat);
+
+    private void SendChatFromBox(TextBox? box)
+    {
+        if (box is null) return;
+        string text = box.Text.Trim();
         if (string.IsNullOrWhiteSpace(text)) return;
         _apiHost.SendHostChat("[Server]", text);
-        TxtHostChat.Clear();
+        box.Clear();
     }
 
     private void OnPullLiveCoords(object sender, RoutedEventArgs e)

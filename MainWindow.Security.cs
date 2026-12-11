@@ -10,16 +10,19 @@ public partial class MainWindow
 {
     private void RebuildConsoleText()
     {
+        RefreshRecentEvents();
         if (ServerLogBox is null) return;
-        string filter = (CmbLogLevel?.SelectedItem as ComboBoxItem)?.Tag as string ?? "ALL";
-        ServerLogBox.Text = _apiHost.Logs.GetFilteredText(filter);
+        ServerLogBox.Text = _apiHost.Logs.GetFilteredText(_activeLogFilter);
         ServerLogBox.ScrollToEnd();
     }
 
-    private void OnLogLevelChanged(object sender, SelectionChangedEventArgs e)
+    private void OnLogLevelChipChecked(object sender, RoutedEventArgs e)
     {
-        if (_suppressUiEvents) return;
-        RebuildConsoleText();
+        if (sender is RadioButton rb && rb.Tag is string level)
+        {
+            _activeLogFilter = level;
+            RebuildConsoleText();
+        }
     }
 
     private void OnOpenLogsFolder(object sender, RoutedEventArgs e)

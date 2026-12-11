@@ -1,10 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -36,7 +34,7 @@ public partial class MainWindow : Window
         _apiHost.AttachUdpRelay(_udpRelay);
 
         InitializeComponent();
-        SourceInitialized += (_, _) => ApplyDarkTitleBar();
+        InitChromeHelpers();
         I18n.LanguageChanged += OnLanguageChanged;
 
         _apiHost.Log += _ => Dispatcher.BeginInvoke(RebuildConsoleText);
@@ -143,16 +141,18 @@ public partial class MainWindow : Window
         if (PageDashboard is null) return;
         PageDashboard.Visibility = TabDashboard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageAdmin.Visibility = TabAdmin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageWorld.Visibility = TabWorld.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSecurity.Visibility = TabSecurity.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PageWorld.Visibility = TabWorld.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageConsole.Visibility = TabConsole.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (TabAdmin.IsChecked == true) RefreshPlayersList();
         if (TabServerMods.IsChecked == true) RefreshModsList();
         if (TabBans.IsChecked == true) RefreshBansList();
         if (TabSecurity.IsChecked == true) RefreshSecurityViews();
         if (TabWorld.IsChecked == true) RefreshWorldViews();
+        if (TabConsole.IsChecked == true) RebuildConsoleText();
     }
 
     private void PopulateFields()
@@ -268,22 +268,17 @@ public partial class MainWindow : Window
             ? I18n.F("str.srv.status_active_fmt", _apiHost.BoundPrefix, _config.Visibility.ToUpperInvariant(), _config.TransportMode)
             : I18n.T("str.srv.status_stopped");
 
-        TxtStatPlayers.Text = I18n.F("str.srv.stat_online_fmt", _apiHost.PlayersOnline, _config.MaxPlayers);
-        TxtStatUnique.Text = I18n.F("str.srv.stat_unique_fmt", _apiHost.Players.Count);
-        TxtStatBans.Text = I18n.F("str.srv.stat_bans_fmt", _apiHost.Moderation.ActiveCount);
-        TxtStatMods.Text = _config.EnforceRequiredMods
-            ? $"{I18n.F("str.srv.stat_mods_fmt", _config.RequiredMods.Count)} {I18n.T("str.srv.stat_mods_req")}"
-            : I18n.F("str.srv.stat_mods_fmt", _config.RequiredMods.Count);
-        TxtStatRelay.Text = nativeUp
-            ? I18n.F("str.srv.stat_udp_native_fmt", _config.RelayPort, _udpRelay.ActivePeers, _udpRelay.PacketsForwarded)
-            : (extUp ? I18n.F("str.srv.stat_udp_ext_fmt", _config.RelayPort) : I18n.T("str.srv.stat_udp_off"));
-        TxtStatQueue.Text = I18n.F("str.srv.stat_queue_fmt", _apiHost.Gate.QueueCount);
+        UpdateOverviewTelemetry(apiUp, nativeUp, extUp);
     }
 
     private void OnSaveConfig(object sender, RoutedEventArgs e)
     {
         if (ReadAndSaveFields())
+        {
             AppendLog("[config] Saved.");
+            RefreshUiState();
+            ShowToast(I18n.T("str.srv.toast_saved"));
+        }
     }
 
     private void OnStartServer(object sender, RoutedEventArgs e)
@@ -345,6 +340,7 @@ public partial class MainWindow : Window
         string addr = $"{host}:{TxtInfoPort.Text.Trim()}";
         TrySetClipboardText(addr);
         AppendLog($"[ui] Copied: {addr}");
+        ShowToast(I18n.F("str.srv.toast_copied_fmt", addr));
     }
 
     private void OnCopyFirewallScript(object sender, RoutedEventArgs e)
@@ -357,6 +353,7 @@ public partial class MainWindow : Window
             $"New-NetFirewallRule -DisplayName \"ScarlettServer UDP\" -Direction Inbound -Protocol UDP -LocalPort {relay} -Action Allow";
         TrySetClipboardText(script);
         AppendLog("[ui] PowerShell URLACL + Firewall script copied.");
+        ShowToast(I18n.T("str.srv.toast_fw_copied"));
     }
 
     private void OnOpenConfigFolder(object sender, RoutedEventArgs e) =>
@@ -367,21 +364,10 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         I18n.LanguageChanged -= OnLanguageChanged;
+        _toastTimer.Stop();
         _statsTimer.Stop();
         _udpRelay.Dispose();
         _externalRelay.Dispose();
         _apiHost.Dispose();
     }
-
-    private void ApplyDarkTitleBar()
-    {
-        IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd == IntPtr.Zero) return;
-        int dark = 1;
-        if (DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)) != 0)
-            DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));
-    }
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 }

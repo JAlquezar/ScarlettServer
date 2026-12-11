@@ -28,6 +28,7 @@ public partial class MainWindow
         IReadOnlyList<PlayerRecord> all = _apiHost.Players.GetAll();
 
         ListPlayersCards.Children.Clear();
+        int shown = 0;
         foreach (PlayerRecord rec in all)
         {
             bool online = _apiHost.IsPlayerOnline(rec.PlayerId);
@@ -38,21 +39,64 @@ public partial class MainWindow
             {
                 continue;
             }
+            shown++;
 
             bool selected = string.Equals(_selectedPlayerId, rec.PlayerId, StringComparison.OrdinalIgnoreCase);
-            var row = new StackPanel();
-            var header = new StackPanel { Orientation = Orientation.Horizontal };
-            header.Children.Add(new System.Windows.Shapes.Ellipse
-            {
-                Width = 8,
-                Height = 8,
-                Fill = (Brush)FindResource(online ? "Ok" : "Muted"),
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-            });
             string role = _apiHost.Access.GetRole(rec.PlayerId);
-            header.Children.Add(new TextBlock { Text = $"{rec.Username} [{role}]", FontWeight = FontWeights.SemiBold, FontSize = 13 });
-            row.Children.Add(header);
+            string initial = string.IsNullOrWhiteSpace(rec.Username) ? "?" : rec.Username.Trim()[..1].ToUpperInvariant();
+
+            var avatarGrid = new Grid { Width = 34, Height = 34, Margin = new Thickness(0, 0, 10, 0) };
+            avatarGrid.Children.Add(new Border
+            {
+                Background = (Brush)FindResource(online ? "ScarletTint" : "Panel2"),
+                BorderBrush = (Brush)FindResource(online ? "ScarletBorder" : "Stroke"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Child = new TextBlock
+                {
+                    Text = initial,
+                    FontFamily = new FontFamily("Bahnschrift, Segoe UI"),
+                    FontSize = 13,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = (Brush)FindResource(online ? "Text" : "Muted"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            });
+            avatarGrid.Children.Add(new System.Windows.Shapes.Ellipse
+            {
+                Width = 9,
+                Height = 9,
+                Fill = (Brush)FindResource(online ? "Ok" : "Dim"),
+                Stroke = (Brush)FindResource("Panel"),
+                StrokeThickness = 1.5,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, -2, -2),
+            });
+
+            var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var header = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            header.Children.Add(new TextBlock { Text = rec.Username, FontWeight = FontWeights.SemiBold, FontSize = 13 });
+            header.Children.Add(new Border
+            {
+                Background = (Brush)FindResource(role is "owner" or "admin" ? "ScarletTint" : "Panel2"),
+                BorderBrush = (Brush)FindResource(role is "owner" or "admin" ? "ScarletBorder" : "Stroke"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(6, 1, 6, 1),
+                Margin = new Thickness(7, 0, 0, 0),
+                Child = new TextBlock
+                {
+                    Text = role.ToUpperInvariant(),
+                    FontFamily = new FontFamily("Bahnschrift, Segoe UI"),
+                    FontSize = 9.5,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = (Brush)FindResource(role is "owner" or "admin" ? "Text" : "Muted"),
+                },
+            });
+            info.Children.Add(header);
+
             EntitySyncState? live = online
                 ? _apiHost.WorldSync.GetSnapshot().Entities.FirstOrDefault(
                     e => e.PlayerId.Equals(rec.PlayerId, StringComparison.OrdinalIgnoreCase))
@@ -60,27 +104,53 @@ public partial class MainWindow
             string coordSuffix = live is not null
                 ? $" · ({live.X:0.#}, {live.Y:0.#}, {live.Z:0.#})"
                 : string.Empty;
-            row.Children.Add(new TextBlock
+            info.Children.Add(new TextBlock
             {
                 Text = $"Lv.{rec.Stats.Level} · ${rec.Stats.Money + rec.Stats.Bank:N0} · {rec.LastIp}{coordSuffix}",
                 FontSize = 11,
                 Foreground = (Brush)FindResource("Muted"),
                 Margin = new Thickness(0, 2, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis,
             });
+
+            var row = new DockPanel();
+            DockPanel.SetDock(avatarGrid, Dock.Left);
+            row.Children.Add(avatarGrid);
+            row.Children.Add(info);
 
             var card = new Border
             {
                 Background = (Brush)FindResource(selected ? "Panel2" : "Panel"),
                 BorderBrush = (Brush)FindResource(selected ? "Scarlet" : "Stroke"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 0, 0, 6),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 9, 10, 9),
+                Margin = new Thickness(0, 0, 0, 7),
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Child = row,
             };
             card.MouseLeftButtonUp += (_, _) => SelectPlayer(rec.PlayerId);
             ListPlayersCards.Children.Add(card);
+        }
+
+        if (shown == 0)
+        {
+            ListPlayersCards.Children.Add(new Border
+            {
+                Background = (Brush)FindResource("Panel"),
+                BorderBrush = (Brush)FindResource("Stroke"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(16),
+                Child = new TextBlock
+                {
+                    Text = I18n.T("str.srv.players_empty"),
+                    FontSize = 12,
+                    Foreground = (Brush)FindResource("Muted"),
+                    TextAlignment = TextAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            });
         }
     }
 
@@ -91,6 +161,8 @@ public partial class MainWindow
         if (rec is null)
             return;
 
+        if (TxtSelectedAvatarInitial is not null)
+            TxtSelectedAvatarInitial.Text = string.IsNullOrWhiteSpace(rec.Username) ? "?" : rec.Username.Trim()[..1].ToUpperInvariant();
         TxtSelectedPlayerHeader.Text = $"{rec.Username} ({rec.PlayerId[..Math.Min(8, rec.PlayerId.Length)]})";
         TxtSelectedPlayerMeta.Text = I18n.F("str.srv.player_meta_fmt", rec.LastIp, rec.ConnectionsCount, rec.LastSeenUtc.LocalDateTime.ToString("g"));
         TxtEditCash.Text = rec.Stats.Money.ToString(CultureInfo.InvariantCulture);
@@ -247,7 +319,24 @@ public partial class MainWindow
             return;
 
         ListBansCards.Children.Clear();
-        foreach (BanRecord ban in _apiHost.Moderation.GetActiveBans())
+        IReadOnlyList<BanRecord> bans = _apiHost.Moderation.GetActiveBans();
+        if (bans.Count == 0)
+        {
+            ListBansCards.Children.Add(new Border
+            {
+                Style = (Style)FindResource("Card"),
+                Padding = new Thickness(18),
+                Child = new TextBlock
+                {
+                    Text = I18n.T("str.srv.bans_empty"),
+                    FontSize = 12.5,
+                    Foreground = (Brush)FindResource("Muted"),
+                    TextAlignment = TextAlignment.Center,
+                },
+            });
+            return;
+        }
+        foreach (BanRecord ban in bans)
         {
             var left = new StackPanel();
             left.Children.Add(new TextBlock

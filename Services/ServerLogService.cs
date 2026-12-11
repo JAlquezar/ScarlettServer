@@ -85,6 +85,16 @@ public sealed class ServerLogService
         }
     }
 
+    public IReadOnlyList<LogEntry> GetRecentEntries(int maxCount = 10)
+    {
+        int count = Math.Max(1, maxCount);
+        lock (_gate)
+        {
+            int start = Math.Max(0, _buffer.Count - count);
+            return _buffer.GetRange(start, _buffer.Count - start).ToList();
+        }
+    }
+
     public void ClearBuffer()
     {
         lock (_gate) _buffer.Clear();

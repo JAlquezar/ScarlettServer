@@ -14,31 +14,66 @@ public static class WebAdminPanel
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Scarlett Server Host — Remote Web Admin</title>
   <style>
-    :root { --bg:#0e1014; --panel:#161a21; --panel2:#1e242d; --stroke:#2a313c; --text:#e8ebf0; --muted:#8a94a6; --scarlet:#e23b4e; --ok:#3fbf7f; }
+    :root {
+      --bg:#0b0d12; --panel:rgba(18,22,32,.86); --panel2:#1c222e; --stroke:#262e3d;
+      --text:#f0f3f8; --muted:#8c96a9; --scarlet:#e23b4e; --scarlet2:#f35063; --ok:#3fbf7f; --warn:#f0b429;
+    }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:radial-gradient(circle at top right,#29131c 0%,var(--bg) 52%); color:var(--text); }
-    .wrap { max-width:1040px; margin:0 auto; padding:24px 16px 48px; }
-    .bar, .card { background:var(--panel); border:1px solid var(--stroke); border-radius:12px; padding:16px; margin-bottom:14px; }
-    .bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; border-color:rgba(226,59,78,0.45); }
-    h1 { margin:0; font-size:20px; } h1 span { color:var(--scarlet); }
-    h2 { margin:0 0 10px; font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
-    input, select, button { font-family:inherit; font-size:13px; border-radius:8px; border:1px solid var(--stroke); background:#0b0d11; color:var(--text); padding:8px 10px; }
-    button { cursor:pointer; background:var(--panel2); font-weight:600; }
-    button:hover { background:#27303d; }
-    button.accent { background:var(--scarlet); border-color:var(--scarlet); color:#fff; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
-    .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:var(--panel2); border:1px solid var(--stroke); font-size:12px; margin-right:6px; }
-    .player { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:var(--panel2); border-radius:8px; margin-bottom:6px; }
+    body {
+      margin:0; font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; color:var(--text);
+      background:
+        radial-gradient(45% 45% at 88% 8%, rgba(226,59,78,.18), transparent 70%),
+        radial-gradient(35% 45% at 12% 92%, rgba(82,181,232,.11), transparent 70%),
+        var(--bg);
+      min-height:100vh;
+    }
+    .wrap { max-width:1120px; margin:0 auto; padding:26px 18px 56px; }
+    .hero, .card {
+      background:var(--panel); border:1px solid var(--stroke); border-radius:14px;
+      padding:18px; backdrop-filter:blur(10px);
+    }
+    .hero {
+      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;
+      border-color:rgba(226,59,78,.48); margin-bottom:14px; box-shadow:0 16px 40px rgba(0,0,0,.45);
+    }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); }
+    .dot.ok { background:var(--ok); box-shadow:0 0 12px rgba(63,191,127,.8); }
+    h1 { margin:0; font-size:21px; letter-spacing:.03em; } h1 span { color:var(--scarlet); }
+    h2 { margin:0 0 12px; font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.14em; }
+    .kpis { display:grid; grid-template-columns:repeat(4,minmax(160px,1fr)); gap:12px; margin-bottom:14px; }
+    .kpi { background:var(--panel); border:1px solid var(--stroke); border-radius:14px; padding:14px 16px; }
+    .kpi .k { font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.14em; font-weight:700; }
+    .kpi .v { font-size:22px; font-weight:800; margin-top:6px; }
+    .kpi .s { font-size:11.5px; color:var(--muted); margin-top:2px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; }
+    input, select, button {
+      font-family:inherit; font-size:13px; border-radius:9px; border:1px solid var(--stroke);
+      background:#090b10; color:var(--text); padding:8px 11px; outline:none;
+    }
+    input:focus, select:focus { border-color:var(--scarlet); }
+    button { cursor:pointer; background:var(--panel2); font-weight:600; transition:background .15s, border-color .15s; }
+    button:hover { background:#262e3e; border-color:#3b465c; }
+    button.accent { background:linear-gradient(135deg,var(--scarlet2),var(--scarlet)); border:0; color:#fff; }
+    button.accent:hover { filter:brightness(1.08); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    .player {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:9px 12px; background:var(--panel2); border:1px solid var(--stroke); border-radius:10px; margin-bottom:7px;
+    }
     .muted { color:var(--muted); font-size:12px; }
+    @media (max-width:760px) { .kpis { grid-template-columns:repeat(2,1fr); } }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="bar">
-      <div>
-        <h1><span>SCARLETT</span> WEB ADMIN</h1>
-        <div class="muted" id="srvMeta">Disconnected · Enter your X-Admin-Key</div>
+    <div class="hero">
+      <div class="brand">
+        <span class="dot" id="srvDot"></span>
+        <div>
+          <h1><span>SCARLETT</span> COMMAND WEB ADMIN</h1>
+          <div class="muted" id="srvMeta">Disconnected · Enter your X-Admin-Key</div>
+        </div>
       </div>
       <div class="row" style="margin:0">
         <input id="apiKey" type="password" placeholder="X-Admin-Key" style="width:220px" />
@@ -46,18 +81,16 @@ public static class WebAdminPanel
       </div>
     </div>
 
-    <div id="statsRow" style="margin-bottom:14px">
-      <span class="pill" id="stOnline">Online: —</span>
-      <span class="pill" id="stUnique">Unique: —</span>
-      <span class="pill" id="stBans">Bans: —</span>
-      <span class="pill" id="stQueue">Queue: —</span>
-      <span class="pill" id="stWorld">World: —</span>
-      <span class="pill" id="stBot">Bot: Off</span>
+    <div class="kpis">
+      <div class="kpi"><div class="k">Players</div><div class="v" id="stOnline">—</div><div class="s" id="stUnique">Unique: —</div></div>
+      <div class="kpi"><div class="k">World Sync</div><div class="v" id="stWorld">—</div><div class="s">Weather &amp; Clock</div></div>
+      <div class="kpi"><div class="k">Security</div><div class="v" id="stBans">—</div><div class="s" id="stQueue">Queue: —</div></div>
+      <div class="kpi"><div class="k">3D Test Bot</div><div class="v" id="stBot">OFF</div><div class="s" id="stBotSub">Idle</div></div>
     </div>
 
     <div class="grid">
       <div class="card">
-        <h2>Broadcast & Quick Actions</h2>
+        <h2>Broadcast &amp; Operations</h2>
         <div class="row">
           <input id="annMsg" placeholder="Global announcement..." style="flex:1" />
           <button class="accent" onclick="sendAnnounce()">Send</button>
@@ -66,13 +99,13 @@ public static class WebAdminPanel
           <button onclick="reloadResources()">Hot-Reload Resources</button>
           <button onclick="createBackup()">Create Data Backup</button>
           <button id="btnBot" class="accent" onclick="toggleBot()">Spawn 3D Bot</button>
-          <button onclick="refreshAll()">Refresh Now</button>
+          <button onclick="refreshAll()">Refresh</button>
         </div>
         <div class="muted" id="actionLog">Ready.</div>
       </div>
 
       <div class="card">
-        <h2>World Sync (Weather & Clock)</h2>
+        <h2>World Sync (Weather &amp; Clock)</h2>
         <div class="row">
           <select id="wWeather">
             <option value="clear">Clear</option><option value="clouds">Clouds</option>
@@ -105,15 +138,17 @@ public static class WebAdminPanel
     async function refreshAll() {
       try {
         const st = await api("/api/admin/status");
+        document.getElementById("srvDot").classList.add("ok");
         document.getElementById("srvMeta").textContent = `${st.serverName} (${st.serverId}) · Connected`;
-        document.getElementById("stOnline").textContent = `Online: ${st.playersOnline}/${st.maxPlayers}`;
+        document.getElementById("stOnline").textContent = `${st.playersOnline}/${st.maxPlayers}`;
         document.getElementById("stUnique").textContent = `Unique: ${st.uniquePlayers}`;
-        document.getElementById("stBans").textContent = `Bans: ${st.activeBans}`;
+        document.getElementById("stBans").textContent = `${st.activeBans} bans`;
         document.getElementById("stQueue").textContent = `Queue: ${st.queueLength}`;
-        document.getElementById("stBot").textContent = st.botRunning ? `Bot: ON (${st.botPacketsSent} pkt -> ${st.botFollowing || "origin"})` : "Bot: Off";
+        document.getElementById("stBot").textContent = st.botRunning ? "ACTIVE" : "OFF";
+        document.getElementById("stBotSub").textContent = st.botRunning ? `${st.botPacketsSent} pkt -> ${st.botFollowing || "origin"}` : "Idle";
         document.getElementById("btnBot").textContent = st.botRunning ? "Stop 3D Bot" : "Spawn 3D Bot";
         const w = await (await fetch("/api/world/state")).json();
-        document.getElementById("stWorld").textContent = `World: ${w.weather} ${String(w.gameHour).padStart(2,"0")}:${String(w.gameMinute).padStart(2,"0")}`;
+        document.getElementById("stWorld").textContent = `${w.weather.toUpperCase()} ${String(w.gameHour).padStart(2,"0")}:${String(w.gameMinute).padStart(2,"0")}`;
         const box = document.getElementById("playersBox");
         if (!st.sessions || st.sessions.length === 0) { box.innerHTML = '<span class="muted">No active sessions.</span>'; return; }
         box.innerHTML = st.sessions.map(s => `

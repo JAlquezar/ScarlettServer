@@ -53,19 +53,6 @@ public partial class MainWindow
             $"{snap.GameHour:00}:{snap.GameMinute:00}",
             snap.TimeScale,
             snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel}";
-
-        if (BtnToggleBot is not null && TxtBotStatus is not null)
-        {
-            bool running = _apiHost.Bot.IsRunning;
-            BtnToggleBot.Content = I18n.T(running ? "str.srv.bot_stop_btn" : "str.srv.bot_start_btn");
-            TxtBotStatus.Text = running
-                ? I18n.F(
-                    "str.srv.bot_running_fmt",
-                    _apiHost.Bot.BotName,
-                    string.IsNullOrWhiteSpace(_apiHost.Bot.FollowingPlayerId) ? "origin" : _apiHost.Bot.FollowingPlayerId,
-                    _apiHost.Bot.PacketsSent)
-                : I18n.T("str.srv.bot_idle");
-        }
     }
 
     private void RefreshResourcesList()
@@ -166,38 +153,22 @@ public partial class MainWindow
         AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale}, mode={_config.GameMode}, ff={_config.FriendlyFire}, scope={_config.ScopeRadiusMeters:0}m)");
     }
 
-    private void OnToggleTestBot(object sender, RoutedEventArgs e)
+    private void OnRulePresetFreeroam(object sender, RoutedEventArgs e) => ApplyRulePreset("freeroam", true, 350);
+    private void OnRulePresetDeathmatch(object sender, RoutedEventArgs e) => ApplyRulePreset("deathmatch", true, 500);
+    private void OnRulePresetRace(object sender, RoutedEventArgs e) => ApplyRulePreset("race", false, 800);
+
+    private void ApplyRulePreset(string mode, bool friendlyFire, double scopeMeters)
     {
-        if (_apiHost.Bot.IsRunning)
-        {
-            _apiHost.Bot.Stop(_apiHost);
-        }
-        else
-        {
-            if (!_apiHost.IsRunning)
-            {
-                MessageBox.Show(this, I18n.T("str.srv.bot_need_server"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-            string botName = TxtBotName?.Text.Trim() ?? "ScarlettBot";
-            double radius = double.TryParse(
-                TxtBotRadius?.Text.Trim(),
-                System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture,
-                out double r)
-                ? r
-                : 3.8;
-            string spdStr = (CmbBotSpeed?.SelectedItem as ComboBoxItem)?.Tag as string ?? "0.022";
-            double angularStep = double.TryParse(
-                spdStr,
-                System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture,
-                out double s)
-                ? s
-                : 0.022;
-            _apiHost.Bot.Start(_apiHost, _config, botName, radius, angularStep);
-        }
-        RefreshWorldSyncSummary();
+        _config.GameMode = mode;
+        _config.FriendlyFire = friendlyFire;
+        _config.ScopeRadiusMeters = scopeMeters;
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        _apiHost.WorldSync.SetRules(mode, friendlyFire, scopeMeters);
+        _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
+        PopulateSyncFields();
+        RefreshUiState();
+        ShowToast(I18n.F("str.srv.toast_rule_preset_fmt", mode.ToUpperInvariant()));
     }
 
     private void OnReloadResources(object sender, RoutedEventArgs e)

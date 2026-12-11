@@ -465,6 +465,24 @@
     </Style>
 
     <!-- Slim ScrollBar -->
+    <Style TargetType="ProgressBar">
+      <Setter Property="Background" Value="#1E2534"/>
+      <Setter Property="Foreground" Value="{StaticResource Scarlet}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Border Background="{TemplateBinding Background}" CornerRadius="2" SnapsToDevicePixels="True">
+              <Grid x:Name="PART_Track">
+                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2"
+                        Background="{TemplateBinding Foreground}"/>
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="7"/>
       <Setter Property="MinWidth" Value="7"/>

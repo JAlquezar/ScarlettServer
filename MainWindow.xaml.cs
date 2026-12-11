@@ -57,8 +57,10 @@ public partial class MainWindow : Window
 
         PopulateFields();
         PopulateWorldFields();
+        PopulateBotBuilderCombos();
         PopulateLanguageSelector();
         RefreshPlayersList();
+        RefreshBotsView();
         RefreshModsList();
         RefreshBansList();
         RefreshSecurityViews();
@@ -141,6 +143,7 @@ public partial class MainWindow : Window
         if (PageDashboard is null) return;
         PageDashboard.Visibility = TabDashboard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageAdmin.Visibility = TabAdmin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageBots.Visibility = TabBots.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageWorld.Visibility = TabWorld.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -148,6 +151,7 @@ public partial class MainWindow : Window
         PageConsole.Visibility = TabConsole.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (TabAdmin.IsChecked == true) RefreshPlayersList();
+        if (TabBots.IsChecked == true) RefreshBotsView();
         if (TabServerMods.IsChecked == true) RefreshModsList();
         if (TabBans.IsChecked == true) RefreshBansList();
         if (TabSecurity.IsChecked == true) RefreshSecurityViews();

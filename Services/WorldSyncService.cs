@@ -11,7 +11,9 @@ public sealed record EntitySyncState(
     double Heading,
     string VehicleModel,
     double Speed,
-    DateTimeOffset UpdatedUtc);
+    DateTimeOffset UpdatedUtc,
+    int Seat = -1,
+    uint VehicleNetId = 0);
 
 public sealed record WorldStateSnapshot(
     string Weather,
@@ -123,7 +125,9 @@ public sealed class WorldSyncService
         double z,
         double heading = 0,
         string? vehicleModel = null,
-        double speed = 0)
+        double speed = 0,
+        int seat = -1,
+        uint vehicleNetId = 0)
     {
         if (string.IsNullOrWhiteSpace(playerId))
             return;
@@ -137,7 +141,26 @@ public sealed class WorldSyncService
             Math.Round(heading, 2),
             string.IsNullOrWhiteSpace(vehicleModel) ? "" : vehicleModel.Trim(),
             Math.Round(speed, 2),
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            seat,
+            vehicleNetId);
+    }
+
+    public static (int Seat, uint VehicleNetId) ParseSeatAndNetId(string[] parts)
+    {
+        int seat = -1;
+        uint netId = 0;
+        if (parts.Length >= 18 && int.TryParse(parts[17], out int parsedSeat))
+            seat = parsedSeat;
+        if (parts.Length >= 19 && !string.IsNullOrWhiteSpace(parts[18]))
+        {
+            string raw = parts[18].Trim();
+            if (raw.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                uint.TryParse(raw[2..], System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out netId);
+            else
+                uint.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out netId);
+        }
+        return (seat, netId);
     }
 
     public void RemoveEntity(string playerId)

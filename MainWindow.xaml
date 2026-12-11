@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Scarlett Server Host v1.7.0"
+        Title="Scarlett Server Host v1.8.0"
         Icon="assets/server.png"
         Width="1280" Height="800"
         MinWidth="1020" MinHeight="680"
@@ -120,6 +120,17 @@
                   </DockPanel>
                 </RadioButton>
 
+                <RadioButton x:Name="TabBots" Style="{StaticResource NavRailItem}" GroupName="srvnav" Checked="OnNavTab">
+                  <DockPanel LastChildFill="True">
+                    <Border x:Name="BadgeBotsWrap" DockPanel.Dock="Right" Background="{StaticResource OkTint}" BorderBrush="#663FBF7F"
+                            BorderThickness="1" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Visibility="Collapsed">
+                      <TextBlock x:Name="BadgeBotsCount" Text="0" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="#B8F5D4"/>
+                    </Border>
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE99A;" FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="{DynamicResource str.srv.nav_bots}" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </RadioButton>
+
                 <RadioButton x:Name="TabWorld" Style="{StaticResource NavRailItem}" GroupName="srvnav" Checked="OnNavTab">
                   <DockPanel LastChildFill="True">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE774;" FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -200,10 +211,14 @@
                       <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Circular Gauge Ring -->
+                    <!-- Circular Gauge Ring (100% green when LIVE) -->
                     <Grid Width="148" Height="148" HorizontalAlignment="Left" VerticalAlignment="Center">
                       <Ellipse Width="144" Height="144" Stroke="#242C3B" StrokeThickness="9"/>
-                      <Path x:Name="GaugeArcPath" Stroke="{StaticResource Dim}" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <Ellipse x:Name="GaugeLiveRing" Width="144" Height="144" Stroke="{StaticResource Ok}" StrokeThickness="9" Visibility="Collapsed">
+                        <Ellipse.Effect>
+                          <DropShadowEffect Color="#3FBF7F" BlurRadius="16" ShadowDepth="0" Opacity="0.72"/>
+                        </Ellipse.Effect>
+                      </Ellipse>
                       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtGaugeState" Text="OFF" FontFamily="Bahnschrift, Segoe UI" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/>
                         <TextBlock x:Name="TxtGaugeUptime" Text="00:00:00" FontFamily="Cascadia Code, Consolas" FontSize="11.5" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
@@ -239,6 +254,7 @@
                         <TextBlock Text="{DynamicResource str.srv.kpi_players}" Style="{StaticResource KpiLabel}"/>
                         <TextBlock x:Name="TxtTilePlayers" Text="0 / 32" Style="{StaticResource KpiValue}" Margin="0,8,0,2"/>
                         <TextBlock x:Name="TxtTilePlayersSub" Text="0 unique · Queue 0" Style="{StaticResource KpiSub}"/>
+                        <ProgressBar x:Name="BarPlayerLoad" Height="4" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,0"/>
                       </StackPanel>
                     </Grid>
                   </Border>
@@ -283,32 +299,7 @@
                   </Border>
                 </UniformGrid>
 
-                <!-- Quick Environment & 3D Bot Control Bar -->
-                <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="16,12">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <WrapPanel VerticalAlignment="Center">
-                      <TextBlock Text="{DynamicResource str.srv.quick_env}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                      <Button Content="{DynamicResource str.srv.preset_noon}" Style="{StaticResource BtnSm}" Margin="0,2,6,2" Click="OnWorldPresetNoon"/>
-                      <Button Content="{DynamicResource str.srv.preset_sunset}" Style="{StaticResource BtnSm}" Margin="0,2,6,2" Click="OnWorldPresetSunset"/>
-                      <Button Content="{DynamicResource str.srv.preset_midnight}" Style="{StaticResource BtnSm}" Margin="0,2,6,2" Click="OnWorldPresetMidnight"/>
-                      <Button Content="{DynamicResource str.srv.preset_storm}" Style="{StaticResource BtnSm}" Margin="0,2,10,2" Click="OnWorldPresetStorm"/>
-                      <Border Style="{StaticResource PillBadge}" VerticalAlignment="Center" Margin="0,2,10,2">
-                        <TextBlock x:Name="TxtOverviewWorldPill" Text="CLEAR 12:00" FontSize="11" Foreground="{StaticResource Muted}"/>
-                      </Border>
-                    </WrapPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                      <Ellipse x:Name="DotOverviewBot" Width="8" Height="8" Fill="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                      <TextBlock x:Name="TxtOverviewBot" Text="Bot: OFF" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                      <Button x:Name="BtnOverviewBot" Content="{DynamicResource str.srv.bot_start_btn}" Style="{StaticResource BtnSm}" Click="OnToggleTestBot"/>
-                    </StackPanel>
-                  </Grid>
-                </Border>
-
-                <!-- Bottom 2-Column Split: Recent Events + Hosting Ops -->
+                <!-- Middle Row: UDP Traffic Sparkline + Live Scoreboard -->
                 <Grid Margin="0,14,0,0">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.32*"/>
@@ -316,32 +307,60 @@
                     <ColumnDefinition Width="1*"/>
                   </Grid.ColumnDefinitions>
 
-                  <!-- Recent Events Feed + Inline Chat -->
                   <Border Grid.Column="0" Style="{StaticResource Card}">
-                    <Grid>
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                      </Grid.RowDefinitions>
-                      <DockPanel Margin="0,0,0,12">
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,10">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}">
+                          <TextBlock x:Name="TxtSparkPeak" Text="0 pkt/s" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Scarlet}"/>
+                        </Border>
+                        <TextBlock Text="{DynamicResource str.srv.net_health_hdr}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                      </DockPanel>
+                      <Border Background="#99090B10" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="10" Height="88" Padding="6">
+                        <Canvas x:Name="CanvasTrafficSpark" ClipToBounds="True" SizeChanged="OnTrafficCanvasSizeChanged">
+                          <Polygon x:Name="PolyTrafficFill" Fill="#2AE23B4E"/>
+                          <Polyline x:Name="PolyTrafficLine" Stroke="{StaticResource Scarlet}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                        </Canvas>
+                      </Border>
+                      <WrapPanel Margin="0,10,0,0">
+                        <Border Style="{StaticResource PillBadge}" Margin="0,0,8,0">
+                          <TextBlock x:Name="TxtHealthRam" Text="RAM: —" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Muted}"/>
+                        </Border>
+                        <Border Style="{StaticResource PillBadge}" Margin="0,0,8,0">
+                          <TextBlock x:Name="TxtHealthPeers" Text="Peers: 0" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Muted}"/>
+                        </Border>
+                        <Border Style="{StaticResource PillBadge}">
+                          <TextBlock x:Name="TxtHealthTotalPkts" Text="Total: 0 pkts" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Muted}"/>
+                        </Border>
+                      </WrapPanel>
+                    </StackPanel>
+                  </Border>
+
+                  <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="{DynamicResource str.srv.live_roster_hdr}" Style="{StaticResource H2}" Margin="0,0,0,10"/>
+                      <StackPanel x:Name="ListOverviewScoreboard"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <!-- Bottom 2-Column Split: Recent Events (clean) + Hosting Ops -->
+                <Grid Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.32*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
+                  </Grid.ColumnDefinitions>
+
+                  <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,10">
                         <Button DockPanel.Dock="Right" Content="{DynamicResource str.srv.view_all}" Style="{StaticResource BtnSm}" Click="OnGoToConsole"/>
                         <TextBlock Text="{DynamicResource str.srv.recent_events}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
                       </DockPanel>
-                      <StackPanel x:Name="ListRecentEvents" Grid.Row="1" MinHeight="165"/>
-                      <Grid Grid.Row="2" Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="*"/>
-                          <ColumnDefinition Width="8"/>
-                          <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TxtOverviewChat" ToolTip="{DynamicResource str.srv.host_chat_tip}" KeyDown="OnOverviewChatKeyDown"/>
-                        <Button Grid.Column="2" Content="{DynamicResource str.srv.host_chat_send}" Style="{StaticResource BtnAccent}" Click="OnSendOverviewChat"/>
-                      </Grid>
-                    </Grid>
+                      <StackPanel x:Name="ListRecentEvents" MinHeight="140"/>
+                    </StackPanel>
                   </Border>
 
-                  <!-- Quick Connect & Hosting Ops -->
                   <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
                       <TextBlock Text="{DynamicResource str.srv.dash_tools_hdr}" Style="{StaticResource H2}" Margin="0,0,0,10"/>
@@ -351,13 +370,12 @@
                           <TextBlock x:Name="TxtOverviewEndpoint" Text="127.0.0.1:27020" FontFamily="Cascadia Code, Consolas" FontSize="12.5" VerticalAlignment="Center"/>
                         </DockPanel>
                       </Border>
-                      <UniformGrid Columns="2" Margin="0,0,0,8">
+                      <WrapPanel Margin="0,0,0,6">
                         <Button Content="{DynamicResource str.srv.copy_fw_short}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnCopyFirewallScript"/>
-                        <Button Content="{DynamicResource str.srv.deploy_scripts_short}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnGenerateDeployScripts"/>
-                        <Button Content="{DynamicResource str.srv.web_admin_btn}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnOpenWebAdmin"/>
+                        <Button Content="{DynamicResource str.srv.deploy_scripts_short}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnGenerateDeployScripts"/>
                         <Button Content="{DynamicResource str.srv.open_folder}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnOpenConfigFolder"/>
-                      </UniformGrid>
-                      <TextBlock Text="{DynamicResource str.srv.dash_hint}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                      </WrapPanel>
+                      <TextBlock Text="{DynamicResource str.srv.dash_hint}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Border>
                 </Grid>
@@ -571,7 +589,118 @@
               </Grid>
             </Grid>
 
-            <!-- PAGE 3: WORLD, BOT, ITEMS & WEBHOOKS -->
+            <!-- PAGE 2B: BOTS & 3D SIMULATION -->
+            <Grid x:Name="PageBots" Visibility="Collapsed">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+
+              <DockPanel Margin="0,0,0,14">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                  <Button Content="{DynamicResource str.srv.bot_quick_foot}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotFoot"/>
+                  <Button Content="{DynamicResource str.srv.bot_quick_driver}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotDriver"/>
+                  <Button Content="{DynamicResource str.srv.bot_quick_pass}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotPassenger"/>
+                  <Button Content="{DynamicResource str.srv.bot_quick_squad}" Style="{StaticResource BtnAccent}" Margin="0,0,6,0" Padding="11,5" Click="OnQuickBotSquad"/>
+                  <Button Content="{DynamicResource str.srv.bot_retire_all}" Style="{StaticResource BtnDanger}" Padding="11,5" Click="OnRetireAllBots"/>
+                </WrapPanel>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource str.srv.nav_bots}" Style="{StaticResource PageTitle}"/>
+                  <TextBlock Text="{DynamicResource str.srv.sub_bots}" Style="{StaticResource PageSub}"/>
+                </StackPanel>
+              </DockPanel>
+
+              <!-- Multi-Bot Spawn Builder -->
+              <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource str.srv.bot_builder_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="1.1*"/>
+                      <ColumnDefinition Width="8"/>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="8"/>
+                      <ColumnDefinition Width="1.2*"/>
+                      <ColumnDefinition Width="8"/>
+                      <ColumnDefinition Width="1.1*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_name}" Style="{StaticResource LabelSmall}"/>
+                      <TextBox x:Name="TxtBotName" Text="ScarlettBot" ToolTip="{DynamicResource str.srv.bot_name_tip}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_mode}" Style="{StaticResource LabelSmall}"/>
+                      <ComboBox x:Name="CmbBotBehavior" SelectedIndex="0">
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_beh_foot}" Tag="FootOrbit"/>
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_beh_drive}" Tag="DriveVehicle"/>
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_beh_pass}" Tag="RidePlayerVehicle"/>
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_beh_pickup}" Tag="PickupDriver"/>
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_beh_combat}" Tag="CombatDuel"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_vehicle}" Style="{StaticResource LabelSmall}"/>
+                      <ComboBox x:Name="CmbBotVehicle" SelectedIndex="0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="6">
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_weapon}" Style="{StaticResource LabelSmall}"/>
+                      <ComboBox x:Name="CmbBotWeapon" SelectedIndex="0"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="95"/>
+                      <ColumnDefinition Width="8"/>
+                      <ColumnDefinition Width="140"/>
+                      <ColumnDefinition Width="8"/>
+                      <ColumnDefinition Width="85"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_radius}" Style="{StaticResource LabelSmall}"/>
+                      <TextBox x:Name="TxtBotRadius" Text="4.2" ToolTip="{DynamicResource str.srv.bot_radius_tip}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_speed}" Style="{StaticResource LabelSmall}"/>
+                      <ComboBox x:Name="CmbBotSpeed" SelectedIndex="1">
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_spd_slow}" Tag="0.012"/>
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_spd_norm}" Tag="0.022"/>
+                        <ComboBoxItem Content="{DynamicResource str.srv.bot_spd_fast}" Tag="0.036"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                      <TextBlock Text="{DynamicResource str.srv.bot_lbl_count}" Style="{StaticResource LabelSmall}"/>
+                      <TextBox x:Name="TxtBotSpawnCount" Text="1"/>
+                    </StackPanel>
+                    <Button Grid.Column="6" Content="{DynamicResource str.srv.bot_spawn_custom}" Style="{StaticResource BtnAccent}" VerticalAlignment="Bottom" Padding="18,8" Click="OnSpawnCustomBots"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Active Bots Roster -->
+              <Border Grid.Row="2" Style="{StaticResource Card}">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <DockPanel Margin="0,0,0,10">
+                    <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}">
+                      <TextBlock x:Name="TxtBotsSummary" Text="0 / 16 active" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Muted}"/>
+                    </Border>
+                    <TextBlock Text="{DynamicResource str.srv.bot_roster_hdr}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="ListActiveBotsCards"/>
+                  </ScrollViewer>
+                </Grid>
+              </Border>
+            </Grid>
+
+            <!-- PAGE 3: WORLD, ITEMS & WEBHOOKS -->
             <ScrollViewer x:Name="PageWorld" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
               <StackPanel>
                 <StackPanel Margin="0,0,0,14">
@@ -702,32 +831,15 @@
                           <TextBox x:Name="TxtScopeMeters" Grid.Column="4" Text="350" ToolTip="{DynamicResource str.srv.sync_scope_tip}"/>
                         </Grid>
                         <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" Text="—"/>
-                        <WrapPanel Margin="0,0,0,10">
+                        <WrapPanel>
                           <Button Content="{DynamicResource str.srv.preset_noon}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetNoon"/>
                           <Button Content="{DynamicResource str.srv.preset_sunset}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetSunset"/>
                           <Button Content="{DynamicResource str.srv.preset_midnight}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetMidnight"/>
-                          <Button Content="{DynamicResource str.srv.preset_storm}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnWorldPresetStorm"/>
+                          <Button Content="{DynamicResource str.srv.preset_storm}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetStorm"/>
+                          <Button Content="{DynamicResource str.srv.rule_freeroam}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnRulePresetFreeroam"/>
+                          <Button Content="{DynamicResource str.srv.rule_deathmatch}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnRulePresetDeathmatch"/>
+                          <Button Content="{DynamicResource str.srv.rule_race}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnRulePresetRace"/>
                         </WrapPanel>
-                        <Grid Margin="0,0,0,8">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="75"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="125"/>
-                          </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtBotName" Text="ScarlettBot" ToolTip="{DynamicResource str.srv.bot_name_tip}"/>
-                          <TextBox x:Name="TxtBotRadius" Grid.Column="2" Text="3.8" ToolTip="{DynamicResource str.srv.bot_radius_tip}"/>
-                          <ComboBox x:Name="CmbBotSpeed" Grid.Column="4" SelectedIndex="1">
-                            <ComboBoxItem Content="{DynamicResource str.srv.bot_spd_slow}" Tag="0.012"/>
-                            <ComboBoxItem Content="{DynamicResource str.srv.bot_spd_norm}" Tag="0.022"/>
-                            <ComboBoxItem Content="{DynamicResource str.srv.bot_spd_fast}" Tag="0.036"/>
-                          </ComboBox>
-                        </Grid>
-                        <DockPanel>
-                          <Button x:Name="BtnToggleBot" DockPanel.Dock="Left" Content="{DynamicResource str.srv.bot_start_btn}" Style="{StaticResource BtnSm}" VerticalAlignment="Center" Click="OnToggleTestBot"/>
-                          <TextBlock x:Name="TxtBotStatus" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0" Text="—"/>
-                        </DockPanel>
                       </StackPanel>
                     </Border>
 
@@ -1032,15 +1144,18 @@
                            HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap" AcceptsReturn="True"
                            FontFamily="Cascadia Code, Consolas" FontSize="12"/>
 
-                  <Grid Grid.Row="2" Margin="0,12,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="8"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="TxtHostChat" ToolTip="{DynamicResource str.srv.host_chat_tip}" KeyDown="OnHostChatKeyDown"/>
-                    <Button Grid.Column="2" Content="{DynamicResource str.srv.host_chat_send}" Style="{StaticResource BtnAccent}" Click="OnSendHostChat"/>
-                  </Grid>
+                  <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBox x:Name="TxtHostChat" ToolTip="{DynamicResource str.srv.host_chat_tip}" KeyDown="OnHostChatKeyDown"/>
+                      <Button Grid.Column="2" Content="{DynamicResource str.srv.host_chat_send}" Style="{StaticResource BtnAccent}" Click="OnSendHostChat"/>
+                    </Grid>
+                    <TextBlock Text="{DynamicResource str.srv.console_slash_hint}" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                  </StackPanel>
                 </Grid>
               </Border>
             </Grid>

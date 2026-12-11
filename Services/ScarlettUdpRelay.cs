@@ -188,7 +188,8 @@ public sealed class ScarlettUdpRelay : IDisposable
 
         double heading = parts.Length >= 5 && double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 0;
         string vehicle = parts.Length >= 6 ? parts[5] : "";
-        _worldSync?.UpsertEntityState(parts[0], x, y, z, heading, vehicle);
+        (int seat, uint vehNetId) = WorldSyncService.ParseSeatAndNetId(parts);
+        _worldSync?.UpsertEntityState(parts[0], x, y, z, heading, vehicle, 0, seat, vehNetId);
     }
 
     private async Task ForwardSyncWithScopeAsync(UdpClient udp, string senderKey, byte[] buffer, CancellationToken ct)

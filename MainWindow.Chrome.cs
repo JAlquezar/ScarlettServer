@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -8,7 +9,9 @@ namespace ScarlettServer;
 
 public partial class MainWindow
 {
+    private const int SparklineCapacity = 36;
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(3.2) };
+    private readonly Queue<double> _pktRateHistory = new();
     private string _activeLogFilter = "ALL";
     private long _lastPktCount;
     private DateTimeOffset _lastPktSampleUtc = DateTimeOffset.UtcNow;
@@ -102,12 +105,9 @@ public partial class MainWindow
         string host = string.IsNullOrWhiteSpace(_config.PublicHost) ? "127.0.0.1" : _config.PublicHost.Trim();
         if (TxtOverviewEndpoint is not null) TxtOverviewEndpoint.Text = $"{host}:{_config.InfoPort}";
 
-        // Uptime & circular telemetry ring
+        // 100% green LIVE gauge ring + real-time uptime
         TimeSpan uptime = apiUp ? (DateTimeOffset.UtcNow - _apiHost.StartedAtUtc) : TimeSpan.Zero;
         if (uptime < TimeSpan.Zero) uptime = TimeSpan.Zero;
-        int online = _apiHost.PlayersOnline;
-        int maxPlayers = Math.Max(1, _config.MaxPlayers);
-
         if (TxtGaugeState is not null)
         {
             TxtGaugeState.Text = apiUp ? I18n.T("str.srv.gauge_live") : I18n.T("str.srv.gauge_off");
@@ -115,15 +115,19 @@ public partial class MainWindow
         }
         if (TxtGaugeUptime is not null)
             TxtGaugeUptime.Text = apiUp ? uptime.ToString(@"hh\:mm\:ss") : "00:00:00";
+        if (GaugeLiveRing is not null)
+            GaugeLiveRing.Visibility = apiUp ? Visibility.Visible : Visibility.Collapsed;
 
-        double gaugeFraction = apiUp ? Math.Clamp(Math.Max(0.22, (double)online / maxPlayers), 0.22, 0.999) : 0.0;
-        UpdateGaugeRing(gaugeFraction, apiUp);
-
-        // KPI tiles
+        // Players KPI & load bar
+        int online = _apiHost.PlayersOnline;
+        int maxPlayers = Math.Max(1, _config.MaxPlayers);
         if (TxtTilePlayers is not null) TxtTilePlayers.Text = $"{online} / {_config.MaxPlayers}";
         if (TxtTilePlayersSub is not null)
             TxtTilePlayersSub.Text = I18n.F("str.srv.kpi_players_sub_fmt", _apiHost.Players.Count, _apiHost.Gate.QueueCount);
+        if (BarPlayerLoad is not null)
+            BarPlayerLoad.Value = Math.Clamp(online * 100.0 / maxPlayers, 0, 100);
 
+        // World & Rules KPI
         WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
         string clock = $"{snap.GameHour:00}:{snap.GameMinute:00}";
         if (TxtTileWorld is not null) TxtTileWorld.Text = $"{snap.Weather.ToUpperInvariant()} · {clock}";
@@ -132,9 +136,8 @@ public partial class MainWindow
             string scopeTxt = snap.ScopeRadiusMeters <= 0 ? "∞" : $"{snap.ScopeRadiusMeters:0}m";
             TxtTileWorldSub.Text = $"{snap.GameMode.ToUpperInvariant()} · FF {(snap.FriendlyFire ? "ON" : "OFF")} · {scopeTxt}";
         }
-        if (TxtOverviewWorldPill is not null)
-            TxtOverviewWorldPill.Text = $"{snap.Weather.ToUpperInvariant()} {clock}";
 
+        // UDP Relay rate + sparkline sample
         DateTimeOffset now = DateTimeOffset.UtcNow;
         long pkts = _apiHost.UdpRelay?.PacketsForwarded ?? 0;
         double dt = Math.Max(0.25, (now - _lastPktSampleUtc).TotalSeconds);
@@ -144,6 +147,9 @@ public partial class MainWindow
             _smoothedPktRate = delta / dt;
             _lastPktCount = pkts;
             _lastPktSampleUtc = now;
+            _pktRateHistory.Enqueue(apiUp ? _smoothedPktRate : 0);
+            while (_pktRateHistory.Count > SparklineCapacity)
+                _pktRateHistory.Dequeue();
         }
         if (TxtTileRelay is not null)
             TxtTileRelay.Text = nativeUp ? $"UDP :{_config.RelayPort}" : (extUp ? $"EXT :{_config.RelayPort}" : I18n.T("str.srv.gauge_off"));
@@ -152,31 +158,117 @@ public partial class MainWindow
                 ? I18n.F("str.srv.kpi_relay_sub_fmt", _udpRelay.ActivePeers, $"{_smoothedPktRate:0.#}")
                 : I18n.T("str.srv.stat_udp_off");
 
+        if (TxtSparkPeak is not null) TxtSparkPeak.Text = $"{_smoothedPktRate:0.#} pkt/s";
+        if (TxtHealthRam is not null)
+        {
+            double ramMb = Process.GetCurrentProcess().WorkingSet64 / (1024.0 * 1024.0);
+            TxtHealthRam.Text = $"RAM: {ramMb:0} MB";
+        }
+        if (TxtHealthPeers is not null) TxtHealthPeers.Text = $"Peers: {_udpRelay.ActivePeers}";
+        if (TxtHealthTotalPkts is not null) TxtHealthTotalPkts.Text = $"Total: {pkts:N0} pkts";
+        RenderTrafficSparkline();
+
         int bansCount = _apiHost.Moderation.ActiveCount;
         int modsCount = _config.RequiredMods.Count;
-        if (TxtTileSecurity is not null)
-            TxtTileSecurity.Text = I18n.F("str.srv.kpi_mods_fmt", modsCount);
+        if (TxtTileSecurity is not null) TxtTileSecurity.Text = I18n.F("str.srv.kpi_mods_fmt", modsCount);
         if (TxtTileSecuritySub is not null)
             TxtTileSecuritySub.Text = I18n.F("str.srv.kpi_guard_sub_fmt", bansCount, _config.EnableWhitelist ? "ON" : "OFF");
 
         // Rail badges
         UpdateRailBadge(BadgePlayersWrap, BadgePlayersCount, online);
+        UpdateRailBadge(BadgeBotsWrap, BadgeBotsCount, _apiHost.Bot.ActiveCount);
         UpdateRailBadge(BadgeModsWrap, BadgeModsCount, modsCount);
         UpdateRailBadge(BadgeBansWrap, BadgeBansCount, bansCount);
 
-        // Quick 3D bot chip on Overview
-        bool botOn = _apiHost.Bot.IsRunning;
-        if (DotOverviewBot is not null) DotOverviewBot.Fill = (Brush)FindResource(botOn ? "Ok" : "Muted");
-        if (TxtOverviewBot is not null)
-        {
-            TxtOverviewBot.Text = botOn
-                ? $"Bot: {_apiHost.Bot.BotName} ({_apiHost.Bot.PacketsSent} pkts)"
-                : I18n.T("str.srv.bot_off_short");
-        }
-        if (BtnOverviewBot is not null)
-            BtnOverviewBot.Content = I18n.T(botOn ? "str.srv.bot_stop_btn" : "str.srv.bot_start_btn");
-
+        RefreshOverviewScoreboard();
         RefreshRecentEvents();
+        if (TabBots?.IsChecked == true) RefreshBotsView();
+    }
+
+    private void OnTrafficCanvasSizeChanged(object sender, SizeChangedEventArgs e) => RenderTrafficSparkline();
+
+    private void RenderTrafficSparkline()
+    {
+        if (CanvasTrafficSpark is null || PolyTrafficLine is null || PolyTrafficFill is null) return;
+        double w = CanvasTrafficSpark.ActualWidth;
+        double h = CanvasTrafficSpark.ActualHeight;
+        if (w <= 8 || h <= 8) return;
+
+        double[] samples = _pktRateHistory.Count >= 2 ? _pktRateHistory.ToArray() : [0.0, 0.0];
+        double maxVal = Math.Max(5.0, samples.Max() * 1.15);
+
+        var linePts = new PointCollection(samples.Length);
+        var fillPts = new PointCollection(samples.Length + 2) { new Point(0, h) };
+        double step = w / Math.Max(1, samples.Length - 1);
+
+        for (int i = 0; i < samples.Length; i++)
+        {
+            double px = i * step;
+            double py = h - Math.Clamp(samples[i] / maxVal, 0.0, 1.0) * (h - 6.0) - 2.0;
+            var pt = new Point(px, py);
+            linePts.Add(pt);
+            fillPts.Add(pt);
+        }
+        fillPts.Add(new Point(w, h));
+        PolyTrafficLine.Points = linePts;
+        PolyTrafficFill.Points = fillPts;
+    }
+
+    private void RefreshOverviewScoreboard()
+    {
+        if (ListOverviewScoreboard is null) return;
+        ListOverviewScoreboard.Children.Clear();
+
+        IReadOnlyList<PlayerScore> scores = _apiHost.WorldSync.GetScoreboardSummary();
+        IReadOnlyList<ActiveSession> sessions = _apiHost.GetOnlineSessions();
+
+        if (scores.Count == 0 && sessions.Count == 0)
+        {
+            ListOverviewScoreboard.Children.Add(new TextBlock
+            {
+                Text = I18n.T("str.srv.roster_empty"),
+                FontSize = 12,
+                Foreground = (Brush)FindResource("Muted"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            return;
+        }
+
+        if (scores.Count > 0)
+        {
+            foreach (PlayerScore sc in scores.Take(5))
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                var kd = new TextBlock
+                {
+                    Text = $"{sc.Kills}K / {sc.Deaths}D",
+                    FontFamily = new FontFamily("Cascadia Code, Consolas"),
+                    FontSize = 11.5,
+                    Foreground = (Brush)FindResource("Scarlet"),
+                };
+                DockPanel.SetDock(kd, Dock.Right);
+                row.Children.Add(kd);
+                row.Children.Add(new TextBlock { Text = sc.Player, FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
+                ListOverviewScoreboard.Children.Add(row);
+            }
+            return;
+        }
+
+        foreach (ActiveSession s in sessions.Take(5))
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var ip = new TextBlock
+            {
+                Text = s.Ip,
+                FontFamily = new FontFamily("Cascadia Code, Consolas"),
+                FontSize = 11,
+                Foreground = (Brush)FindResource("Dim"),
+            };
+            DockPanel.SetDock(ip, Dock.Right);
+            row.Children.Add(ip);
+            row.Children.Add(new TextBlock { Text = s.Username, FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
+            ListOverviewScoreboard.Children.Add(row);
+        }
     }
 
     private static void UpdateRailBadge(Border? wrap, TextBlock? text, int count)
@@ -186,38 +278,11 @@ public partial class MainWindow
         wrap.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void UpdateGaugeRing(double fraction, bool isLive)
-    {
-        if (GaugeArcPath is null) return;
-        GaugeArcPath.Stroke = (Brush)FindResource(isLive ? "Ok" : "Dim");
-        if (fraction <= 0.001)
-        {
-            GaugeArcPath.Data = null;
-            return;
-        }
-
-        const double cx = 74.0;
-        const double cy = 74.0;
-        const double r = 67.5;
-        double clamped = Math.Clamp(fraction, 0.01, 0.9995);
-        double endAngleRad = (clamped * 360.0 - 90.0) * Math.PI / 180.0;
-
-        var startPt = new Point(cx, cy - r);
-        var endPt = new Point(cx + r * Math.Cos(endAngleRad), cy + r * Math.Sin(endAngleRad));
-        bool largeArc = clamped > 0.5;
-
-        var fig = new PathFigure { StartPoint = startPt, IsClosed = false, IsFilled = false };
-        fig.Segments.Add(new ArcSegment(endPt, new Size(r, r), 0, largeArc, SweepDirection.Clockwise, true));
-        var geom = new PathGeometry();
-        geom.Figures.Add(fig);
-        GaugeArcPath.Data = geom;
-    }
-
     private void RefreshRecentEvents()
     {
         if (ListRecentEvents is null) return;
         ListRecentEvents.Children.Clear();
-        IReadOnlyList<LogEntry> entries = _apiHost.Logs.GetRecentEntries(8);
+        IReadOnlyList<LogEntry> entries = _apiHost.Logs.GetRecentEntries(7);
         if (entries.Count == 0)
         {
             ListRecentEvents.Children.Add(new TextBlock
@@ -225,21 +290,14 @@ public partial class MainWindow
                 Text = I18n.T("str.srv.recent_empty"),
                 FontSize = 12,
                 Foreground = (Brush)FindResource("Muted"),
-                Margin = new Thickness(0, 6, 0, 0),
+                Margin = new Thickness(0, 4, 0, 0),
             });
             return;
         }
 
         foreach (LogEntry e in entries)
         {
-            string brushKey = e.Level switch
-            {
-                "ERROR" => "Err",
-                "WARN" => "Warn",
-                "ADMIN" => "Scarlet",
-                _ => "Muted",
-            };
-
+            string brushKey = e.Level switch { "ERROR" => "Err", "WARN" => "Warn", "ADMIN" => "Scarlet", _ => "Muted" };
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
             var timeTb = new TextBlock
             {

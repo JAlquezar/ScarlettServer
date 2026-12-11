@@ -1,0 +1,132 @@
+using System.Globalization;
+
+namespace ScarlettServer.Services;
+
+public enum BotBehavior
+{
+    FootOrbit,
+    DriveVehicle,
+    RidePlayerVehicle,
+    PickupDriver,
+    CombatDuel,
+}
+
+public sealed record BotSpawnRequest(
+    string? Name,
+    BotBehavior Behavior = BotBehavior.FootOrbit,
+    string VehicleId = "banshee",
+    string WeaponId = "none",
+    double OrbitRadius = 4.2,
+    double AngularStep = 0.022,
+    string ModelHashHex = "0x0",
+    int SeatPreference = 1);
+
+public sealed record BotInstanceInfo(
+    string BotId,
+    string Name,
+    BotBehavior Behavior,
+    string VehicleId,
+    string WeaponId,
+    string FollowingPlayerId,
+    string LastCoordsSummary,
+    long PacketsSent,
+    bool IsDowned,
+    int ActiveSeat,
+    uint VehicleNetId);
+
+/// <summary>
+/// Clean-room RAGE 9 JOAAT hash helper, curated GTA VI weapon/outfit test presets,
+/// and 26-field SYNC v3 wire builder for multi-bot simulation.
+/// </summary>
+public static class RageHashHelper
+{
+    public static IReadOnlyList<(string Id, string Label)> WeaponPresets { get; } =
+    [
+        ("none", "Unarmed"),
+        ("WEAPON_PISTOL_M1899", "M1899 Pistol"),
+        ("WEAPON_RIFLE_CARBINE", "Carbine Rifle"),
+        ("WEAPON_SHOTGUN_PUMP", "Pump Shotgun"),
+        ("WEAPON_SMG", "SMG"),
+    ];
+
+    public static string[] MorphPoolHashes { get; } =
+    [
+        "0x0",
+        "0x3D4B2FC9141785F8",
+        "0x912C4A0B12904411",
+    ];
+
+    public static string[] OutfitPoolHashes { get; } =
+    [
+        "0xA14F843D",
+        "0x3E8C1B20",
+        "0x5B219E04",
+    ];
+
+    public static uint JoaatLower(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return 0;
+
+        string s = input.Trim().ToLowerInvariant();
+        if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            && uint.TryParse(s[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint hex))
+        {
+            return hex;
+        }
+
+        uint hash = 0;
+        foreach (char c in s)
+        {
+            hash += (byte)c;
+            hash += hash << 10;
+            hash ^= hash >> 6;
+        }
+        hash += hash << 3;
+        hash ^= hash >> 11;
+        hash += hash << 15;
+        return hash;
+    }
+
+    public static string ResolveWeaponHex(string? weaponId) =>
+        string.IsNullOrWhiteSpace(weaponId) || weaponId.Equals("none", StringComparison.OrdinalIgnoreCase)
+            ? "0x0"
+            : $"0x{JoaatLower(weaponId):X}";
+
+    public static string ResolveVehicleHex(string? vehicleId) =>
+        string.IsNullOrWhiteSpace(vehicleId) || vehicleId.Equals("0x0", StringComparison.OrdinalIgnoreCase)
+            ? "0x0"
+            : $"0x{JoaatLower(vehicleId):X}";
+
+    public static string BuildSyncV3Packet(
+        string botId,
+        double x,
+        double y,
+        double z,
+        double headingRad,
+        string vehModelHex,
+        string pedModelHex,
+        string displayName,
+        long tickMs,
+        double vx,
+        double vy,
+        int seat,
+        uint vehNetId,
+        string weaponHex,
+        int health,
+        bool isShooting,
+        int armour)
+    {
+        double qw = Math.Cos(headingRad * 0.5);
+        double qy = Math.Sin(headingRad * 0.5);
+        double yawDeg = headingRad * (180.0 / Math.PI);
+        string netHex = vehNetId == 0 ? "0" : $"0x{vehNetId:X}";
+        int flags = isShooting ? 1 : 0;
+
+        return string.Format(
+            CultureInfo.InvariantCulture,
+            "SYNC:{0}|{1:0.00}|{2:0.00}|{3:0.00}|{4:0.00}|{5}|{6}|{7}|0|{8}|{9:0.00}|{10:0.00}|0|{11:0.000}|0|{12:0.000}|0|{13}|{14}|{15}|{16}|0|0|{17:0.0}|{18}|{19}",
+            botId, x, y, z, headingRad, vehModelHex, pedModelHex, displayName,
+            tickMs, vx, vy, qw, qy, seat, netHex, weaponHex, health, yawDeg, flags, armour);
+    }
+}

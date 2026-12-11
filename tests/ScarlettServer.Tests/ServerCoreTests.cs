@@ -538,6 +538,116 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public async Task BotSimulator_MultiBotVehicleAndPassengerSync_TracksPlayerVehNetId()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-mbot-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        int httpPort = GetFreeTcpPort();
+        int udpPort = GetFreeUdpPort();
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerId = "mbot-test",
+            ServerName = "MultiBot Test",
+            InfoPort = httpPort,
+            RelayPort = udpPort,
+            MaxPlayers = 32,
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        using var udp = new ScarlettUdpRelay();
+        host.Start(cfg);
+        udp.Start(udpPort, host.WorldSync);
+        try
+        {
+            host.WorldSync.UpsertEntityState("driver-p1", 100.0, 200.0, 25.0, 1.5, "0xC5D2D4E1", 12.0, seat: 0, vehicleNetId: 0x10203u);
+
+            BotInstanceInfo? driverBot = host.Bot.SpawnBot(host, cfg, new BotSpawnRequest("DriverA", BotBehavior.DriveVehicle, "banshee", "none", 14.0, 0.02));
+            BotInstanceInfo? passBot = host.Bot.SpawnBot(host, cfg, new BotSpawnRequest("CopilotB", BotBehavior.RidePlayerVehicle, "banshee", "WEAPON_PISTOL_M1899", 4.0, 0.02, "0x0", 2));
+            Assert.NotNull(driverBot);
+            Assert.NotNull(passBot);
+
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (DateTime.UtcNow < deadline)
+            {
+                IReadOnlyList<BotInstanceInfo> active = host.Bot.GetActiveBots();
+                if (active.Count == 2 && active.All(b => b.PacketsSent >= 3)
+                    && active.Any(b => b.BotId == passBot!.BotId && b.ActiveSeat == 2 && b.VehicleNetId == 0x10203u))
+                {
+                    break;
+                }
+                await Task.Delay(50);
+            }
+
+            IReadOnlyList<BotInstanceInfo> list = host.Bot.GetActiveBots();
+            Assert.Equal(2, list.Count);
+            BotInstanceInfo drv = Assert.Single(list, b => b.BotId == driverBot!.BotId);
+            BotInstanceInfo pas = Assert.Single(list, b => b.BotId == passBot!.BotId);
+            Assert.Equal(0, drv.ActiveSeat);
+            Assert.True(drv.VehicleNetId != 0);
+            Assert.Equal(2, pas.ActiveSeat);
+            Assert.Equal(0x10203u, pas.VehicleNetId);
+
+            Assert.True(host.Bot.TriggerBotEvent(pas.BotId, "kill", host));
+            Assert.Contains(host.WorldSync.GetScoreboardSummary(), s => s.Player == "CopilotB" && s.Kills == 1);
+
+            Assert.True(host.Bot.StopBot(drv.BotId, host));
+            Assert.Single(host.Bot.GetActiveBots());
+        }
+        finally
+        {
+            host.Bot.Stop(host);
+            udp.Stop();
+            host.Stop();
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ConsoleCommandProcessor_ExecutesWorldModeAndBotCommands()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"srv-cmd-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig { InfoPort = GetFreeTcpPort(), RelayPort = GetFreeUdpPort(), EnableMasterDirectory = false, AutoBackupEnabled = false };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        host.Start(cfg);
+        try
+        {
+            Assert.False(ConsoleCommandProcessor.TryExecute("hola mundo", host, cfg, cfgPath));
+            Assert.True(ConsoleCommandProcessor.TryExecute("/weather storm", host, cfg, cfgPath));
+            Assert.True(ConsoleCommandProcessor.TryExecute("/weather thunder", host, cfg, cfgPath));
+            Assert.Equal("thunder", host.WorldSync.GetSnapshot().Weather);
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/mode deathmatch", host, cfg, cfgPath));
+            Assert.Equal("deathmatch", host.WorldSync.GameMode);
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/ff off", host, cfg, cfgPath));
+            Assert.False(host.WorldSync.FriendlyFire);
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/time 21 45", host, cfg, cfgPath));
+            WorldStateSnapshot snap = host.WorldSync.GetSnapshot();
+            Assert.Equal(21, snap.GameHour);
+            Assert.Equal(45, snap.GameMinute);
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/bot squad", host, cfg, cfgPath));
+            Assert.Equal(4, host.Bot.ActiveCount);
+            Assert.True(ConsoleCommandProcessor.TryExecute("/bot clear", host, cfg, cfgPath));
+            Assert.Equal(0, host.Bot.ActiveCount);
+        }
+        finally
+        {
+            host.Stop();
+            Directory.Delete(tmp, recursive: true);
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

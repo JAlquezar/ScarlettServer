@@ -147,7 +147,12 @@ public sealed class ScarlettUdpRelay : IDisposable
                 if (ctrlKind == "CHAT")
                     Line?.Invoke($"[chat] {payload.Replace('|', ':')}");
                 else if (ctrlKind == "EVENT")
+                {
                     Line?.Invoke($"[event] {payload.Replace('|', ' ')}");
+                    HandleEventControl(payload);
+                }
+                else if (ctrlKind == "OUTFIT")
+                    Line?.Invoke($"[outfit] {payload}");
             }
 
             if (_peers.TryGetValue(senderKey, out PeerEntry? sender))
@@ -237,6 +242,15 @@ public sealed class ScarlettUdpRelay : IDisposable
             await SendPacketSafeAsync(udp, victim.EndPoint, clean, ct);
         else
             await ForwardToOtherPeersAsync(udp, senderKey, clean, ct);
+        Line?.Invoke($"[hit] {parts[0].Trim()} -> {parts[1].Trim()} ({damage}, {parts[2].Trim()})");
+    }
+
+    private void HandleEventControl(string payload)
+    {
+        if (_worldSync is null || string.IsNullOrWhiteSpace(payload)) return;
+        string[] parts = payload.Split('|');
+        if (parts.Length >= 3 && string.Equals(parts[0], "kill", StringComparison.OrdinalIgnoreCase))
+            _worldSync.RecordKill(parts[1], parts[2]);
     }
 
     private async Task HandleRevivePacketAsync(UdpClient udp, string senderKey, string payload, CancellationToken ct)
@@ -356,7 +370,7 @@ public sealed class ScarlettUdpRelay : IDisposable
     private static readonly (string Prefix, string Kind)[] ControlPrefixes =
     [
         ("HELLO:", "HELLO"), ("SYNC:", "SYNC"), ("HIT:", "HIT"),
-        ("REVIVE:", "REVIVE"), ("CHAT:", "CHAT"), ("EVENT:", "EVENT"),
+        ("OUTFIT:", "OUTFIT"), ("REVIVE:", "REVIVE"), ("CHAT:", "CHAT"), ("EVENT:", "EVENT"),
     ];
 
     private static bool IsControlPacket(byte[] buffer, out string kind, out string payload)

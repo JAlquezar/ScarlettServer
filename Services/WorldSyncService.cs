@@ -24,6 +24,8 @@ public sealed record WorldStateSnapshot(
     bool FriendlyFire = true,
     double ScopeRadiusMeters = 350.0);
 
+public sealed record PlayerScore(string Player, int Kills, int Deaths);
+
 /// <summary>
 /// Server-authoritative real-time world state manager (weather, game clock, mode/FF/scope rules,
 /// and active entity positions) synchronized via ScarlettUdpRelay and HTTP /api/world/* endpoints.
@@ -42,6 +44,8 @@ public sealed class WorldSyncService
     };
 
     private readonly ConcurrentDictionary<string, EntitySyncState> _entities = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, (int Kills, int Deaths)> _scores = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _recentKills = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _clockGate = new();
     private string _weather = "clear";
     private int _gameHour = 12;
@@ -186,5 +190,42 @@ public sealed class WorldSyncService
             friendlyFire = snap.FriendlyFire,
             scope = snap.ScopeRadiusMeters,
         }, CompactJson);
+    }
+
+    public bool RecordKill(string killer, string victim)
+    {
+        string k = (killer ?? "").Trim();
+        string v = (victim ?? "").Trim();
+        if (string.IsNullOrEmpty(k) || string.IsNullOrEmpty(v) || string.Equals(k, v, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string sig = $"{k.ToLowerInvariant()}>{v.ToLowerInvariant()}";
+        bool recorded = false;
+        lock (_clockGate)
+        {
+            if (_recentKills.TryGetValue(sig, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0)
+                return false;
+
+            _recentKills[sig] = now;
+            (int kk, int kd) = _scores.GetOrAdd(k, _ => (0, 0));
+            _scores[k] = (kk + 1, kd);
+            (int vk, int vd) = _scores.GetOrAdd(v, _ => (0, 0));
+            _scores[v] = (vk, vd + 1);
+            recorded = true;
+        }
+        return recorded;
+    }
+
+    public IReadOnlyList<PlayerScore> GetScoreboardSummary()
+    {
+        lock (_clockGate)
+        {
+            return _scores
+                .Select(kv => new PlayerScore(kv.Key, kv.Value.Kills, kv.Value.Deaths))
+                .OrderByDescending(s => s.Kills)
+                .ThenBy(s => s.Deaths)
+                .ToList();
+        }
     }
 }

@@ -507,6 +507,30 @@ public sealed class ServerCoreTests
             }
             Assert.Contains("HIT:p-sender|p-near|0x1234|200", nearMsgs);
             Assert.Contains("REVIVE:p-sender|p-near", nearMsgs);
+
+            // 4. OUTFIT forward & EVENT:kill deduped K/D scoreboard tracking
+            await sender.SendAsync(Encoding.UTF8.GetBytes("OUTFIT:p-sender|0xA14F843D"), serverEp);
+            await sender.SendAsync(Encoding.UTF8.GetBytes("EVENT:kill|Sender|Near"), serverEp);
+            await Task.Delay(60);
+            await sender.SendAsync(Encoding.UTF8.GetBytes("EVENT:kill|Sender|Near"), serverEp); // deduped within 2s
+
+            var moreMsgs = new List<string>();
+            dl = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < dl && moreMsgs.Count < 3)
+            {
+                if (nearPeer.Available > 0)
+                    moreMsgs.Add(Encoding.UTF8.GetString((await nearPeer.ReceiveAsync()).Buffer));
+                else
+                    await Task.Delay(20);
+            }
+            Assert.Contains("OUTFIT:p-sender|0xA14F843D", moreMsgs);
+
+            IReadOnlyList<PlayerScore> scores = world.GetScoreboardSummary();
+            PlayerScore killerScore = Assert.Single(scores, s => s.Player == "Sender");
+            PlayerScore victimScore = Assert.Single(scores, s => s.Player == "Near");
+            Assert.Equal(1, killerScore.Kills);
+            Assert.Equal(0, killerScore.Deaths);
+            Assert.Equal(1, victimScore.Deaths);
         }
         finally
         {

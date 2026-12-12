@@ -48,7 +48,21 @@ public sealed class WorldCatalogService
         {
             _items = LoadOrSeed(_itemsPath, DefaultItems);
             _waypoints = LoadOrSeed(_waypointsPath, DefaultWaypoints);
+            if (MigrateLegacyAirportWaypoint(_waypoints))
+                SaveAtomic(_waypointsPath, _waypoints);
         }
+    }
+
+    private static bool MigrateLegacyAirportWaypoint(List<WaypointEntry> list)
+    {
+        int idx = list.FindIndex(w =>
+            string.Equals(w.Id, "airport_runway", StringComparison.OrdinalIgnoreCase) &&
+            Math.Abs(w.X - (-1042.0)) < 0.01 &&
+            Math.Abs(w.Y - (-2745.0)) < 0.01 &&
+            Math.Abs(w.Z - 21.3) < 0.01);
+        if (idx < 0) return false;
+        list[idx] = list[idx] with { Z = 3.6 };
+        return true;
     }
 
     public IReadOnlyList<ItemDefinition> GetItems()

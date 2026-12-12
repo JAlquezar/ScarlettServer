@@ -943,6 +943,30 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public void WorldCatalogService_MigratesLegacyAirportWaypointZ()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-wp-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            string wpPath = Path.Combine(tmp, "waypoints.json");
+            File.WriteAllText(wpPath, """[{"Id":"airport_runway","Name":"International Airport","X":-1042.0,"Y":-2745.0,"Z":21.3,"Category":"transport"}]""");
+
+            var catalog = new WorldCatalogService(tmp);
+            WaypointEntry wp = Assert.Single(catalog.GetWaypoints());
+            Assert.Equal(3.6, wp.Z, precision: 2);
+
+            var reloaded = JsonSerializer.Deserialize<List<WaypointEntry>>(File.ReadAllText(wpPath));
+            Assert.NotNull(reloaded);
+            Assert.Equal(3.6, reloaded![0].Z, precision: 2);
+        }
+        finally
+        {
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

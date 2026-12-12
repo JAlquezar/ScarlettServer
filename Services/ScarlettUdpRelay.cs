@@ -15,7 +15,7 @@ public sealed class ScarlettUdpRelay : IDisposable
 {
     private sealed class PeerEntry
     {
-        public required IPEndPoint EndPoint { get; init; }
+        public required IPEndPoint EndPoint { get; set; }
         public string SessionToken { get; set; } = "";
         public string PlayerId { get; set; } = "";
         public bool HasPos { get; set; }
@@ -59,6 +59,7 @@ public sealed class ScarlettUdpRelay : IDisposable
         Interlocked.Exchange(ref _packetsForwarded, 0);
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
+        try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null); } catch { /* Windows only */ }
         _cts = new CancellationTokenSource();
         _ = ReceiveLoopAsync(_udp, _cts.Token);
         _ = CleanupAndBroadcastLoopAsync(_cts.Token);
@@ -90,12 +91,11 @@ public sealed class ScarlettUdpRelay : IDisposable
                 if (ctrlKind == "HELLO")
                 {
                     bool isNew = !_peers.ContainsKey(senderKey);
-                    _peers[senderKey] = new PeerEntry
-                    {
-                        EndPoint = packet.RemoteEndPoint,
-                        SessionToken = payload,
-                        LastSeenUtc = DateTimeOffset.UtcNow,
-                    };
+                    DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
+                    _peers.AddOrUpdate(
+                        senderKey,
+                        _ => new PeerEntry { EndPoint = packet.RemoteEndPoint, SessionToken = payload, LastSeenUtc = nowUtc },
+                        (_, cur) => { cur.EndPoint = packet.RemoteEndPoint; cur.SessionToken = payload; cur.LastSeenUtc = nowUtc; return cur; });
                     if (isNew)
                         Line?.Invoke($"[udp-relay] peer registrado: {senderKey}");
 
@@ -168,13 +168,23 @@ public sealed class ScarlettUdpRelay : IDisposable
             return;
         }
 
+        string playerId = parts[0].Trim();
+        DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
+        foreach (var kv in _peers)
+        {
+            if (kv.Key != senderKey &&
+                string.Equals(kv.Value.PlayerId, playerId, StringComparison.Ordinal) &&
+                (nowUtc - kv.Value.LastSeenUtc).TotalSeconds > 5.0)
+                _peers.TryRemove(kv.Key, out _);
+        }
+
         PeerEntry sender = _peers.GetOrAdd(senderKey, _ => new PeerEntry { EndPoint = remoteEp });
-        sender.PlayerId = parts[0].Trim();
+        sender.PlayerId = playerId;
         sender.X = x;
         sender.Y = y;
         sender.Z = z;
         sender.HasPos = true;
-        sender.LastSeenUtc = DateTimeOffset.UtcNow;
+        sender.LastSeenUtc = nowUtc;
 
         double heading = parts.Length >= 5 && double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 0;
         string vehicle = parts.Length >= 6 ? parts[5] : "";

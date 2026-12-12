@@ -15,6 +15,13 @@ public sealed partial class ServerApiHost
 
         try
         {
+            if (method == "HEAD")
+            {
+                ctx.Response.StatusCode = 200;
+                ctx.Response.ContentLength64 = 0;
+                ctx.Response.Close();
+                return;
+            }
             if (method == "GET" && path == "/admin")
             {
                 byte[] html = Encoding.UTF8.GetBytes(WebAdminPanel.RenderHtml());

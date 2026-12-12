@@ -967,6 +967,78 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public async Task ServerApiHost_HeadRequest_Returns200EmptyBody()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-head-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "Head Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = GetFreeUdpPort(),
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+        using var host = new ServerApiHost(cfgPath);
+        try
+        {
+            host.Start(cfg);
+            using var http = new HttpClient();
+            using var req = new HttpRequestMessage(HttpMethod.Head, $"http://localhost:{cfg.InfoPort}/");
+            using HttpResponseMessage res = await http.SendAsync(req);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            Assert.Equal(0, res.Content.Headers.ContentLength);
+            Assert.Empty(await res.Content.ReadAsByteArrayAsync());
+        }
+        finally
+        {
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task ScarlettUdpRelay_RepeatedHello_PreservesPeerPositionAndPlayerId()
+    {
+        int port = GetFreeUdpPort();
+        var world = new WorldSyncService();
+        world.SetRules("freeroam", friendlyFire: false, scopeRadiusMeters: 50.0);
+        using var relay = new ScarlettUdpRelay();
+        relay.Start(port, world);
+
+        using var peerA = new System.Net.Sockets.UdpClient(0);
+        using var peerB = new System.Net.Sockets.UdpClient(0);
+        peerA.Client.ReceiveTimeout = 2000;
+        peerB.Client.ReceiveTimeout = 2000;
+        var relayEp = new IPEndPoint(IPAddress.Loopback, port);
+
+        byte[] syncA = System.Text.Encoding.UTF8.GetBytes("SYNC:pA|10.00|20.00|3.00|0.00|0|0|Alex|0|1");
+        await peerA.SendAsync(syncA, relayEp);
+        await Task.Delay(40);
+
+        // Heartbeat HELLO every 5 s must not wipe pA's PlayerId/HasPos/X/Y/Z.
+        byte[] helloA = System.Text.Encoding.UTF8.GetBytes("HELLO:tokA");
+        await peerA.SendAsync(helloA, relayEp);
+        await peerA.ReceiveAsync(); // WELCOME
+
+        byte[] syncB = System.Text.Encoding.UTF8.GetBytes("SYNC:pB|1000.00|1000.00|3.00|0.00|0|0|Bro|0|1");
+        await peerB.SendAsync(syncB, relayEp);
+        await Task.Delay(40);
+
+        // Even while pA is now far from pB, sending SYNC:pA should throttle at 2s (proving HasPos wasn't wiped).
+        await peerA.SendAsync(syncA, relayEp);
+        var recv1 = await peerB.ReceiveAsync();
+        Assert.Contains("SYNC:pA", System.Text.Encoding.UTF8.GetString(recv1.Buffer));
+
+        await peerA.SendAsync(syncA, relayEp);
+        await Task.Delay(80);
+        Assert.Equal(0, peerB.Available);
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

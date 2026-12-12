@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.12.2 (2026-12-12)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.12.2 · Hoja de ruta ScarlettSync añadida (2026-12-12)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -409,10 +409,43 @@
       },
       {
         id: 19,
+        status: "next",
+        badge: "Siguiente",
+        version: "v1.13.0",
+        title: "Tanda 19 · ScarlettSync Fase 2: Control de Densidad de Tráfico y Peatones",
+        tasks: [
+          { done: false, text: "Configuración en Host/Web Admin de densidad de tráfico y peatones (incluidos presets Normal / Bajo / Carreras 0 %) en ServerConfig y WorldSyncService" },
+          { done: false, text: "Difusión en paquetes WORLD: hacia todos los clientes sin alterar el binario base para carreras o PvP sin choques fantasma" }
+        ]
+      },
+      {
+        id: 20,
         status: "planned",
         badge: "Planificada",
-        version: "v1.13.0+",
-        title: "Tanda 19 · Blindaje Anti-Tamper (HMAC + UDP Anti-Cheat) e Integración Hub v0.4.0+",
+        version: "v1.14.0",
+        title: "Tanda 20 · ScarlettSync Fase 3: Coordinador Area Host de Tráfico Compartido",
+        tasks: [
+          { done: false, text: "Elección y relevo automático del Host de ambiente por zona en ScarlettServer cuando varios jugadores coinciden dentro del mismo radio" },
+          { done: false, text: "Retransmisión selectiva UDP de 16–24 coches de tráfico cercanos y hand-off de propiedad tras colisiones" }
+        ]
+      },
+      {
+        id: 21,
+        status: "planned",
+        badge: "Planificada",
+        version: "v1.15.0",
+        title: "Tanda 21 · ScarlettSync Fase 4: Relay de Peatones, Policía y Daños de Vehículos",
+        tasks: [
+          { done: false, text: "Sincronización de 16–24 peatones cercanos (estado vivo/ragdoll/atropello) y patrullas de nivel de búsqueda compartidas" },
+          { done: false, text: "Retransmisión de estado de daños de vehículos (carrocería, motor, puertas, ventanas y neumáticos pinchados)" }
+        ]
+      },
+      {
+        id: 22,
+        status: "planned",
+        badge: "Planificada",
+        version: "v1.16.0+",
+        title: "Tanda 22 · Blindaje Anti-Tamper (HMAC + UDP Anti-Cheat) e Integración Hub v0.4.0+",
         tasks: [
           { done: false, text: "Tokens HMAC por sesión, firma de peticiones de tienda (/api/economy/*) y validación de velocidad anti-TP / anti-godmode en ScarlettUdpRelay" },
           { done: false, text: "Verificación de cuentas globales firmadas por ScarlettBackend y suscripción opcional a la Banlist global compartida" }

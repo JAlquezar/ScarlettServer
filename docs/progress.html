@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.10.0 (2026-12-12)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.11.0 (2026-12-12)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -376,10 +376,21 @@
       },
       {
         id: 17,
+        status: "done",
+        badge: "Completada",
+        version: "v1.11.0",
+        title: "Tanda 17 · Relay Trazadoras SHOT: (Scope Espacial) y Sincronización 2+ PCs",
+        tasks: [
+          { done: true, text: "Reenvío UDP de paquetes SHOT: dentro del radio espacial en ScarlettUdpRelay sin saturar logs ni clientes lejanos" },
+          { done: true, text: "Compatibilidad completa con ScarlettNet.asi v2.15.0 (hilo UDP 60 Hz / SYNC 30 Hz, vehículos compartidos y PvP autoritativo)" }
+        ]
+      },
+      {
+        id: 18,
         status: "planned",
         badge: "Planificada",
-        version: "v1.11.0+",
-        title: "Tanda 17 · Blindaje Anti-Tamper (HMAC + UDP Anti-Cheat) e Integración Hub v0.4.0+",
+        version: "v1.12.0+",
+        title: "Tanda 18 · Blindaje Anti-Tamper (HMAC + UDP Anti-Cheat) e Integración Hub v0.4.0+",
         tasks: [
           { done: false, text: "Tokens HMAC por sesión, firma de peticiones de tienda (/api/economy/*) y validación de velocidad anti-TP / anti-godmode en ScarlettUdpRelay" },
           { done: false, text: "Verificación de cuentas globales firmadas por ScarlettBackend y suscripción opcional a la Banlist global compartida" }

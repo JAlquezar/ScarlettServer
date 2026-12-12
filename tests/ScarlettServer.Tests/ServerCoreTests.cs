@@ -531,6 +531,23 @@ public sealed class ServerCoreTests
             Assert.Equal(1, killerScore.Kills);
             Assert.Equal(0, killerScore.Deaths);
             Assert.Equal(1, victimScore.Deaths);
+
+            // 5. SHOT forwarding obeys spatial scope (near gets it, far drops it)
+            while (nearPeer.Available > 0) _ = await nearPeer.ReceiveAsync();
+            while (farPeer.Available > 0) _ = await farPeer.ReceiveAsync();
+            string shotPkt = "SHOT:p-sender|1.0|2.0|3.0|10.0|20.0|3.0|0x1234";
+            await sender.SendAsync(Encoding.UTF8.GetBytes(shotPkt), serverEp);
+            await Task.Delay(80);
+
+            var nearShots = new List<string>();
+            while (nearPeer.Available > 0)
+                nearShots.Add(Encoding.UTF8.GetString((await nearPeer.ReceiveAsync()).Buffer));
+            var farShots = new List<string>();
+            while (farPeer.Available > 0)
+                farShots.Add(Encoding.UTF8.GetString((await farPeer.ReceiveAsync()).Buffer));
+
+            Assert.Contains(shotPkt, nearShots);
+            Assert.DoesNotContain(shotPkt, farShots);
         }
         finally
         {

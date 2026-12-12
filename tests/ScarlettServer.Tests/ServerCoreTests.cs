@@ -858,6 +858,91 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public void AdminCommandQueue_LauncherPollDoesNotStealGameCommands()
+    {
+        var queue = new AdminCommandQueue();
+        Assert.True(queue.Enqueue("p1", "teleport", new Dictionary<string, string> { ["x"] = "10", ["y"] = "20", ["z"] = "3" }));
+        Assert.True(queue.Enqueue("p1", "godmode", new Dictionary<string, string> { ["enabled"] = "true" }));
+        Assert.True(queue.Enqueue("p1", "announce", new Dictionary<string, string> { ["text"] = "Hola" }));
+
+        var launcherPoll = queue.PollForLauncher("p1");
+        Assert.Single(launcherPoll);
+        Assert.Equal("announce", launcherPoll[0].Type);
+
+        var gamePoll = queue.PollForPlayer("p1");
+        Assert.Equal(3, gamePoll.Count);
+        Assert.Contains(gamePoll, c => c.Type == "teleport");
+        Assert.Contains(gamePoll, c => c.Type == "godmode");
+        Assert.Contains(gamePoll, c => c.Type == "announce");
+    }
+
+    [Fact]
+    public void AdminCommandQueue_DedupeTeleportReturnsFalse()
+    {
+        var queue = new AdminCommandQueue();
+        var payload = new Dictionary<string, string> { ["x"] = "100", ["y"] = "200", ["z"] = "5" };
+        Assert.True(queue.Enqueue("p1", "teleport", payload));
+        Assert.False(queue.Enqueue("p1", "teleport", payload));
+
+        var cmds = queue.PollForPlayer("p1");
+        Assert.Single(cmds);
+    }
+
+    [Fact]
+    public async Task TeleportAllOnline_SpreadsPlayersApart()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-tpall-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "TP All Spread Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = GetFreeUdpPort(),
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        host.Start(cfg);
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
+            var r1 = await http.PostAsJsonAsync("/api/join", new { playerId = "tp-p1", playerName = "Alice", password = "" });
+            var r2 = await http.PostAsJsonAsync("/api/join", new { playerId = "tp-p2", playerName = "Bob", password = "" });
+            r1.EnsureSuccessStatusCode();
+            r2.EnsureSuccessStatusCode();
+            using var d1 = JsonDocument.Parse(await r1.Content.ReadAsStringAsync());
+            using var d2 = JsonDocument.Parse(await r2.Content.ReadAsStringAsync());
+            string tok1 = d1.RootElement.GetProperty("sessionToken").GetString()!;
+            string tok2 = d2.RootElement.GetProperty("sessionToken").GetString()!;
+
+            int sent = host.TeleportAllOnline(new WaypointEntry("wp1", "Airport", -1042.0, -2745.0, 3.6, "transport"));
+            Assert.Equal(2, sent);
+
+            // Launcher poll should see nothing for teleport and must NOT steal commands from game.
+            using var l1 = JsonDocument.Parse(await http.GetStringAsync($"/api/commands/poll?token={Uri.EscapeDataString(tok1)}&consumer=launcher"));
+            Assert.Equal(0, l1.RootElement.GetProperty("commands").GetArrayLength());
+
+            using var g1 = JsonDocument.Parse(await http.GetStringAsync($"/api/commands/poll?token={Uri.EscapeDataString(tok1)}"));
+            using var g2 = JsonDocument.Parse(await http.GetStringAsync($"/api/commands/poll?token={Uri.EscapeDataString(tok2)}"));
+            var cmd1 = g1.RootElement.GetProperty("commands").EnumerateArray().Single();
+            var cmd2 = g2.RootElement.GetProperty("commands").EnumerateArray().Single();
+
+            double x1 = double.Parse(cmd1.GetProperty("payload").GetProperty("x").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+            double x2 = double.Parse(cmd2.GetProperty("payload").GetProperty("x").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.NotEqual(x1, x2);
+        }
+        finally
+        {
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

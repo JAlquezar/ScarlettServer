@@ -207,7 +207,7 @@ public sealed class WorldCatalogService
     [
         new("vice_beach", "Vice Beach Pier", 1124.5, -1480.2, 12.4, "landmark"),
         new("downtown_plaza", "Downtown Plaza", 215.0, -810.5, 30.8, "spawn"),
-        new("airport_runway", "International Airport", -1042.0, -2745.0, 21.3, "transport"),
+        new("airport_runway", "International Airport", -1042.0, -2745.0, 3.6, "transport"),
         new("harbor_docks", "Port Vice Docks", 795.0, -2988.0, 6.2, "trade"),
     ];
 }

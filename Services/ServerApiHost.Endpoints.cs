@@ -290,10 +290,14 @@ public sealed partial class ServerApiHost
 
     private async Task HandleCommandsPollAsync(HttpListenerContext ctx)
     {
+        DateTimeOffset kickCutoff = DateTimeOffset.UtcNow.AddMinutes(-2);
+        foreach (var kv in _kickedTokens)
+            if (kv.Value.At < kickCutoff) _kickedTokens.TryRemove(kv.Key, out _);
+
         string? token = ctx.Request.QueryString["token"];
-        if (!string.IsNullOrWhiteSpace(token) && _kickedTokens.TryRemove(token, out string? kickReason))
+        if (!string.IsNullOrWhiteSpace(token) && _kickedTokens.TryGetValue(token, out var kickInfo))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = true, reason = kickReason });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = true, reason = kickInfo.Reason });
             return;
         }
 
@@ -304,7 +308,9 @@ public sealed partial class ServerApiHost
         }
 
         session.LastSeenUtc = DateTimeOffset.UtcNow;
-        await WriteJsonAsync(ctx.Response, 200, new { ok = true, commands = Commands.PollForPlayer(session.PlayerId) });
+        bool isLauncher = string.Equals(ctx.Request.QueryString["consumer"], "launcher", StringComparison.OrdinalIgnoreCase);
+        var cmds = isLauncher ? Commands.PollForLauncher(session.PlayerId) : Commands.PollForPlayer(session.PlayerId);
+        await WriteJsonAsync(ctx.Response, 200, new { ok = true, commands = cmds });
     }
 
     private async Task HandleModDownloadAsync(HttpListenerContext ctx, string rawFile)

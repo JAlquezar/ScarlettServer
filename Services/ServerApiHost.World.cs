@@ -54,12 +54,20 @@ public sealed partial class ServerApiHost
             .Select(s => s.PlayerId)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        foreach (string playerId in ids)
+        for (int i = 0; i < ids.Count; i++)
         {
-            ExecuteAdminAction(playerId, "teleport", new Dictionary<string, string>
+            double tx = wp.X;
+            double ty = wp.Y;
+            if (ids.Count > 1)
             {
-                ["x"] = wp.X.ToString("0.##", CultureInfo.InvariantCulture),
-                ["y"] = wp.Y.ToString("0.##", CultureInfo.InvariantCulture),
+                double angle = (2.0 * Math.PI * i) / ids.Count;
+                tx += Math.Cos(angle) * 2.0;
+                ty += Math.Sin(angle) * 2.0;
+            }
+            ExecuteAdminAction(ids[i], "teleport", new Dictionary<string, string>
+            {
+                ["x"] = tx.ToString("0.##", CultureInfo.InvariantCulture),
+                ["y"] = ty.ToString("0.##", CultureInfo.InvariantCulture),
                 ["z"] = wp.Z.ToString("0.##", CultureInfo.InvariantCulture),
                 ["waypoint"] = wp.Name,
             }, actor);

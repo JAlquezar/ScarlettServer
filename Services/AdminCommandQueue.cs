@@ -20,12 +20,13 @@ public sealed class AdminCommandQueue
     private static readonly TimeSpan TeleportDedupeWindow = TimeSpan.FromMilliseconds(1200);
 
     private readonly ConcurrentDictionary<string, ConcurrentQueue<AdminCommand>> _queues = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<AdminCommand>> _launcherQueues = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, (string Key, DateTimeOffset At)> _lastTeleport = new(StringComparer.OrdinalIgnoreCase);
 
-    public void Enqueue(string playerId, string type, Dictionary<string, string>? payload = null)
+    public bool Enqueue(string playerId, string type, Dictionary<string, string>? payload = null)
     {
         if (string.IsNullOrWhiteSpace(playerId) || string.IsNullOrWhiteSpace(type))
-            return;
+            return false;
 
         var cmd = new AdminCommand(
             Guid.NewGuid().ToString("N")[..12],
@@ -45,13 +46,22 @@ public sealed class AdminCommandQueue
                 && string.Equals(last.Key, key, StringComparison.Ordinal)
                 && cmd.CreatedUtc - last.At < TeleportDedupeWindow)
             {
-                return;
+                return false;
             }
             _lastTeleport[cmd.PlayerId] = (key, cmd.CreatedUtc);
         }
 
         ConcurrentQueue<AdminCommand> q = _queues.GetOrAdd(cmd.PlayerId, _ => new ConcurrentQueue<AdminCommand>());
         q.Enqueue(cmd);
+
+        if (string.Equals(cmd.Type, "announce", StringComparison.OrdinalIgnoreCase))
+        {
+            ConcurrentQueue<AdminCommand> lq = _launcherQueues.GetOrAdd(cmd.PlayerId, _ => new ConcurrentQueue<AdminCommand>());
+            lq.Enqueue(cmd);
+            while (lq.Count > 32 && lq.TryDequeue(out _)) { }
+        }
+
+        return true;
     }
 
     public void Broadcast(IEnumerable<string> playerIds, string type, Dictionary<string, string>? payload = null)
@@ -60,9 +70,15 @@ public sealed class AdminCommandQueue
             Enqueue(id, type, payload);
     }
 
-    public IReadOnlyList<AdminCommand> PollForPlayer(string playerId)
+    public IReadOnlyList<AdminCommand> PollForPlayer(string playerId) => DrainQueue(_queues, playerId);
+
+    public IReadOnlyList<AdminCommand> PollForLauncher(string playerId) => DrainQueue(_launcherQueues, playerId);
+
+    private static IReadOnlyList<AdminCommand> DrainQueue(
+        ConcurrentDictionary<string, ConcurrentQueue<AdminCommand>> store,
+        string playerId)
     {
-        if (string.IsNullOrWhiteSpace(playerId) || !_queues.TryGetValue(playerId.Trim(), out var q))
+        if (string.IsNullOrWhiteSpace(playerId) || !store.TryGetValue(playerId.Trim(), out var q))
             return Array.Empty<AdminCommand>();
 
         var result = new List<AdminCommand>();

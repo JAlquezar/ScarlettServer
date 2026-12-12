@@ -80,7 +80,7 @@ public sealed partial class ServerApiHost : IDisposable
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, string> _kickedTokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (string Reason, DateTimeOffset At)> _kickedTokens = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DirectoryEntry> _directory = new(StringComparer.OrdinalIgnoreCase);
 
     private string _modsDir;
@@ -222,7 +222,7 @@ public sealed partial class ServerApiHost : IDisposable
         foreach (var kv in _sessions)
         {
             if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
-                _kickedTokens[kv.Key] = reason;
+                _kickedTokens[kv.Key] = (reason, DateTimeOffset.UtcNow);
         }
         Logs.WriteAudit(actor, "kick", playerId, reason);
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Kick -> {playerId}: {reason}");
@@ -249,7 +249,7 @@ public sealed partial class ServerApiHost : IDisposable
             foreach (var kv in _sessions)
             {
                 if (kv.Value.Ip.Equals(ip, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
-                    _kickedTokens[kv.Key] = $"IP baneada: {ban.Reason}";
+                    _kickedTokens[kv.Key] = ($"IP baneada: {ban.Reason}", DateTimeOffset.UtcNow);
             }
         }
 
@@ -284,7 +284,9 @@ public sealed partial class ServerApiHost : IDisposable
             Players.SetPosition(playerId, x, y, z);
         }
 
-        Commands.Enqueue(playerId, type, payload);
+        if (!Commands.Enqueue(playerId, type, payload))
+            return;
+
         Logs.WriteAudit(actor, type, playerId, string.Join(",", payload.Select(kv => $"{kv.Key}={kv.Value}")));
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] {type} -> {playerId}");
         StateChanged?.Invoke();

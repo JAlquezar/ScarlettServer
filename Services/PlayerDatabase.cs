@@ -195,11 +195,18 @@ public sealed class PlayerDatabase
             if (!_players.TryGetValue(playerId, out PlayerRecord? rec)) return null;
             rec.Stats.OwnedVehicles ??= new List<string>();
             rec.Stats.Inventory ??= new List<InventoryItem>();
-            if (cash is >= 0) rec.Stats.Money = cash.Value;
+            // Server-authoritative economy: ignore client-supplied cash/inventory/vehicles here;
+            // only economy endpoints (/api/economy/buy, /bank) and server admin actions mutate wealth.
             if (health > 0) rec.Stats.Health = Math.Clamp(health, 1, 1000);
-            rec.Stats.PosX = Math.Round(x, 2);
-            rec.Stats.PosY = Math.Round(y, 2);
-            rec.Stats.PosZ = Math.Round(z, 2);
+            if (!double.IsNaN(x) && !double.IsInfinity(x) &&
+                !double.IsNaN(y) && !double.IsInfinity(y) &&
+                !double.IsNaN(z) && !double.IsInfinity(z) &&
+                Math.Abs(x) <= 25_000 && Math.Abs(y) <= 25_000 && Math.Abs(z) <= 5_000)
+            {
+                rec.Stats.PosX = Math.Round(x, 2);
+                rec.Stats.PosY = Math.Round(y, 2);
+                rec.Stats.PosZ = Math.Round(z, 2);
+            }
             rec.LastSeenUtc = DateTimeOffset.UtcNow;
             SaveUnlocked();
             return Clone(rec);

@@ -936,8 +936,27 @@
               </DockPanel>
 
               <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12">
-                <CheckBox x:Name="ChkEnforceMods" Content="{DynamicResource str.srv.enforce_mods}"
-                          Checked="OnToggleEnforceMods" Unchecked="OnToggleEnforceMods"/>
+                <StackPanel>
+                  <CheckBox x:Name="ChkEnforceMods" Content="{DynamicResource str.srv.enforce_mods}"
+                            Checked="OnToggleEnforceMods" Unchecked="OnToggleEnforceMods"/>
+                  <Border BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,10,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{DynamicResource str.srv.save_tpl_title}" FontSize="12.5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="TxtServerSaveTemplateStatus" Text="—" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="BtnPickServerSaveTemplate" Content="{DynamicResource str.srv.save_tpl_pick}"
+                              Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OnPickServerSaveTemplate"/>
+                      <Button Grid.Column="2" x:Name="BtnClearServerSaveTemplate" Content="{DynamicResource str.srv.save_tpl_clear}"
+                              Style="{StaticResource Btn}" Click="OnClearServerSaveTemplate"/>
+                    </Grid>
+                  </Border>
+                </StackPanel>
               </Border>
 
               <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,12">

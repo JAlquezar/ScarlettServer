@@ -33,7 +33,10 @@ public sealed record ServerInfoPayload(
     string BannerUrl = "",
     string RulesText = "",
     string DiscordUrl = "",
-    string WebsiteUrl = "");
+    string WebsiteUrl = "",
+    string SaveTemplateSha256 = "",
+    long SaveTemplateSize = 0,
+    string SaveTemplateName = "");
 
 public sealed class ActiveSession
 {
@@ -104,6 +107,7 @@ public sealed partial class ServerApiHost : IDisposable
         World = new WorldCatalogService(dataDir);
         WorldSync = new WorldSyncService();
         Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath));
+        SaveTemplate = new ServerSaveTemplateService(dataDir);
     }
 
     public string? ConfigFilePath { get; }
@@ -113,6 +117,7 @@ public sealed partial class ServerApiHost : IDisposable
     public AccessControlService Access { get; }
     public QueueAndRateLimiter Gate { get; }
     public ServerLogService Logs { get; }
+    public ServerSaveTemplateService SaveTemplate { get; }
     public AdminCommandQueue Commands { get; }
     public string ModsDirectory => _modsDir;
 
@@ -345,33 +350,17 @@ public sealed partial class ServerApiHost : IDisposable
     private ServerInfoPayload BuildInfo(string host)
     {
         ServerModEntry[] mods = _config.RequiredMods.ToArray();
+        SaveTemplateInfo tpl = SaveTemplate.GetInfo();
         return new ServerInfoPayload(
-            _config.ServerId,
-            _config.ServerName,
-            _config.Description,
-            _config.Motd,
-            _config.Region,
+            _config.ServerId, _config.ServerName, _config.Description, _config.Motd, _config.Region,
             _config.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            host,
-            _config.RelayPort,
-            _config.InfoPort,
-            PruneAndCountOnline(),
-            Math.Max(1, _config.MaxPlayers),
-            _config.HasPassword,
-            _config.Visibility,
-            "1.0.2.1",
+            host, _config.RelayPort, _config.InfoPort, PruneAndCountOnline(), Math.Max(1, _config.MaxPlayers),
+            _config.HasPassword, _config.Visibility, "1.0.2.1",
             (long)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds,
             string.IsNullOrWhiteSpace(_config.TransportMode) ? "native-udp" : _config.TransportMode,
-            _config.EnforceRequiredMods,
-            mods.Count(m => m.Required),
-            mods,
-            Players.Count,
-            _config.EnableWhitelist,
-            Gate.QueueCount,
-            _config.BannerUrl,
-            _config.RulesText,
-            _config.DiscordUrl,
-            _config.WebsiteUrl);
+            _config.EnforceRequiredMods, mods.Count(m => m.Required), mods, Players.Count,
+            _config.EnableWhitelist, Gate.QueueCount, _config.BannerUrl, _config.RulesText, _config.DiscordUrl, _config.WebsiteUrl,
+            tpl.Sha256, tpl.SizeBytes, tpl.FileName);
     }
 
     private int PruneAndCountOnline()

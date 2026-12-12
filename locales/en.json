@@ -330,6 +330,11 @@
     "str.srv.master_verified": "MASTER: VERIFIED ✓",
     "str.srv.master_pending": "MASTER: PENDING",
     "str.srv.master_none_err": "No Master Backend URL configured or discovered.",
-    "str.srv.toast_mods_synced_fmt": "Backend catalog: +{0} mod(s) imported ({1} available)."
+    "str.srv.toast_mods_synced_fmt": "Backend catalog: +{0} mod(s) imported ({1} available).",
+    "str.srv.save_tpl_title": "Base Online Save (100% Freeroam Template .zip)",
+    "str.srv.save_tpl_pick": "Set Save .zip",
+    "str.srv.save_tpl_clear": "Remove",
+    "str.srv.save_tpl_none": "None set (clients use Master Hub fallback or local 100% backup).",
+    "str.srv.save_tpl_cleared": "Server online save template cleared."
   }
 }

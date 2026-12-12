@@ -330,6 +330,11 @@
     "str.srv.master_verified": "MASTER: VERIFICADO ✓",
     "str.srv.master_pending": "MASTER: PENDIENTE",
     "str.srv.master_none_err": "No hay URL de Master Backend configurada ni descubierta.",
-    "str.srv.toast_mods_synced_fmt": "Catálogo Backend: +{0} mod(s) importado(s) ({1} disponibles)."
+    "str.srv.toast_mods_synced_fmt": "Catálogo Backend: +{0} mod(s) importado(s) ({1} disponibles).",
+    "str.srv.save_tpl_title": "Save Base Online (Plantilla 100% Libre .zip)",
+    "str.srv.save_tpl_pick": "Elegir Save .zip",
+    "str.srv.save_tpl_clear": "Quitar",
+    "str.srv.save_tpl_none": "Sin plantilla (los clientes usarán el fallback del Hub o su backup local).",
+    "str.srv.save_tpl_cleared": "Plantilla de save online quitada."
   }
 }

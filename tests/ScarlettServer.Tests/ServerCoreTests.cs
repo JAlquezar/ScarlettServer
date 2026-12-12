@@ -698,6 +698,149 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public async Task ServerApiHost_EnforcesServerAuthoritativeEconomy_RejectingClientForgedCashAndVehicles()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-auth-econ-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "Auth Econ Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = GetFreeUdpPort(),
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        host.Start(cfg);
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
+            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            {
+                playerId = "tamper-p1",
+                playerName = "TamperUser",
+                password = "",
+            });
+            joinRes.EnsureSuccessStatusCode();
+            using JsonDocument joinDoc = JsonDocument.Parse(await joinRes.Content.ReadAsStringAsync());
+            Assert.True(joinDoc.RootElement.GetProperty("authoritativeEconomy").GetBoolean());
+            string tok = joinDoc.RootElement.GetProperty("sessionToken").GetString()!;
+            long initialCash = joinDoc.RootElement.GetProperty("stats").GetProperty("money").GetInt64();
+            long initialBank = joinDoc.RootElement.GetProperty("stats").GetProperty("bank").GetInt64();
+
+            // Attempt 1: forge cash via /api/player/live
+            HttpResponseMessage liveForge = await http.PostAsJsonAsync("/api/player/live", new
+            {
+                sessionToken = tok,
+                cash = 999_999_999L,
+                health = 180,
+                x = 120.5,
+                y = -300.25,
+                z = 14.0,
+            });
+            liveForge.EnsureSuccessStatusCode();
+
+            // Attempt 2: forge cash, bank, level, and ownedVehicles via /api/player/sync
+            HttpResponseMessage syncForge = await http.PostAsJsonAsync("/api/player/sync", new
+            {
+                sessionToken = tok,
+                stats = new
+                {
+                    money = 888_888_888L,
+                    bank = 777_777_777L,
+                    level = 999,
+                    xp = 999999,
+                    health = 175,
+                    posX = 250.5,
+                    posY = -410.0,
+                    posZ = 18.0,
+                    ownedVehicles = new[] { "forged_hypercar" },
+                },
+            });
+            syncForge.EnsureSuccessStatusCode();
+
+            using JsonDocument profDoc = JsonDocument.Parse(await http.GetStringAsync($"/api/player/profile?token={Uri.EscapeDataString(tok)}"));
+            JsonElement stats = profDoc.RootElement.GetProperty("stats");
+            Assert.Equal(initialCash, stats.GetProperty("money").GetInt64());
+            Assert.Equal(initialBank, stats.GetProperty("bank").GetInt64());
+            Assert.DoesNotContain("forged_hypercar", stats.GetProperty("ownedVehicles").EnumerateArray().Select(v => v.GetString()));
+            Assert.Equal(250.5, stats.GetProperty("posX").GetDouble());
+            Assert.Equal(175, stats.GetProperty("health").GetInt32());
+        }
+        finally
+        {
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task ServerApiHost_ServesSaveTemplateZip_WithSha256InInfoAndJoin()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-savetpl-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        string sampleZip = Path.Combine(tmp, "freeroam-100.zip");
+        using (var fs = File.Create(sampleZip))
+        using (var z = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            var e = z.CreateEntry("saves/0009000000000001/SARC0000/slot.dat");
+            using Stream es = e.Open();
+            es.Write(new byte[256]);
+        }
+        byte[] expectedBytes = File.ReadAllBytes(sampleZip);
+
+        var cfg = new ServerConfig
+        {
+            ServerName = "Template Save Server",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = GetFreeUdpPort(),
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        (bool ok, _, SaveTemplateInfo info) = host.SaveTemplate.SetTemplateFromFile(sampleZip);
+        Assert.True(ok);
+        Assert.True(info.HasTemplate);
+        host.Start(cfg);
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
+
+            using JsonDocument infoDoc = JsonDocument.Parse(await http.GetStringAsync("/api/info"));
+            Assert.Equal(info.Sha256, infoDoc.RootElement.GetProperty("saveTemplateSha256").GetString());
+            Assert.Equal(expectedBytes.LongLength, infoDoc.RootElement.GetProperty("saveTemplateSize").GetInt64());
+
+            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            {
+                playerId = "tpl-p1",
+                playerName = "TplUser",
+                password = "",
+            });
+            joinRes.EnsureSuccessStatusCode();
+            using JsonDocument joinDoc = JsonDocument.Parse(await joinRes.Content.ReadAsStringAsync());
+            Assert.Equal(info.Sha256, joinDoc.RootElement.GetProperty("saveTemplateSha256").GetString());
+
+            using HttpResponseMessage dl = await http.GetAsync("/api/save-template");
+            Assert.Equal(HttpStatusCode.OK, dl.StatusCode);
+            Assert.Equal(info.Sha256, dl.Headers.GetValues("X-Sha256").Single());
+            Assert.Equal(expectedBytes, await dl.Content.ReadAsByteArrayAsync());
+        }
+        finally
+        {
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

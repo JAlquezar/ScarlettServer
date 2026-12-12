@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.4.0 (2026-12-10)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.10.0 (2026-12-12)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -361,6 +361,28 @@
         tasks: [
           { done: true, text: "Auto-descubrimiento de Master Backend vía catalog/backend.json (con caché 10 min) y estado en vivo LISTADO / VERIFICADO en Hero" },
           { done: true, text: "Botón 'Probar puertos (Backend)' (/api/v1/tools/check-ports) e importación directa de catálogo de mods desde ScarlettBackend" }
+        ]
+      },
+      {
+        id: 16,
+        status: "done",
+        badge: "Completada",
+        version: "v1.10.0",
+        title: "Tanda 16 · Economía Autoritativa Anti-Tamper y Save Base Online",
+        tasks: [
+          { done: true, text: "Economía autoritativa estricta: /api/player/live y /api/player/sync descartan dinero, banco, nivel, inventario y vehículos enviados por cliente" },
+          { done: true, text: "Save Base Online del servidor (GET /api/save-template con X-Sha256, /api/info, /api/join) y selector .zip en Mods del Servidor" }
+        ]
+      },
+      {
+        id: 17,
+        status: "planned",
+        badge: "Planificada",
+        version: "v1.11.0+",
+        title: "Tanda 17 · Blindaje Anti-Tamper (HMAC + UDP Anti-Cheat) e Integración Hub v0.4.0+",
+        tasks: [
+          { done: false, text: "Tokens HMAC por sesión, firma de peticiones de tienda (/api/economy/*) y validación de velocidad anti-TP / anti-godmode en ScarlettUdpRelay" },
+          { done: false, text: "Verificación de cuentas globales firmadas por ScarlettBackend y suscripción opcional a la Banlist global compartida" }
         ]
       }
     ];

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Microsoft.Win32;
 using ScarlettServer.Services;
 
 namespace ScarlettServer;
@@ -100,8 +101,44 @@ public partial class MainWindow
         RefreshUiState();
     }
 
+    private void OnPickServerSaveTemplate(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Online Save Template (*.zip)|*.zip" };
+        if (dlg.ShowDialog(this) != true) return;
+        (bool ok, string msg, _) = _apiHost.SaveTemplate.SetTemplateFromFile(dlg.FileName);
+        RefreshSaveTemplateStatus();
+        AppendLog($"[save-tpl] {msg}");
+        ShowToast(msg);
+        if (!ok) MessageBox.Show(this, msg, "Scarlett Server", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private void OnClearServerSaveTemplate(object sender, RoutedEventArgs e)
+    {
+        _apiHost.SaveTemplate.ClearTemplate();
+        RefreshSaveTemplateStatus();
+        ShowToast(I18n.T("str.srv.save_tpl_cleared"));
+    }
+
+    private void RefreshSaveTemplateStatus()
+    {
+        if (TxtServerSaveTemplateStatus is null) return;
+        SaveTemplateInfo info = _apiHost.SaveTemplate.GetInfo();
+        if (info.HasTemplate)
+        {
+            string sha = info.Sha256.Length >= 10 ? info.Sha256[..10] : info.Sha256;
+            TxtServerSaveTemplateStatus.Text = $"{info.FileName} ({info.SizeBytes / 1024} KB · sha:{sha})";
+            if (BtnClearServerSaveTemplate is not null) BtnClearServerSaveTemplate.IsEnabled = true;
+        }
+        else
+        {
+            TxtServerSaveTemplateStatus.Text = I18n.T("str.srv.save_tpl_none");
+            if (BtnClearServerSaveTemplate is not null) BtnClearServerSaveTemplate.IsEnabled = false;
+        }
+    }
+
     private void RefreshModsList()
     {
+        RefreshSaveTemplateStatus();
         if (ListServerModsCards is null)
             return;
 

@@ -41,6 +41,8 @@ public sealed partial class ServerApiHost
                 return;
             if (await HandleEconomyRoutesAsync(ctx, method, path))
                 return;
+            if (await HandleSaveTemplateRoutesAsync(ctx, method, path))
+                return;
             if (method == "GET" && path == "/api/mods")
             {
                 await WriteJsonAsync(ctx.Response, 200, new { enforce = _config.EnforceRequiredMods, mods = _config.RequiredMods });
@@ -202,6 +204,7 @@ public sealed partial class ServerApiHost
         BroadcastEvent("join", rec.Username);
         _ = DiscordWebhookService.SendEventFireAndForget(_config, "join", "Player Joined", $"**{rec.Username}** (`{role}`) joined via `{_config.TransportMode}`.", 0x3B82F6);
 
+        SaveTemplateInfo tpl = SaveTemplate.GetInfo();
         await WriteJsonAsync(ctx.Response, 200, new
         {
             ok = true,
@@ -215,6 +218,10 @@ public sealed partial class ServerApiHost
             serverName = _config.ServerName,
             stats = rec.Stats,
             requiredMods = _config.RequiredMods,
+            saveTemplateSha256 = tpl.Sha256,
+            saveTemplateSize = tpl.SizeBytes,
+            saveTemplateName = tpl.FileName,
+            authoritativeEconomy = true,
         });
     }
 
@@ -268,7 +275,15 @@ public sealed partial class ServerApiHost
             return;
         }
 
-        PlayerRecord? updated = Players.UpdateStats(session.PlayerId, body.Stats);
+        // Server-authoritative economy: accept health and validated world position only;
+        // ignore client-reported Money, Bank, Level, Xp, Inventory, or OwnedVehicles.
+        PlayerRecord? updated = Players.MergeLiveSync(
+            session.PlayerId,
+            null,
+            body.Stats.Health,
+            body.Stats.PosX,
+            body.Stats.PosY,
+            body.Stats.PosZ);
         StateChanged?.Invoke();
         await WriteJsonAsync(ctx.Response, 200, new { ok = true, stats = updated?.Stats });
     }

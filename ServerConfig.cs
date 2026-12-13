@@ -67,7 +67,7 @@ public sealed class ServerConfig
     public double CreatorSpawnHeading { get; set; } = 2.6;
     public double WorldSpawnX { get; set; } = 1124.5;
     public double WorldSpawnY { get; set; } = -1480.2;
-    public double WorldSpawnZ { get; set; } = 12.4;
+    public double WorldSpawnZ { get; set; } = 4.2;
     public double WorldSpawnHeading { get; set; }
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);

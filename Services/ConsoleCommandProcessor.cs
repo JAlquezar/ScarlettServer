@@ -166,6 +166,35 @@ public static class ConsoleCommandProcessor
                 }
                 return true;
 
+            case "creator":
+                if (!string.IsNullOrWhiteSpace(arg1))
+                {
+                    if (arg1.Equals("on", StringComparison.OrdinalIgnoreCase) || arg1.Equals("off", StringComparison.OrdinalIgnoreCase))
+                    {
+                        config.RequireInitialCharacterCreator = arg1.Equals("on", StringComparison.OrdinalIgnoreCase);
+                        ServerConfigStore.Save(config, configPath);
+                        apiHost.UpdateConfig(config);
+                        apiHost.EmitLog("ADMIN", "cmd", $"RequireInitialCharacterCreator -> {(config.RequireInitialCharacterCreator ? "ON" : "OFF")}");
+                        onUiRefresh?.Invoke();
+                        return true;
+                    }
+                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
+                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
+                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    string targetId = target?.PlayerId ?? arg1.Trim();
+                    apiHost.Players.ResetCharacterCreation(targetId);
+                    apiHost.Commands.Enqueue(targetId, "creator", new Dictionary<string, string>
+                    {
+                        ["x"] = config.CreatorSpawnX.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ["y"] = config.CreatorSpawnY.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ["z"] = config.CreatorSpawnZ.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    });
+                    apiHost.Logs.WriteAudit("Console", "open_creator", targetId, target?.Username ?? "");
+                    apiHost.EmitLog("ADMIN", "cmd", $"Sent '{target?.Username ?? targetId}' to Character Creator Studio.");
+                    onUiRefresh?.Invoke();
+                }
+                return true;
+
             case "bot":
                 ExecuteBotCommand(arg1, arg2, apiHost, config, onUiRefresh);
                 return true;

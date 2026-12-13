@@ -65,16 +65,8 @@ public sealed partial class ServerApiHost
                 await HandleJoinAsync(ctx);
                 return;
             }
-            if (method == "GET" && path == "/api/player/profile")
-            {
-                await HandlePlayerProfileAsync(ctx);
+            if (await HandleCharacterRoutesAsync(ctx, method, path))
                 return;
-            }
-            if (method == "POST" && path == "/api/player/sync")
-            {
-                await HandlePlayerSyncAsync(ctx);
-                return;
-            }
             if (method == "GET" && path == "/api/commands/poll")
             {
                 await HandleCommandsPollAsync(ctx);
@@ -229,37 +221,6 @@ public sealed partial class ServerApiHost
             saveTemplateSize = tpl.SizeBytes,
             saveTemplateName = tpl.FileName,
             authoritativeEconomy = true,
-        });
-    }
-
-    private async Task HandlePlayerProfileAsync(HttpListenerContext ctx)
-    {
-        string? playerId = ctx.Request.QueryString["playerId"];
-        if (string.IsNullOrWhiteSpace(playerId) &&
-            TryResolveSession(null, ctx, out ActiveSession? active))
-        {
-            playerId = active.PlayerId;
-        }
-        PlayerRecord? rec = string.IsNullOrWhiteSpace(playerId) ? null : Players.GetById(playerId);
-        if (rec is null)
-        {
-            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Jugador no registrado aún." });
-            return;
-        }
-
-        await WriteJsonAsync(ctx.Response, 200, new
-        {
-            ok = true,
-            playerId = rec.PlayerId,
-            username = rec.Username,
-            role = Access.GetRole(rec.PlayerId),
-            avatarColor = rec.AvatarColor,
-            bio = rec.Bio,
-            characterModel = rec.CharacterModel,
-            firstSeenUtc = rec.FirstSeenUtc,
-            lastSeenUtc = rec.LastSeenUtc,
-            connectionsCount = rec.ConnectionsCount,
-            stats = rec.Stats,
         });
     }
 

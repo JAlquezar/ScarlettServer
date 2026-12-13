@@ -1295,6 +1295,88 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public async Task ServerApiHost_CharacterAppearanceAndOutfitReplay_PersistsAndBroadcasts()
+    {
+        int port = GetFreeUdpPort();
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-char-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "Creator Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = port,
+            RequireInitialCharacterCreator = true,
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        using var relay = new ScarlettUdpRelay();
+        host.AttachUdpRelay(relay);
+        host.Start(cfg);
+        relay.Start(port, host.WorldSync);
+
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
+            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new { playerId = "char-p1", playerName = "CreatorOne", password = "" });
+            joinRes.EnsureSuccessStatusCode();
+            string tok = JsonDocument.Parse(await joinRes.Content.ReadAsStringAsync()).RootElement.GetProperty("sessionToken").GetString()!;
+
+            // First profile read reports characterCreated = false and requireCreator = true
+            using JsonDocument profBefore = JsonDocument.Parse(await http.GetStringAsync($"/api/player/profile?token={Uri.EscapeDataString(tok)}"));
+            Assert.False(profBefore.RootElement.GetProperty("characterCreated").GetBoolean());
+            Assert.True(profBefore.RootElement.GetProperty("requireCreator").GetBoolean());
+            Assert.True(profBefore.RootElement.TryGetProperty("creatorSpawn", out _));
+            Assert.True(profBefore.RootElement.TryGetProperty("worldSpawn", out _));
+
+            // Save full custom appearance with sanitization
+            HttpResponseMessage saveRes = await http.PostAsJsonAsync("/api/player/appearance", new
+            {
+                sessionToken = tok,
+                baseType = "lucia",
+                modelHash = "0xD058819F",
+                items = new[] { "0xA14F843D", "0xA14F843D", "invalid-hex", "0x614A7A58" },
+                dirt = 1.8f,
+                wetness = 0.35f,
+                completed = true,
+            });
+            saveRes.EnsureSuccessStatusCode();
+
+            using JsonDocument profAfter = JsonDocument.Parse(await http.GetStringAsync($"/api/player/profile?token={Uri.EscapeDataString(tok)}"));
+            Assert.True(profAfter.RootElement.GetProperty("characterCreated").GetBoolean());
+            JsonElement app = profAfter.RootElement.GetProperty("appearance");
+            Assert.Equal("lucia", app.GetProperty("baseType").GetString());
+            Assert.Equal(2, app.GetProperty("items").GetArrayLength());
+            Assert.Equal(1.0, app.GetProperty("dirt").GetDouble(), 2);
+
+            // Late-joining UDP peer receives cached multi-item OUTFIT packet on HELLO
+            using var pLate = new System.Net.Sockets.UdpClient(0);
+            pLate.Client.ReceiveTimeout = 1500;
+            var ep = new IPEndPoint(IPAddress.Loopback, port);
+            await pLate.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:late-tok"), ep);
+            Assert.StartsWith("WELCOME:", System.Text.Encoding.UTF8.GetString((await pLate.ReceiveAsync()).Buffer));
+            string cachedOutfit = System.Text.Encoding.UTF8.GetString((await pLate.ReceiveAsync()).Buffer);
+            Assert.StartsWith("OUTFIT:char-p1|0xA14F843D,0x614A7A58", cachedOutfit);
+
+            // Admin /creator command resets & enqueues studio open
+            Assert.True(ConsoleCommandProcessor.TryExecute("/creator char-p1", host, cfg, cfgPath));
+            var cmds = host.Commands.PollForPlayer("char-p1");
+            Assert.Contains(cmds, c => c.Type == "creator");
+            Assert.False(host.Players.GetById("char-p1")!.Appearance.Completed);
+        }
+        finally
+        {
+            relay.Stop();
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

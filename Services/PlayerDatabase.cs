@@ -38,12 +38,14 @@ public sealed class PlayerRecord
     public long TotalPlaySeconds { get; set; }
     public int ConnectionsCount { get; set; }
     public PlayerStats Stats { get; set; } = new();
+    public CharacterAppearance Appearance { get; set; } = new();
+    public List<SavedCharacterSlot> CharacterSlots { get; set; } = new();
 }
 
 /// <summary>
 /// Thread-safe, atomic JSON persistence for unique players and synchronized stats per server.
 /// </summary>
-public sealed class PlayerDatabase
+public sealed partial class PlayerDatabase
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -333,7 +335,11 @@ public sealed class PlayerDatabase
             foreach (PlayerRecord p in list)
             {
                 if (!string.IsNullOrWhiteSpace(p.PlayerId))
+                {
+                    p.Appearance ??= new CharacterAppearance();
+                    p.CharacterSlots ??= new List<SavedCharacterSlot>();
                     _players[p.PlayerId] = p;
+                }
             }
         }
         catch

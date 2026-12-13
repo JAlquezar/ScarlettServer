@@ -855,6 +855,7 @@
                           <CheckBox Grid.Column="6" x:Name="ChkSharedAmbient" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_shared_ambient}"/>
                           <CheckBox Grid.Column="8" x:Name="ChkVoiceEnabled" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_voice}"/>
                         </Grid>
+                        <CheckBox x:Name="ChkRequireCreator" Margin="0,6,0,0" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_creator}"/>
                         <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" Text="—"/>
                         <WrapPanel>
                           <Button Content="{DynamicResource str.srv.preset_noon}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetNoon"/>

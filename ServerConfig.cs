@@ -60,6 +60,15 @@ public sealed class ServerConfig
     public bool SharedAmbientSync { get; set; } = true;
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
+    public bool RequireInitialCharacterCreator { get; set; } = true;
+    public double CreatorSpawnX { get; set; } = 1752.0;
+    public double CreatorSpawnY { get; set; } = -199.9;
+    public double CreatorSpawnZ { get; set; } = 52.0;
+    public double CreatorSpawnHeading { get; set; } = 2.6;
+    public double WorldSpawnX { get; set; } = 1124.5;
+    public double WorldSpawnY { get; set; } = -1480.2;
+    public double WorldSpawnZ { get; set; } = 12.4;
+    public double WorldSpawnHeading { get; set; }
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }

@@ -123,6 +123,7 @@ public static class WebAdminPanel
           <label class="muted"><input id="wCops" type="checkbox" checked /> Random Cops</label>
           <label class="muted"><input id="wSharedAmb" type="checkbox" checked /> Shared Traffic/Peds</label>
           <label class="muted"><input id="wVoice" type="checkbox" checked /> Voice 3D</label>
+          <label class="muted"><input id="wCreator" type="checkbox" checked /> Initial Creator</label>
         </div>
         <h2>Online Players</h2>
         <div id="playersBox" class="muted">No active sessions.</div>
@@ -171,6 +172,7 @@ public static class WebAdminPanel
           <div class="player">
             <div><strong>${s.username}</strong> <span class="muted">${s.ip}${isMuted ? ' · MUTED' : ''}</span></div>
             <div>
+              <button onclick="openCreator('${s.playerId}')">Creator</button>
               <button onclick="toggleMute('${s.playerId}',${!isMuted})">${isMuted ? 'Unmute' : 'Mute'}</button>
               <button onclick="kick('${s.playerId}')">Kick</button>
               <button class="accent" onclick="ban('${s.playerId}','${s.username}')">Ban</button>
@@ -189,6 +191,7 @@ public static class WebAdminPanel
     }
     async function kick(id) { await api("/api/admin/kick", "POST", { playerId: id, reason: "Kicked via Web Admin" }); refreshAll(); }
     async function ban(id, name) { await api("/api/admin/ban", "POST", { playerId: id, username: name, reason: "Banned via Web Admin" }); refreshAll(); }
+    async function openCreator(id) { await api("/api/admin/creator", "POST", { playerId: id, resetCompleted: true }); document.getElementById("actionLog").textContent = "Opened creator studio for player."; }
     async function toggleMute(id, muted) { await api("/api/admin/mute", "POST", { playerId: id, muted }); refreshAll(); }
     async function reloadResources() { const r = await api("/api/admin/resources/reload", "POST", {}); document.getElementById("actionLog").textContent = `Resources reloaded: ${r.count}`; }
     async function createBackup() { const r = await api("/api/admin/backup", "POST", { note: "WebAdmin" }); document.getElementById("actionLog").textContent = `Backup created: ${r.fileName}`; }
@@ -202,7 +205,8 @@ public static class WebAdminPanel
         pedDensity: +document.getElementById("wPeds").value,
         randomCops: document.getElementById("wCops").checked,
         sharedAmbient: document.getElementById("wSharedAmb").checked,
-        voiceEnabled: document.getElementById("wVoice").checked
+        voiceEnabled: document.getElementById("wVoice").checked,
+        requireCreator: document.getElementById("wCreator").checked
       });
       refreshAll();
     }

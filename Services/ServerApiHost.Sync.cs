@@ -29,7 +29,8 @@ internal sealed record AdminWorldUpdateInput(
     bool? RandomCops = null,
     bool? SharedAmbient = null,
     bool? VoiceEnabled = null,
-    double? VoiceProximityMeters = null);
+    double? VoiceProximityMeters = null,
+    bool? RequireCreator = null);
 internal sealed record AdminBotRequest(string? Action, string? Name);
 internal sealed record AdminChatInput(string? Sender, string? Message);
 
@@ -248,6 +249,11 @@ public sealed partial class ServerApiHost
                 _config.SharedAmbientSync = WorldSync.SharedAmbient;
                 _config.VoiceEnabled = WorldSync.VoiceEnabled;
                 _config.VoiceProximityMeters = WorldSync.VoiceProximityMeters;
+                ServerConfigStore.Save(_config, ConfigFilePath);
+            }
+            if (req?.RequireCreator is not null)
+            {
+                _config.RequireInitialCharacterCreator = req.RequireCreator.Value;
                 ServerConfigStore.Save(_config, ConfigFilePath);
             }
             UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");

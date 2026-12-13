@@ -43,6 +43,7 @@ public partial class MainWindow
         if (ChkRandomCops is not null) ChkRandomCops.IsChecked = _config.RandomCopsEnabled;
         if (ChkSharedAmbient is not null) ChkSharedAmbient.IsChecked = _config.SharedAmbientSync;
         if (ChkVoiceEnabled is not null) ChkVoiceEnabled.IsChecked = _config.VoiceEnabled;
+        if (ChkRequireCreator is not null) ChkRequireCreator.IsChecked = _config.RequireInitialCharacterCreator;
         _suppressUiEvents = false;
         RefreshWorldSyncSummary();
     }
@@ -147,6 +148,7 @@ public partial class MainWindow
         bool randomCops = ChkRandomCops?.IsChecked != false;
         bool sharedAmbient = ChkSharedAmbient?.IsChecked != false;
         bool voiceEnabled = ChkVoiceEnabled?.IsChecked != false;
+        bool requireCreator = ChkRequireCreator?.IsChecked != false;
 
         _config.Weather = weather;
         _config.GameHour = hour;
@@ -160,6 +162,7 @@ public partial class MainWindow
         _config.RandomCopsEnabled = randomCops;
         _config.SharedAmbientSync = sharedAmbient;
         _config.VoiceEnabled = voiceEnabled;
+        _config.RequireInitialCharacterCreator = requireCreator;
         ServerConfigStore.Save(_config, _configPath);
         _apiHost.UpdateConfig(_config);
         _apiHost.WorldSync.SetEnvironment(weather, hour, minute, scale);

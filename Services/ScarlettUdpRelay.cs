@@ -114,6 +114,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
                     byte[] ack = Encoding.UTF8.GetBytes($"WELCOME:{_peers.Count}");
                     try { await udp.SendAsync(ack, packet.RemoteEndPoint, ct); } catch { /* ignore */ }
+                    await SendCachedOutfitsToPeerAsync(udp, packet.RemoteEndPoint, ct);
                     continue;
                 }
 
@@ -165,7 +166,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
                     HandleEventControl(payload);
                 }
                 else if (ctrlKind == "OUTFIT")
-                    Line?.Invoke($"[outfit] {payload}");
+                    CacheOutfitPacket(payload, packet.Buffer);
             }
 
             if (_peers.TryGetValue(senderKey, out PeerEntry? sender))
@@ -384,8 +385,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-60);
         foreach (var kv in _peers)
         {
-            if (kv.Value.LastSeenUtc < cutoff)
-                _peers.TryRemove(kv.Key, out _);
+            if (kv.Value.LastSeenUtc < cutoff && _peers.TryRemove(kv.Key, out var removed))
+                RemoveCachedOutfitIfOrphaned(removed.PlayerId);
         }
     }
 

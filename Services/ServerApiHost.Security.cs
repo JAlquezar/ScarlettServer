@@ -126,6 +126,12 @@ public sealed partial class ServerApiHost
             return;
         }
 
+        if (method == "POST" && path == "/api/admin/creator")
+        {
+            await HandleAdminCreatorAsync(ctx, body);
+            return;
+        }
+
         if (method == "POST" && path == "/api/admin/ban")
         {
             AdminBanRequest? req = JsonSerializer.Deserialize<AdminBanRequest>(body, JsonOptions);

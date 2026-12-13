@@ -181,7 +181,8 @@ public sealed partial class ScarlettUdpRelay
     private static readonly (string Prefix, string Kind)[] ControlPrefixes =
     [
         ("HELLO:", "HELLO"), ("SYNC:", "SYNC"), ("SHOT:", "SHOT"), ("HIT:", "HIT"), ("OUTFIT:", "OUTFIT"), ("REVIVE:", "REVIVE"),
-        ("CHAT:", "CHAT"), ("EVENT:", "EVENT"), ("AMB_VEH:", "AMB_VEH"), ("AMB_PED:", "AMB_PED"), ("AMB_HIT:", "AMB_HIT"), ("AMB_CLAIM:", "AMB_CLAIM"), ("VEHDMG:", "VEHDMG"),
+        ("CHAT:", "CHAT"), ("EVENT:", "EVENT"), ("AMB_VEH:", "AMB_VEH"), ("AMB_PED:", "AMB_PED"),
+        ("AMB_HIT:", "AMB_HIT"), ("AMB_CLAIM:", "AMB_CLAIM"), ("VEHDMG:", "VEHDMG"), ("VOICE:", "VOICE"),
     ];
 
     private static bool IsControlPacket(byte[] buffer, out string kind, out string payload)

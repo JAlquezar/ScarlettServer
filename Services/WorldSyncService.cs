@@ -28,7 +28,9 @@ public sealed record WorldStateSnapshot(
     double TrafficDensity = 1.0,
     double PedDensity = 1.0,
     bool RandomCops = true,
-    bool SharedAmbient = true);
+    bool SharedAmbient = true,
+    bool VoiceEnabled = true,
+    double VoiceProximityMeters = 35.0);
 
 public sealed record PlayerScore(string Player, int Kills, int Deaths);
 
@@ -64,6 +66,8 @@ public sealed class WorldSyncService
     private double _pedDensity = 1.0;
     private bool _randomCops = true;
     private bool _sharedAmbient = true;
+    private bool _voiceEnabled = true;
+    private double _voiceProximityMeters = 35.0;
     private long _tickCount;
     private DateTimeOffset _lastClockTickUtc = DateTimeOffset.UtcNow;
 
@@ -74,6 +78,8 @@ public sealed class WorldSyncService
     public double PedDensity { get { lock (_clockGate) return _pedDensity; } }
     public bool RandomCops { get { lock (_clockGate) return _randomCops; } }
     public bool SharedAmbient { get { lock (_clockGate) return _sharedAmbient; } }
+    public bool VoiceEnabled { get { lock (_clockGate) return _voiceEnabled; } }
+    public double VoiceProximityMeters { get { lock (_clockGate) return _voiceProximityMeters; } }
     public bool IsPvpAllowed { get { lock (_clockGate) return _friendlyFire || string.Equals(_gameMode, "deathmatch", StringComparison.OrdinalIgnoreCase); } }
 
     public void SetRules(string? gameMode, bool friendlyFire, double scopeRadiusMeters)
@@ -106,6 +112,16 @@ public sealed class WorldSyncService
         lock (_clockGate)
         {
             _sharedAmbient = enabled;
+            _tickCount++;
+        }
+    }
+
+    public void SetVoice(bool enabled, double proximityMeters)
+    {
+        lock (_clockGate)
+        {
+            _voiceEnabled = enabled;
+            _voiceProximityMeters = Math.Clamp(double.IsFinite(proximityMeters) ? proximityMeters : 35.0, 10.0, 120.0);
             _tickCount++;
         }
     }
@@ -232,7 +248,9 @@ public sealed class WorldSyncService
                 _trafficDensity,
                 _pedDensity,
                 _randomCops,
-                _sharedAmbient);
+                _sharedAmbient,
+                _voiceEnabled,
+                _voiceProximityMeters);
         }
     }
 
@@ -254,6 +272,8 @@ public sealed class WorldSyncService
             pedDensity = snap.PedDensity,
             randomCops = snap.RandomCops,
             sharedAmbient = snap.SharedAmbient,
+            voiceEnabled = snap.VoiceEnabled,
+            voiceRange = snap.VoiceProximityMeters,
         }, CompactJson);
     }
 

@@ -32,6 +32,9 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public int AmbHitsInWindow;
         public DateTimeOffset VehDmgWindowStartUtc = DateTimeOffset.UtcNow;
         public int VehDmgInWindow;
+        public DateTimeOffset VoiceWindowStartUtc = DateTimeOffset.UtcNow;
+        public int VoicePacketsInWindow;
+        public DateTimeOffset LastMuteNotifyUtc = DateTimeOffset.MinValue;
     }
 
     private readonly ConcurrentDictionary<string, PeerEntry> _peers = new(StringComparer.Ordinal);
@@ -142,6 +145,11 @@ public sealed partial class ScarlettUdpRelay : IDisposable
                 if (ctrlKind == "REVIVE")
                 {
                     await HandleRevivePacketAsync(udp, senderKey, payload, ct);
+                    continue;
+                }
+                if (ctrlKind == "VOICE")
+                {
+                    await HandleVoicePacketAsync(udp, senderKey, payload, packet.Buffer, ct);
                     continue;
                 }
                 if (ctrlKind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG")

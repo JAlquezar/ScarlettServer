@@ -58,6 +58,8 @@ public sealed class ServerConfig
     public double PedDensity { get; set; } = 1.0;
     public bool RandomCopsEnabled { get; set; } = true;
     public bool SharedAmbientSync { get; set; } = true;
+    public bool VoiceEnabled { get; set; } = true;
+    public double VoiceProximityMeters { get; set; } = 35.0;
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -137,6 +139,7 @@ public static class ServerConfigStore
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
                 cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
+                cfg.VoiceProximityMeters = Math.Clamp(double.IsFinite(cfg.VoiceProximityMeters) ? cfg.VoiceProximityMeters : 35.0, 10.0, 120.0);
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
                 return cfg;

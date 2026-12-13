@@ -122,6 +122,7 @@ public static class WebAdminPanel
           <label class="muted">Peds</label><input id="wPeds" type="number" min="0" max="1.5" step="0.1" value="1.0" style="width:72px" />
           <label class="muted"><input id="wCops" type="checkbox" checked /> Random Cops</label>
           <label class="muted"><input id="wSharedAmb" type="checkbox" checked /> Shared Traffic/Peds</label>
+          <label class="muted"><input id="wVoice" type="checkbox" checked /> Voice 3D</label>
         </div>
         <h2>Online Players</h2>
         <div id="playersBox" class="muted">No active sessions.</div>
@@ -160,16 +161,22 @@ public static class WebAdminPanel
         if (typeof w.pedDensity === "number") document.getElementById("wPeds").value = w.pedDensity.toFixed(1);
         if (typeof w.randomCops === "boolean") document.getElementById("wCops").checked = w.randomCops;
         if (typeof w.sharedAmbient === "boolean") document.getElementById("wSharedAmb").checked = w.sharedAmbient;
+        if (typeof w.voiceEnabled === "boolean") document.getElementById("wVoice").checked = w.voiceEnabled;
+        const mutedSet = new Set((st.mutedVoice || []).map(x => String(x).toLowerCase()));
         const box = document.getElementById("playersBox");
         if (!st.sessions || st.sessions.length === 0) { box.innerHTML = '<span class="muted">No active sessions.</span>'; return; }
-        box.innerHTML = st.sessions.map(s => `
+        box.innerHTML = st.sessions.map(s => {
+          const isMuted = mutedSet.has(String(s.playerId).toLowerCase());
+          return `
           <div class="player">
-            <div><strong>${s.username}</strong> <span class="muted">${s.ip}</span></div>
+            <div><strong>${s.username}</strong> <span class="muted">${s.ip}${isMuted ? ' · MUTED' : ''}</span></div>
             <div>
+              <button onclick="toggleMute('${s.playerId}',${!isMuted})">${isMuted ? 'Unmute' : 'Mute'}</button>
               <button onclick="kick('${s.playerId}')">Kick</button>
               <button class="accent" onclick="ban('${s.playerId}','${s.username}')">Ban</button>
             </div>
-          </div>`).join("");
+          </div>`;
+        }).join("");
       } catch (e) { document.getElementById("actionLog").textContent = e.message; }
     }
     function connect() { refreshAll(); }
@@ -182,6 +189,7 @@ public static class WebAdminPanel
     }
     async function kick(id) { await api("/api/admin/kick", "POST", { playerId: id, reason: "Kicked via Web Admin" }); refreshAll(); }
     async function ban(id, name) { await api("/api/admin/ban", "POST", { playerId: id, username: name, reason: "Banned via Web Admin" }); refreshAll(); }
+    async function toggleMute(id, muted) { await api("/api/admin/mute", "POST", { playerId: id, muted }); refreshAll(); }
     async function reloadResources() { const r = await api("/api/admin/resources/reload", "POST", {}); document.getElementById("actionLog").textContent = `Resources reloaded: ${r.count}`; }
     async function createBackup() { const r = await api("/api/admin/backup", "POST", { note: "WebAdmin" }); document.getElementById("actionLog").textContent = `Backup created: ${r.fileName}`; }
     async function toggleBot() { const r = await api("/api/admin/bot", "POST", { action: "toggle" }); document.getElementById("actionLog").textContent = r.running ? `3D Bot active (${r.botName})` : "3D Bot stopped."; refreshAll(); }
@@ -193,7 +201,8 @@ public static class WebAdminPanel
         trafficDensity: +document.getElementById("wTraffic").value,
         pedDensity: +document.getElementById("wPeds").value,
         randomCops: document.getElementById("wCops").checked,
-        sharedAmbient: document.getElementById("wSharedAmb").checked
+        sharedAmbient: document.getElementById("wSharedAmb").checked,
+        voiceEnabled: document.getElementById("wVoice").checked
       });
       refreshAll();
     }

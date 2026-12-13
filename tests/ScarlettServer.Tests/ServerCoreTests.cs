@@ -1209,6 +1209,92 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public async Task ScarlettUdpRelay_VoiceProximityRoutingAndMute_FiltersByDistanceAndModeration()
+    {
+        int port = GetFreeUdpPort();
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-voice-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "Voice Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = port,
+            VoiceProximityMeters = 35.0,
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        using var relay = new ScarlettUdpRelay();
+        host.AttachUdpRelay(relay);
+        host.Start(cfg);
+        relay.Start(port, host.WorldSync);
+
+        try
+        {
+            using var pA = new System.Net.Sockets.UdpClient(0);
+            using var pNear = new System.Net.Sockets.UdpClient(0);
+            using var pFar = new System.Net.Sockets.UdpClient(0);
+            pA.Client.ReceiveTimeout = 1500;
+            pNear.Client.ReceiveTimeout = 1500;
+            pFar.Client.ReceiveTimeout = 1500;
+            var ep = new IPEndPoint(IPAddress.Loopback, port);
+
+            await pA.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tA"), ep);
+            await pNear.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tB"), ep);
+            await pFar.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tC"), ep);
+            await pA.ReceiveAsync();
+            await pNear.ReceiveAsync();
+            await pFar.ReceiveAsync();
+
+            await pA.SendAsync(System.Text.Encoding.UTF8.GetBytes("SYNC:pA|0|0|3|0|0|0|A|0|1"), ep);
+            await pNear.SendAsync(System.Text.Encoding.UTF8.GetBytes("SYNC:pNear|20|0|3|0|0|0|Near|0|1"), ep);
+            await pFar.SendAsync(System.Text.Encoding.UTF8.GetBytes("SYNC:pFar|200|0|3|0|0|0|Far|0|1"), ep);
+            await Task.Delay(80);
+            while (pA.Available > 0) await pA.ReceiveAsync();
+            while (pNear.Available > 0) await pNear.ReceiveAsync();
+            while (pFar.Available > 0) await pFar.ReceiveAsync();
+
+            // 1. Proximity (channel 0): pNear receives, pFar (> 35+12 m) does not.
+            byte[] proxVoice = System.Text.Encoding.UTF8.GetBytes("VOICE:pA|1|0|AAAA");
+            await pA.SendAsync(proxVoice, ep);
+            var rxNear = await pNear.ReceiveAsync();
+            Assert.Equal("VOICE:pA|1|0|AAAA", System.Text.Encoding.UTF8.GetString(rxNear.Buffer));
+            await Task.Delay(80);
+            Assert.Equal(0, pFar.Available);
+
+            // 2. Radio (channel 1): both pNear and pFar receive.
+            byte[] radioVoice = System.Text.Encoding.UTF8.GetBytes("VOICE:pA|2|1|BBBB");
+            await pA.SendAsync(radioVoice, ep);
+            Assert.Equal("VOICE:pA|2|1|BBBB", System.Text.Encoding.UTF8.GetString((await pNear.ReceiveAsync()).Buffer));
+            Assert.Equal("VOICE:pA|2|1|BBBB", System.Text.Encoding.UTF8.GetString((await pFar.ReceiveAsync()).Buffer));
+
+            // 3. Server /mute pA blocks relay & notifies VOICEMUTE:1, then /voice off disables voice in WORLD:.
+            Assert.True(ConsoleCommandProcessor.TryExecute("/mute pA", host, cfg, cfgPath));
+            Assert.Equal("VOICEMUTE:1", System.Text.Encoding.UTF8.GetString((await pA.ReceiveAsync()).Buffer));
+            await pA.SendAsync(proxVoice, ep);
+            await Task.Delay(80);
+            Assert.Equal(0, pNear.Available);
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/unmute pA", host, cfg, cfgPath));
+            Assert.Equal("VOICEMUTE:0", System.Text.Encoding.UTF8.GetString((await pA.ReceiveAsync()).Buffer));
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/voice off", host, cfg, cfgPath));
+            Assert.False(host.WorldSync.VoiceEnabled);
+            Assert.Contains("\"voiceEnabled\":false", host.WorldSync.SerializeCompactState());
+        }
+        finally
+        {
+            relay.Stop();
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

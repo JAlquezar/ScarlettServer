@@ -42,6 +42,7 @@ public partial class MainWindow
         if (TxtPedDensity is not null) TxtPedDensity.Text = _config.PedDensity.ToString("0.0", CultureInfo.InvariantCulture);
         if (ChkRandomCops is not null) ChkRandomCops.IsChecked = _config.RandomCopsEnabled;
         if (ChkSharedAmbient is not null) ChkSharedAmbient.IsChecked = _config.SharedAmbientSync;
+        if (ChkVoiceEnabled is not null) ChkVoiceEnabled.IsChecked = _config.VoiceEnabled;
         _suppressUiEvents = false;
         RefreshWorldSyncSummary();
     }
@@ -58,7 +59,7 @@ public partial class MainWindow
             snap.Weather.ToUpperInvariant(),
             $"{snap.GameHour:00}:{snap.GameMinute:00}",
             snap.TimeScale,
-            snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel} · Trf:{snap.TrafficDensity:0%} · Peds:{snap.PedDensity:0%} · Cops:{(snap.RandomCops ? "ON" : "OFF")} · {ambSuffix}";
+            snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel} · Trf:{snap.TrafficDensity:0%} · Peds:{snap.PedDensity:0%} · Cops:{(snap.RandomCops ? "ON" : "OFF")} · {ambSuffix} · Voice:{(snap.VoiceEnabled ? "ON" : "OFF")}";
     }
 
     private void RefreshResourcesList()
@@ -145,6 +146,7 @@ public partial class MainWindow
         double pedDens = double.TryParse(TxtPedDensity?.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double pd) ? pd : 1.0;
         bool randomCops = ChkRandomCops?.IsChecked != false;
         bool sharedAmbient = ChkSharedAmbient?.IsChecked != false;
+        bool voiceEnabled = ChkVoiceEnabled?.IsChecked != false;
 
         _config.Weather = weather;
         _config.GameHour = hour;
@@ -157,15 +159,36 @@ public partial class MainWindow
         _config.PedDensity = Math.Clamp(double.IsFinite(pedDens) ? pedDens : 1.0, 0.0, 1.5);
         _config.RandomCopsEnabled = randomCops;
         _config.SharedAmbientSync = sharedAmbient;
+        _config.VoiceEnabled = voiceEnabled;
         ServerConfigStore.Save(_config, _configPath);
         _apiHost.UpdateConfig(_config);
         _apiHost.WorldSync.SetEnvironment(weather, hour, minute, scale);
         _apiHost.WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
         _apiHost.WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled, _config.SharedAmbientSync);
+        _apiHost.WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
         _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
 
         RefreshWorldSyncSummary();
-        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale}, mode={_config.GameMode}, ff={_config.FriendlyFire}, scope={_config.ScopeRadiusMeters:0}m, trf={_config.TrafficDensity:0.00}, peds={_config.PedDensity:0.00}, cops={_config.RandomCopsEnabled}, sharedAmb={_config.SharedAmbientSync})");
+        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale}, mode={_config.GameMode}, ff={_config.FriendlyFire}, scope={_config.ScopeRadiusMeters:0}m, trf={_config.TrafficDensity:0.00}, peds={_config.PedDensity:0.00}, cops={_config.RandomCopsEnabled}, sharedAmb={_config.SharedAmbientSync}, voice={_config.VoiceEnabled})");
+    }
+
+    private void OnToggleVoiceMute(object sender, RoutedEventArgs e)
+    {
+        PlayerRecord? rec = RequireSelectedPlayer();
+        if (rec is null) return;
+        bool isMuted = _udpRelay.IsVoiceMuted(rec.PlayerId);
+        if (isMuted)
+        {
+            _udpRelay.UnmuteVoice(rec.PlayerId);
+            _apiHost.Logs.WriteAudit("Host", "unmute_voice", rec.PlayerId, rec.Username);
+            ShowToast(I18n.F("str.srv.toast_voice_unmuted_fmt", rec.Username));
+        }
+        else
+        {
+            _udpRelay.MuteVoice(rec.PlayerId);
+            _apiHost.Logs.WriteAudit("Host", "mute_voice", rec.PlayerId, rec.Username);
+            ShowToast(I18n.F("str.srv.toast_voice_muted_fmt", rec.Username));
+        }
     }
 
     private void OnRulePresetFreeroam(object sender, RoutedEventArgs e) => ApplyRulePreset("freeroam", true, 350);

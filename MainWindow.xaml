@@ -499,6 +499,8 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="Auto"/>
                           </Grid.ColumnDefinitions>
                           <ComboBox x:Name="CmbPlayerRole" SelectedIndex="0">
                             <ComboBoxItem Content="Player" Tag="player"/>
@@ -509,6 +511,7 @@
                           </ComboBox>
                           <Button Grid.Column="2" Content="{DynamicResource str.srv.save_role}" Style="{StaticResource Btn}" Click="OnSavePlayerRole"/>
                           <Button Grid.Column="4" Content="{DynamicResource str.srv.add_whitelist_btn}" Style="{StaticResource Btn}" Click="OnWhitelistSelectedPlayer"/>
+                          <Button Grid.Column="6" x:Name="BtnMutePlayerVoice" Content="{DynamicResource str.srv.btn_mute_voice}" Style="{StaticResource Btn}" Click="OnToggleVoiceMute"/>
                         </Grid>
 
                         <TextBlock x:Name="TxtPlayerInventory" Text="{DynamicResource str.srv.inventory_empty}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -843,11 +846,14 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="Auto"/>
                           </Grid.ColumnDefinitions>
                           <TextBox x:Name="TxtTrafficDensity" Text="1.0" ToolTip="{DynamicResource str.srv.sync_traffic_tip}"/>
                           <TextBox x:Name="TxtPedDensity" Grid.Column="2" Text="1.0" ToolTip="{DynamicResource str.srv.sync_ped_tip}"/>
                           <CheckBox Grid.Column="4" x:Name="ChkRandomCops" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_cops}"/>
                           <CheckBox Grid.Column="6" x:Name="ChkSharedAmbient" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_shared_ambient}"/>
+                          <CheckBox Grid.Column="8" x:Name="ChkVoiceEnabled" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_voice}"/>
                         </Grid>
                         <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" Text="—"/>
                         <WrapPanel>

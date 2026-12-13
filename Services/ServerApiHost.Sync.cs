@@ -27,7 +27,9 @@ internal sealed record AdminWorldUpdateInput(
     double? TrafficDensity = null,
     double? PedDensity = null,
     bool? RandomCops = null,
-    bool? SharedAmbient = null);
+    bool? SharedAmbient = null,
+    bool? VoiceEnabled = null,
+    double? VoiceProximityMeters = null);
 internal sealed record AdminBotRequest(string? Action, string? Name);
 internal sealed record AdminChatInput(string? Sender, string? Message);
 
@@ -230,17 +232,22 @@ public sealed partial class ServerApiHost
                     req.FriendlyFire ?? cur.FriendlyFire,
                     req.ScopeRadiusMeters ?? cur.ScopeRadiusMeters);
             }
-            if (req?.TrafficDensity is not null || req?.PedDensity is not null || req?.RandomCops is not null || req?.SharedAmbient is not null)
+            if (req?.TrafficDensity is not null || req?.PedDensity is not null || req?.RandomCops is not null || req?.SharedAmbient is not null || req?.VoiceEnabled is not null || req?.VoiceProximityMeters is not null)
             {
                 WorldSync.SetPopulation(
                     req.TrafficDensity ?? cur.TrafficDensity,
                     req.PedDensity ?? cur.PedDensity,
                     req.RandomCops ?? cur.RandomCops,
                     req.SharedAmbient ?? cur.SharedAmbient);
+                WorldSync.SetVoice(
+                    req.VoiceEnabled ?? cur.VoiceEnabled,
+                    req.VoiceProximityMeters ?? cur.VoiceProximityMeters);
                 _config.TrafficDensity = WorldSync.TrafficDensity;
                 _config.PedDensity = WorldSync.PedDensity;
                 _config.RandomCopsEnabled = WorldSync.RandomCops;
                 _config.SharedAmbientSync = WorldSync.SharedAmbient;
+                _config.VoiceEnabled = WorldSync.VoiceEnabled;
+                _config.VoiceProximityMeters = WorldSync.VoiceProximityMeters;
                 ServerConfigStore.Save(_config, ConfigFilePath);
             }
             UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");

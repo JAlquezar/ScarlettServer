@@ -29,7 +29,7 @@ public static class ConsoleCommandProcessor
         switch (cmd)
         {
             case "help":
-                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <clear|clouds|rain|thunder|fog|sunset> | /time <h> [m] | /mode <freeroam|deathmatch|race> | /ff <on|off> | /traffic <0..1.5|off|low|normal> | /peds <0..1.5|off|low|normal> | /cops <on|off> | /sharedtraffic <on|off> | /areahost | /bot <...> | /kick <name> | /clear");
+                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <clear|clouds|rain|thunder|fog|sunset> | /time <h> [m] | /mode <freeroam|deathmatch|race> | /ff <on|off> | /traffic <0..1.5|off|low|normal> | /peds <0..1.5|off|low|normal> | /cops <on|off> | /sharedtraffic <on|off> | /areahost | /voice <on|off> | /mute <name> | /unmute <name> | /bot <...> | /kick <name> | /clear");
                 return true;
 
             case "clear":
@@ -125,6 +125,30 @@ public static class ConsoleCommandProcessor
                 apiHost.EmitLog("ADMIN", "cmd", apiHost.UdpRelay?.AreaHost.FormatSummary() ?? "AreaHost: UDP relay stopped");
                 return true;
 
+            case "voice":
+                bool voiceOn = arg1.Equals("on", StringComparison.OrdinalIgnoreCase) || arg1 == "1" || arg1.Equals("true", StringComparison.OrdinalIgnoreCase);
+                config.VoiceEnabled = voiceOn;
+                ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                apiHost.EmitLog("ADMIN", "cmd", $"Voice -> {(voiceOn ? "ON" : "OFF")}");
+                return true;
+
+            case "mute":
+            case "unmute":
+                if (!string.IsNullOrWhiteSpace(arg1))
+                {
+                    bool doMute = cmd == "mute";
+                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
+                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
+                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    string targetId = target?.PlayerId ?? arg1.Trim();
+                    if (doMute) apiHost.UdpRelay?.MuteVoice(targetId);
+                    else apiHost.UdpRelay?.UnmuteVoice(targetId);
+                    apiHost.Logs.WriteAudit("Console", doMute ? "mute_voice" : "unmute_voice", targetId, target?.Username ?? "");
+                    apiHost.EmitLog("ADMIN", "cmd", $"{(doMute ? "Muted" : "Unmuted")} voice for '{target?.Username ?? targetId}'");
+                    onUiRefresh?.Invoke();
+                }
+                return true;
+
             case "kick":
                 if (!string.IsNullOrWhiteSpace(arg1))
                 {
@@ -160,6 +184,7 @@ public static class ConsoleCommandProcessor
         apiHost.WorldSync.SetEnvironment(config.Weather, config.GameHour, config.GameMinute, config.TimeScale);
         apiHost.WorldSync.SetRules(config.GameMode, config.FriendlyFire, config.ScopeRadiusMeters);
         apiHost.WorldSync.SetPopulation(config.TrafficDensity, config.PedDensity, config.RandomCopsEnabled, config.SharedAmbientSync);
+        apiHost.WorldSync.SetVoice(config.VoiceEnabled, config.VoiceProximityMeters);
         apiHost.UdpRelay?.BroadcastRaw($"WORLD:{apiHost.WorldSync.SerializeCompactState()}");
         onUiRefresh?.Invoke();
     }

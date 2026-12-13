@@ -12,6 +12,7 @@ internal sealed record AdminKickRequest(string? PlayerId, string? Reason);
 internal sealed record AdminBanRequest(string? PlayerId, string? Username, string? Ip, string? Reason, int? Hours, bool IncludeIp);
 internal sealed record AdminBackupRequest(string? Note);
 internal sealed record AdminAnnounceRequest(string? Text, string? Message);
+internal sealed record AdminMuteRequest(string? PlayerId, bool Muted);
 
 public sealed partial class ServerApiHost
 {
@@ -47,6 +48,7 @@ public sealed partial class ServerApiHost
                 botRunning = Bot.IsRunning,
                 botPacketsSent = Bot.PacketsSent,
                 botFollowing = Bot.FollowingPlayerId,
+                mutedVoice = UdpRelay?.GetMutedVoicePlayers() ?? Array.Empty<string>(),
                 sessions = GetOnlineSessions(),
                 queue = Gate.Snapshot(),
             });
@@ -105,6 +107,22 @@ public sealed partial class ServerApiHost
             }
             KickPlayer(req.PlayerId, req.Reason ?? "Expulsado remotamente.", "RemoteAPI");
             await WriteJsonAsync(ctx.Response, 200, new { ok = true });
+            return;
+        }
+
+        if (method == "POST" && path == "/api/admin/mute")
+        {
+            AdminMuteRequest? req = JsonSerializer.Deserialize<AdminMuteRequest>(body, JsonOptions);
+            if (req is null || string.IsNullOrWhiteSpace(req.PlayerId))
+            {
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
+                return;
+            }
+            if (req.Muted) UdpRelay?.MuteVoice(req.PlayerId);
+            else UdpRelay?.UnmuteVoice(req.PlayerId);
+            Logs.WriteAudit("RemoteAPI", req.Muted ? "mute_voice" : "unmute_voice", req.PlayerId, req.Muted ? "muted" : "unmuted");
+            StateChanged?.Invoke();
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, playerId = req.PlayerId, muted = req.Muted });
             return;
         }
 

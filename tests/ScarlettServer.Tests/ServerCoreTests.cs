@@ -1169,6 +1169,54 @@ public sealed class ServerCoreTests
     }
 
     [Fact]
+    public void AreaHostCoordinator_PrefersDriverOverPassengerInSharedVehicle()
+    {
+        var coord = new AreaHostCoordinator();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        // 1. Both on foot: pA < pB lexicographically, so pA starts as Host.
+        var initial = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now),
+            new AreaPeerSample("pB", 10, 0, 3, now),
+        ], now);
+        Assert.True(initial["pA"].IsHost);
+        int epochBefore = initial["pA"].Epoch;
+
+        // 2. pB enters driver seat (0) and pA enters passenger seat (1) in same vehicle -> pB immediately takes Host.
+        var drivingShared = coord.Evaluate([
+            new AreaPeerSample("pA", 12, 0, 3, now, Seat: 1, VehicleNetId: 0x1234),
+            new AreaPeerSample("pB", 12, 0, 3, now, Seat: 0, VehicleNetId: 0x1234),
+        ], now);
+        Assert.True(drivingShared["pB"].IsHost);
+        Assert.Equal("pB", drivingShared["pA"].HostPlayerId);
+        Assert.True(drivingShared["pB"].Epoch > epochBefore);
+
+        // 3. Even if pA's VehicleNetId briefly reads 0 while still seated as passenger, driver pB retains Host.
+        var passengerTransientNetZero = coord.Evaluate([
+            new AreaPeerSample("pA", 40, 0, 3, now, Seat: 1, VehicleNetId: 0),
+            new AreaPeerSample("pB", 40, 0, 3, now, Seat: 0, VehicleNetId: 0x1234),
+        ], now);
+        Assert.True(passengerTransientNetZero["pB"].IsHost);
+        Assert.Equal("pB", passengerTransientNetZero["pA"].HostPlayerId);
+
+        // 4. Both exit on foot -> pB retains Host via hysteresis (no flapping back to pA).
+        var exited = coord.Evaluate([
+            new AreaPeerSample("pA", 42, 0, 3, now, Seat: -1, VehicleNetId: 0),
+            new AreaPeerSample("pB", 40, 0, 3, now, Seat: -1, VehicleNetId: 0),
+        ], now);
+        Assert.True(exited["pB"].IsHost);
+        Assert.Equal("pB", exited["pA"].HostPlayerId);
+
+        // 5. Two solo drivers in distinct vehicles -> previous host pB retains Host via hysteresis.
+        var soloDrivers = coord.Evaluate([
+            new AreaPeerSample("pA", 42, 0, 3, now, Seat: 0, VehicleNetId: 1),
+            new AreaPeerSample("pB", 40, 0, 3, now, Seat: 0, VehicleNetId: 2),
+        ], now);
+        Assert.True(soloDrivers["pB"].IsHost);
+        Assert.Equal("pB", soloDrivers["pA"].HostPlayerId);
+    }
+
+    [Fact]
     public async Task WorldSyncAndConsole_SharedAmbientToggle_PersistsAndBroadcasts()
     {
         string tmp = Path.Combine(Path.GetTempPath(), $"ss-amb-{Guid.NewGuid():N}");

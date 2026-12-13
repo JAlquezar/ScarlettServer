@@ -8,7 +8,9 @@ public sealed record AreaPeerSample(
     double X,
     double Y,
     double Z,
-    DateTimeOffset LastSeenUtc);
+    DateTimeOffset LastSeenUtc,
+    int Seat = -1,
+    uint VehicleNetId = 0);
 
 public sealed record AreaHostAssignment(
     string PlayerId,
@@ -226,27 +228,54 @@ public sealed class AreaHostCoordinator
         if (component.Count == 1)
             return active[component[0]].PlayerId;
 
+        var vehCounts = new Dictionary<uint, int>();
+        bool anyPassengerInCluster = false;
+        foreach (int idx in component)
+        {
+            AreaPeerSample p = active[idx];
+            if (p.Seat > 0)
+                anyPassengerInCluster = true;
+            if (p.VehicleNetId != 0)
+                vehCounts[p.VehicleNetId] = vehCounts.GetValueOrDefault(p.VehicleNetId) + 1;
+        }
+
         string bestId = active[component[0]].PlayerId;
-        int bestScore = -1;
+        int bestTier = -1;
+        int bestSharedBonus = -1;
+        int bestPrevScore = -1;
 
         foreach (int idx in component)
         {
-            string candidateId = active[idx].PlayerId;
-            int score = 0;
+            AreaPeerSample cand = active[idx];
+            string candidateId = cand.PlayerId;
+            int riders = (cand.VehicleNetId != 0 && vehCounts.TryGetValue(cand.VehicleNetId, out int rc)) ? rc : 0;
+            int roleTier = (cand.Seat == 0 && (riders >= 2 || anyPassengerInCluster))
+                ? 2
+                : (cand.Seat <= 0 ? 1 : 0);
+            int sharedBonus = (cand.Seat == 0 && riders >= 2) ? riders : 0;
+
+            int prevScore = 0;
             foreach (int memberIdx in component)
             {
                 string memberId = active[memberIdx].PlayerId;
                 if (_previousHostByPlayer.TryGetValue(memberId, out string? prevHost) &&
                     string.Equals(prevHost, candidateId, StringComparison.Ordinal))
                 {
-                    score++;
+                    prevScore++;
                 }
             }
 
-            if (score > bestScore ||
-                (score == bestScore && string.Compare(candidateId, bestId, StringComparison.Ordinal) < 0))
+            bool better = roleTier > bestTier
+                || (roleTier == bestTier && sharedBonus > bestSharedBonus)
+                || (roleTier == bestTier && sharedBonus == bestSharedBonus && prevScore > bestPrevScore)
+                || (roleTier == bestTier && sharedBonus == bestSharedBonus && prevScore == bestPrevScore
+                    && string.Compare(candidateId, bestId, StringComparison.Ordinal) < 0);
+
+            if (better)
             {
-                bestScore = score;
+                bestTier = roleTier;
+                bestSharedBonus = sharedBonus;
+                bestPrevScore = prevScore;
                 bestId = candidateId;
             }
         }

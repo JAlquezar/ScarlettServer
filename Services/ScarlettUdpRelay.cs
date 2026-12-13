@@ -22,6 +22,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public double X { get; set; }
         public double Y { get; set; }
         public double Z { get; set; }
+        public int Seat { get; set; } = -1;
+        public uint VehicleNetId { get; set; }
         public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
         public ConcurrentDictionary<string, DateTimeOffset> LastFarSyncSent { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset HitWindowStartUtc { get; set; } = DateTimeOffset.UtcNow;
@@ -213,6 +215,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         double heading = parts.Length >= 5 && double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double h) ? h : 0;
         string vehicle = parts.Length >= 6 ? parts[5] : "";
         (int seat, uint vehNetId) = WorldSyncService.ParseSeatAndNetId(parts);
+        sender.Seat = seat;
+        sender.VehicleNetId = vehNetId;
         _worldSync?.UpsertEntityState(parts[0], x, y, z, heading, vehicle, 0, seat, vehNetId);
     }
 

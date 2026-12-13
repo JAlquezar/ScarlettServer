@@ -10,7 +10,7 @@ public sealed partial class ScarlettUdpRelay
     {
         while (!ct.IsCancellationRequested)
         {
-            try { await Task.Delay(TimeSpan.FromMilliseconds(1500), ct); }
+            try { await Task.Delay(TimeSpan.FromMilliseconds(1000), ct); }
             catch (OperationCanceledException) { break; }
 
             if (_udp is null || _peers.IsEmpty)
@@ -22,7 +22,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 PeerEntry p = kv.Value;
                 if (p.HasPos && !string.IsNullOrWhiteSpace(p.PlayerId))
-                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc));
+                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId));
             }
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);

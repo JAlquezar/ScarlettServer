@@ -1330,8 +1330,14 @@ public sealed class ServerCoreTests
             using JsonDocument profBefore = JsonDocument.Parse(await http.GetStringAsync($"/api/player/profile?token={Uri.EscapeDataString(tok)}"));
             Assert.False(profBefore.RootElement.GetProperty("characterCreated").GetBoolean());
             Assert.True(profBefore.RootElement.GetProperty("requireCreator").GetBoolean());
+            Assert.Equal(ServerApiHost.CurrentServerVersion, profBefore.RootElement.GetProperty("serverVersion").GetString());
+            Assert.Equal(ServerApiHost.CurrentProtocolVersion, profBefore.RootElement.GetProperty("protocolVersion").GetInt32());
             Assert.True(profBefore.RootElement.TryGetProperty("creatorSpawn", out _));
             Assert.True(profBefore.RootElement.TryGetProperty("worldSpawn", out _));
+
+            using JsonDocument infoDoc = JsonDocument.Parse(await http.GetStringAsync("/api/info"));
+            Assert.Equal(ServerApiHost.CurrentServerVersion, infoDoc.RootElement.GetProperty("serverVersion").GetString());
+            Assert.Equal(ServerApiHost.CurrentProtocolVersion, infoDoc.RootElement.GetProperty("protocolVersion").GetInt32());
 
             // Save full custom appearance with sanitization
             HttpResponseMessage saveRes = await http.PostAsJsonAsync("/api/player/appearance", new

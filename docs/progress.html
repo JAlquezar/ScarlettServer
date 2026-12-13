@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v1.14.0</span>
+          <span class="pill scarlet">Actual: v1.17.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.14.0 · ScarlettSync Fases 3 &amp; 4 + Hoja de ruta Plataforma FiveM-rival (2026-12-13)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.17.0 · Handshake v6 + Pulido Creador/Sync + Plataforma FiveM-rival (2026-12-13)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -462,10 +462,20 @@
       },
       {
         id: 24,
+        status: "done",
+        badge: "Completada",
+        version: "v1.17.0",
+        title: "Tanda 24 · Handshake de Versión / Protocolo v6 y Auditoría Ecosistema",
+        tasks: [
+          { done: true, text: "Campos serverVersion ('1.17.0') y protocolVersion (6) en /api/info y /api/player/profile para detectar hosts desactualizados sin AreaHost/Creador/Voz (28/28 tests pasando)" }
+        ]
+      },
+      {
+        id: 25,
         status: "next",
         badge: "Siguiente",
         version: "v2.0.0",
-        title: "Tanda 24 · Motor de Recursos / Scripting Modular y StateBags Autoritativos",
+        title: "Tanda 25 · Motor de Recursos / Scripting Modular y StateBags Autoritativos",
         tasks: [
           { done: false, text: "Runtime modular en sandbox (Lua/JS) para gamemodes, trabajos y tiendas con eventos servidor↔cliente, permisos por rol y StateBags replicados" }
         ]

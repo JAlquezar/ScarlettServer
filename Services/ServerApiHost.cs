@@ -36,7 +36,9 @@ public sealed record ServerInfoPayload(
     string WebsiteUrl = "",
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
-    string SaveTemplateName = "");
+    string SaveTemplateName = "",
+    string ServerVersion = "1.17.0",
+    int ProtocolVersion = 6);
 
 public sealed class ActiveSession
 {
@@ -71,6 +73,8 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
+    public const string CurrentServerVersion = "1.17.0";
+    public const int CurrentProtocolVersion = 6;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -364,7 +368,8 @@ public sealed partial class ServerApiHost : IDisposable
             string.IsNullOrWhiteSpace(_config.TransportMode) ? "native-udp" : _config.TransportMode,
             _config.EnforceRequiredMods, mods.Count(m => m.Required), mods, Players.Count,
             _config.EnableWhitelist, Gate.QueueCount, _config.BannerUrl, _config.RulesText, _config.DiscordUrl, _config.WebsiteUrl,
-            tpl.Sha256, tpl.SizeBytes, tpl.FileName);
+            tpl.Sha256, tpl.SizeBytes, tpl.FileName,
+            CurrentServerVersion, CurrentProtocolVersion);
     }
 
     private int PruneAndCountOnline()

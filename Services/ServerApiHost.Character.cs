@@ -59,6 +59,8 @@ public sealed partial class ServerApiHost
         await WriteJsonAsync(ctx.Response, 200, new
         {
             ok = true,
+            serverVersion = CurrentServerVersion,
+            protocolVersion = CurrentProtocolVersion,
             playerId = rec.PlayerId,
             username = rec.Username,
             role = Access.GetRole(rec.PlayerId),

@@ -475,17 +475,51 @@
         status: "next",
         badge: "Siguiente",
         version: "v2.0.0",
-        title: "Tanda 25 · Motor de Recursos / Scripting Modular y StateBags Autoritativos",
+        title: "Tanda 25 · Net v2 en el Servidor (Almacén de Nodos, Ack Fiable y Scoping)",
         tasks: [
-          { done: false, text: "Runtime modular en sandbox (Lua/JS) para gamemodes, trabajos y tiendas con eventos servidor↔cliente, permisos por rol y StateBags replicados" }
+          { done: false, text: "Almacén autoritativo de nodos (movement, appearance, weapon, vehicle, health, events) con replay inmediato del último estado al entrar o entrar en rango" },
+          { done: false, text: "Canal fiable UDP con seq/ack/reenvío, reloj compartido PING/PONG y scoping por distancia en ScarlettUdpRelay" }
         ]
       },
       {
-        id: 25,
+        id: 26,
         status: "planned",
         badge: "Planificada",
-        version: "v2.1.0+",
-        title: "Tanda 25 · Seguridad Avanzada (HMAC, UDP Cifrado, Anti-Cheat) e Integración Hub v0.4.0+",
+        version: "v2.0.x",
+        title: "Tanda 26 · Panel Essentials y Extracción de Economía a scarlett-core",
+        tasks: [
+          { done: false, text: "Simplificar el panel Desktop y /admin a modo Essentials: jugadores, kick/ban/warn, TP/bring, spawns, hora/clima, anuncios, consola, start/stop de recursos, logs y rendimiento" },
+          { done: false, text: "Extraer la economía actual (ServerApiHost.Economy.cs) al recurso por defecto scarlett-core (Apache-2.0); el núcleo conserva identidad, save online aislado y APIs de persistencia (KVP/BD) + StateBags" }
+        ]
+      },
+      {
+        id: 27,
+        status: "planned",
+        badge: "Planificada",
+        version: "v2.1.0",
+        title: "Tanda 27 · Permisos ACE y Rate-Limits de Eventos",
+        tasks: [
+          { done: false, text: "Sistema declarativo de permisos ACE (add_ace / add_principal) sobre recursos y comandos de administración" },
+          { done: false, text: "Rate-limits de eventos cliente→servidor (frecuencia, ráfaga y tamaño) reimplementados en limpio desde el concepto, sin portar ratelimit LGPL de FiveM o VI:MP" }
+        ]
+      },
+      {
+        id: 28,
+        status: "planned",
+        badge: "Planificada",
+        version: "v2.2.0",
+        title: "Tanda 28 · Capas 2–4: Resource Manager, Runtime Core (MessagePack) y Runtimes CfxLua / QuickJS",
+        tasks: [
+          { done: false, text: "Resource Manager con manifiestos declarativos (fxmanifest), grafo de dependencias, 1 VM aislada por recurso, file watcher para hot-reload (start/stop/restart/ensure) y empaquetado/caché SHA-256 de recursos y assets NUI hacia los clientes" },
+          { done: false, text: "Interfaz IScriptRuntime con CfxLua (citizenfx/lua, MIT) como lua54.dll nativo vía P/Invoke (0 NuGet) y soporte futuro para QuickJS (MIT, JS/TS); scheduler cooperativo (CreateThread/Wait/SetTimeout) + serialización MessagePack clean-room (con vectores) para exports, eventos y StateBags + recurso scarlett-core" }
+        ]
+      },
+      {
+        id: 29,
+        status: "planned",
+        badge: "Planificada",
+        version: "v2.3.0+",
+        title: "Tanda 29 · Seguridad Avanzada (HMAC, UDP Cifrado, Anti-Cheat) e Integración Hub v0.4.0+",
         tasks: [
           { done: false, text: "Tokens HMAC por sesión, cifrado autenticado UDP, firma de peticiones de tienda (/api/economy/*) y validación anti-TP / anti-godmode en ScarlettUdpRelay" },
           { done: false, text: "Verificación de cuentas globales firmadas por ScarlettBackend y suscripción opcional a la Banlist global compartida" }

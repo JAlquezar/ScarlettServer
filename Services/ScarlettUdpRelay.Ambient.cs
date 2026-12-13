@@ -68,7 +68,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (_worldSync is { SharedAmbient: false })
                     return;
-                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 30))
+                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 80))
                     return;
                 if (!_areaHost.TryGetAssignment(sender.PlayerId, out AreaHostAssignment senderAssign) || !senderAssign.IsHost)
                     return;

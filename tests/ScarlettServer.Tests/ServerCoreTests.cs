@@ -1332,7 +1332,10 @@ public sealed class ServerCoreTests
             Assert.True(profBefore.RootElement.GetProperty("requireCreator").GetBoolean());
             Assert.Equal(ServerApiHost.CurrentServerVersion, profBefore.RootElement.GetProperty("serverVersion").GetString());
             Assert.Equal(ServerApiHost.CurrentProtocolVersion, profBefore.RootElement.GetProperty("protocolVersion").GetInt32());
-            Assert.True(profBefore.RootElement.TryGetProperty("creatorSpawn", out _));
+            Assert.True(profBefore.RootElement.TryGetProperty("creatorSpawn", out JsonElement csEl));
+            Assert.Equal(-822.0, csEl.GetProperty("x").GetDouble(), 1);
+            Assert.Equal(-676.0, csEl.GetProperty("y").GetDouble(), 1);
+            Assert.Equal(82.26, csEl.GetProperty("z").GetDouble(), 2);
             Assert.True(profBefore.RootElement.TryGetProperty("worldSpawn", out _));
 
             using JsonDocument infoDoc = JsonDocument.Parse(await http.GetStringAsync("/api/info"));
@@ -1379,6 +1382,35 @@ public sealed class ServerCoreTests
             relay.Stop();
             host.Stop();
             await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void LegacyCreatorSpawnAutoMigratesToScenicRooftop()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"scarlett-cfg-mig-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            string cfgPath = Path.Combine(tmp, "server-config.json");
+            var legacy = new ServerConfig
+            {
+                CreatorSpawnX = 1752.0,
+                CreatorSpawnY = -199.9,
+                CreatorSpawnZ = 52.0,
+                CreatorSpawnHeading = 2.6,
+            };
+            ServerConfigStore.Save(legacy, cfgPath);
+
+            ServerConfig loaded = ServerConfigStore.Load(cfgPath);
+            Assert.Equal(-822.0, loaded.CreatorSpawnX, 2);
+            Assert.Equal(-676.0, loaded.CreatorSpawnY, 2);
+            Assert.Equal(82.26, loaded.CreatorSpawnZ, 2);
+            Assert.Equal(3.14159, loaded.CreatorSpawnHeading, 4);
+        }
+        finally
+        {
             try { Directory.Delete(tmp, recursive: true); } catch { }
         }
     }

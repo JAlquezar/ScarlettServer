@@ -61,10 +61,10 @@ public sealed class ServerConfig
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
     public bool RequireInitialCharacterCreator { get; set; } = true;
-    public double CreatorSpawnX { get; set; } = 1752.0;
-    public double CreatorSpawnY { get; set; } = -199.9;
-    public double CreatorSpawnZ { get; set; } = 52.0;
-    public double CreatorSpawnHeading { get; set; } = 2.6;
+    public double CreatorSpawnX { get; set; } = -822.0;
+    public double CreatorSpawnY { get; set; } = -676.0;
+    public double CreatorSpawnZ { get; set; } = 82.26;
+    public double CreatorSpawnHeading { get; set; } = 3.14159;
     public double WorldSpawnX { get; set; } = 1124.5;
     public double WorldSpawnY { get; set; } = -1480.2;
     public double WorldSpawnZ { get; set; } = 4.2;
@@ -149,6 +149,15 @@ public static class ServerConfigStore
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
                 cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
                 cfg.VoiceProximityMeters = Math.Clamp(double.IsFinite(cfg.VoiceProximityMeters) ? cfg.VoiceProximityMeters : 35.0, 10.0, 120.0);
+                if (Math.Abs(cfg.CreatorSpawnX - 1752.0) < 0.5 &&
+                    Math.Abs(cfg.CreatorSpawnY - (-199.9)) < 0.5 &&
+                    Math.Abs(cfg.CreatorSpawnZ - 52.0) < 0.5)
+                {
+                    cfg.CreatorSpawnX = -822.0;
+                    cfg.CreatorSpawnY = -676.0;
+                    cfg.CreatorSpawnZ = 82.26;
+                    cfg.CreatorSpawnHeading = 3.14159;
+                }
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
                 return cfg;

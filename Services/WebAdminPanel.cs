@@ -117,6 +117,12 @@ public static class WebAdminPanel
           <input id="wMin" type="number" min="0" max="59" value="0" style="width:72px" />
           <button class="accent" onclick="applyWorld()">Apply</button>
         </div>
+        <div class="row">
+          <label class="muted">Traffic</label><input id="wTraffic" type="number" min="0" max="1.5" step="0.1" value="1.0" style="width:72px" />
+          <label class="muted">Peds</label><input id="wPeds" type="number" min="0" max="1.5" step="0.1" value="1.0" style="width:72px" />
+          <label class="muted"><input id="wCops" type="checkbox" checked /> Random Cops</label>
+          <label class="muted"><input id="wSharedAmb" type="checkbox" checked /> Shared Traffic/Peds</label>
+        </div>
         <h2>Online Players</h2>
         <div id="playersBox" class="muted">No active sessions.</div>
       </div>
@@ -150,6 +156,10 @@ public static class WebAdminPanel
         document.getElementById("btnBot").textContent = st.botRunning ? "Stop 3D Bot" : "Spawn 3D Bot";
         const w = await (await fetch("/api/world/state")).json();
         document.getElementById("stWorld").textContent = `${w.weather.toUpperCase()} ${String(w.gameHour).padStart(2,"0")}:${String(w.gameMinute).padStart(2,"0")}`;
+        if (typeof w.trafficDensity === "number") document.getElementById("wTraffic").value = w.trafficDensity.toFixed(1);
+        if (typeof w.pedDensity === "number") document.getElementById("wPeds").value = w.pedDensity.toFixed(1);
+        if (typeof w.randomCops === "boolean") document.getElementById("wCops").checked = w.randomCops;
+        if (typeof w.sharedAmbient === "boolean") document.getElementById("wSharedAmb").checked = w.sharedAmbient;
         const box = document.getElementById("playersBox");
         if (!st.sessions || st.sessions.length === 0) { box.innerHTML = '<span class="muted">No active sessions.</span>'; return; }
         box.innerHTML = st.sessions.map(s => `
@@ -176,7 +186,15 @@ public static class WebAdminPanel
     async function createBackup() { const r = await api("/api/admin/backup", "POST", { note: "WebAdmin" }); document.getElementById("actionLog").textContent = `Backup created: ${r.fileName}`; }
     async function toggleBot() { const r = await api("/api/admin/bot", "POST", { action: "toggle" }); document.getElementById("actionLog").textContent = r.running ? `3D Bot active (${r.botName})` : "3D Bot stopped."; refreshAll(); }
     async function applyWorld() {
-      await api("/api/admin/world", "POST", { weather: document.getElementById("wWeather").value, gameHour: +document.getElementById("wHour").value, gameMinute: +document.getElementById("wMin").value });
+      await api("/api/admin/world", "POST", {
+        weather: document.getElementById("wWeather").value,
+        gameHour: +document.getElementById("wHour").value,
+        gameMinute: +document.getElementById("wMin").value,
+        trafficDensity: +document.getElementById("wTraffic").value,
+        pedDensity: +document.getElementById("wPeds").value,
+        randomCops: document.getElementById("wCops").checked,
+        sharedAmbient: document.getElementById("wSharedAmb").checked
+      });
       refreshAll();
     }
     if (keyInput.value) refreshAll();

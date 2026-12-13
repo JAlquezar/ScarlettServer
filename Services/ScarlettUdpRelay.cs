@@ -11,7 +11,7 @@ namespace ScarlettServer.Services;
 /// Supports HELLO:&lt;token&gt;, PING -> PONG:&lt;ms&gt;, SYNC:&lt;playerId&gt;|&lt;x&gt;|&lt;y&gt;|&lt;z&gt;|&lt;hdg&gt;|&lt;veh&gt;,
 /// periodic WORLD:{json} environment broadcasts, and peer-to-peer datagram forwarding.
 /// </summary>
-public sealed class ScarlettUdpRelay : IDisposable
+public sealed partial class ScarlettUdpRelay : IDisposable
 {
     private sealed class PeerEntry
     {
@@ -26,15 +26,23 @@ public sealed class ScarlettUdpRelay : IDisposable
         public ConcurrentDictionary<string, DateTimeOffset> LastFarSyncSent { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset HitWindowStartUtc { get; set; } = DateTimeOffset.UtcNow;
         public int HitsInWindow { get; set; }
+        public DateTimeOffset AmbWindowStartUtc = DateTimeOffset.UtcNow;
+        public int AmbPacketsInWindow;
+        public DateTimeOffset AmbHitWindowStartUtc = DateTimeOffset.UtcNow;
+        public int AmbHitsInWindow;
+        public DateTimeOffset VehDmgWindowStartUtc = DateTimeOffset.UtcNow;
+        public int VehDmgInWindow;
     }
 
     private readonly ConcurrentDictionary<string, PeerEntry> _peers = new(StringComparer.Ordinal);
+    private readonly AreaHostCoordinator _areaHost = new();
     private UdpClient? _udp;
     private WorldSyncService? _worldSync;
     private CancellationTokenSource? _cts;
     private long _packetsForwarded;
 
     public event Action<string>? Line;
+    public AreaHostCoordinator AreaHost => _areaHost;
 
     public bool IsRunning => _udp is not null && _cts is { IsCancellationRequested: false };
     public int Port { get; private set; }
@@ -56,6 +64,7 @@ public sealed class ScarlettUdpRelay : IDisposable
         Port = port;
         _worldSync = worldSync;
         _peers.Clear();
+        _areaHost.Reset();
         Interlocked.Exchange(ref _packetsForwarded, 0);
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
@@ -63,6 +72,7 @@ public sealed class ScarlettUdpRelay : IDisposable
         _cts = new CancellationTokenSource();
         _ = ReceiveLoopAsync(_udp, _cts.Token);
         _ = CleanupAndBroadcastLoopAsync(_cts.Token);
+        _ = AreaHostLoopAsync(_cts.Token);
         Line?.Invoke($"[udp-relay] Scarlett Native UDP activo en 0.0.0.0:{port}");
     }
 
@@ -71,7 +81,7 @@ public sealed class ScarlettUdpRelay : IDisposable
         _cts?.Cancel();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
-        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear();
+        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)
@@ -132,6 +142,11 @@ public sealed class ScarlettUdpRelay : IDisposable
                 if (ctrlKind == "REVIVE")
                 {
                     await HandleRevivePacketAsync(udp, senderKey, payload, ct);
+                    continue;
+                }
+                if (ctrlKind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG")
+                {
+                    await HandleAmbientOrDamagePacketAsync(udp, senderKey, ctrlKind, payload, packet.Buffer, ct);
                     continue;
                 }
                 if (ctrlKind == "CHAT")
@@ -364,32 +379,6 @@ public sealed class ScarlettUdpRelay : IDisposable
             if (kv.Value.LastSeenUtc < cutoff)
                 _peers.TryRemove(kv.Key, out _);
         }
-    }
-
-    private static readonly (string Prefix, string Kind)[] ControlPrefixes =
-    [
-        ("HELLO:", "HELLO"), ("SYNC:", "SYNC"), ("SHOT:", "SHOT"), ("HIT:", "HIT"),
-        ("OUTFIT:", "OUTFIT"), ("REVIVE:", "REVIVE"), ("CHAT:", "CHAT"), ("EVENT:", "EVENT"),
-    ];
-
-    private static bool IsControlPacket(byte[] buffer, out string kind, out string payload)
-    {
-        kind = string.Empty;
-        payload = string.Empty;
-        if (buffer.Length < 4 || buffer.Length > 1024) return false;
-
-        string text = Encoding.UTF8.GetString(buffer);
-        if (text.Equals("PING", StringComparison.OrdinalIgnoreCase)) { kind = "PING"; return true; }
-        foreach ((string pfx, string k) in ControlPrefixes)
-        {
-            if (text.StartsWith(pfx, StringComparison.Ordinal))
-            {
-                kind = k;
-                payload = text[pfx.Length..].Trim();
-                return true;
-            }
-        }
-        return false;
     }
 
     public void Dispose() => Stop();

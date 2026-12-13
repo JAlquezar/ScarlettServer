@@ -1039,6 +1039,176 @@ public sealed class ServerCoreTests
         Assert.Equal(0, peerB.Available);
     }
 
+    [Fact]
+    public async Task WorldSyncAndConsole_PopulationDensityAndRandomCops_ClampsPersistsAndBroadcasts()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-pop-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "Pop Density Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = GetFreeUdpPort(),
+            AdminApiKey = "secret-pop-key",
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        host.Start(cfg);
+        try
+        {
+            Assert.True(ConsoleCommandProcessor.TryExecute("/traffic off", host, cfg, cfgPath));
+            Assert.True(ConsoleCommandProcessor.TryExecute("/peds low", host, cfg, cfgPath));
+            Assert.True(ConsoleCommandProcessor.TryExecute("/cops off", host, cfg, cfgPath));
+
+            WorldStateSnapshot snap = host.WorldSync.GetSnapshot();
+            Assert.Equal(0.0, snap.TrafficDensity, precision: 2);
+            Assert.Equal(0.4, snap.PedDensity, precision: 2);
+            Assert.False(snap.RandomCops);
+
+            string compact = host.WorldSync.SerializeCompactState();
+            Assert.Contains("\"trafficDensity\":0", compact);
+            Assert.Contains("\"pedDensity\":0.4", compact);
+            Assert.Contains("\"randomCops\":false", compact);
+
+            ServerConfig reloaded = ServerConfigStore.Load(cfgPath);
+            Assert.Equal(0.0, reloaded.TrafficDensity, precision: 2);
+            Assert.Equal(0.4, reloaded.PedDensity, precision: 2);
+            Assert.False(reloaded.RandomCopsEnabled);
+
+            using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
+            http.DefaultRequestHeaders.Add("X-Admin-Key", "secret-pop-key");
+            var res = await http.PostAsJsonAsync("/api/admin/world", new { trafficDensity = 9.0, pedDensity = -2.0, randomCops = true });
+            res.EnsureSuccessStatusCode();
+
+            WorldStateSnapshot afterApi = host.WorldSync.GetSnapshot();
+            Assert.Equal(1.5, afterApi.TrafficDensity, precision: 2);
+            Assert.Equal(0.0, afterApi.PedDensity, precision: 2);
+            Assert.True(afterApi.RandomCops);
+        }
+        finally
+        {
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void AreaHostCoordinator_ClustersHysteresisMergeAndFailover()
+    {
+        var coord = new AreaHostCoordinator();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        // 1. Solo real player (bot ignored) -> host with 0 followers.
+        var solo = coord.Evaluate([
+            new AreaPeerSample("pB", 0, 0, 3, now),
+            new AreaPeerSample("scarlett-bot-1", 5, 5, 3, now),
+        ], now);
+        Assert.Single(solo);
+        Assert.True(solo["pB"].IsHost);
+        Assert.Equal("pB", solo["pB"].HostPlayerId);
+        Assert.Equal(0, solo["pB"].FollowerCount);
+
+        // 2. Second peer pA joins existing host pB <= 260 m -> established host pB keeps authority (no pop!), pA follows.
+        var joined = coord.Evaluate([
+            new AreaPeerSample("pA", 100, 0, 3, now),
+            new AreaPeerSample("pB", 0, 0, 3, now),
+        ], now);
+        Assert.True(joined["pB"].IsHost);
+        Assert.Equal(1, joined["pB"].FollowerCount);
+        Assert.False(joined["pA"].IsHost);
+        Assert.Equal("pB", joined["pA"].HostPlayerId);
+
+        // 3. Hysteresis: drift apart to 300 m (> 260 m join, <= 340 m leave) -> pA still follows pB!
+        var hold = coord.Evaluate([
+            new AreaPeerSample("pA", 300, 0, 3, now),
+            new AreaPeerSample("pB", 0, 0, 3, now),
+        ], now);
+        Assert.False(hold["pA"].IsHost);
+        Assert.Equal("pB", hold["pA"].HostPlayerId);
+
+        // 4. Beyond 340 m (360 m) -> splits into two solo hosts.
+        var split = coord.Evaluate([
+            new AreaPeerSample("pA", 360, 0, 3, now),
+            new AreaPeerSample("pB", 0, 0, 3, now),
+        ], now);
+        Assert.True(split["pA"].IsHost);
+        Assert.True(split["pB"].IsHost);
+        Assert.Equal(0, split["pA"].FollowerCount);
+        Assert.Equal(0, split["pB"].FollowerCount);
+
+        // 5. Merge: pC joins pB (pB hosts {pB,pC} = 2), then pA walks within 200 m -> pB keeps leadership of merged 3!
+        coord.Evaluate([
+            new AreaPeerSample("pA", 800, 0, 3, now),
+            new AreaPeerSample("pB", 0, 0, 3, now),
+            new AreaPeerSample("pC", 50, 0, 3, now),
+        ], now);
+        var merged = coord.Evaluate([
+            new AreaPeerSample("pA", 180, 0, 3, now),
+            new AreaPeerSample("pB", 0, 0, 3, now),
+            new AreaPeerSample("pC", 50, 0, 3, now),
+        ], now);
+        Assert.True(merged["pB"].IsHost);
+        Assert.Equal(2, merged["pB"].FollowerCount);
+        Assert.Equal("pB", merged["pA"].HostPlayerId);
+        Assert.Equal("pB", merged["pC"].HostPlayerId);
+
+        // 6. Failover: pB goes stale (> 8 s) -> remaining cluster {pA,pC} elects pA deterministically.
+        var failover = coord.Evaluate([
+            new AreaPeerSample("pA", 180, 0, 3, now),
+            new AreaPeerSample("pB", 0, 0, 3, now.AddSeconds(-12)),
+            new AreaPeerSample("pC", 50, 0, 3, now),
+        ], now);
+        Assert.Equal(2, failover.Count);
+        Assert.True(failover["pA"].IsHost);
+        Assert.Equal("pA", failover["pC"].HostPlayerId);
+    }
+
+    [Fact]
+    public async Task WorldSyncAndConsole_SharedAmbientToggle_PersistsAndBroadcasts()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"ss-amb-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        string cfgPath = Path.Combine(tmp, "server-config.json");
+        var cfg = new ServerConfig
+        {
+            ServerName = "Ambient Sync Test",
+            InfoPort = GetFreeTcpPort(),
+            RelayPort = GetFreeUdpPort(),
+            AdminApiKey = "secret-amb-key",
+            EnableMasterDirectory = false,
+            AutoBackupEnabled = false,
+        };
+        ServerConfigStore.Save(cfg, cfgPath);
+
+        using var host = new ServerApiHost(cfgPath);
+        host.Start(cfg);
+        try
+        {
+            Assert.True(host.WorldSync.SharedAmbient);
+            Assert.True(ConsoleCommandProcessor.TryExecute("/sharedtraffic off", host, cfg, cfgPath));
+            Assert.False(host.WorldSync.SharedAmbient);
+            Assert.Contains("\"sharedAmbient\":false", host.WorldSync.SerializeCompactState());
+            Assert.False(ServerConfigStore.Load(cfgPath).SharedAmbientSync);
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/sharedtraffic on", host, cfg, cfgPath));
+            Assert.True(host.WorldSync.SharedAmbient);
+            Assert.Contains("\"sharedAmbient\":true", host.WorldSync.SerializeCompactState());
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/areahost", host, cfg, cfgPath));
+        }
+        finally
+        {
+            host.Stop();
+            await Task.Delay(50);
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

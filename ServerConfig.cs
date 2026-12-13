@@ -54,6 +54,10 @@ public sealed class ServerConfig
     public string GameMode { get; set; } = "freeroam";
     public bool FriendlyFire { get; set; } = true;
     public double ScopeRadiusMeters { get; set; } = 350.0;
+    public double TrafficDensity { get; set; } = 1.0;
+    public double PedDensity { get; set; } = 1.0;
+    public bool RandomCopsEnabled { get; set; } = true;
+    public bool SharedAmbientSync { get; set; } = true;
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -131,6 +135,8 @@ public static class ServerConfigStore
                 if (string.IsNullOrWhiteSpace(cfg.GameMode))
                     cfg.GameMode = "freeroam";
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
+                cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
+                cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
                 return cfg;

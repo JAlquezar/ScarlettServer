@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v1.5.0</span>
+          <span class="pill scarlet">Actual: v1.14.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.12.2 · Hoja de ruta ScarlettSync añadida (2026-12-12)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v1.14.0 · ScarlettSync Fases 3 &amp; 4 + Hoja de ruta Plataforma FiveM-rival (2026-12-13)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -409,45 +409,75 @@
       },
       {
         id: 19,
-        status: "next",
-        badge: "Siguiente",
+        status: "done",
+        badge: "Completada",
         version: "v1.13.0",
-        title: "Tanda 19 · ScarlettSync Fase 2: Control de Densidad de Tráfico y Peatones",
+        title: "Tanda 19 · ScarlettSync Fase 2: Control de Densidad de Tráfico, Peatones y Policía",
         tasks: [
-          { done: false, text: "Configuración en Host/Web Admin de densidad de tráfico y peatones (incluidos presets Normal / Bajo / Carreras 0 %) en ServerConfig y WorldSyncService" },
-          { done: false, text: "Difusión en paquetes WORLD: hacia todos los clientes sin alterar el binario base para carreras o PvP sin choques fantasma" }
+          { done: true, text: "Configuración en Host/Web Admin de TrafficDensity, PedDensity y RandomCopsEnabled (+ presets 100 % / 40 % / 0 % Sin Tráfico) en ServerConfig y WorldSyncService" },
+          { done: true, text: "Comandos slash /traffic, /peds y /cops en ConsoleCommandProcessor + difusión en WORLD: y /api/admin/world (24/24 tests pasando)" }
         ]
       },
       {
         id: 20,
-        status: "planned",
-        badge: "Planificada",
+        status: "done",
+        badge: "Completada",
         version: "v1.14.0",
         title: "Tanda 20 · ScarlettSync Fase 3: Coordinador Area Host de Tráfico Compartido",
         tasks: [
-          { done: false, text: "Elección y relevo automático del Host de ambiente por zona en ScarlettServer cuando varios jugadores coinciden dentro del mismo radio" },
-          { done: false, text: "Retransmisión selectiva UDP de 16–24 coches de tráfico cercanos y hand-off de propiedad tras colisiones" }
+          { done: true, text: "AreaHostCoordinator en ScarlettServer (histéresis 260 m / 340 m, epoch, relevo automático) + toggle /sharedtraffic y comando /areahost" },
+          { done: true, text: "Retransmisión selectiva UDP (AMB_VEH y AMB_CLAIM con límite de tasa) únicamente entre Host y seguidores de cada zona" }
         ]
       },
       {
         id: 21,
-        status: "planned",
-        badge: "Planificada",
-        version: "v1.15.0",
-        title: "Tanda 21 · ScarlettSync Fase 4: Relay de Peatones, Policía y Daños de Vehículos",
+        status: "done",
+        badge: "Completada",
+        version: "v1.14.0",
+        title: "Tanda 21 · ScarlettSync Fase 4: Relay de Peatones, Muertes Mutuas, Policía y Daños",
         tasks: [
-          { done: false, text: "Sincronización de 16–24 peatones cercanos (estado vivo/ragdoll/atropello) y patrullas de nivel de búsqueda compartidas" },
-          { done: false, text: "Retransmisión de estado de daños de vehículos (carrocería, motor, puertas, ventanas y neumáticos pinchados)" }
+          { done: true, text: "Retransmisión AMB_PED y daño/muertes mutuas AMB_HIT dentro del cluster + prioridad de patrullas con sirena" },
+          { done: true, text: "Retransmisión VEHDMG con filtro de scope espacial 350 m para motor, carrocería, neumáticos, puertas y cristales (26/26 tests pasando)" }
         ]
       },
       {
         id: 22,
+        status: "next",
+        badge: "Siguiente",
+        version: "v1.16.0",
+        title: "Tanda 22 · ScarlettVoice Router (Relay UDP de Voz de Proximidad 3D)",
+        tasks: [
+          { done: false, text: "Canales de voz por proximidad en ScarlettUdpRelay filtrados por distancia 3D y sala/radio, con control de mute desde Web Admin y Host" }
+        ]
+      },
+      {
+        id: 23,
         status: "planned",
         badge: "Planificada",
-        version: "v1.16.0+",
-        title: "Tanda 22 · Blindaje Anti-Tamper (HMAC + UDP Anti-Cheat) e Integración Hub v0.4.0+",
+        version: "v1.17.0",
+        title: "Tanda 23 · Persistencia Completa de Personajes y Apariencia (metaped)",
         tasks: [
-          { done: false, text: "Tokens HMAC por sesión, firma de peticiones de tienda (/api/economy/*) y validación de velocidad anti-TP / anti-godmode en ScarlettUdpRelay" },
+          { done: false, text: "Almacenamiento y validación en PlayerDatabase de múltiples personajes y presets completos de ropa/pelo/barba sincronizados al entrar" }
+        ]
+      },
+      {
+        id: 24,
+        status: "planned",
+        badge: "Planificada",
+        version: "v2.0.0",
+        title: "Tanda 24 · Motor de Recursos / Scripting Modular y StateBags Autoritativos",
+        tasks: [
+          { done: false, text: "Runtime modular en sandbox (Lua/JS) para gamemodes, trabajos y tiendas con eventos servidor↔cliente, permisos por rol y StateBags replicados" }
+        ]
+      },
+      {
+        id: 25,
+        status: "planned",
+        badge: "Planificada",
+        version: "v2.1.0+",
+        title: "Tanda 25 · Seguridad Avanzada (HMAC, UDP Cifrado, Anti-Cheat) e Integración Hub v0.4.0+",
+        tasks: [
+          { done: false, text: "Tokens HMAC por sesión, cifrado autenticado UDP, firma de peticiones de tienda (/api/economy/*) y validación anti-TP / anti-godmode en ScarlettUdpRelay" },
           { done: false, text: "Verificación de cuentas globales firmadas por ScarlettBackend y suscripción opcional a la Banlist global compartida" }
         ]
       }

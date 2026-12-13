@@ -834,6 +834,21 @@
                           <CheckBox Grid.Column="2" x:Name="ChkFriendlyFire" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_ff}"/>
                           <TextBox x:Name="TxtScopeMeters" Grid.Column="4" Text="350" ToolTip="{DynamicResource str.srv.sync_scope_tip}"/>
                         </Grid>
+                        <Grid Margin="0,8,0,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="75"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="75"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBox x:Name="TxtTrafficDensity" Text="1.0" ToolTip="{DynamicResource str.srv.sync_traffic_tip}"/>
+                          <TextBox x:Name="TxtPedDensity" Grid.Column="2" Text="1.0" ToolTip="{DynamicResource str.srv.sync_ped_tip}"/>
+                          <CheckBox Grid.Column="4" x:Name="ChkRandomCops" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_cops}"/>
+                          <CheckBox Grid.Column="6" x:Name="ChkSharedAmbient" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_shared_ambient}"/>
+                        </Grid>
                         <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" Text="—"/>
                         <WrapPanel>
                           <Button Content="{DynamicResource str.srv.preset_noon}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetNoon"/>
@@ -842,7 +857,10 @@
                           <Button Content="{DynamicResource str.srv.preset_storm}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetStorm"/>
                           <Button Content="{DynamicResource str.srv.rule_freeroam}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnRulePresetFreeroam"/>
                           <Button Content="{DynamicResource str.srv.rule_deathmatch}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnRulePresetDeathmatch"/>
-                          <Button Content="{DynamicResource str.srv.rule_race}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnRulePresetRace"/>
+                          <Button Content="{DynamicResource str.srv.rule_race}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnRulePresetRace"/>
+                          <Button Content="{DynamicResource str.srv.pop_normal}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnPopPresetNormal"/>
+                          <Button Content="{DynamicResource str.srv.pop_low}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnPopPresetLow"/>
+                          <Button Content="{DynamicResource str.srv.pop_zero}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnPopPresetZero"/>
                         </WrapPanel>
                       </StackPanel>
                     </Border>

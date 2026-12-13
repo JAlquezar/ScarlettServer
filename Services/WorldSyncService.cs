@@ -24,7 +24,11 @@ public sealed record WorldStateSnapshot(
     IReadOnlyList<EntitySyncState> Entities,
     string GameMode = "freeroam",
     bool FriendlyFire = true,
-    double ScopeRadiusMeters = 350.0);
+    double ScopeRadiusMeters = 350.0,
+    double TrafficDensity = 1.0,
+    double PedDensity = 1.0,
+    bool RandomCops = true,
+    bool SharedAmbient = true);
 
 public sealed record PlayerScore(string Player, int Kills, int Deaths);
 
@@ -56,12 +60,20 @@ public sealed class WorldSyncService
     private string _gameMode = "freeroam";
     private bool _friendlyFire = true;
     private double _scopeRadiusMeters = 350.0;
+    private double _trafficDensity = 1.0;
+    private double _pedDensity = 1.0;
+    private bool _randomCops = true;
+    private bool _sharedAmbient = true;
     private long _tickCount;
     private DateTimeOffset _lastClockTickUtc = DateTimeOffset.UtcNow;
 
     public string GameMode { get { lock (_clockGate) return _gameMode; } }
     public bool FriendlyFire { get { lock (_clockGate) return _friendlyFire; } }
     public double ScopeRadiusMeters { get { lock (_clockGate) return _scopeRadiusMeters; } }
+    public double TrafficDensity { get { lock (_clockGate) return _trafficDensity; } }
+    public double PedDensity { get { lock (_clockGate) return _pedDensity; } }
+    public bool RandomCops { get { lock (_clockGate) return _randomCops; } }
+    public bool SharedAmbient { get { lock (_clockGate) return _sharedAmbient; } }
     public bool IsPvpAllowed { get { lock (_clockGate) return _friendlyFire || string.Equals(_gameMode, "deathmatch", StringComparison.OrdinalIgnoreCase); } }
 
     public void SetRules(string? gameMode, bool friendlyFire, double scopeRadiusMeters)
@@ -72,6 +84,28 @@ public sealed class WorldSyncService
             _gameMode = ValidGameModes.Contains(clean) ? clean : "freeroam";
             _friendlyFire = friendlyFire;
             _scopeRadiusMeters = scopeRadiusMeters <= 0 ? 0.0 : Math.Clamp(scopeRadiusMeters, 50.0, 5000.0);
+            _tickCount++;
+        }
+    }
+
+    public void SetPopulation(double trafficDensity, double pedDensity, bool randomCops, bool? sharedAmbient = null)
+    {
+        lock (_clockGate)
+        {
+            _trafficDensity = Math.Clamp(double.IsFinite(trafficDensity) ? trafficDensity : 1.0, 0.0, 1.5);
+            _pedDensity = Math.Clamp(double.IsFinite(pedDensity) ? pedDensity : 1.0, 0.0, 1.5);
+            _randomCops = randomCops;
+            if (sharedAmbient.HasValue)
+                _sharedAmbient = sharedAmbient.Value;
+            _tickCount++;
+        }
+    }
+
+    public void SetSharedAmbient(bool enabled)
+    {
+        lock (_clockGate)
+        {
+            _sharedAmbient = enabled;
             _tickCount++;
         }
     }
@@ -194,7 +228,11 @@ public sealed class WorldSyncService
                 _entities.Values.OrderBy(e => e.PlayerId).ToList(),
                 _gameMode,
                 _friendlyFire,
-                _scopeRadiusMeters);
+                _scopeRadiusMeters,
+                _trafficDensity,
+                _pedDensity,
+                _randomCops,
+                _sharedAmbient);
         }
     }
 
@@ -212,6 +250,10 @@ public sealed class WorldSyncService
             gameMode = snap.GameMode,
             friendlyFire = snap.FriendlyFire,
             scope = snap.ScopeRadiusMeters,
+            trafficDensity = snap.TrafficDensity,
+            pedDensity = snap.PedDensity,
+            randomCops = snap.RandomCops,
+            sharedAmbient = snap.SharedAmbient,
         }, CompactJson);
     }
 

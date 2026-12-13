@@ -29,7 +29,7 @@ public static class ConsoleCommandProcessor
         switch (cmd)
         {
             case "help":
-                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <clear|clouds|rain|thunder|fog|sunset> | /time <h> [m] | /mode <freeroam|deathmatch|race> | /ff <on|off> | /bot <foot|drive|passenger|pickup|combat|squad|clear> [veh] | /kick <name> | /clear");
+                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <clear|clouds|rain|thunder|fog|sunset> | /time <h> [m] | /mode <freeroam|deathmatch|race> | /ff <on|off> | /traffic <0..1.5|off|low|normal> | /peds <0..1.5|off|low|normal> | /cops <on|off> | /sharedtraffic <on|off> | /areahost | /bot <...> | /kick <name> | /clear");
                 return true;
 
             case "clear":
@@ -85,6 +85,46 @@ public static class ConsoleCommandProcessor
                 apiHost.EmitLog("ADMIN", "cmd", $"FriendlyFire -> {(ff ? "ON" : "OFF")}");
                 return true;
 
+            case "traffic":
+                if (TryParseDensityArg(arg1, out double trf))
+                {
+                    config.TrafficDensity = trf;
+                    ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                    apiHost.EmitLog("ADMIN", "cmd", $"TrafficDensity -> {config.TrafficDensity:0.00}");
+                }
+                else
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /traffic <0..1.5 | off | low | normal>");
+                return true;
+
+            case "peds":
+                if (TryParseDensityArg(arg1, out double peds))
+                {
+                    config.PedDensity = peds;
+                    ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                    apiHost.EmitLog("ADMIN", "cmd", $"PedDensity -> {config.PedDensity:0.00}");
+                }
+                else
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /peds <0..1.5 | off | low | normal>");
+                return true;
+
+            case "cops":
+                bool cops = arg1.Equals("on", StringComparison.OrdinalIgnoreCase) || arg1 == "1" || arg1.Equals("true", StringComparison.OrdinalIgnoreCase);
+                config.RandomCopsEnabled = cops;
+                ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                apiHost.EmitLog("ADMIN", "cmd", $"RandomCops -> {(cops ? "ON" : "OFF")}");
+                return true;
+
+            case "sharedtraffic":
+                bool shared = arg1.Equals("on", StringComparison.OrdinalIgnoreCase) || arg1 == "1" || arg1.Equals("true", StringComparison.OrdinalIgnoreCase);
+                config.SharedAmbientSync = shared;
+                ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                apiHost.EmitLog("ADMIN", "cmd", $"SharedAmbientSync -> {(shared ? "ON" : "OFF")}");
+                return true;
+
+            case "areahost":
+                apiHost.EmitLog("ADMIN", "cmd", apiHost.UdpRelay?.AreaHost.FormatSummary() ?? "AreaHost: UDP relay stopped");
+                return true;
+
             case "kick":
                 if (!string.IsNullOrWhiteSpace(arg1))
                 {
@@ -119,8 +159,24 @@ public static class ConsoleCommandProcessor
         apiHost.UpdateConfig(config);
         apiHost.WorldSync.SetEnvironment(config.Weather, config.GameHour, config.GameMinute, config.TimeScale);
         apiHost.WorldSync.SetRules(config.GameMode, config.FriendlyFire, config.ScopeRadiusMeters);
+        apiHost.WorldSync.SetPopulation(config.TrafficDensity, config.PedDensity, config.RandomCopsEnabled, config.SharedAmbientSync);
         apiHost.UdpRelay?.BroadcastRaw($"WORLD:{apiHost.WorldSync.SerializeCompactState()}");
         onUiRefresh?.Invoke();
+    }
+
+    private static bool TryParseDensityArg(string raw, out double density)
+    {
+        string s = (raw ?? "").Trim().ToLowerInvariant();
+        if (s is "off" or "none" or "zero") { density = 0.0; return true; }
+        if (s is "low" or "reduced") { density = 0.4; return true; }
+        if (s is "normal" or "default" or "full") { density = 1.0; return true; }
+        if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v))
+        {
+            density = Math.Clamp(v, 0.0, 1.5);
+            return true;
+        }
+        density = 1.0;
+        return false;
     }
 
     private static void ExecuteBotCommand(string sub, string vehicleOrName, ServerApiHost apiHost, ServerConfig config, Action? onUiRefresh)

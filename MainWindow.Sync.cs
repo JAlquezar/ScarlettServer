@@ -38,6 +38,10 @@ public partial class MainWindow
         }
         if (ChkFriendlyFire is not null) ChkFriendlyFire.IsChecked = _config.FriendlyFire;
         if (TxtScopeMeters is not null) TxtScopeMeters.Text = ((int)_config.ScopeRadiusMeters).ToString(CultureInfo.InvariantCulture);
+        if (TxtTrafficDensity is not null) TxtTrafficDensity.Text = _config.TrafficDensity.ToString("0.0", CultureInfo.InvariantCulture);
+        if (TxtPedDensity is not null) TxtPedDensity.Text = _config.PedDensity.ToString("0.0", CultureInfo.InvariantCulture);
+        if (ChkRandomCops is not null) ChkRandomCops.IsChecked = _config.RandomCopsEnabled;
+        if (ChkSharedAmbient is not null) ChkSharedAmbient.IsChecked = _config.SharedAmbientSync;
         _suppressUiEvents = false;
         RefreshWorldSyncSummary();
     }
@@ -47,12 +51,14 @@ public partial class MainWindow
         if (TxtWorldSyncSummary is null) return;
         WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
         string scopeLabel = snap.ScopeRadiusMeters <= 0 ? "∞" : $"{snap.ScopeRadiusMeters:0}m";
+        (int clusters, int _, int _) = _udpRelay.AreaHost.GetClusterStats();
+        string ambSuffix = snap.SharedAmbient ? $"AreaHost:ON({clusters})" : "AreaHost:OFF";
         TxtWorldSyncSummary.Text = I18n.F(
             "str.srv.sync_summary_fmt",
             snap.Weather.ToUpperInvariant(),
             $"{snap.GameHour:00}:{snap.GameMinute:00}",
             snap.TimeScale,
-            snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel}";
+            snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel} · Trf:{snap.TrafficDensity:0%} · Peds:{snap.PedDensity:0%} · Cops:{(snap.RandomCops ? "ON" : "OFF")} · {ambSuffix}";
     }
 
     private void RefreshResourcesList()
@@ -135,6 +141,10 @@ public partial class MainWindow
         string mode = (CmbGameMode?.SelectedItem as ComboBoxItem)?.Tag as string ?? "freeroam";
         bool friendlyFire = ChkFriendlyFire?.IsChecked == true;
         double scopeMeters = double.TryParse(TxtScopeMeters?.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double sc) ? sc : 350.0;
+        double trafficDens = double.TryParse(TxtTrafficDensity?.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double td) ? td : 1.0;
+        double pedDens = double.TryParse(TxtPedDensity?.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double pd) ? pd : 1.0;
+        bool randomCops = ChkRandomCops?.IsChecked != false;
+        bool sharedAmbient = ChkSharedAmbient?.IsChecked != false;
 
         _config.Weather = weather;
         _config.GameHour = hour;
@@ -143,19 +153,41 @@ public partial class MainWindow
         _config.GameMode = mode;
         _config.FriendlyFire = friendlyFire;
         _config.ScopeRadiusMeters = scopeMeters <= 0 ? 0.0 : Math.Clamp(scopeMeters, 50.0, 5000.0);
+        _config.TrafficDensity = Math.Clamp(double.IsFinite(trafficDens) ? trafficDens : 1.0, 0.0, 1.5);
+        _config.PedDensity = Math.Clamp(double.IsFinite(pedDens) ? pedDens : 1.0, 0.0, 1.5);
+        _config.RandomCopsEnabled = randomCops;
+        _config.SharedAmbientSync = sharedAmbient;
         ServerConfigStore.Save(_config, _configPath);
         _apiHost.UpdateConfig(_config);
         _apiHost.WorldSync.SetEnvironment(weather, hour, minute, scale);
         _apiHost.WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
+        _apiHost.WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled, _config.SharedAmbientSync);
         _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
 
         RefreshWorldSyncSummary();
-        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale}, mode={_config.GameMode}, ff={_config.FriendlyFire}, scope={_config.ScopeRadiusMeters:0}m)");
+        AppendLog($"[world-sync] {weather} {hour:00}:{minute:00} (scale x{scale}, mode={_config.GameMode}, ff={_config.FriendlyFire}, scope={_config.ScopeRadiusMeters:0}m, trf={_config.TrafficDensity:0.00}, peds={_config.PedDensity:0.00}, cops={_config.RandomCopsEnabled}, sharedAmb={_config.SharedAmbientSync})");
     }
 
     private void OnRulePresetFreeroam(object sender, RoutedEventArgs e) => ApplyRulePreset("freeroam", true, 350);
     private void OnRulePresetDeathmatch(object sender, RoutedEventArgs e) => ApplyRulePreset("deathmatch", true, 500);
     private void OnRulePresetRace(object sender, RoutedEventArgs e) => ApplyRulePreset("race", false, 800);
+    private void OnPopPresetNormal(object sender, RoutedEventArgs e) => ApplyPopulationPreset(1.0, 1.0, true);
+    private void OnPopPresetLow(object sender, RoutedEventArgs e) => ApplyPopulationPreset(0.4, 0.4, true);
+    private void OnPopPresetZero(object sender, RoutedEventArgs e) => ApplyPopulationPreset(0.0, 0.0, false);
+
+    private void ApplyPopulationPreset(double traffic, double peds, bool randomCops)
+    {
+        _config.TrafficDensity = Math.Clamp(traffic, 0.0, 1.5);
+        _config.PedDensity = Math.Clamp(peds, 0.0, 1.5);
+        _config.RandomCopsEnabled = randomCops;
+        ServerConfigStore.Save(_config, _configPath);
+        _apiHost.UpdateConfig(_config);
+        _apiHost.WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled);
+        _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
+        PopulateSyncFields();
+        RefreshUiState();
+        ShowToast(I18n.F("str.srv.toast_pop_preset_fmt", _config.TrafficDensity, _config.PedDensity));
+    }
 
     private void ApplyRulePreset(string mode, bool friendlyFire, double scopeMeters)
     {

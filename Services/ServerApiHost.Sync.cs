@@ -23,7 +23,11 @@ internal sealed record AdminWorldUpdateInput(
     int? TimeScale,
     string? GameMode = null,
     bool? FriendlyFire = null,
-    double? ScopeRadiusMeters = null);
+    double? ScopeRadiusMeters = null,
+    double? TrafficDensity = null,
+    double? PedDensity = null,
+    bool? RandomCops = null,
+    bool? SharedAmbient = null);
 internal sealed record AdminBotRequest(string? Action, string? Name);
 internal sealed record AdminChatInput(string? Sender, string? Message);
 
@@ -226,10 +230,23 @@ public sealed partial class ServerApiHost
                     req.FriendlyFire ?? cur.FriendlyFire,
                     req.ScopeRadiusMeters ?? cur.ScopeRadiusMeters);
             }
+            if (req?.TrafficDensity is not null || req?.PedDensity is not null || req?.RandomCops is not null || req?.SharedAmbient is not null)
+            {
+                WorldSync.SetPopulation(
+                    req.TrafficDensity ?? cur.TrafficDensity,
+                    req.PedDensity ?? cur.PedDensity,
+                    req.RandomCops ?? cur.RandomCops,
+                    req.SharedAmbient ?? cur.SharedAmbient);
+                _config.TrafficDensity = WorldSync.TrafficDensity;
+                _config.PedDensity = WorldSync.PedDensity;
+                _config.RandomCopsEnabled = WorldSync.RandomCops;
+                _config.SharedAmbientSync = WorldSync.SharedAmbient;
+                ServerConfigStore.Save(_config, ConfigFilePath);
+            }
             UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
-            Logs.WriteAudit("RemoteAPI", "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale} mode={WorldSync.GameMode} ff={WorldSync.FriendlyFire}");
+            Logs.WriteAudit("RemoteAPI", "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale} mode={WorldSync.GameMode} ff={WorldSync.FriendlyFire} trf={WorldSync.TrafficDensity:0.00} peds={WorldSync.PedDensity:0.00} cops={WorldSync.RandomCops} amb={WorldSync.SharedAmbient}");
             StateChanged?.Invoke();
-            await WriteJsonAsync(ctx.Response, 200, new { ok = true, world = WorldSync.GetSnapshot() });
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, world = WorldSync.GetSnapshot(), areaHostSummary = UdpRelay?.AreaHost.FormatSummary() ?? "" });
             return true;
         }
 

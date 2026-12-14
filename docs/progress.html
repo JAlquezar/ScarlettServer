@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v2.3.1 · Voz Opus 48 kHz + Solicitudes de Whitelist In-Launcher (Tanda 30 parte 2 · 2026-12-14)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v2.4.0 · Hub v0.4.0 Ed25519, Banlist Opt-In, LAN Discovery y Whitelist In-Launcher (30/30 Tandas · 2026-12-14)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -541,13 +541,13 @@
       },
       {
         id: 30,
-        status: "next",
-        badge: "Siguiente",
+        status: "done",
+        badge: "Completada",
         version: "v2.3.0 → v2.4.0",
         title: "Tanda 30 · Voz Opus 48 kHz, Whitelist In-Launcher, Firmas Ed25519 e Integración Hub v0.4.0+",
         tasks: [
           { done: true, text: "Router de voz para frames binarios Opus 48 kHz sobre SNET2 (respetando Routing Buckets, proximidad/radio y bloqueo persistente en data/voice_blocks.json + /api/voice/block[s])" },
-          { done: false, text: "Endpoints de solicitud de Whitelist in-launcher, heartbeats firmados Ed25519 hacia ScarlettBackend, descubrimiento LAN UDP, verificación opcional de perfil global y Banlist global opt-in" }
+          { done: true, text: "Endpoints de solicitud de Whitelist in-launcher, heartbeats firmados Ed25519 hacia ScarlettBackend, descubrimiento LAN UDP, verificación opcional de perfil global y Banlist global opt-in" }
         ]
       }
     ];

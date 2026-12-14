@@ -1,4 +1,4 @@
-# Scarlett Server Host (`v2.3.1`)
+# Scarlett Server Host (`v2.4.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
@@ -22,6 +22,7 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 10. **Headless Multiplatform CLI & Containers (`v2.1.0`)**: run `ScarlettServer.Headless` natively on Linux/macOS/Windows, Docker Compose (`Dockerfile`), hardened `systemd`, or Pterodactyl (`deploy/`). Features Anti-Cheat v2, Lag Compensation, strict-CSP `/admin`, World Presets (`freeroam` / `rp-starter` / `sandbox`), Interactive Rules Gate (`/api/rules/accept`), TCP/HTTP RCON, Durable Webhooks, Staff Shifts/Approvals, `scarlett-core` modular economy, `StateBags`, `KVP`, and OS-native WAL SQLite3 persistence.
 11. **Isolated Scripting Runtime & Resource VFS (`v2.2.0`)**: clean-room `scarlett.toml` + zero-execution `fxmanifest.lua`/`server.cfg` readers, Kahn dependency graph, file-watcher hot-reload, CLI validation (`--validate-resources`, `--conflicts`), declarative ACE permissions, clean sliding token-bucket event rate limits (`/api/events/trigger`), RFC MessagePack binary IPC (with native `vector2/3/4` & `quat` extensions), and per-resource isolated CfxLua 5.4 + QuickJS-ng VMs via zero-NuGet `scarlett_script` native library + `resources/scarlett-compat/`.
 12. **Opus 48 kHz Binary Voice & Persistent Player Blocks (`v2.3.0`)**: routes binary `VoiceOpusFrame` (`0x15`) packets over encrypted SNET2 with Routing Bucket & 3D proximity/radio filtering and per-player persistent blocklists (`data/voice_blocks.json`, `/api/voice/blocks`, `/api/voice/block`).
+13. **In-Launcher Whitelist, Signed Hub Heartbeats, Opt-In Banlist & LAN UDP (`v2.4.0`)**: `/api/whitelist/{request,status}` workflow, Ed25519 signed `ScarlettBackend v0.4.0` heartbeats, opt-in shared Global Banlist & Hub identity attestations on `/api/join`, plus zero-config `LanDiscoveryResponder` on UDP `27029`.
     ```bash
     dotnet run --project src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -- --preset freeroam
     ```

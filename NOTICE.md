@@ -70,3 +70,9 @@ In-Launcher Whitelist Access Requests (Tanda 39 / v2.3.1):
 - 2026-12-14: Added clean-room `WhitelistRequestService` (`data/whitelist_requests.json`)
   and `/api/whitelist/request`, `/api/whitelist/status`, `/api/admin/whitelist/requests`,
   `/api/admin/whitelist/requests/resolve` endpoints in `ScarlettServer.Core` (0 NuGet).
+
+Hub v0.4.0 Signed Heartbeats, Opt-In Banlist & LAN Discovery (Tanda 40 / v2.4.0):
+- 2026-12-14: Added `HubIntegrationService` (persistent server Ed25519 identity
+  signing public heartbeats, opt-in `GlobalBanlist` verification, optional Hub identity
+  attestation verification on `/api/join`) and UDP `LanDiscoveryResponder`
+  (`SCARLETT_LAN_DISCOVER_V1`) in `ScarlettServer.Core` (100% Apache-2.0, 0 NuGet).

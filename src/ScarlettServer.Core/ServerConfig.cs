@@ -82,6 +82,13 @@ public sealed class ServerConfig
     public bool AntiCheatEnabled { get; set; } = true;
     public int AntiCheatStrikeKickThreshold { get; set; } = 5;
 
+    // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery
+    public bool UseGlobalBanlist { get; set; }
+    public bool RequireHubVerifiedIdentity { get; set; }
+    public bool EnableLanDiscovery { get; set; } = true;
+    public int LanDiscoveryPort { get; set; } = 27029;
+    public string HubPublicKeyHex { get; set; } = "";
+
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
 

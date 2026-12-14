@@ -130,6 +130,27 @@ public sealed partial class ServerApiHost
             return;
         }
 
+        if (_config.UseGlobalBanlist)
+        {
+            GlobalBanCacheEntry? gban = HubIntegration.FindGlobalBan(playerId, req?.PublicKeyHex);
+            if (gban is not null)
+            {
+                EmitLog("WARN", "auth", $"Global Hub Ban bloqueó a '{player}' ({playerId}): {gban.Reason}");
+                await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Global Hub Ban: {gban.Reason}" });
+                return;
+            }
+        }
+
+        if (_config.RequireHubVerifiedIdentity
+            && !HubIntegrationService.VerifyHubAttestation(
+                playerId, player, req?.PublicKeyHex, req?.HubAttestationIssuedUtc ?? 0,
+                req?.HubAttestationSignatureHex, _config.HubPublicKeyHex))
+        {
+            EmitLog("WARN", "auth", $"Bloqueado '{player}' ({playerId}): identidad global no verificada por el Hub.");
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Hub-verified Ed25519 identity attestation is required." });
+            return;
+        }
+
         if (_config.EnableWhitelist && !Access.IsWhitelisted(playerId))
         {
             EmitLog("WARN", "whitelist", $"Bloqueado '{player}' ({playerId}) por no estar en whitelist.");

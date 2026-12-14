@@ -37,7 +37,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.3.1",
+    string ServerVersion = "2.4.0",
     int ProtocolVersion = 7,
     bool RequireRulesAcceptance = false);
 
@@ -59,7 +59,10 @@ internal sealed record JoinRequestPayload(
     string? Password,
     string[]? InstalledModIds,
     string? CharacterModel = null,
-    string? RulesAcceptedVersion = null);
+    string? RulesAcceptedVersion = null,
+    string? PublicKeyHex = null,
+    long HubAttestationIssuedUtc = 0,
+    string? HubAttestationSignatureHex = null);
 
 internal sealed record SyncStatsPayload(string? SessionToken, PlayerStats? Stats);
 
@@ -75,7 +78,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.3.1";
+    public const string CurrentServerVersion = "2.4.0";
     public const int CurrentProtocolVersion = 7;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

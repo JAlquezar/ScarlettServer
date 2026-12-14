@@ -72,9 +72,11 @@ public sealed partial class ServerApiHost
 
         using HttpResponseMessage res = await Http.PostAsJsonAsync(
             masterUrl.TrimEnd('/') + "/api/heartbeat",
-            BuildInfo(_config.PublicHost),
+            HubIntegration.BuildSignedHeartbeatPayload(BuildInfo(_config.PublicHost)),
             JsonOptions,
             ct);
+        if (_config.UseGlobalBanlist)
+            _ = await HubIntegration.RefreshGlobalBanlistAsync(masterUrl, Http, ct);
         string body = await res.Content.ReadAsStringAsync(ct);
         if (!res.IsSuccessStatusCode)
         {

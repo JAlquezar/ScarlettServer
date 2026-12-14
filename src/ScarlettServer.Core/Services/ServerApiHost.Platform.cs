@@ -20,6 +20,8 @@ public sealed partial class ServerApiHost
     public DurableWebhookQueue Webhooks { get; private set; } = default!;
     public StaffGovernanceService Staff { get; private set; } = default!;
     public RconService Rcon { get; private set; } = default!;
+    public HubIntegrationService HubIntegration { get; private set; } = default!;
+    public LanDiscoveryResponder LanDiscovery { get; private set; } = default!;
 
     private void InitPlatformServices(string dataDir)
     {
@@ -31,6 +33,8 @@ public sealed partial class ServerApiHost
         Webhooks = new DurableWebhookQueue(Path.Combine(dataDir, "webhook_queue.json"));
         Staff = new StaffGovernanceService(Path.Combine(dataDir, "staff_governance.json"));
         Rcon = new RconService();
+        HubIntegration = new HubIntegrationService(dataDir);
+        LanDiscovery = new LanDiscoveryResponder();
         InitVoiceService(dataDir);
         InitWhitelistRequests(dataDir);
         InitResourcesV2(dataDir);
@@ -54,10 +58,13 @@ public sealed partial class ServerApiHost
         Webhooks.StartWorker();
         Rcon.StartTcp(this, _config, ConfigFilePath);
         StartResourcesV2();
+        if (_config.EnableLanDiscovery)
+            LanDiscovery.Start(_config.LanDiscoveryPort, () => BuildInfo(_config.PublicHost));
     }
 
     private void StopPlatformServices()
     {
+        LanDiscovery.Stop();
         StopResourcesV2();
         Rcon.StopTcp();
         Webhooks.StopWorker();
@@ -66,6 +73,7 @@ public sealed partial class ServerApiHost
 
     private void DisposePlatformServices()
     {
+        LanDiscovery.Dispose();
         Watcher.Dispose();
         Scripts.Dispose();
         Rcon.Dispose();

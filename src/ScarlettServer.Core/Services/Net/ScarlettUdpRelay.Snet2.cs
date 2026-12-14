@@ -175,6 +175,7 @@ public sealed partial class ScarlettUdpRelay
     {
         if (!ValidateSnet2VehicleDamage(sender, vd))
             return;
+        RecordSnet2VehicleDamageTelemetry(sender.PlayerId, vd);
         _snet2?.Nodes.UpsertVehicleDamage(vd);
         byte[] enc = Snet2NodeCodecs.EncodeVehicleDamage(vd);
         if (_snet2 is not null)

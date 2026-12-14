@@ -1,16 +1,50 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
+using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
 public sealed partial class ScarlettUdpRelay
 {
+    private int _lastLoggedAreaHostEpoch;
+    private DateTimeOffset _lastSyncStatsLogUtc = DateTimeOffset.MinValue;
+    private long _ambVehForwarded;
+    private long _ambPedForwarded;
+    private long _ambQuotaDropped;
+    private long _vehDmgForwarded;
+    private readonly ConcurrentDictionary<uint, int> _lastDmgMasksByVeh = new();
+
+    private void ResetAmbientTelemetry()
+    {
+        _lastDmgMasksByVeh.Clear();
+        _lastLoggedAreaHostEpoch = 0;
+        _lastSyncStatsLogUtc = DateTimeOffset.MinValue;
+        Interlocked.Exchange(ref _ambVehForwarded, 0);
+        Interlocked.Exchange(ref _ambPedForwarded, 0);
+        Interlocked.Exchange(ref _ambQuotaDropped, 0);
+        Interlocked.Exchange(ref _vehDmgForwarded, 0);
+    }
+
+    private void RecordSnet2VehicleDamageTelemetry(string playerId, Snet2VehicleDamageNode vd)
+    {
+        Interlocked.Increment(ref _vehDmgForwarded);
+        int maskPack = vd.TyreMask | (vd.DoorMask << 8) | (vd.WindowMask << 16);
+        if (!_lastDmgMasksByVeh.TryGetValue(vd.VehNetId, out int prevMask) || prevMask != maskPack)
+        {
+            _lastDmgMasksByVeh[vd.VehNetId] = maskPack;
+            Line?.Invoke(string.Create(
+                CultureInfo.InvariantCulture,
+                $"[veh-dmg] {playerId} net=0x{vd.VehNetId:x8} eng={vd.EngineHp} body={vd.BodyHp} tyres=0x{vd.TyreMask:x2} doors=0x{vd.DoorMask:x2} wins=0x{vd.WindowMask:x2}"));
+        }
+    }
+
     private async Task AreaHostLoopAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
-            try { await Task.Delay(TimeSpan.FromMilliseconds(1000), ct); }
+            try { await Task.Delay(TimeSpan.FromMilliseconds(500), ct); }
             catch (OperationCanceledException) { break; }
 
             if (_udp is null || _peers.IsEmpty)
@@ -26,6 +60,19 @@ public sealed partial class ScarlettUdpRelay
             }
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
+            int curEpoch = _areaHost.CurrentEpoch;
+            if (curEpoch != _lastLoggedAreaHostEpoch)
+            {
+                _lastLoggedAreaHostEpoch = curEpoch;
+                Line?.Invoke($"[areahost] {_areaHost.FormatSummary()}");
+            }
+            if ((now - _lastSyncStatsLogUtc).TotalSeconds >= 30.0 && _peers.Count >= 2)
+            {
+                _lastSyncStatsLogUtc = now;
+                Line?.Invoke(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"[sync-stats] ambV={Interlocked.Read(ref _ambVehForwarded)} ambP={Interlocked.Read(ref _ambPedForwarded)} ambDrop={Interlocked.Read(ref _ambQuotaDropped)} vehDmg={Interlocked.Read(ref _vehDmgForwarded)} | {FormatSnet2Stats()}"));
+            }
             if (_worldSync is { SharedAmbient: false } || assignments.Count == 0)
                 continue;
 
@@ -68,8 +115,11 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (_worldSync is { SharedAmbient: false })
                     return;
-                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 80))
+                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 160))
+                {
+                    Interlocked.Increment(ref _ambQuotaDropped);
                     return;
+                }
                 if (!_areaHost.TryGetAssignment(sender.PlayerId, out AreaHostAssignment senderAssign) || !senderAssign.IsHost)
                     return;
 
@@ -81,6 +131,8 @@ public sealed partial class ScarlettUdpRelay
                         !targetAssign.IsHost &&
                         string.Equals(targetAssign.HostPlayerId, sender.PlayerId, StringComparison.Ordinal))
                     {
+                        if (ctrlKind == "AMB_VEH") Interlocked.Increment(ref _ambVehForwarded);
+                        else Interlocked.Increment(ref _ambPedForwarded);
                         await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
                     }
                 }

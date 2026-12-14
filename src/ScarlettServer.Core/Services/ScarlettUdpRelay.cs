@@ -72,6 +72,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _worldSync = worldSync;
         _peers.Clear();
         _areaHost.Reset();
+        ResetAmbientTelemetry();
         Interlocked.Exchange(ref _packetsForwarded, 0);
         InitSnet2(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir);
 
@@ -93,7 +94,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _cts?.Cancel();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
-        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ShutdownSnet2();
+        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)

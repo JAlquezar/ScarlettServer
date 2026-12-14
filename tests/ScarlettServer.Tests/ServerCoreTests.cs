@@ -1463,6 +1463,43 @@ public sealed class ServerCoreTests
         }
     }
 
+    [Fact]
+    public void ServerLogService_WritesMillisecondTimestampsToDiskLog()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), $"scarlett-log-ms-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var logSvc = new ServerLogService(tmp);
+            LogEntry entry = logSvc.WriteLog("INFO", "sync", "probe-ms");
+            string logPath = Path.Combine(tmp, "logs", $"server-{entry.Timestamp:yyyy-MM-dd}.log");
+            Assert.True(File.Exists(logPath));
+            string content = File.ReadAllText(logPath);
+            Assert.Matches(@"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\] \[INFO\] \[sync\] probe-ms", content);
+        }
+        finally
+        {
+            try { Directory.Delete(tmp, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void Snet2NodeCodecs_VehicleDamageRoundTripsAllEightTyresAndDeformZones()
+    {
+        byte[] zones = [10, 20, 30, 145, 210, 88, 255, 0];
+        var src = new ScarlettServer.Services.Net.Snet2VehicleDamageNode(
+            0x5EED1234u, 740, 615, 0xFF, 0x2A, 0x1F, zones);
+        byte[] encoded = ScarlettServer.Services.Net.Snet2NodeCodecs.EncodeVehicleDamage(src);
+        Assert.True(ScarlettServer.Services.Net.Snet2NodeCodecs.TryDecodeVehicleDamage(encoded, out var decoded));
+        Assert.Equal(src.VehNetId, decoded!.VehNetId);
+        Assert.Equal(src.EngineHp, decoded.EngineHp);
+        Assert.Equal(src.BodyHp, decoded.BodyHp);
+        Assert.Equal((byte)0xFF, decoded.TyreMask);
+        Assert.Equal((byte)0x2A, decoded.DoorMask);
+        Assert.Equal((byte)0x1F, decoded.WindowMask);
+        Assert.Equal(zones, decoded.DeformZones);
+    }
+
     private static int GetFreeUdpPort()
     {
         using var sock = new System.Net.Sockets.UdpClient(0);

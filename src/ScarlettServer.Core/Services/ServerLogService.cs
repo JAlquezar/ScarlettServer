@@ -41,7 +41,7 @@ public sealed class ServerLogService
             {
                 Directory.CreateDirectory(LogsDirectory);
                 string file = Path.Combine(LogsDirectory, $"server-{entry.Timestamp:yyyy-MM-dd}.log");
-                File.AppendAllText(file, $"[{entry.Timestamp:yyyy-MM-dd HH:mm:ss}] [{normLevel}] [{category}] {message}{Environment.NewLine}", Encoding.UTF8);
+                File.AppendAllText(file, $"[{entry.Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{normLevel}] [{category}] {message}{Environment.NewLine}", Encoding.UTF8);
             }
             catch
             {

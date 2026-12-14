@@ -22,7 +22,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 PeerEntry p = kv.Value;
                 if (p.HasPos && !string.IsNullOrWhiteSpace(p.PlayerId))
-                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId));
+                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId, p.BucketId));
             }
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
@@ -40,7 +40,7 @@ public sealed partial class ScarlettUdpRelay
                 string msg = string.Create(
                     CultureInfo.InvariantCulture,
                     $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}");
-                await SendPacketSafeAsync(_udp, p.EndPoint, Encoding.UTF8.GetBytes(msg), ct);
+                await DeliverPeerDatagramAsync(_udp, p, Encoding.UTF8.GetBytes(msg), ct);
             }
         }
     }
@@ -81,7 +81,7 @@ public sealed partial class ScarlettUdpRelay
                         !targetAssign.IsHost &&
                         string.Equals(targetAssign.HostPlayerId, sender.PlayerId, StringComparison.Ordinal))
                     {
-                        await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+                        await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
                     }
                 }
                 return;
@@ -118,11 +118,11 @@ public sealed partial class ScarlettUdpRelay
                 double radiusSq = radius > 0 ? radius * radius : double.MaxValue;
                 foreach (var kv in _peers)
                 {
-                    if (kv.Key == senderKey)
+                    if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId)
                         continue;
                     if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > radiusSq)
                         continue;
-                    await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+                    await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
                 }
                 return;
             }
@@ -145,7 +145,7 @@ public sealed partial class ScarlettUdpRelay
                 if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment peerAssign) &&
                     string.Equals(peerAssign.HostPlayerId, senderAssign.HostPlayerId, StringComparison.Ordinal))
                 {
-                    await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+                    await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
                 }
             }
             return;
@@ -156,11 +156,11 @@ public sealed partial class ScarlettUdpRelay
         double maxSq = 350.0 * 350.0;
         foreach (var kv in _peers)
         {
-            if (kv.Key == senderKey)
+            if (kv.Key == senderKey || (sender is not null && kv.Value.BucketId != sender.BucketId))
                 continue;
             if (sender is { HasPos: true } && kv.Value.HasPos && DistanceSq(sender, kv.Value) > maxSq)
                 continue;
-            await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+            await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }
     }
 

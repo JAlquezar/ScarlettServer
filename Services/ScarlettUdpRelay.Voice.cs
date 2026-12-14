@@ -125,10 +125,12 @@ public sealed partial class ScarlettUdpRelay
                 continue;
 
             PeerEntry target = kv.Value;
+            if (target.BucketId != sender.BucketId)
+                continue;
             if (channel == 0 && sender.HasPos && target.HasPos && DistanceSq(sender, target) > rangeSq)
                 continue;
 
-            await SendPacketSafeAsync(udp, target.EndPoint, buffer, ct);
+            await DeliverPeerDatagramAsync(udp, target, buffer, ct);
         }
     }
 }

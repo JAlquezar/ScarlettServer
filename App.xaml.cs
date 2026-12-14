@@ -30,6 +30,14 @@ public partial class App : Application
                 profileName = e.Args[++i];
             else if (e.Args[i].Equals("--wait-pid", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
                 int.TryParse(e.Args[++i], out waitPid);
+            else if (e.Args[i].Equals("--stress-test", StringComparison.OrdinalIgnoreCase))
+            {
+                int clients = (i + 1 < e.Args.Length && int.TryParse(e.Args[i + 1], out int parsed)) ? Math.Clamp(parsed, 2, 128) : 60;
+                var rep = Services.Net.Snet2LoadTestHarness.RunStress(clients);
+                Console.WriteLine($"SNET2_STRESS clients={rep.ClientCount} hs={rep.HandshakesOk} back={rep.MaxBackwardStepMeters:0.00}m jump={rep.MaxJumpMeters:0.00}m rb={rep.RubberBandViolations}");
+                Environment.Exit(rep.HandshakesOk == rep.ClientCount && rep.RubberBandViolations == 0 ? 0 : 1);
+                return;
+            }
         }
 
         if (waitPid > 0)

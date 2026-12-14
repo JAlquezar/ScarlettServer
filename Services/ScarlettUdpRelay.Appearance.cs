@@ -22,8 +22,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (!string.Equals(kv.Value.PlayerId, playerId.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
-                    try { _ = _udp.SendAsync(bytes, kv.Value.EndPoint); Interlocked.Increment(ref _packetsForwarded); }
-                    catch { /* transient peer send error */ }
+                    _ = DeliverPeerDatagramAsync(_udp, kv.Value, bytes, CancellationToken.None, reliable: true);
                 }
             }
         }

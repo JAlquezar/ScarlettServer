@@ -37,8 +37,8 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "1.18.0",
-    int ProtocolVersion = 6);
+    string ServerVersion = "2.0.0",
+    int ProtocolVersion = 7);
 
 public sealed class ActiveSession
 {
@@ -73,8 +73,8 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "1.18.0";
-    public const int CurrentProtocolVersion = 6;
+    public const string CurrentServerVersion = "2.0.0";
+    public const int CurrentProtocolVersion = 7;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

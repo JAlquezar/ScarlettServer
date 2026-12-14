@@ -125,6 +125,24 @@ public static class ConsoleCommandProcessor
                 apiHost.EmitLog("ADMIN", "cmd", apiHost.UdpRelay?.AreaHost.FormatSummary() ?? "AreaHost: UDP relay stopped");
                 return true;
 
+            case "netstats":
+                apiHost.EmitLog("ADMIN", "cmd", apiHost.UdpRelay?.FormatSnet2Stats() ?? "SNET2: UDP relay stopped");
+                return true;
+
+            case "bucket":
+                if (!string.IsNullOrWhiteSpace(arg1) && int.TryParse(arg2, NumberStyles.Integer, CultureInfo.InvariantCulture, out int bucketId))
+                {
+                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
+                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
+                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    string targetId = target?.PlayerId ?? arg1.Trim();
+                    apiHost.UdpRelay?.SetPlayerRoutingBucket(targetId, bucketId);
+                    apiHost.EmitLog("ADMIN", "cmd", $"RoutingBucket -> {target?.Username ?? targetId} = {bucketId}");
+                }
+                else
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /bucket <player> <bucketId>");
+                return true;
+
             case "voice":
                 bool voiceOn = arg1.Equals("on", StringComparison.OrdinalIgnoreCase) || arg1 == "1" || arg1.Equals("true", StringComparison.OrdinalIgnoreCase);
                 config.VoiceEnabled = voiceOn;

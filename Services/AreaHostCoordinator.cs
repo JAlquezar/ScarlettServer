@@ -10,7 +10,8 @@ public sealed record AreaPeerSample(
     double Z,
     DateTimeOffset LastSeenUtc,
     int Seat = -1,
-    uint VehicleNetId = 0);
+    uint VehicleNetId = 0,
+    int BucketId = 0);
 
 public sealed record AreaHostAssignment(
     string PlayerId,
@@ -209,6 +210,8 @@ public sealed class AreaHostCoordinator
 
     private bool AreConnected(AreaPeerSample a, AreaPeerSample b)
     {
+        if (a.BucketId != b.BucketId)
+            return false;
         double dx = a.X - b.X;
         double dy = a.Y - b.Y;
         double dz = a.Z - b.Z;

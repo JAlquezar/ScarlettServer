@@ -24,6 +24,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public double Z { get; set; }
         public int Seat { get; set; } = -1;
         public uint VehicleNetId { get; set; }
+        public int BucketId { get; set; }
+        public bool IsSnet2 { get; set; }
         public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
         public ConcurrentDictionary<string, DateTimeOffset> LastFarSyncSent { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset HitWindowStartUtc { get; set; } = DateTimeOffset.UtcNow;
@@ -61,7 +63,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
     }
     public long PacketsForwarded => Interlocked.Read(ref _packetsForwarded);
 
-    public void Start(int port, WorldSyncService? worldSync = null)
+    public void Start(int port, WorldSyncService? worldSync = null, string? baseDir = null)
     {
         if (IsRunning)
             return;
@@ -71,6 +73,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _peers.Clear();
         _areaHost.Reset();
         Interlocked.Exchange(ref _packetsForwarded, 0);
+        InitSnet2(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir);
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
         try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null); } catch { /* Windows only */ }
@@ -78,7 +81,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _ = ReceiveLoopAsync(_udp, _cts.Token);
         _ = CleanupAndBroadcastLoopAsync(_cts.Token);
         _ = AreaHostLoopAsync(_cts.Token);
-        Line?.Invoke($"[udp-relay] Scarlett Native UDP activo en 0.0.0.0:{port}");
+        _ = MaintenancePumpSnet2Async(_cts.Token);
+        Line?.Invoke($"[udp-relay] Scarlett SNET2+UDP activo en 0.0.0.0:{port}");
     }
 
     public void Stop()
@@ -86,7 +90,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _cts?.Cancel();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
-        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset();
+        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ShutdownSnet2();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)
@@ -100,75 +104,17 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             catch (SocketException ex) when (!ct.IsCancellationRequested) { Line?.Invoke($"[udp-relay] socket warn: {ex.Message}"); continue; }
             catch (Exception ex) { if (!ct.IsCancellationRequested) Line?.Invoke($"[udp-relay] receive error: {ex.Message}"); break; }
 
+            if (ScarlettServer.Services.Net.Snet2Wire.IsSnet2Packet(packet.Buffer))
+            {
+                await HandleSnet2DatagramAsync(udp, packet.RemoteEndPoint, packet.Buffer, ct);
+                continue;
+            }
+
             string senderKey = packet.RemoteEndPoint.ToString();
             if (IsControlPacket(packet.Buffer, out string ctrlKind, out string payload))
             {
-                if (ctrlKind == "HELLO")
-                {
-                    bool isNew = !_peers.ContainsKey(senderKey);
-                    DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
-                    _peers.AddOrUpdate(
-                        senderKey,
-                        _ => new PeerEntry { EndPoint = packet.RemoteEndPoint, SessionToken = payload, LastSeenUtc = nowUtc },
-                        (_, cur) => { cur.EndPoint = packet.RemoteEndPoint; cur.SessionToken = payload; cur.LastSeenUtc = nowUtc; return cur; });
-                    if (isNew)
-                        Line?.Invoke($"[udp-relay] peer registrado: {senderKey}");
-
-                    byte[] ack = Encoding.UTF8.GetBytes($"WELCOME:{_peers.Count}");
-                    try { await udp.SendAsync(ack, packet.RemoteEndPoint, ct); } catch { /* ignore */ }
-                    await SendCachedOutfitsToPeerAsync(udp, packet.RemoteEndPoint, ct);
+                if (await DispatchControlPacketAsync(udp, senderKey, packet.RemoteEndPoint, ctrlKind, payload, packet.Buffer, ct))
                     continue;
-                }
-
-                if (ctrlKind == "PING")
-                {
-                    if (_peers.TryGetValue(senderKey, out PeerEntry? p))
-                        p.LastSeenUtc = DateTimeOffset.UtcNow;
-                    byte[] pong = Encoding.UTF8.GetBytes($"PONG:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
-                    try { await udp.SendAsync(pong, packet.RemoteEndPoint, ct); } catch { /* ignore */ }
-                    continue;
-                }
-
-                if (ctrlKind == "SYNC")
-                {
-                    HandleSyncPacket(senderKey, packet.RemoteEndPoint, payload);
-                    await ForwardSyncWithScopeAsync(udp, senderKey, packet.Buffer, ct);
-                    continue;
-                }
-                if (ctrlKind == "SHOT")
-                {
-                    await ForwardShotWithinScopeAsync(udp, senderKey, packet.Buffer, ct);
-                    continue;
-                }
-                if (ctrlKind == "HIT")
-                {
-                    await HandleHitPacketAsync(udp, senderKey, payload, ct);
-                    continue;
-                }
-                if (ctrlKind == "REVIVE")
-                {
-                    await HandleRevivePacketAsync(udp, senderKey, payload, ct);
-                    continue;
-                }
-                if (ctrlKind == "VOICE")
-                {
-                    await HandleVoicePacketAsync(udp, senderKey, payload, packet.Buffer, ct);
-                    continue;
-                }
-                if (ctrlKind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG")
-                {
-                    await HandleAmbientOrDamagePacketAsync(udp, senderKey, ctrlKind, payload, packet.Buffer, ct);
-                    continue;
-                }
-                if (ctrlKind == "CHAT")
-                    Line?.Invoke($"[chat] {payload.Replace('|', ':')}");
-                else if (ctrlKind == "EVENT")
-                {
-                    Line?.Invoke($"[event] {payload.Replace('|', ' ')}");
-                    HandleEventControl(payload);
-                }
-                else if (ctrlKind == "OUTFIT")
-                    CacheOutfitPacket(payload, packet.Buffer);
             }
 
             if (_peers.TryGetValue(senderKey, out PeerEntry? sender))
@@ -176,6 +122,46 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
             await ForwardToOtherPeersAsync(udp, senderKey, packet.Buffer, ct);
         }
+    }
+
+    private async Task<bool> DispatchControlPacketAsync(
+        UdpClient udp, string senderKey, IPEndPoint remoteEp, string ctrlKind, string payload, byte[] rawBytes, CancellationToken ct)
+    {
+        if (ctrlKind == "HELLO")
+        {
+            bool isNew = !_peers.ContainsKey(senderKey);
+            DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
+            _peers.AddOrUpdate(
+                senderKey,
+                _ => new PeerEntry { EndPoint = remoteEp, SessionToken = payload, LastSeenUtc = nowUtc },
+                (_, cur) => { cur.EndPoint = remoteEp; cur.SessionToken = payload; cur.LastSeenUtc = nowUtc; return cur; });
+            if (isNew) Line?.Invoke($"[udp-relay] peer registrado: {senderKey}");
+            byte[] ack = Encoding.UTF8.GetBytes($"WELCOME:{_peers.Count}");
+            try { await udp.SendAsync(ack, remoteEp, ct); } catch { /* ignore */ }
+            await SendCachedOutfitsToPeerAsync(udp, remoteEp, ct);
+            return true;
+        }
+        if (ctrlKind == "PING")
+        {
+            if (_peers.TryGetValue(senderKey, out PeerEntry? p)) p.LastSeenUtc = DateTimeOffset.UtcNow;
+            byte[] pong = Encoding.UTF8.GetBytes($"PONG:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
+            try { await udp.SendAsync(pong, remoteEp, ct); } catch { /* ignore */ }
+            return true;
+        }
+        if (ctrlKind == "SYNC") { HandleSyncPacket(senderKey, remoteEp, payload); await ForwardSyncWithScopeAsync(udp, senderKey, rawBytes, ct); return true; }
+        if (ctrlKind == "SHOT") { await ForwardShotWithinScopeAsync(udp, senderKey, rawBytes, ct); return true; }
+        if (ctrlKind == "HIT") { await HandleHitPacketAsync(udp, senderKey, payload, ct); return true; }
+        if (ctrlKind == "REVIVE") { await HandleRevivePacketAsync(udp, senderKey, payload, ct); return true; }
+        if (ctrlKind == "VOICE") { await HandleVoicePacketAsync(udp, senderKey, payload, rawBytes, ct); return true; }
+        if (ctrlKind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG")
+        {
+            await HandleAmbientOrDamagePacketAsync(udp, senderKey, ctrlKind, payload, rawBytes, ct);
+            return true;
+        }
+        if (ctrlKind == "CHAT") Line?.Invoke($"[chat] {payload.Replace('|', ':')}");
+        else if (ctrlKind == "EVENT") { Line?.Invoke($"[event] {payload.Replace('|', ' ')}"); HandleEventControl(payload); }
+        else if (ctrlKind == "OUTFIT") CacheOutfitPacket(payload, rawBytes);
+        return false;
     }
 
     private void HandleSyncPacket(string senderKey, IPEndPoint remoteEp, string payload)
@@ -226,15 +212,16 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         double scope = _worldSync?.ScopeRadiusMeters ?? 350.0;
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
+        int senderBucket = sender?.BucketId ?? 0;
         foreach (var kv in _peers)
         {
-            if (kv.Key == senderKey) continue;
+            if (kv.Key == senderKey || kv.Value.BucketId != senderBucket) continue;
             if (scope > 0 && sender is { HasPos: true } && kv.Value.HasPos && DistanceSq(sender, kv.Value) > scope * scope)
             {
                 if (kv.Value.LastFarSyncSent.TryGetValue(senderKey, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0) continue;
                 kv.Value.LastFarSyncSent[senderKey] = now;
             }
-            await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+            await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }
     }
 
@@ -245,9 +232,9 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         double scope = _worldSync?.ScopeRadiusMeters ?? 350.0;
         foreach (var kv in _peers)
         {
-            if (kv.Key == senderKey) continue;
+            if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId) continue;
             if (scope > 0 && sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > scope * scope) continue;
-            await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+            await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }
     }
 
@@ -279,9 +266,9 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             return;
 
         byte[] clean = Encoding.UTF8.GetBytes($"HIT:{parts[0].Trim()}|{parts[1].Trim()}|{parts[2].Trim()}|{damage}");
-        if (victim is not null)
-            await SendPacketSafeAsync(udp, victim.EndPoint, clean, ct);
-        else
+        if (victim is not null && (sender is null || victim.BucketId == sender.BucketId))
+            await DeliverPeerDatagramAsync(udp, victim, clean, ct);
+        else if (victim is null)
             await ForwardToOtherPeersAsync(udp, senderKey, clean, ct);
         Line?.Invoke($"[hit] {parts[0].Trim()} -> {parts[1].Trim()} ({damage}, {parts[2].Trim()})");
     }
@@ -306,9 +293,9 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             return;
 
         byte[] clean = Encoding.UTF8.GetBytes($"REVIVE:{parts[0].Trim()}|{parts[1].Trim()}");
-        if (target is not null)
-            await SendPacketSafeAsync(udp, target.EndPoint, clean, ct);
-        else
+        if (target is not null && (rescuer is null || target.BucketId == rescuer.BucketId))
+            await DeliverPeerDatagramAsync(udp, target, clean, ct);
+        else if (target is null)
             await ForwardToOtherPeersAsync(udp, senderKey, clean, ct);
         Line?.Invoke($"[revive] {parts[0].Trim()} -> {parts[1].Trim()}");
     }
@@ -338,10 +325,11 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
     private async Task ForwardToOtherPeersAsync(UdpClient udp, string senderKey, byte[] buffer, CancellationToken ct)
     {
+        int bucket = _peers.TryGetValue(senderKey, out PeerEntry? s) ? s.BucketId : 0;
         foreach (var kv in _peers)
         {
-            if (kv.Key != senderKey)
-                await SendPacketSafeAsync(udp, kv.Value.EndPoint, buffer, ct);
+            if (kv.Key != senderKey && kv.Value.BucketId == bucket)
+                await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }
     }
 
@@ -353,20 +341,14 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             catch (OperationCanceledException) { break; }
 
             PruneStalePeers();
+            _snet2?.RemoveStaleSessions(TimeSpan.FromSeconds(60), DateTimeOffset.UtcNow);
             _worldSync?.AdvanceClockIfDue();
 
             if (_worldSync is not null && _udp is not null && !_peers.IsEmpty)
             {
                 byte[] stateBytes = Encoding.UTF8.GetBytes($"WORLD:{_worldSync.SerializeCompactState()}");
                 foreach (var kv in _peers)
-                {
-                    try
-                    {
-                        await _udp.SendAsync(stateBytes, kv.Value.EndPoint, ct);
-                        Interlocked.Increment(ref _packetsForwarded);
-                    }
-                    catch { /* transient peer send error */ }
-                }
+                    await DeliverPeerDatagramAsync(_udp, kv.Value, stateBytes, ct);
             }
         }
     }
@@ -378,10 +360,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
         byte[] bytes = Encoding.UTF8.GetBytes(packet);
         foreach (var kv in _peers)
-        {
-            try { _ = _udp.SendAsync(bytes, kv.Value.EndPoint); Interlocked.Increment(ref _packetsForwarded); }
-            catch { /* Ignore transient peer send error. */ }
-        }
+            _ = DeliverPeerDatagramAsync(_udp, kv.Value, bytes, CancellationToken.None);
     }
 
     private void PruneStalePeers()

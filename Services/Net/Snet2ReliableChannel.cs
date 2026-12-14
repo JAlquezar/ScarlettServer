@@ -1,0 +1,230 @@
+using System.Buffers.Binary;
+
+namespace ScarlettServer.Services.Net;
+
+/// <summary>
+/// Clean-room reliable ordered UDP lane (seq/ack/32-bit ack history, RFC 6298 SRTT/RTO
+/// adaptive retransmit, bounded inflight window, and ACK+skip safety on unknown tags).
+/// </summary>
+public sealed class Snet2ReliableChannel
+{
+    public const int MaxInflight = 64;
+
+    private sealed class OutboundItem
+    {
+        public uint Seq;
+        public byte Tag;
+        public byte[] Payload = Array.Empty<byte>();
+        public long SentAtMs;
+        public long NextRetryMs;
+        public int Retries;
+    }
+
+    private readonly object _gate = new();
+    private readonly byte _laneId;
+    private readonly Queue<OutboundItem> _pendingQueue = new();
+    private readonly SortedDictionary<uint, OutboundItem> _inflight = new();
+    private readonly SortedDictionary<uint, (byte Tag, byte[] Payload)> _reorderBuffer = new();
+
+    private uint _nextSendSeq = 1;
+    private uint _expectedRecvSeq = 1;
+    private uint _highestRecvSeq;
+    private uint _recvBitmask;
+    private double _srttMs = 120.0;
+    private double _rttVarMs = 60.0;
+    private bool _hasRttSample;
+
+    public long SentCount { get; private set; }
+    public long RetransmitCount { get; private set; }
+    public long DeliveredCount { get; private set; }
+    public double SrttMs { get { lock (_gate) return _srttMs; } }
+
+    public Snet2ReliableChannel(byte laneId = 0) => _laneId = laneId;
+
+    public int CurrentRtoMs
+    {
+        get
+        {
+            lock (_gate)
+                return Math.Clamp((int)Math.Round(_srttMs + Math.Max(15.0, 4.0 * _rttVarMs)), 80, 1500);
+        }
+    }
+
+    public uint EnqueueSend(byte tag, byte[] payload)
+    {
+        lock (_gate)
+        {
+            uint seq = _nextSendSeq++;
+            _pendingQueue.Enqueue(new OutboundItem
+            {
+                Seq = seq,
+                Tag = tag,
+                Payload = payload,
+            });
+            return seq;
+        }
+    }
+
+    public List<Snet2Tlv> PollOutgoingFrames(long nowMs, int maxFrames = 16)
+    {
+        var result = new List<Snet2Tlv>(maxFrames);
+        lock (_gate)
+        {
+            int rto = Math.Clamp((int)Math.Round(_srttMs + Math.Max(15.0, 4.0 * _rttVarMs)), 80, 1500);
+
+            foreach (OutboundItem item in _inflight.Values)
+            {
+                if (result.Count >= maxFrames) break;
+                if (nowMs >= item.NextRetryMs)
+                {
+                    item.NextRetryMs = nowMs + Math.Min(1500, rto * Math.Min(4, item.Retries + 1));
+                    item.Retries++;
+                    RetransmitCount++;
+                    result.Add(WrapReliableFrame(item.Seq, item.Tag, item.Payload));
+                }
+            }
+
+            while (_inflight.Count < MaxInflight && _pendingQueue.Count > 0 && result.Count < maxFrames)
+            {
+                OutboundItem item = _pendingQueue.Dequeue();
+                item.SentAtMs = nowMs;
+                item.NextRetryMs = nowMs + rto;
+                _inflight[item.Seq] = item;
+                SentCount++;
+                result.Add(WrapReliableFrame(item.Seq, item.Tag, item.Payload));
+            }
+        }
+        return result;
+    }
+
+    public Snet2Tlv BuildAckTlv()
+    {
+        lock (_gate)
+        {
+            byte[] b = new byte[9];
+            b[0] = _laneId;
+            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(1, 4), _highestRecvSeq);
+            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(5, 4), _recvBitmask);
+            return new Snet2Tlv((byte)Snet2Tag.ReliableAck, b);
+        }
+    }
+
+    public List<(byte Tag, byte[] Payload)> OnIncomingFrame(ReadOnlySpan<byte> frameBytes, out Snet2Tlv ackTlv)
+    {
+        var delivered = new List<(byte, byte[])>();
+        if (frameBytes.Length < 8)
+        {
+            ackTlv = BuildAckTlv();
+            return delivered;
+        }
+
+        byte lane = frameBytes[0];
+        if (lane != _laneId)
+        {
+            ackTlv = BuildAckTlv();
+            return delivered;
+        }
+
+        uint seq = BinaryPrimitives.ReadUInt32LittleEndian(frameBytes.Slice(1, 4));
+        byte innerTag = frameBytes[5];
+        ushort innerLen = BinaryPrimitives.ReadUInt16LittleEndian(frameBytes.Slice(6, 2));
+        if (8 + innerLen > frameBytes.Length)
+        {
+            ackTlv = BuildAckTlv();
+            return delivered;
+        }
+        byte[] innerPayload = frameBytes.Slice(8, innerLen).ToArray();
+
+        lock (_gate)
+        {
+            if (seq >= _expectedRecvSeq && !_reorderBuffer.ContainsKey(seq))
+                _reorderBuffer[seq] = (innerTag, innerPayload);
+
+            RecordRecvSeq(seq);
+
+            while (_reorderBuffer.TryGetValue(_expectedRecvSeq, out var entry))
+            {
+                _reorderBuffer.Remove(_expectedRecvSeq);
+                _expectedRecvSeq++;
+                DeliveredCount++;
+                delivered.Add(entry);
+            }
+        }
+
+        ackTlv = BuildAckTlv();
+        return delivered;
+    }
+
+    public void OnIncomingAck(ReadOnlySpan<byte> ackBytes, long nowMs)
+    {
+        if (ackBytes.Length < 9 || ackBytes[0] != _laneId) return;
+        uint ackSeq = BinaryPrimitives.ReadUInt32LittleEndian(ackBytes.Slice(1, 4));
+        uint ackBits = BinaryPrimitives.ReadUInt32LittleEndian(ackBytes.Slice(5, 4));
+        if (ackSeq == 0) return;
+
+        lock (_gate)
+        {
+            var toRemove = new List<uint>();
+            foreach (uint s in _inflight.Keys)
+            {
+                if (s > ackSeq) continue;
+                uint diff = ackSeq - s;
+                if (diff == 0 || (diff < 32 && (ackBits & (1u << (int)diff)) != 0))
+                    toRemove.Add(s);
+            }
+            foreach (uint s in toRemove)
+            {
+                if (_inflight.Remove(s, out OutboundItem? item) && item.Retries == 0)
+                    UpdateRttSample(Math.Max(1.0, nowMs - item.SentAtMs));
+            }
+        }
+    }
+
+    private Snet2Tlv WrapReliableFrame(uint seq, byte innerTag, byte[] innerPayload)
+    {
+        byte[] b = new byte[8 + innerPayload.Length];
+        b[0] = _laneId;
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(1, 4), seq);
+        b[5] = innerTag;
+        BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(6, 2), (ushort)innerPayload.Length);
+        innerPayload.CopyTo(b.AsSpan(8));
+        return new Snet2Tlv((byte)Snet2Tag.ReliableFrame, b);
+    }
+
+    private void RecordRecvSeq(uint seq)
+    {
+        if (_highestRecvSeq == 0)
+        {
+            _highestRecvSeq = seq;
+            _recvBitmask = 1u;
+            return;
+        }
+        if (seq > _highestRecvSeq)
+        {
+            uint shift = seq - _highestRecvSeq;
+            _recvBitmask = (shift >= 32) ? 1u : ((_recvBitmask << (int)shift) | 1u);
+            _highestRecvSeq = seq;
+        }
+        else
+        {
+            uint diff = _highestRecvSeq - seq;
+            if (diff < 32)
+                _recvBitmask |= 1u << (int)diff;
+        }
+    }
+
+    private void UpdateRttSample(double rttMs)
+    {
+        if (!_hasRttSample)
+        {
+            _hasRttSample = true;
+            _srttMs = rttMs;
+            _rttVarMs = rttMs * 0.5;
+        }
+        else
+        {
+            _rttVarMs = 0.75 * _rttVarMs + 0.25 * Math.Abs(_srttMs - rttMs);
+            _srttMs = 0.875 * _srttMs + 0.125 * rttMs;
+        }
+    }
+}

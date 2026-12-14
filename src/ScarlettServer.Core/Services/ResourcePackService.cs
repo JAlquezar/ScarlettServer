@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using ScarlettServer.Services.Scripting;
 
 namespace ScarlettServer.Services;
 
@@ -43,6 +44,7 @@ public sealed class ResourcePackService
     private readonly string _resourcesDir;
     private readonly object _gate = new();
     private List<ResourceInfo> _resources = new();
+    private Dictionary<string, ParsedResourceManifest> _parsed = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _runningIds = new(StringComparer.OrdinalIgnoreCase);
 
     public ResourcePackService(string resourcesDir)
@@ -58,26 +60,37 @@ public sealed class ResourcePackService
             return _resources.OrderBy(r => r.Name).ToList();
     }
 
+    public IReadOnlyList<ParsedResourceManifest> GetParsedManifests()
+    {
+        lock (_gate) return _parsed.Values.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public ParsedResourceManifest? GetParsedManifest(string resourceId)
+    {
+        lock (_gate) return _parsed.TryGetValue(resourceId, out var m) ? m : null;
+    }
+
     public IReadOnlyList<ResourceInfo> ScanAndReload()
     {
         Directory.CreateDirectory(_resourcesDir);
         ScarlettCoreEconomyService.EnsureDefaultResourceFiles(_resourcesDir);
         var discovered = new List<ResourceInfo>();
+        var parsedMap = new Dictionary<string, ParsedResourceManifest>(StringComparer.OrdinalIgnoreCase);
 
         foreach (string dir in Directory.EnumerateDirectories(_resourcesDir))
         {
-            string manifestPath = Path.Combine(dir, "manifest.json");
-            if (!File.Exists(manifestPath))
+            ParsedResourceManifest? parsed = ManifestParser.LoadFromFolder(dir);
+            if (parsed is null)
                 continue;
 
             try
             {
-                ResourceManifest? manifest = JsonSerializer.Deserialize<ResourceManifest>(File.ReadAllText(manifestPath), JsonOptions);
-                if (manifest is null) continue;
-
                 string folderName = Path.GetFileName(dir);
-                string id = string.IsNullOrWhiteSpace(manifest.Id) ? folderName.ToLowerInvariant() : manifest.Id.Trim();
-                string entryRel = string.IsNullOrWhiteSpace(manifest.EntryFile) ? "client.json" : manifest.EntryFile.Trim();
+                string id = parsed.Id;
+                string entryRel = parsed.Files.FirstOrDefault()
+                    ?? parsed.ClientScripts.FirstOrDefault()
+                    ?? parsed.SharedScripts.FirstOrDefault()
+                    ?? "client.json";
                 string? entryPath = ResolveSafeFile(dir, entryRel);
 
                 string sha = "";
@@ -91,20 +104,21 @@ public sealed class ResourcePackService
 
                 lock (_gate)
                 {
-                    if (manifest.AutoStart && !_runningIds.Contains(id))
+                    if (parsed.AutoStart && !_runningIds.Contains(id))
                         _runningIds.Add(id);
 
+                    parsedMap[id] = parsed;
                     discovered.Add(new ResourceInfo(
                         id,
-                        string.IsNullOrWhiteSpace(manifest.Name) ? folderName : manifest.Name.Trim(),
-                        string.IsNullOrWhiteSpace(manifest.Version) ? "1.0.0" : manifest.Version.Trim(),
-                        manifest.Author ?? "",
-                        manifest.Description ?? "",
+                        parsed.Name,
+                        parsed.Version,
+                        parsed.Author,
+                        parsed.Description,
                         folderName,
                         entryRel,
                         sha,
                         size,
-                        manifest.ClientDistribute,
+                        parsed.ClientDistribute,
                         _runningIds.Contains(id)));
                 }
             }
@@ -117,6 +131,7 @@ public sealed class ResourcePackService
         lock (_gate)
         {
             _resources = discovered;
+            _parsed = parsedMap;
             return _resources.OrderBy(r => r.Name).ToList();
         }
     }

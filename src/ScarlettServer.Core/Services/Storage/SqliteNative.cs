@@ -25,7 +25,7 @@ internal static partial class SqliteNative
     {
         if (Interlocked.CompareExchange(ref _resolverRegistered, 1, 0) == 0)
         {
-            NativeLibrary.SetDllImportResolver(typeof(SqliteNative).Assembly, ResolveLibrary);
+            NativeLibraryRegistry.Register(LibName, (_, _) => ResolveLibrary(LibName, typeof(SqliteNative).Assembly, null));
         }
 
         if (_loadedHandle != IntPtr.Zero)

@@ -1,4 +1,4 @@
-# Scarlett Server Host (`v2.1.0`)
+# Scarlett Server Host (`v2.2.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
@@ -20,6 +20,7 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 8. **Real-Time World Sync, Modular Resources & 2nd-PC Deployment (`v0.5.0`)**: server-authoritative weather/clock/entity sync (`WorldSyncService` + UDP `SYNC:` / `PING` / `WORLD:` broadcasts in `ScarlettUdpRelay`), hot-reloadable `resources/<id>/manifest.json` packs with SHA-256 verification and safe distribution (`/api/resources`), multi-instance `--profile <name>`, auto-restart headless watchdog, and 2nd-PC startup Scheduled Task script generator.
 9. **Embedded Web Admin Panel, Self-Updater & Load-Tested CI (`v1.0.0`)**: self-contained mobile/desktop Web Admin UI served on `GET /admin` (secured by `X-Admin-Key`), SHA-256 host self-updater (`ServerUpdater` with `--wait-pid` & rollback), automated `dotnet test` suite (including a 72-session concurrent load test), and self-contained `win-x64` single-file GitHub Actions CI/Release pipelines.
 10. **Headless Multiplatform CLI & Containers (`v2.1.0`)**: run `ScarlettServer.Headless` natively on Linux/macOS/Windows, Docker Compose (`Dockerfile`), hardened `systemd`, or Pterodactyl (`deploy/`). Features Anti-Cheat v2, Lag Compensation, strict-CSP `/admin`, World Presets (`freeroam` / `rp-starter` / `sandbox`), Interactive Rules Gate (`/api/rules/accept`), TCP/HTTP RCON, Durable Webhooks, Staff Shifts/Approvals, `scarlett-core` modular economy, `StateBags`, `KVP`, and OS-native WAL SQLite3 persistence.
+11. **Isolated Scripting Runtime & Resource VFS (`v2.2.0`)**: clean-room `scarlett.toml` + zero-execution `fxmanifest.lua`/`server.cfg` readers, Kahn dependency graph, file-watcher hot-reload, CLI validation (`--validate-resources`, `--conflicts`), declarative ACE permissions, clean sliding token-bucket event rate limits (`/api/events/trigger`), RFC MessagePack binary IPC (with native `vector2/3/4` & `quat` extensions), and per-resource isolated CfxLua 5.4 + QuickJS-ng VMs via zero-NuGet `scarlett_script` native library + `resources/scarlett-compat/`.
     ```bash
     dotnet run --project src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -- --preset freeroam
     ```

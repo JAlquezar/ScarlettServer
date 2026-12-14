@@ -1,10 +1,13 @@
 [resource]
 id = "scarlett-core"
 name = "Scarlett Core Economy"
-version = "2.1.0"
+version = "2.2.0"
 author = "Scarlett"
 license = "Apache-2.0"
-description = "Default modular shop, banking, and vehicle ownership catalog extracted from core."
+description = "Default modular economy catalog and CfxLua 5.4 server script."
 auto_start = true
 client_distribute = true
 entry = "economy.json"
+shared_scripts = ["shared/config.lua"]
+server_scripts = ["server.lua"]
+exports = ["GetDefaultSpawn", "GetCatalogCount", "ComputeTaxedPrice"]

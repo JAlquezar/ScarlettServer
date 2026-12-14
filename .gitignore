@@ -9,5 +9,7 @@ data/
 logs/
 profiles/
 dist/
+native/ScarlettScript/third_party/
+native/ScarlettScript/out/
 .DS_Store
 Thumbs.db

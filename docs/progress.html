@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v2.0.0</span>
+          <span class="pill scarlet">Actual: v2.2.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v2.0.0 · SNET2 Cifrado + Routing Buckets + Banco de Tests 16/32/60 Clientes (2026-12-14)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v2.2.0 · CfxLua 5.4 + QuickJS-ng, ACE, Resource Manager/Stream VFS y scarlett-compat (Tandas 28-29 · 2026-12-14)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -519,30 +519,30 @@
       },
       {
         id: 28,
-        status: "next",
-        badge: "Siguiente",
+        status: "done",
+        badge: "Completada",
         version: "v2.2.0",
         title: "Tanda 28 · Permisos ACE, Rate-Limits y Lector Estático fxmanifest / server.cfg",
         tasks: [
-          { done: false, text: "Sistema declarativo de permisos ACE (add_ace / add_principal) sobre recursos y comandos de administración" },
-          { done: false, text: "Rate-limits clean-room de eventos cliente→servidor (frecuencia, ráfaga y tamaño) sin portar código LGPL + lector estático (sin ejecución) de fxmanifest.lua y server.cfg" }
+          { done: true, text: "Sistema declarativo de permisos ACE (add_ace / add_principal con herencia anti-ciclos, comodines y deny-wins) en AcePermissionService y /api/admin/ace" },
+          { done: true, text: "Rate-limits clean-room de eventos cliente→servidor (EventRateLimiter por frecuencia, ráfaga y bytes sin LGPL) + lectores estáticos sin ejecución de fxmanifest.lua y server.cfg" }
         ]
       },
       {
         id: 29,
-        status: "planned",
-        badge: "Planificada",
-        version: "v2.2.x",
+        status: "done",
+        badge: "Completada",
+        version: "v2.2.0",
         title: "Tanda 29 · Capas 2–4: Resource Manager, Stream/VFS, Runtime Core (MessagePack) y scarlett_script",
         tasks: [
-          { done: false, text: "Resource Manager con scarlett.toml, grafo de dependencias, 1 VM aislada por recurso (límites RAM/CPU), file watcher para hot-reload (ensure/start/stop/restart), detector CLI de conflictos y descarga HTTP de recursos + stream (.z*) verificada por SHA-256" },
-          { done: false, text: "Librería nativa multiplataforma scarlett_script (.dll/.so/.dylib) con IScriptRuntime (CfxLua MIT + QuickJS MIT, 0 NuGet, C# .NET 8 opcional futuro por allowlist); scheduler cooperativo + MessagePack clean-room (con vectores/quat) para exports, eventos tipados, StateBags y scarlett-core" }
+          { done: true, text: "Resource Manager con scarlett.toml, grafo topológico Kahn (dependencies/provides/ciclos), 1 VM aislada por recurso (RAM/CPU), ResourceWatcherService hot-reload, CLI --validate-resources/--conflicts y descarga HTTP /api/resources/manifest + /api/resources/file/... verificada por SHA-256" },
+          { done: true, text: "Librería nativa multiplataforma scarlett_script (.dll/.so/.dylib) con CfxLua 5.4 (MIT) + QuickJS-ng (MIT) bajo P/Invoke 0 NuGet, scheduler cooperativo + MessagePack clean-room (vector2/3/4, quat), resources/scarlett-core y capa opt-in resources/scarlett-compat" }
         ]
       },
       {
         id: 30,
-        status: "planned",
-        badge: "Planificada",
+        status: "next",
+        badge: "Siguiente",
         version: "v2.3.0+",
         title: "Tanda 30 · Voz Opus 48 kHz, Whitelist In-Launcher, Firmas Ed25519 e Integración Hub v0.4.0+",
         tasks: [

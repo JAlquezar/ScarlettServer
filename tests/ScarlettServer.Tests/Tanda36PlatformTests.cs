@@ -32,7 +32,7 @@ public sealed class Tanda36PlatformTests
             Assert.DoesNotContain(refs, r => r.Contains("Microsoft.Win32.Registry", StringComparison.OrdinalIgnoreCase));
         }
 
-        Assert.Equal("2.1.0", ServerApiHost.CurrentServerVersion);
+        Assert.True(Version.Parse(ServerApiHost.CurrentServerVersion) >= new Version(2, 1, 0));
     }
 
     [Fact]

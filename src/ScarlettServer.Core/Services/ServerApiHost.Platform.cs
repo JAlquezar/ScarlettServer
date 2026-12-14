@@ -31,6 +31,7 @@ public sealed partial class ServerApiHost
         Webhooks = new DurableWebhookQueue(Path.Combine(dataDir, "webhook_queue.json"));
         Staff = new StaffGovernanceService(Path.Combine(dataDir, "staff_governance.json"));
         Rcon = new RconService();
+        InitResourcesV2(dataDir);
     }
 
     private void StartPlatformServices()
@@ -46,13 +47,24 @@ public sealed partial class ServerApiHost
         UdpRelay?.AntiCheat.UpdatePolicy(_config.AntiCheatEnabled, _config.AntiCheatStrikeKickThreshold);
         Webhooks.StartWorker();
         Rcon.StartTcp(this, _config, ConfigFilePath);
+        StartResourcesV2();
     }
 
     private void StopPlatformServices()
     {
+        StopResourcesV2();
         Rcon.StopTcp();
         Webhooks.StopWorker();
         Storage.Close();
+    }
+
+    private void DisposePlatformServices()
+    {
+        Watcher.Dispose();
+        Scripts.Dispose();
+        Rcon.Dispose();
+        Webhooks.Dispose();
+        Storage.Dispose();
     }
 
     private void EmitHttpBindWarning(string lanPrefix, string localPrefix)
@@ -151,6 +163,6 @@ public sealed partial class ServerApiHost
             return true;
         }
 
-        return false;
+        return await HandleResourceV2PublicRoutesAsync(ctx, method, path);
     }
 }

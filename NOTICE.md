@@ -33,7 +33,7 @@ Clean-room open-standard cryptography & reliable transport (Tanda 25 / v2.0.0):
   (ChaCha20-Poly1305 AEAD), and RFC 6298 (SRTT/RTO), verified with official RFC test
   vectors and zero external NuGet dependencies.
 
-Cross-platform Core/Headless, Security, Operations & OS SQLite3 ABI (Tandas 26-27 / v2.1.0):
+Structured Storage & SQLite3 ABI (Tandas 26-27 / v2.1.0):
 - 2026-12-14: Separated `ScarlettServer.Core` and `ScarlettServer.Headless` onto pure
   cross-platform `.NET 8` (0 WPF/Win32/NuGet). Added original clean-room implementations
   of Anti-Cheat v2, Lag Compensation, strict-CSP `/admin` (`default-src 'self'`), World
@@ -41,3 +41,20 @@ Cross-platform Core/Headless, Security, Operations & OS SQLite3 ABI (Tandas 26-2
   Durable Webhooks, Staff Governance shifts/approvals, `scarlett-core` economy resource,
   `StateBags`, `KVP`, and dynamic P/Invoke bindings to the host OS public-domain SQLite3
   C ABI (`winsqlite3.dll` / `libsqlite3.so` / `libsqlite3.dylib`) with JSON fallback.
+
+Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
+- 2026-12-14: Added the clean-room `scarlett_script` (`.dll`/`.so`/`.dylib`) native C++17
+  bridge loaded via zero-NuGet P/Invoke (`NativeScriptRuntime`), embedding two permissive
+  MIT-licensed scripting runtimes strictly isolated inside the plugin binary:
+  - **CfxLua 5.4** (`citizenfx/lua`, branch `grit-power`, **MIT License**): GLM-free C Lua
+    5.4 runtime with native `LUA_TVECTOR` (`vector2`/`vector3`/`vector4`/`quat`) and
+    compile-time JOAAT backtick literals, running under per-resource memory quotas,
+    instruction/wall-clock watchdogs, and OS-API sandboxing.
+  - **QuickJS-ng** (`quickjs-ng/quickjs`, tag `v0.18.0`, **MIT License**): lightweight
+    ES2023 JavaScript runtime running under `JS_SetMemoryLimit`, stack cap, and interrupt
+    watchdogs.
+  - All C# manifest/config parsers (`ManifestParser`, `ServerCfgParser`), ACE engine
+    (`AcePermissionService`), sliding token-bucket `EventRateLimiter`, RFC MessagePack
+    codec (`MessagePackCodec` / `scarlett_msgpack.h`), dependency graph / conflict
+    detector, and opt-in `resources/scarlett-compat/` layer are 100% original Apache-2.0
+    clean-room implementations (zero GPL/LGPL/source-available code copied).

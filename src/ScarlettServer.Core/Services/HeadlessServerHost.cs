@@ -20,6 +20,8 @@ public sealed class HeadlessLaunchOptions
     public int StressClients { get; init; } = 60;
     public bool ShowVersionOnly { get; init; }
     public bool ShowHelpOnly { get; init; }
+    public bool ValidateResourcesOnly { get; init; }
+    public string? ValidateResourcesDir { get; init; }
     public int WaitPid { get; init; }
 }
 
@@ -71,7 +73,8 @@ public sealed class HeadlessServerHost : IDisposable
         string? publicHost = Environment.GetEnvironmentVariable("SCARLETT_PUBLIC_HOST");
         string? serverName = Environment.GetEnvironmentVariable("SCARLETT_SERVER_NAME");
         string? visibility = Environment.GetEnvironmentVariable("SCARLETT_VISIBILITY");
-        bool withBot = false, stress = false, showVer = false, showHelp = false;
+        bool withBot = false, stress = false, showVer = false, showHelp = false, validateRes = false;
+        string? validateDir = null;
         int stressClients = 60, waitPid = 0;
 
         for (int i = 0; i < args.Length; i++)
@@ -90,6 +93,11 @@ public sealed class HeadlessServerHost : IDisposable
             else if (a.Equals("--rcon-password", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) rconPassword = args[++i];
             else if (a.Equals("--public-host", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) publicHost = args[++i];
             else if (a.Equals("--server-name", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) serverName = args[++i];
+            else if (a.Equals("--validate-resources", StringComparison.OrdinalIgnoreCase) || a.Equals("--conflicts", StringComparison.OrdinalIgnoreCase))
+            {
+                validateRes = true;
+                if (i + 1 < args.Length && !args[i + 1].StartsWith('-')) validateDir = args[++i];
+            }
             else if (a.Equals("--wait-pid", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) int.TryParse(args[++i], out waitPid);
             else if (a.Equals("--stress-test", StringComparison.OrdinalIgnoreCase))
             {
@@ -117,6 +125,8 @@ public sealed class HeadlessServerHost : IDisposable
             StressClients = stressClients,
             ShowVersionOnly = showVer,
             ShowHelpOnly = showHelp,
+            ValidateResourcesOnly = validateRes,
+            ValidateResourcesDir = validateDir,
             WaitPid = waitPid,
         };
     }

@@ -1,0 +1,13 @@
+[resource]
+id = "scarlett-compat"
+name = "Scarlett FiveM Compatibility Layer (Opt-In)"
+version = "2.2.0"
+author = "Scarlett"
+license = "Apache-2.0"
+description = "Clean-room opt-in compatibility helpers (Citizen.*, RegisterCommand, RegisterKeyMapping, DrawMarker, Blips, Controls)."
+auto_start = false
+client_distribute = true
+shared_scripts = ["shared/compat.lua"]
+client_scripts = ["client/compat.lua"]
+server_scripts = ["server/compat.lua"]
+exports = ["GetRegisteredCommands", "GetCompatVersion"]

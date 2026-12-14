@@ -139,7 +139,9 @@ public sealed partial class ServerApiHost
 
     private bool TryResolveSession(string? tokenFromBody, HttpListenerContext ctx, out ActiveSession session)
     {
-        string? token = !string.IsNullOrWhiteSpace(tokenFromBody) ? tokenFromBody : ctx.Request.QueryString["token"];
+        string? token = !string.IsNullOrWhiteSpace(tokenFromBody)
+            ? tokenFromBody
+            : (ctx.Request.QueryString["token"] ?? ctx.Request.Headers["X-Session-Token"]);
         if (!string.IsNullOrWhiteSpace(token) && _sessions.TryGetValue(token, out ActiveSession? found))
         {
             session = found;

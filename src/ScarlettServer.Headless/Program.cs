@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Resources;
 
 namespace ScarlettServer.Headless;
 
@@ -20,6 +21,18 @@ public static class Program
         {
             PrintHelp();
             return 0;
+        }
+
+        if (opts.ValidateResourcesOnly)
+        {
+            string resDir = !string.IsNullOrWhiteSpace(opts.ValidateResourcesDir)
+                ? opts.ValidateResourcesDir
+                : ServerConfigStore.ResourcesDirectory(opts.ConfigPath);
+            ResourceValidationReport rep = ResourceConflictDetector.ValidateDirectory(resDir);
+            Console.WriteLine($"RESOURCES_VALIDATE ok={rep.Ok} count={rep.ResourceCount} issues={rep.Issues.Count}");
+            foreach (ResourceIssue issue in rep.Issues)
+                Console.WriteLine($"[{issue.Severity}] {issue.ResourceId} ({issue.Code}): {issue.Message}");
+            return rep.Ok ? 0 : 1;
         }
 
         if (opts.StressTestOnly)
@@ -118,6 +131,6 @@ public static class Program
         Console.WriteLine("Options: --config <path> --profile <name> --preset <freeroam|rp-starter|sandbox>");
         Console.WriteLine("         --http-port <port> --udp-port <port> --admin-key <key>");
         Console.WriteLine("         --rcon-port <port> --rcon-password <pwd> --public-host <host>");
-        Console.WriteLine("         --server-name <name> --with-bot --stress-test [N] --version --help");
+        Console.WriteLine("         --server-name <name> --with-bot --stress-test [N] --validate-resources [dir] --version --help");
     }
 }

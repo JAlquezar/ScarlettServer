@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.IO;
 using System.Net;
 using System.Text.Json;
+using ScarlettServer.Services.Scripting;
 
 namespace ScarlettServer.Services;
 
@@ -65,6 +67,17 @@ public sealed partial class ServerApiHost
             }
             if (req.Running && req.Id.Equals(ScarlettCoreEconomyService.ResourceId, StringComparison.OrdinalIgnoreCase))
                 CoreEconomy.ReloadFromResources(Resources);
+            if (req.Running && Scripts.IsRuntimeAvailable)
+            {
+                ParsedResourceManifest? pm = Resources.GetParsedManifest(req.Id.Trim());
+                ResourceInfo? info = Resources.GetAll().FirstOrDefault(r => r.Id.Equals(req.Id.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (pm is not null && info is not null)
+                    Scripts.StartResource(pm, Path.Combine(Resources.DirectoryPath, info.FolderName));
+            }
+            else if (!req.Running)
+            {
+                Scripts.StopResource(req.Id.Trim());
+            }
             Logs.WriteAudit("RemoteAPI", req.Running ? "resource_start" : "resource_stop", req.Id.Trim());
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, id = req.Id.Trim(), running = req.Running });
@@ -204,6 +217,6 @@ public sealed partial class ServerApiHost
             return true;
         }
 
-        return false;
+        return await HandleAdminResourceV2Async(ctx, method, path, body);
     }
 }

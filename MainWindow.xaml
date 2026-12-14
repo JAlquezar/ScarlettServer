@@ -403,6 +403,7 @@
                         <Button Content="{DynamicResource str.srv.copy_fw_short}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnCopyFirewallScript"/>
                         <Button Content="{DynamicResource str.srv.deploy_scripts_short}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnGenerateDeployScripts"/>
                         <Button Content="{DynamicResource str.srv.check_ports_btn}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnCheckPortsViaBackend"/>
+                        <Button x:Name="BtnQuickExportLogs" Content="{DynamicResource str.srv.export_logs_zip}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnExportServerLogsZip"/>
                         <Button Content="{DynamicResource str.srv.open_folder}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnOpenConfigFolder"/>
                       </WrapPanel>
                       <TextBlock Text="{DynamicResource str.srv.dash_hint}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
@@ -1190,6 +1191,7 @@
 
               <DockPanel Margin="0,0,0,14">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="BtnConsoleExportLogs" Content="{DynamicResource str.srv.export_logs_zip}" Style="{StaticResource BtnAccent}" Margin="0,0,8,0" Click="OnExportServerLogsZip"/>
                   <Button Content="{DynamicResource str.srv.open_logs}" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OnOpenLogsFolder"/>
                   <Button Content="{DynamicResource str.srv.clear}" Style="{StaticResource Btn}" Click="OnClearLog"/>
                 </StackPanel>

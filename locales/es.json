@@ -385,6 +385,9 @@
     "str.srv.tour_step7_title": "7. Modo Esencial vs Modo Pro",
     "str.srv.tour_step7_body": "Si prefieres una interfaz más limpia con lo básico, activa el Modo Esencial aquí. Puedes volver al Modo Pro en cualquier momento.",
     "str.srv.tour_step8_title": "8. Ajustes, auto-updates y guía",
-    "str.srv.tour_step8_body": "Configura el nombre del servidor, puertos, idioma y actualizaciones automáticas. Si quieres volver a ver esta guía en el futuro, pulsa aquí."
+    "str.srv.tour_step8_body": "Configura el nombre del servidor, puertos, idioma y actualizaciones automáticas. Si quieres volver a ver esta guía en el futuro, pulsa aquí.",
+    "str.srv.export_logs_zip": "Exportar Logs (.zip)",
+    "str.srv.export_logs_ok_fmt": "[logs] Exportados {0} archivos a {1}",
+    "str.srv.export_logs_failed_fmt": "[logs] Error exportando logs: {0}"
   }
 }

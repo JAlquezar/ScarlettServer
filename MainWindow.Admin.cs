@@ -195,9 +195,9 @@ public partial class MainWindow
         if (!long.TryParse(TxtEditCash.Text.Trim(), out long cash)) cash = rec.Stats.Money;
         if (!long.TryParse(TxtEditBank.Text.Trim(), out long bank)) bank = rec.Stats.Bank;
         if (!int.TryParse(TxtEditLevel.Text.Trim(), out int lvl)) lvl = rec.Stats.Level;
-        double.TryParse(TxtEditPosX.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double px);
-        double.TryParse(TxtEditPosY.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double py);
-        double.TryParse(TxtEditPosZ.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double pz);
+        if (!TryParseCoord(TxtEditPosX.Text, out double px)) px = rec.Stats.PosX;
+        if (!TryParseCoord(TxtEditPosY.Text, out double py)) py = rec.Stats.PosY;
+        if (!TryParseCoord(TxtEditPosZ.Text, out double pz)) pz = rec.Stats.PosZ;
 
         PlayerStats next = rec.Stats;
         next.Money = Math.Max(0, cash);
@@ -215,16 +215,24 @@ public partial class MainWindow
         SelectPlayer(rec.PlayerId);
     }
 
+    private static bool TryParseCoord(string? raw, out double value) =>
+        double.TryParse((raw ?? "").Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
     private void OnTeleportPlayer(object sender, RoutedEventArgs e)
     {
         PlayerRecord? rec = RequireSelectedPlayer();
         if (rec is null) return;
 
+        if (!TryParseCoord(TxtEditPosX.Text, out double px) ||
+            !TryParseCoord(TxtEditPosY.Text, out double py) ||
+            !TryParseCoord(TxtEditPosZ.Text, out double pz))
+            return;
+
         _apiHost.ExecuteAdminAction(rec.PlayerId, "teleport", new Dictionary<string, string>
         {
-            ["x"] = TxtEditPosX.Text.Trim(),
-            ["y"] = TxtEditPosY.Text.Trim(),
-            ["z"] = TxtEditPosZ.Text.Trim(),
+            ["x"] = px.ToString("0.###", CultureInfo.InvariantCulture),
+            ["y"] = py.ToString("0.###", CultureInfo.InvariantCulture),
+            ["z"] = pz.ToString("0.###", CultureInfo.InvariantCulture),
         });
         SelectPlayer(rec.PlayerId);
     }

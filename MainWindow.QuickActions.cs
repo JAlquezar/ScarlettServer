@@ -227,4 +227,40 @@ public partial class MainWindow
         PopulateSyncFields();
         AppendLog($"[world-sync] Preset -> {weather} {hour:00}:{minute:00}");
     }
+
+    private async void OnExportServerLogsZip(object sender, RoutedEventArgs e)
+    {
+        if (BtnQuickExportLogs is not null) BtnQuickExportLogs.IsEnabled = false;
+        if (BtnConsoleExportLogs is not null) BtnConsoleExportLogs.IsEnabled = false;
+        try
+        {
+            string baseDir = ServerConfigStore.BaseDirectoryOf(_configPath);
+            string liveConsole = _apiHost.Logs.GetFilteredText("ALL");
+            ServerLogExportResult res = await Task.Run(() =>
+                ServerLogExporter.ExportServerLogsZip(baseDir, _config, liveConsole));
+
+            if (res.Ok)
+            {
+                AppendLog(I18n.F("str.srv.export_logs_ok_fmt", res.FileCount, res.ZipPath));
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                        "explorer.exe", $"/select,\"{res.ZipPath}\"")
+                    { UseShellExecute = true });
+                }
+                catch { }
+            }
+            else
+            {
+                string err = I18n.F("str.srv.export_logs_failed_fmt", res.Message);
+                AppendLog(err);
+                MessageBox.Show(this, err, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        finally
+        {
+            if (BtnQuickExportLogs is not null) BtnQuickExportLogs.IsEnabled = true;
+            if (BtnConsoleExportLogs is not null) BtnConsoleExportLogs.IsEnabled = true;
+        }
+    }
 }

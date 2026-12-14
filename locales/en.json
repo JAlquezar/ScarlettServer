@@ -385,6 +385,9 @@
     "str.srv.tour_step7_title": "7. Essentials vs Pro Mode",
     "str.srv.tour_step7_body": "Prefer a simpler view with just the essentials? Toggle Essentials Mode here and switch back to Pro anytime.",
     "str.srv.tour_step8_title": "8. Settings, auto-updates & guide",
-    "str.srv.tour_step8_body": "Configure your server name, ports, language, and auto-updates. Whenever you want to replay this guide, click right here."
+    "str.srv.tour_step8_body": "Configure your server name, ports, language, and auto-updates. Whenever you want to replay this guide, click right here.",
+    "str.srv.export_logs_zip": "Export Logs (.zip)",
+    "str.srv.export_logs_ok_fmt": "[logs] Exported {0} files to {1}",
+    "str.srv.export_logs_failed_fmt": "[logs] Failed to export logs: {0}"
   }
 }

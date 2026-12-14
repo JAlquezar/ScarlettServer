@@ -58,3 +58,10 @@ Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
     codec (`MessagePackCodec` / `scarlett_msgpack.h`), dependency graph / conflict
     detector, and opt-in `resources/scarlett-compat/` layer are 100% original Apache-2.0
     clean-room implementations (zero GPL/LGPL/source-available code copied).
+
+Opus 48 kHz Voice Router & Persistent Player Blocks (Tanda 30 part 1 / v2.3.0):
+- 2026-12-14: Added SNET2 binary `VoiceOpusFrame` (`0x15`, `Snet2Caps.VoiceOpus48k`)
+  routing and persistent per-player `VoiceBlockStore` (`data/voice_blocks.json`,
+  `/api/voice/blocks`, `/api/voice/block`) on `ScarlettServer.Core` — 100% clean-room
+  Apache-2.0 C# (.NET 8, 0 NuGet) interoperating with `libopus` (BSD-3-Clause, `xiph/opus`
+  `v1.5.2`) isolated on the client inside `scarlett_opus.dll`.

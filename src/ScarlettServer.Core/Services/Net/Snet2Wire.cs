@@ -24,8 +24,9 @@ public enum Snet2Caps : uint
     AreaHostAmbient = 1u << 4,
     VehicleDamageV2 = 1u << 5,
     ClockSync = 1u << 6,
+    VoiceOpus48k = 1u << 7,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync,
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k,
 }
 
 public enum Snet2Tag : byte
@@ -39,6 +40,7 @@ public enum Snet2Tag : byte
     NodeAppearance = 0x12,
     BucketAssign = 0x13,
     VehicleOwnership = 0x14,
+    VoiceOpusFrame = 0x15,
     LegacyTextTunnel = 0x20,
 }
 
@@ -105,6 +107,13 @@ public sealed record Snet2VehicleOwnership(
     uint VehNetId,
     string OwnerPlayerId,
     uint Epoch);
+
+public sealed record Snet2VoiceFrame(
+    string SenderId,
+    uint Sequence,
+    byte Channel,
+    byte Codec,
+    byte[] Payload);
 
 /// <summary>
 /// Clean-room binary SNET2 packet encoder/decoder with tolerant TLV parsing,

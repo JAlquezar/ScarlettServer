@@ -31,6 +31,7 @@ public sealed partial class ServerApiHost
         Webhooks = new DurableWebhookQueue(Path.Combine(dataDir, "webhook_queue.json"));
         Staff = new StaffGovernanceService(Path.Combine(dataDir, "staff_governance.json"));
         Rcon = new RconService();
+        InitVoiceService(dataDir);
         InitResourcesV2(dataDir);
     }
 
@@ -44,7 +45,11 @@ public sealed partial class ServerApiHost
         WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
         Resources.ScanAndReload();
         CoreEconomy.ReloadFromResources(Resources);
-        UdpRelay?.AntiCheat.UpdatePolicy(_config.AntiCheatEnabled, _config.AntiCheatStrikeKickThreshold);
+        if (UdpRelay is not null)
+        {
+            UdpRelay.AntiCheat.UpdatePolicy(_config.AntiCheatEnabled, _config.AntiCheatStrikeKickThreshold);
+            UdpRelay.VoiceBlocks = VoiceBlocks;
+        }
         Webhooks.StartWorker();
         Rcon.StartTcp(this, _config, ConfigFilePath);
         StartResourcesV2();
@@ -162,6 +167,9 @@ public sealed partial class ServerApiHost
             });
             return true;
         }
+
+        if (await HandleVoicePublicRoutesAsync(ctx, method, path))
+            return true;
 
         return await HandleResourceV2PublicRoutesAsync(ctx, method, path);
     }

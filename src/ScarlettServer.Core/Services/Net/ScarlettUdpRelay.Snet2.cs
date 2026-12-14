@@ -109,6 +109,10 @@ public sealed partial class ScarlettUdpRelay
                     if (Snet2NodeCodecs.TryDecodeBucketAssign(tlv.Payload, out Snet2BucketAssign ba))
                         SetPlayerRoutingBucket(peer.PlayerId, ba.BucketId, ba.WeatherOverride, ba.HourOverride, ba.MinuteOverride);
                     break;
+                case Snet2Tag.VoiceOpusFrame:
+                    if (Snet2NodeCodecs.TryDecodeVoiceFrame(tlv.Payload, out Snet2VoiceFrame vf))
+                        await RelaySnet2VoiceAsync(udp, sink, peer, vf, nowMs, ct);
+                    break;
                 case Snet2Tag.LegacyTextTunnel:
                     if (tlv.Payload.Length > 0)
                         await HandleLegacyTextTunnelAsync(udp, dispatch.SenderKey, remote, tlv.Payload, ct);

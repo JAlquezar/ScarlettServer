@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v2.2.0</span>
+          <span class="pill scarlet">Actual: v2.3.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer (Privado)</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Actualizado automáticamente con cada tanda · Última revisión: v2.2.0 · CfxLua 5.4 + QuickJS-ng, ACE, Resource Manager/Stream VFS y scarlett-compat (Tandas 28-29 · 2026-12-14)</span>
+      <span>Actualizado automáticamente con cada tanda · Última revisión: v2.3.0 · Router de Voz SNET2 Opus 48 kHz + VoiceBlockStore (Tanda 30 parte 1 · 2026-12-14)</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -543,11 +543,11 @@
         id: 30,
         status: "next",
         badge: "Siguiente",
-        version: "v2.3.0+",
+        version: "v2.3.0 → v2.4.0",
         title: "Tanda 30 · Voz Opus 48 kHz, Whitelist In-Launcher, Firmas Ed25519 e Integración Hub v0.4.0+",
         tasks: [
-          { done: false, text: "Router de voz para frames binarios Opus 48 kHz sobre SNET2 (respetando Routing Buckets y bloqueo persistente de jugadores) + endpoints de solicitud de Whitelist in-launcher" },
-          { done: false, text: "Heartbeats firmados Ed25519 hacia ScarlettBackend, descubrimiento LAN UDP, verificación opcional de perfil global del Hub y suscripción opt-in a la Banlist global compartida" }
+          { done: true, text: "Router de voz para frames binarios Opus 48 kHz sobre SNET2 (respetando Routing Buckets, proximidad/radio y bloqueo persistente en data/voice_blocks.json + /api/voice/block[s])" },
+          { done: false, text: "Endpoints de solicitud de Whitelist in-launcher, heartbeats firmados Ed25519 hacia ScarlettBackend, descubrimiento LAN UDP, verificación opcional de perfil global y Banlist global opt-in" }
         ]
       }
     ];

@@ -44,7 +44,12 @@ public sealed partial class ServerApiHost
     public bool MasterHeartbeatVerified { get; private set; }
     public string MasterHeartbeatSummary { get; private set; } = "";
 
-    public void AttachUdpRelay(ScarlettUdpRelay? relay) => UdpRelay = relay;
+    public void AttachUdpRelay(ScarlettUdpRelay? relay)
+    {
+        UdpRelay = relay;
+        if (relay is not null && VoiceBlocks is not null)
+            relay.VoiceBlocks = VoiceBlocks;
+    }
 
     public async Task SendHeartbeatOnceAsync(CancellationToken ct)
     {

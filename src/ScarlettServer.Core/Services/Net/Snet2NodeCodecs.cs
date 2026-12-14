@@ -260,6 +260,41 @@ public static class Snet2NodeCodecs
         return true;
     }
 
+    public static byte[] EncodeVoiceFrame(Snet2VoiceFrame f)
+    {
+        byte[] sid = Encoding.UTF8.GetBytes(f.SenderId ?? "");
+        int sl = Math.Min(64, sid.Length);
+        int plen = Math.Clamp(f.Payload?.Length ?? 0, 0, 512);
+        byte[] b = new byte[1 + 1 + 4 + 1 + sl + 2 + plen];
+        int p = 0;
+        b[p++] = f.Codec;
+        b[p++] = f.Channel;
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(p, 4), f.Sequence); p += 4;
+        b[p++] = (byte)sl;
+        sid.AsSpan(0, sl).CopyTo(b.AsSpan(p)); p += sl;
+        BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(p, 2), (ushort)plen); p += 2;
+        if (plen > 0) f.Payload.AsSpan(0, plen).CopyTo(b.AsSpan(p));
+        return b;
+    }
+
+    public static bool TryDecodeVoiceFrame(ReadOnlySpan<byte> b, out Snet2VoiceFrame frame)
+    {
+        frame = default!;
+        if (b.Length < 9) return false;
+        int p = 0;
+        byte codec = b[p++];
+        byte channel = b[p++];
+        uint seq = BinaryPrimitives.ReadUInt32LittleEndian(b.Slice(p, 4)); p += 4;
+        int sl = b[p++];
+        if (sl > 64 || b.Length < p + sl + 2) return false;
+        string senderId = Encoding.UTF8.GetString(b.Slice(p, sl)); p += sl;
+        int plen = BinaryPrimitives.ReadUInt16LittleEndian(b.Slice(p, 2)); p += 2;
+        if (plen > 512 || b.Length < p + plen) return false;
+        byte[] payload = plen > 0 ? b.Slice(p, plen).ToArray() : Array.Empty<byte>();
+        frame = new Snet2VoiceFrame(senderId, seq, channel, codec, payload);
+        return true;
+    }
+
     private static int QuantMm(double meters) =>
         double.IsFinite(meters) ? (int)Math.Clamp(Math.Round(meters * 1000.0), -2_000_000_000.0, 2_000_000_000.0) : 0;
 

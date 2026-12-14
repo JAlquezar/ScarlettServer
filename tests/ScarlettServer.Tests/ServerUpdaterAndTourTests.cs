@@ -129,4 +129,38 @@ public sealed class ServerUpdaterAndTourTests
             try { File.Delete(tempCfg); } catch { }
         }
     }
+
+    [Fact]
+    public void I18n_PartialDiskLocale_MergesWithEmbeddedKeys()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"scarlett-srv-i18n-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            // Simulate an older disk locale file that lacks newer tour keys.
+            File.WriteAllText(
+                Path.Combine(tempDir, "es.json"),
+                """
+                {
+                  "_meta": { "code": "es", "name": "Spanish", "nativeName": "Español", "authors": "OldDisk" },
+                  "strings": {
+                    "str.srv.start": "Arrancar custom"
+                  }
+                }
+                """,
+                Encoding.UTF8);
+
+            I18n.Apply("es", tempDir);
+
+            Assert.Equal("Arrancar custom", I18n.T("str.srv.start"));
+            Assert.NotEqual("str.srv.tour_step1_title", I18n.T("str.srv.tour_step1_title"));
+            Assert.NotEqual("str.srv.tour_skip", I18n.T("str.srv.tour_skip"));
+        }
+        finally
+        {
+            I18n.Apply("es");
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
 }

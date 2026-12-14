@@ -175,7 +175,23 @@ public static class I18n
         string name = string.IsNullOrWhiteSpace(pack._meta?.Name) ? c : pack._meta.Name.Trim();
         string native = string.IsNullOrWhiteSpace(pack._meta?.NativeName) ? name : pack._meta.NativeName.Trim();
         string authors = pack._meta?.Authors?.Trim() ?? "";
-        map[c] = (new LocaleDescriptor(c, name, native, authors, source), pack);
+
+        LocalePack mergedPack = pack;
+        if (map.TryGetValue(c, out var existing) && existing.Item2.Strings is not null)
+        {
+            var merged = new Dictionary<string, string>(existing.Item2.Strings, StringComparer.OrdinalIgnoreCase);
+            if (pack.Strings is not null)
+            {
+                foreach (var kv in pack.Strings)
+                {
+                    if (!string.IsNullOrEmpty(kv.Value))
+                        merged[kv.Key] = kv.Value;
+                }
+            }
+            mergedPack = new LocalePack { _meta = pack._meta ?? existing.Item2._meta, Strings = merged };
+        }
+
+        map[c] = (new LocaleDescriptor(c, name, native, authors, source), mergedPack);
     }
 
     private static bool TryLoadEmbedded(string code, out LocalePack? pack)

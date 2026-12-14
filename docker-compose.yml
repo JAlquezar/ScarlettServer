@@ -1,0 +1,23 @@
+services:
+  scarlett-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scarlett-server
+    restart: unless-stopped
+    ports:
+      - "27020:27020/tcp"
+      - "27019:27019/udp"
+      - "127.0.0.1:27021:27021/tcp"
+    environment:
+      SCARLETT_CONFIG: /data/server-config.json
+      SCARLETT_SERVER_NAME: "Scarlett Dedicated Server"
+      SCARLETT_VISIBILITY: "private"
+      SCARLETT_HTTP_PORT: "27020"
+      SCARLETT_UDP_PORT: "27019"
+      # Set your strong admin / RCON secrets before exposing publicly:
+      SCARLETT_ADMIN_KEY: "${SCARLETT_ADMIN_KEY:-}"
+      SCARLETT_RCON_PASSWORD: "${SCARLETT_RCON_PASSWORD:-}"
+      SCARLETT_PRESET: "${SCARLETT_PRESET:-}"
+    volumes:
+      - ./scarlett-data:/data

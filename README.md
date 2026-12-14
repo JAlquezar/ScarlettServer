@@ -1,8 +1,8 @@
-# Scarlett Server Host (`v1.0.0`)
+# Scarlett Server Host (`v2.1.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
-- **Zero external NuGet dependencies** (`.NET 8`, WPF + `--headless` CLI).
+- **Zero external NuGet dependencies** across `ScarlettServer.Core` (`.NET 8`), `ScarlettServer.Headless` (Linux `x64`/`arm64`, Windows `x64`, macOS `arm64`/`x64`), and optional Windows WPF Desktop UI.
 - **Zero dependency on Menyoo or external mods** in core mode: uses `ScarlettUdpRelay` (async UDP peer relay built in C#), `PlayerDatabase`, `ModerationService`, `ServerModsService`, and `AdminCommandQueue`.
 - **Does a dedicated 2nd PC need GTA 6 installed?** **No.** A dedicated server PC does **not** need the ~121 GB game files or a high-end GPU. It only needs Windows 10/11 + **.NET 8 Desktop Runtime** (or a self-contained build) and open TCP/UDP ports (or a virtual LAN such as Tailscale / ZeroTier).
 
@@ -19,10 +19,10 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 7. **Economy Item Catalog, Waypoints, Rich Identity & Discord Webhooks (`v0.4.0`)**: editable `data/items.json` catalog & `data/waypoints.json` with 1-click individual or mass teleport, rich server branding (`BannerUrl`, `RulesText`, `DiscordUrl`, `WebsiteUrl`), rotating global announcements & scheduled restart countdowns, plus zero-NuGet Discord Webhook embeds for start/stop/joins/kicks/bans.
 8. **Real-Time World Sync, Modular Resources & 2nd-PC Deployment (`v0.5.0`)**: server-authoritative weather/clock/entity sync (`WorldSyncService` + UDP `SYNC:` / `PING` / `WORLD:` broadcasts in `ScarlettUdpRelay`), hot-reloadable `resources/<id>/manifest.json` packs with SHA-256 verification and safe distribution (`/api/resources`), multi-instance `--profile <name>`, auto-restart headless watchdog, and 2nd-PC startup Scheduled Task script generator.
 9. **Embedded Web Admin Panel, Self-Updater & Load-Tested CI (`v1.0.0`)**: self-contained mobile/desktop Web Admin UI served on `GET /admin` (secured by `X-Admin-Key`), SHA-256 host self-updater (`ServerUpdater` with `--wait-pid` & rollback), automated `dotnet test` suite (including a 72-session concurrent load test), and self-contained `win-x64` single-file GitHub Actions CI/Release pipelines.
-10. **Headless CLI Mode**: run on a headless 2nd PC or Windows VPS without UI:
-   ```powershell
-   ScarlettServer.exe --headless --profile main-eu
-   ```
+10. **Headless Multiplatform CLI & Containers (`v2.1.0`)**: run `ScarlettServer.Headless` natively on Linux/macOS/Windows, Docker Compose (`Dockerfile`), hardened `systemd`, or Pterodactyl (`deploy/`). Features Anti-Cheat v2, Lag Compensation, strict-CSP `/admin`, World Presets (`freeroam` / `rp-starter` / `sandbox`), Interactive Rules Gate (`/api/rules/accept`), TCP/HTTP RCON, Durable Webhooks, Staff Shifts/Approvals, `scarlett-core` modular economy, `StateBags`, `KVP`, and OS-native WAL SQLite3 persistence.
+    ```bash
+    dotnet run --project src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -- --preset freeroam
+    ```
 
 ## HTTP Endpoints
 

@@ -1,0 +1,32 @@
+[Unit]
+Description=Scarlett Server Host (Headless .NET 8)
+Documentation=https://github.com/JAlquezar/ScarlettServer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scarlett
+Group=scarlett
+WorkingDirectory=/opt/scarlett-server
+ExecStart=/usr/bin/dotnet /opt/scarlett-server/ScarlettServer.Headless.dll --config /var/lib/scarlett-server/server-config.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ReadWritePaths=/var/lib/scarlett-server
+
+[Install]
+WantedBy=multi-user.target

@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ScarlettServer.csproj" />
+    <ProjectReference Include="..\..\src\ScarlettServer.Core\ScarlettServer.Core.csproj" />
+    <ProjectReference Include="..\..\src\ScarlettServer.Headless\ScarlettServer.Headless.csproj" />
   </ItemGroup>
 
 </Project>

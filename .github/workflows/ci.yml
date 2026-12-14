@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  build-and-test-windows:
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -18,8 +18,30 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Build Release
-        run: dotnet build ScarlettServer.csproj -c Release --nologo
+      - name: Build Core, Headless & WPF Release
+        run: |
+          dotnet build src/ScarlettServer.Core/ScarlettServer.Core.csproj -c Release --nologo
+          dotnet build src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release --nologo
+          dotnet build ScarlettServer.csproj -c Release --nologo
 
       - name: Run Unit & Load Tests
         run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo
+
+  build-headless-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build Core & Headless (Linux x64)
+        run: |
+          dotnet build src/ScarlettServer.Core/ScarlettServer.Core.csproj -c Release --nologo
+          dotnet build src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release --nologo
+
+      - name: Smoke Test SNET2 Stress Harness
+        run: dotnet run --project src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -- --stress-test 16

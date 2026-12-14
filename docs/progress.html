@@ -495,32 +495,32 @@
       },
       {
         id: 26,
-        status: "next",
-        badge: "Siguiente",
+        status: "done",
+        badge: "Completada",
         version: "v2.1.0",
         title: "Tanda 26 · Separación Multiplataforma (ScarlettServer.Core + Headless Linux, Windows y macOS)",
         tasks: [
-          { done: false, text: "Separar ScarlettServer.Core y ScarlettServer.Headless en .NET 8 multiplataforma puro (0 dependencias WPF/Win32): compilación nativa para Linux (linux-x64 / linux-arm64), Windows (win-x64) y macOS (osx-arm64 / osx-x64)" },
-          { done: false, text: "Mantener el panel web embebido (/admin, CSP estricto default-src 'self') como interfaz universal en todos los SO y dejar la app WPF como cliente de administración local opcional solo para Windows" },
-          { done: false, text: "Empaquetado listo para hosting profesional: Dockerfile multi-arch, docker-compose.yml, guía systemd hardened y egg oficial de Pterodactyl" }
+          { done: true, text: "Separados ScarlettServer.Core y ScarlettServer.Headless en .NET 8 multiplataforma puro (0 dependencias WPF/Win32): compilación nativa para Linux (linux-x64 / linux-arm64), Windows (win-x64) y macOS (osx-arm64 / osx-x64)" },
+          { done: true, text: "Panel web embebido (/admin, CSP estricto default-src 'self' + /admin/app.{css,js,svg}) como interfaz universal en todos los SO y app WPF opcional solo para Windows con modo Esencial" },
+          { done: true, text: "Empaquetado listo para hosting profesional: Dockerfile multi-arch, docker-compose.yml, unidad systemd hardened, egg oficial de Pterodactyl y deploy/README.md" }
         ]
       },
       {
         id: 27,
-        status: "planned",
-        badge: "Planificada",
-        version: "v2.1.x",
+        status: "done",
+        badge: "Completada",
+        version: "v2.1.0",
         title: "Tanda 27 · Anti-Cheat v2 + Lag Compensation, Panel Essentials, Operaciones Pro y scarlett-core",
         tasks: [
-          { done: false, text: "Anti-Cheat v2 + Lag Compensation: envolventes OnFoot/Vehicle (gracia 2 s solo al salir), PendingSnapBack ante TP/respawn/Creator, timestamps por vehículo, protección de coches aparcados con observadores cercanos (<= 160 m) y anti-godmode" },
-          { done: false, text: "Simplificar Desktop y /admin a modo Essentials + presets de mundo (freeroam/rp-starter/sandbox), puerta de reglas interactiva, consola/RCON, webhooks duraderos con reintentos y aprobaciones/turnos opcionales de staff" },
-          { done: false, text: "Extraer la economía actual (ServerApiHost.Economy.cs) al recurso por defecto scarlett-core (Apache-2.0); el núcleo conserva identidad, save online aislado, StateBags, KVP y capa SQLite estructurada" }
+          { done: true, text: "Anti-Cheat v2 + Lag Compensation: envolventes OnFoot/GroundVehicle/Air (gracia 2 s solo al salir), PendingSnapBack ante TP/respawn/Creator, timestamps por vehículo, protección de coches aparcados con observadores cercanos (<= 160 m) y anti-godmode" },
+          { done: true, text: "Panel Desktop y /admin con modo Essentials, presets de mundo (freeroam/rp-starter/sandbox), puerta de reglas interactiva (/api/rules/accept + 428), consola/RCON TCP+HTTP, webhooks duraderos con reintentos en disco y aprobaciones/turnos opcionales de staff" },
+          { done: true, text: "Economía extraída al recurso por defecto resources/scarlett-core/ (Apache-2.0); núcleo conserva identidad, save online aislado, StateBags, KVP y capa SQLite3 WAL estructurada (0 NuGet, con fallback atómico JSON)" }
         ]
       },
       {
         id: 28,
-        status: "planned",
-        badge: "Planificada",
+        status: "next",
+        badge: "Siguiente",
         version: "v2.2.0",
         title: "Tanda 28 · Permisos ACE, Rate-Limits y Lector Estático fxmanifest / server.cfg",
         tasks: [

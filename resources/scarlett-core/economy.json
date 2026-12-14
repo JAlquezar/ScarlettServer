@@ -1,0 +1,14 @@
+[
+  { "id": "cheetah2", "name": "Grotti Cheetah Classic", "category": "vehicle", "price": 45000, "isVehicle": true },
+  { "id": "coquette4", "name": "Invetero Coquette D10", "category": "vehicle", "price": 65000, "isVehicle": true },
+  { "id": "gauntlet4", "name": "Bravado Gauntlet Hellfire", "category": "vehicle", "price": 38000, "isVehicle": true },
+  { "id": "buffalo6", "name": "Bravado Buffalo STX", "category": "vehicle", "price": 28000, "isVehicle": true },
+  { "id": "sanchez", "name": "Maibatsu Sanchez", "category": "vehicle", "price": 8000, "isVehicle": true },
+  { "id": "buzzard", "name": "Bottcher Buzzard", "category": "vehicle", "price": 150000, "isVehicle": true },
+  { "id": "lazer", "name": "P-996 LAZER", "category": "vehicle", "price": 350000, "isVehicle": true },
+  { "id": "medkit_pack", "name": "Medkit + Full Armor", "category": "medical", "price": 500, "isVehicle": false },
+  { "id": "repair_kit", "name": "Vehicle Repair Kit", "category": "tools", "price": 400, "isVehicle": false },
+  { "id": "ammo", "name": "Ammo Refill", "category": "ammo", "price": 200, "isVehicle": false },
+  { "id": "WEAPON_MELEE_KNIFE", "name": "Combat Knife", "category": "weapon", "price": 300, "isVehicle": false },
+  { "id": "WEAPON_MINIGUN", "name": "Minigun", "category": "weapon", "price": 25000, "isVehicle": false }
+]

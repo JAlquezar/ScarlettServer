@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ScarlettServer.Headless</AssemblyName>
+    <RootNamespace>ScarlettServer.Headless</RootNamespace>
+    <Version>2.1.0</Version>
+    <Authors>JAlquezar</Authors>
+    <Company>Scarlett</Company>
+    <Product>Scarlett Server Headless</Product>
+    <Description>Cross-platform .NET 8 headless dedicated server CLI for Linux (x64/arm64), Windows (x64), and macOS (arm64/x64).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScarlettServer.Core\ScarlettServer.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\locales\*.json" Link="locales\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

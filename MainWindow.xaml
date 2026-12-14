@@ -50,6 +50,10 @@
           <DockPanel VerticalAlignment="Center">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True">
+              <Button x:Name="BtnEssentialsMode" Style="{StaticResource HeaderPillBtn}" Margin="0,0,6,0"
+                      Click="OnToggleEssentialsMode">
+                <TextBlock x:Name="TxtEssentialsMode" Text="{DynamicResource str.srv.mode_full}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </Button>
               <Button x:Name="BtnHeaderLang" Style="{StaticResource HeaderPillBtn}" Margin="0,0,6,0"
                       ToolTip="EN / ES" Click="OnToggleQuickLanguage">
                 <StackPanel Orientation="Horizontal">

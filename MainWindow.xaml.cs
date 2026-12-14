@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         RefreshBansList();
         RefreshSecurityViews();
         RefreshWorldViews();
+        ApplyEssentialsModeLayout();
         RefreshUiState();
     }
 
@@ -86,6 +87,7 @@ public partial class MainWindow : Window
         RefreshBansList();
         RefreshSecurityViews();
         RefreshWorldViews();
+        ApplyEssentialsModeLayout();
         if (!string.IsNullOrWhiteSpace(_selectedPlayerId))
             SelectPlayer(_selectedPlayerId);
         else

@@ -1,0 +1,72 @@
+{
+  "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-14T14:00:00+00:00",
+  "name": "Scarlett Server Host",
+  "author": "scarlett@jalquezar.com",
+  "description": "Cross-platform .NET 8 clean-room dedicated multiplayer server (SNET2 UDP, HTTP API + /admin web panel, RCON, SQLite, resource system).",
+  "features": null,
+  "docker_images": {
+    ".NET 8": "ghcr.io/parkervcp/yolks:dotnet_8"
+  },
+  "file_denylist": [],
+  "startup": "dotnet ScarlettServer.Headless.dll --config /home/container/server-config.json --http-port {{SERVER_PORT}} --udp-port {{UDP_PORT}}",
+  "config": {
+    "files": "{}",
+    "startup": "{\r\n    \"done\": \"ready on http://\"\r\n}",
+    "logs": "{}",
+    "stop": "/stop"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nset -e\ncd /mnt/server\necho 'ScarlettServer Headless egg ready. Upload ScarlettServer.Headless publish artifacts or build with dotnet publish -c Release.'\nmkdir -p /mnt/server/data /mnt/server/resources\n",
+      "container": "mcr.microsoft.com/dotnet/sdk:8.0",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "UDP Relay Port",
+      "description": "UDP port for SNET2 & legacy peer sync.",
+      "env_variable": "UDP_PORT",
+      "default_value": "27019",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|integer|between:1024,65535",
+      "field_type": "text"
+    },
+    {
+      "name": "Admin API Key",
+      "description": "X-Admin-Key protecting /admin and /api/admin/* endpoints.",
+      "env_variable": "SCARLETT_ADMIN_KEY",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:128",
+      "field_type": "text"
+    },
+    {
+      "name": "RCON Password",
+      "description": "Optional password enabling TCP RCON on port 27021.",
+      "env_variable": "SCARLETT_RCON_PASSWORD",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:128",
+      "field_type": "text"
+    },
+    {
+      "name": "World Preset",
+      "description": "Optional startup preset: freeroam, rp-starter, or sandbox.",
+      "env_variable": "SCARLETT_PRESET",
+      "default_value": "freeroam",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|in:freeroam,rp-starter,sandbox",
+      "field_type": "text"
+    }
+  ]
+}

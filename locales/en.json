@@ -348,6 +348,10 @@
     "str.srv.save_tpl_pick": "Set Save .zip",
     "str.srv.save_tpl_clear": "Remove",
     "str.srv.save_tpl_none": "None set (clients use Master Hub fallback or local 100% backup).",
-    "str.srv.save_tpl_cleared": "Server online save template cleared."
+    "str.srv.save_tpl_cleared": "Server online save template cleared.",
+    "str.srv.mode_essentials": "Essentials",
+    "str.srv.mode_full": "Pro Mode",
+    "str.srv.essentials_on_toast": "Essentials mode enabled (advanced tabs hidden).",
+    "str.srv.essentials_off_toast": "Pro mode enabled (all tabs visible)."
   }
 }

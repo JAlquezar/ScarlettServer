@@ -348,6 +348,10 @@
     "str.srv.save_tpl_pick": "Elegir Save .zip",
     "str.srv.save_tpl_clear": "Quitar",
     "str.srv.save_tpl_none": "Sin plantilla (los clientes usarán el fallback del Hub o su backup local).",
-    "str.srv.save_tpl_cleared": "Plantilla de save online quitada."
+    "str.srv.save_tpl_cleared": "Plantilla de save online quitada.",
+    "str.srv.mode_essentials": "Esencial",
+    "str.srv.mode_full": "Modo Pro",
+    "str.srv.essentials_on_toast": "Modo Esencial activado (pestañas avanzadas ocultas).",
+    "str.srv.essentials_off_toast": "Modo Pro activado (todas las pestañas visibles)."
   }
 }

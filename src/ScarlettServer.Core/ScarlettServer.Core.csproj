@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ScarlettServer.Core</AssemblyName>
+    <RootNamespace>ScarlettServer</RootNamespace>
+    <Version>2.1.0</Version>
+    <Authors>JAlquezar</Authors>
+    <Company>Scarlett</Company>
+    <Product>Scarlett Server Core</Product>
+    <Description>Cross-platform .NET 8 dedicated server core for Scarlett Ecosystem (SNET2 encrypted UDP, HTTP/RCON API, Anti-Cheat v2, StateBags, KVP, SQLite storage).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\locales\en.json" LogicalName="ScarlettServer.locales.en.json" />
+    <EmbeddedResource Include="..\..\locales\es.json" LogicalName="ScarlettServer.locales.es.json" />
+  </ItemGroup>
+
+</Project>

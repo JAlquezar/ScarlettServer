@@ -5,5 +5,9 @@ obj/
 *.suo
 *.log
 server-config.json
+data/
+logs/
+profiles/
+dist/
 .DS_Store
 Thumbs.db

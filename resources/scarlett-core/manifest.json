@@ -1,0 +1,10 @@
+{
+  "id": "scarlett-core",
+  "name": "Scarlett Core Economy",
+  "version": "2.1.0",
+  "author": "Scarlett",
+  "description": "Default modular shop, banking, and vehicle ownership catalog.",
+  "entryFile": "economy.json",
+  "autoStart": true,
+  "clientDistribute": true
+}

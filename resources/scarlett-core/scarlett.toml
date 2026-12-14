@@ -1,0 +1,10 @@
+[resource]
+id = "scarlett-core"
+name = "Scarlett Core Economy"
+version = "2.1.0"
+author = "Scarlett"
+license = "Apache-2.0"
+description = "Default modular shop, banking, and vehicle ownership catalog extracted from core."
+auto_start = true
+client_distribute = true
+entry = "economy.json"

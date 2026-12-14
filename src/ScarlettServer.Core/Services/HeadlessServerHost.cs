@@ -23,6 +23,9 @@ public sealed class HeadlessLaunchOptions
     public bool ValidateResourcesOnly { get; init; }
     public string? ValidateResourcesDir { get; init; }
     public int WaitPid { get; init; }
+    public bool CheckUpdateOnly { get; init; }
+    public bool AutoUpdate { get; init; }
+    public bool ForceTour { get; init; }
 }
 
 /// <summary>
@@ -74,6 +77,7 @@ public sealed class HeadlessServerHost : IDisposable
         string? serverName = Environment.GetEnvironmentVariable("SCARLETT_SERVER_NAME");
         string? visibility = Environment.GetEnvironmentVariable("SCARLETT_VISIBILITY");
         bool withBot = false, stress = false, showVer = false, showHelp = false, validateRes = false;
+        bool checkUpdate = false, autoUpdate = false, forceTour = false;
         string? validateDir = null;
         int stressClients = 60, waitPid = 0;
 
@@ -83,6 +87,9 @@ public sealed class HeadlessServerHost : IDisposable
             if (a.Equals("--version", StringComparison.OrdinalIgnoreCase) || a.Equals("-v", StringComparison.OrdinalIgnoreCase)) showVer = true;
             else if (a.Equals("--help", StringComparison.OrdinalIgnoreCase) || a.Equals("-h", StringComparison.OrdinalIgnoreCase)) showHelp = true;
             else if (a.Equals("--with-bot", StringComparison.OrdinalIgnoreCase)) withBot = true;
+            else if (a.Equals("--check-update", StringComparison.OrdinalIgnoreCase)) checkUpdate = true;
+            else if (a.Equals("--auto-update", StringComparison.OrdinalIgnoreCase)) autoUpdate = true;
+            else if (a.Equals("--tour", StringComparison.OrdinalIgnoreCase)) forceTour = true;
             else if (a.Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) configPath = args[++i];
             else if (a.Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) profile = args[++i];
             else if (a.Equals("--preset", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) preset = args[++i];
@@ -128,6 +135,9 @@ public sealed class HeadlessServerHost : IDisposable
             ValidateResourcesOnly = validateRes,
             ValidateResourcesDir = validateDir,
             WaitPid = waitPid,
+            CheckUpdateOnly = checkUpdate,
+            AutoUpdate = autoUpdate,
+            ForceTour = forceTour,
         };
     }
 

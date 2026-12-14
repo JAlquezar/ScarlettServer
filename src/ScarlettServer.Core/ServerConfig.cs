@@ -89,6 +89,11 @@ public sealed class ServerConfig
     public int LanDiscoveryPort { get; set; } = 27029;
     public string HubPublicKeyHex { get; set; } = "";
 
+    // Auto-updates & Interactive Onboarding Tour
+    public bool AutoCheckUpdates { get; set; } = true;
+    public bool OnboardingTourCompleted { get; set; }
+    public int OnboardingTourVersion { get; set; }
+
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
 

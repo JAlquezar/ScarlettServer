@@ -18,7 +18,7 @@
   </shell:WindowChrome.WindowChrome>
 
   <Border x:Name="BorderWindowFrame" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
-    <Grid>
+    <Grid x:Name="ServerRootGrid">
       <!-- Atmospheric GTA VI inspired backdrop + ambient radial glows -->
       <Image Source="assets/backdrop.png" Stretch="UniformToFill" Opacity="0.54" IsHitTestVisible="False"/>
       <Rectangle IsHitTestVisible="False">
@@ -50,6 +50,8 @@
           <DockPanel VerticalAlignment="Center">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True">
+              <Button x:Name="BtnHeaderHostUpdate" Style="{StaticResource BtnAccent}" Padding="10,4" FontSize="11"
+                      Margin="0,0,8,0" Visibility="Collapsed" Click="OnApplyHostUpdate"/>
               <Button x:Name="BtnEssentialsMode" Style="{StaticResource HeaderPillBtn}" Margin="0,0,6,0"
                       Click="OnToggleEssentialsMode">
                 <TextBlock x:Name="TxtEssentialsMode" Text="{DynamicResource str.srv.mode_full}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -207,6 +209,26 @@
             <!-- PAGE 1: OVERVIEW -->
             <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto" Padding="0,0,4,4">
               <StackPanel>
+                <!-- Host Update Banner -->
+                <Border x:Name="BorderHostUpdate" Style="{StaticResource Card}" BorderBrush="{StaticResource ScarletBorder}"
+                        Margin="0,0,0,14" Padding="14" Visibility="Collapsed">
+                  <StackPanel>
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnHostUpdateNow" Content="{DynamicResource str.srv.update_now_btn}" Style="{StaticResource BtnAccent}"
+                                Padding="12,6" Margin="0,0,8,0" Click="OnApplyHostUpdate"/>
+                        <Button x:Name="BtnHostReleaseNotes" Content="{DynamicResource str.srv.update_notes_btn}" Style="{StaticResource BtnSm}"
+                                Padding="10,6" Click="OnOpenHostReleaseNotes"/>
+                      </StackPanel>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtHostUpdateBanner" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                        <TextBlock x:Name="TxtHostUpdateSub" Text="{DynamicResource str.srv.update_banner_sub}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,2,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                    <ProgressBar x:Name="BarHostUpdate" Height="5" Minimum="0" Maximum="1" Margin="0,10,0,0" Visibility="Collapsed"/>
+                  </StackPanel>
+                </Border>
+
                 <!-- Hero Status Card with Circular Telemetry Gauge -->
                 <Border Style="{StaticResource CardHero}">
                   <Grid>
@@ -1270,7 +1292,7 @@
                       </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}">
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                       <StackPanel>
                         <TextBlock Text="{DynamicResource str.srv.lang_hdr}" Style="{StaticResource H2}"/>
                         <TextBlock Text="{DynamicResource str.srv.lang_label}" Style="{StaticResource LabelSmall}"/>
@@ -1281,6 +1303,19 @@
                           <Button Content="{DynamicResource str.srv.export_template}" Style="{StaticResource BtnSm}" Margin="0,0,8,4" Click="OnExportLocaleTemplate"/>
                           <Button Content="{DynamicResource str.srv.reload_locales}" Style="{StaticResource BtnSm}" Margin="0,0,0,4" Click="OnReloadLocales"/>
                         </WrapPanel>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                      <StackPanel>
+                        <TextBlock Text="{DynamicResource str.srv.updates_guide_hdr}" Style="{StaticResource H2}"/>
+                        <TextBlock x:Name="TxtHostVersionInfo" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,6,0,8" Text="—"/>
+                        <CheckBox x:Name="ChkAutoCheckHostUpdates" Content="{DynamicResource str.srv.auto_update_check}" IsChecked="True" Margin="0,0,0,10"/>
+                        <WrapPanel>
+                          <Button x:Name="BtnCheckHostUpdateSettings" Content="{DynamicResource str.srv.check_update_short}" Style="{StaticResource Btn}" Margin="0,0,8,4" Click="OnCheckHostUpdate"/>
+                          <Button x:Name="BtnReplayServerTour" Content="{DynamicResource str.srv.tour_replay_btn}" Style="{StaticResource Btn}" Margin="0,0,0,4" Click="OnReplayServerTour"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="TxtHostUpdateStatus" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,8,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
                       </StackPanel>
                     </Border>
                   </StackPanel>
@@ -1379,6 +1414,37 @@
             </Border>
           </Grid>
         </Grid>
+      </Grid>
+
+      <!-- Interactive Spotlight Onboarding Overlay -->
+      <Grid x:Name="TourOverlay" Visibility="Collapsed" Panel.ZIndex="999">
+        <Path x:Name="TourBackdropPath" Fill="#BA06080D" IsHitTestVisible="True"/>
+        <Canvas x:Name="TourCanvas" IsHitTestVisible="True">
+          <Border x:Name="TourSpotlightRing" BorderBrush="{StaticResource Scarlet}" BorderThickness="2" CornerRadius="12" IsHitTestVisible="False">
+            <Border.Effect>
+              <DropShadowEffect Color="#E23B4E" BlurRadius="18" ShadowDepth="0" Opacity="0.72"/>
+            </Border.Effect>
+          </Border>
+          <Border x:Name="TourCard" Width="376" Background="#F5141924" BorderBrush="{StaticResource ScarletBorder}" BorderThickness="1.5" CornerRadius="14" Padding="18">
+            <Border.Effect>
+              <DropShadowEffect Color="#000000" BlurRadius="28" ShadowDepth="6" Opacity="0.7"/>
+            </Border.Effect>
+            <StackPanel>
+              <DockPanel Margin="0,0,0,10">
+                <Button x:Name="BtnTourSkip" DockPanel.Dock="Right" Content="{DynamicResource str.srv.tour_skip}" Style="{StaticResource BtnSm}" Padding="9,4" Click="OnTourSkip"/>
+                <Border Background="{StaticResource ScarletTint}" BorderBrush="{StaticResource ScarletBorder}" BorderThickness="1" CornerRadius="8" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtTourStepBadge" Text="1 / 8" FontFamily="Bahnschrift, Segoe UI" FontSize="11" FontWeight="Bold" Foreground="#FFD4DA"/>
+                </Border>
+              </DockPanel>
+              <TextBlock x:Name="TxtTourTitle" Text="Welcome" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Text}" TextWrapping="Wrap"/>
+              <TextBlock x:Name="TxtTourBody" Text="" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,16" LineHeight="19"/>
+              <DockPanel>
+                <Button x:Name="BtnTourNext" DockPanel.Dock="Right" Content="{DynamicResource str.srv.tour_next}" Style="{StaticResource BtnAccent}" Padding="14,7" Click="OnTourNext"/>
+                <Button x:Name="BtnTourPrev" DockPanel.Dock="Left" Content="{DynamicResource str.srv.tour_prev}" Style="{StaticResource Btn}" Padding="12,7" HorizontalAlignment="Left" Click="OnTourPrev"/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+        </Canvas>
       </Grid>
     </Grid>
   </Border>

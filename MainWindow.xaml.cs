@@ -18,14 +18,16 @@ public partial class MainWindow : Window
     private readonly ScarlettUdpRelay _udpRelay = new();
     private readonly RelayProcess _externalRelay = new();
     private readonly DispatcherTimer _statsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly bool _forceTour;
     private ServerConfig _config;
     private bool _clearPasswordPending;
     private bool _suppressUiEvents;
 
-    public MainWindow(string? configPath = null, string? profileName = null)
+    public MainWindow(string? configPath = null, string? profileName = null, bool forceTour = false)
     {
         _configPath = configPath;
         _profileName = profileName;
+        _forceTour = forceTour;
         _config = ServerConfigStore.Load(_configPath);
         if (string.IsNullOrWhiteSpace(_config.RelayExePath))
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
@@ -67,6 +69,24 @@ public partial class MainWindow : Window
         RefreshWorldViews();
         ApplyEssentialsModeLayout();
         RefreshUiState();
+        Loaded += OnMainWindowLoaded;
+        SizeChanged += OnMainWindowSizeChanged;
+    }
+
+    private void OnMainWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_config.AutoCheckUpdates)
+            _ = CheckHostUpdateAsync(silent: true);
+
+        if (_forceTour || !_config.OnboardingTourCompleted || _config.OnboardingTourVersion < ServerTourVersion)
+        {
+            Dispatcher.BeginInvoke(async () =>
+            {
+                await Task.Delay(320);
+                if (IsLoaded)
+                    StartServerTour();
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
     }
 
     private string? ExtraLocalesDir =>
@@ -88,6 +108,7 @@ public partial class MainWindow : Window
         RefreshSecurityViews();
         RefreshWorldViews();
         ApplyEssentialsModeLayout();
+        RefreshServerTourLocalization();
         if (!string.IsNullOrWhiteSpace(_selectedPlayerId))
             SelectPlayer(_selectedPlayerId);
         else
@@ -185,6 +206,9 @@ public partial class MainWindow : Window
         TxtMasterServerUrl.Text = _config.MasterServerUrl;
         TxtRelayExePath.Text = _config.RelayExePath;
         ChkEnforceMods.IsChecked = _config.EnforceRequiredMods;
+        if (ChkAutoCheckHostUpdates is not null) ChkAutoCheckHostUpdates.IsChecked = _config.AutoCheckUpdates;
+        if (TxtHostVersionInfo is not null)
+            TxtHostVersionInfo.Text = $"{ServerUpdater.CurrentTag} · github.com/{ServerUpdater.RepoOwner}/{ServerUpdater.RepoName}";
         TxtModReason.Text = I18n.T("str.srv.mod_reason_default");
         TxtBanIpReason.Text = I18n.T("str.srv.ban_ip_default");
         PwdServerPassword.Clear();
@@ -240,6 +264,8 @@ public partial class MainWindow : Window
         _config.MasterServerUrl = TxtMasterServerUrl.Text.Trim();
         _config.RelayExePath = TxtRelayExePath.Text.Trim();
         _config.EnforceRequiredMods = ChkEnforceMods.IsChecked == true;
+        if (ChkAutoCheckHostUpdates is not null)
+            _config.AutoCheckUpdates = ChkAutoCheckHostUpdates.IsChecked == true;
 
         string newPass = PwdServerPassword.Password;
         if (_clearPasswordPending)

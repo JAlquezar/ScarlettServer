@@ -18,6 +18,12 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Build Native scarlett_script.dll
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File native/ScarlettScript/build_script.ps1
+          if (-not (Test-Path "native/ScarlettScript/out/scarlett_script.dll")) { throw "scarlett_script.dll not built" }
+
       - name: Build Core, Headless & WPF Release
         run: |
           dotnet build src/ScarlettServer.Core/ScarlettServer.Core.csproj -c Release --nologo
@@ -37,6 +43,11 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+
+      - name: Build Native libscarlett_script.so
+        run: |
+          bash native/ScarlettScript/build_script.sh
+          test -f native/ScarlettScript/out/libscarlett_script.so
 
       - name: Build Core & Headless (Linux x64)
         run: |

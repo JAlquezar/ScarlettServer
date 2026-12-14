@@ -1,3 +1,5 @@
+param([string]$CopyToDir = "")
+
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -67,7 +69,11 @@ link.exe /nologo /DLL /OUT:`"$dllOut`" `"$objDir\*.obj`" || exit /b 1
 
     Write-Output "Built $dllOut ($([math]::Round((Get-Item $dllOut).Length / 1KB, 1)) KB)"
 
-    # Mirror into ScarlettLauncher\plugins and ScarlettServer test/bin output if present
+    # Mirror into requested target dir or local ScarlettLauncher\plugins if present
+    if (-not [string]::IsNullOrWhiteSpace($CopyToDir)) {
+        New-Item -ItemType Directory -Force -Path $CopyToDir | Out-Null
+        Copy-Item $dllOut (Join-Path $CopyToDir 'scarlett_script.dll') -Force
+    }
     $launcherPlugins = 'D:\GTA 6\ScarlettLauncher\plugins'
     if (Test-Path $launcherPlugins) {
         Copy-Item $dllOut (Join-Path $launcherPlugins 'scarlett_script.dll') -Force

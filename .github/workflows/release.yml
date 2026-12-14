@@ -26,6 +26,12 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Build Native scarlett_script.dll
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File native/ScarlettScript/build_script.ps1
+          if (-not (Test-Path "native/ScarlettScript/out/scarlett_script.dll")) { throw "scarlett_script.dll not built" }
+
       - name: Run Tests
         run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo
 
@@ -51,6 +57,8 @@ jobs:
 
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md "$outDir/README.md" -Force
+          Copy-Item LICENSE "$outDir/LICENSE" -Force
+          if (Test-Path "native/ScarlettScript/out/scarlett_script.dll") { Copy-Item "native/ScarlettScript/out/scarlett_script.dll" "$outDir/scarlett_script.dll" -Force }
           if (Test-Path "locales") { Copy-Item "locales" "$outDir/locales" -Recurse -Force }
 
           $zipName = "ScarlettServer-$tag-win-x64.zip"

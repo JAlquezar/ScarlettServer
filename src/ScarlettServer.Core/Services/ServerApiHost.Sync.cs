@@ -83,6 +83,8 @@ public sealed partial class ServerApiHost
             MasterHeartbeatOk = false;
             MasterHeartbeatVerified = false;
             MasterHeartbeatSummary = $"HTTP {(int)res.StatusCode}";
+            EmitLog("WARN", "master", $"Master heartbeat rejected (HTTP {(int)res.StatusCode}): {body}");
+            StateChanged?.Invoke();
             return;
         }
 

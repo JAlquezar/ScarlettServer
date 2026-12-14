@@ -37,7 +37,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.4.1",
+    string ServerVersion = "2.5.2",
     int ProtocolVersion = 7,
     bool RequireRulesAcceptance = false);
 
@@ -78,7 +78,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.4.1";
+    public const string CurrentServerVersion = "2.5.2";
     public const int CurrentProtocolVersion = 7;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -86,7 +86,7 @@ public sealed partial class ServerApiHost : IDisposable
         PropertyNameCaseInsensitive = true,
     };
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (string Reason, DateTimeOffset At)> _kickedTokens = new(StringComparer.Ordinal);
@@ -322,7 +322,7 @@ public sealed partial class ServerApiHost : IDisposable
             {
                 await SendHeartbeatOnceAsync(ct);
             }
-            catch (OperationCanceledException) { break; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex)
             {
                 MasterHeartbeatOk = false;
@@ -332,7 +332,7 @@ public sealed partial class ServerApiHost : IDisposable
             }
 
             try { await Task.Delay(TimeSpan.FromSeconds(30), ct); }
-            catch (OperationCanceledException) { break; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
         }
     }
 
@@ -342,7 +342,7 @@ public sealed partial class ServerApiHost : IDisposable
         {
             int mins = Math.Clamp(_config.AutoBackupIntervalMinutes, 5, 1440);
             try { await Task.Delay(TimeSpan.FromMinutes(mins), ct); }
-            catch (OperationCanceledException) { break; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
 
             if (_config.AutoBackupEnabled)
             {

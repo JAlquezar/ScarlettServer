@@ -217,6 +217,9 @@ public sealed partial class ServerApiHost
             return true;
         }
 
+        if (await HandleAdminWhitelistRequestsAsync(ctx, method, path, body))
+            return true;
+
         return await HandleAdminResourceV2Async(ctx, method, path, body);
     }
 }

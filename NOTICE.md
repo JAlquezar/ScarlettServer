@@ -65,3 +65,8 @@ Opus 48 kHz Voice Router & Persistent Player Blocks (Tanda 30 part 1 / v2.3.0):
   `/api/voice/blocks`, `/api/voice/block`) on `ScarlettServer.Core` — 100% clean-room
   Apache-2.0 C# (.NET 8, 0 NuGet) interoperating with `libopus` (BSD-3-Clause, `xiph/opus`
   `v1.5.2`) isolated on the client inside `scarlett_opus.dll`.
+
+In-Launcher Whitelist Access Requests (Tanda 39 / v2.3.1):
+- 2026-12-14: Added clean-room `WhitelistRequestService` (`data/whitelist_requests.json`)
+  and `/api/whitelist/request`, `/api/whitelist/status`, `/api/admin/whitelist/requests`,
+  `/api/admin/whitelist/requests/resolve` endpoints in `ScarlettServer.Core` (0 NuGet).

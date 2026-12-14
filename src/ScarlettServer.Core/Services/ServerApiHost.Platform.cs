@@ -32,6 +32,7 @@ public sealed partial class ServerApiHost
         Staff = new StaffGovernanceService(Path.Combine(dataDir, "staff_governance.json"));
         Rcon = new RconService();
         InitVoiceService(dataDir);
+        InitWhitelistRequests(dataDir);
         InitResourcesV2(dataDir);
     }
 
@@ -169,6 +170,9 @@ public sealed partial class ServerApiHost
         }
 
         if (await HandleVoicePublicRoutesAsync(ctx, method, path))
+            return true;
+
+        if (await HandleWhitelistPublicRoutesAsync(ctx, method, path))
             return true;
 
         return await HandleResourceV2PublicRoutesAsync(ctx, method, path);

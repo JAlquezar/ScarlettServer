@@ -173,6 +173,9 @@ public static class ServerConfigStore
                 if (string.IsNullOrWhiteSpace(cfg.RconBindAddress))
                     cfg.RconBindAddress = "127.0.0.1";
                 cfg.RconPort = cfg.RconPort <= 0 ? 27021 : Math.Clamp(cfg.RconPort, 1024, 65535);
+                // Forced off for the current 2P sync pass; remove this line to let the
+                // config's AntiCheatEnabled value take effect again.
+                cfg.AntiCheatEnabled = false;
                 cfg.AntiCheatStrikeKickThreshold = Math.Clamp(cfg.AntiCheatStrikeKickThreshold <= 0 ? 5 : cfg.AntiCheatStrikeKickThreshold, 1, 50);
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);

@@ -549,6 +549,118 @@
           { done: true, text: "Router de voz para frames binarios Opus 48 kHz sobre SNET2 (respetando Routing Buckets, proximidad/radio y bloqueo persistente en data/voice_blocks.json + /api/voice/block[s])" },
           { done: true, text: "Endpoints de solicitud de Whitelist in-launcher, heartbeats firmados Ed25519 hacia ScarlettBackend, descubrimiento LAN UDP, verificación opcional de perfil global y Banlist global opt-in" }
         ]
+      },
+      {
+        id: 31,
+        status: "next",
+        badge: "Siguiente",
+        version: "Fase 0 · Plan 2026-12",
+        title: "Tanda 31 · Estabilización, release Linux y documentación",
+        tasks: [
+          { done: false, text: "Corregir los 3 archivos .cs que superan las 400 líneas y eliminar artefactos del repo" },
+          { done: false, text: "Publicar Server linux-x64/arm64 con libscarlett_script.so y actualizar Dockerfile y egg" },
+          { done: false, text: "Canal Stable/Beta en el updater y release train coordinado" },
+          { done: false, text: "Sincronizar CHECKPOINTS y progress.html con v2.5.5" },
+          { done: false, text: "Playtest 2 PCs de v2.5.5 y firma de salida" }
+        ]
+      },
+      {
+        id: 32,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 1 · Plan 2026-12",
+        title: "Tanda 32 · Recursos cliente, CfxLua y Native Invoker",
+        tasks: [
+          { done: false, text: "Manifiesto y entrega autenticada de recursos cliente con SHA-256" },
+          { done: false, text: "Bridge de eventos de red cliente-servidor, state bags, convars y exports" },
+          { done: false, text: "CfxLua servidor: RegisterNetEvent, source, CancelEvent y prelude FiveM" },
+          { done: false, text: "Ampliar NativeDB y validar InvokeNative en servidor" },
+          { done: false, text: "Tests de integración de recursos CfxLua" }
+        ]
+      },
+      {
+        id: 33,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 2 · Plan 2026-12",
+        title: "Tanda 33 · NUI real y recursos con ui_page",
+        tasks: [
+          { done: false, text: "Servir ui_page y ficheros de UI con SHA-256 y CSP" },
+          { done: false, text: "Canal de callbacks NUI y rate-limit" },
+          { done: false, text: "Ciclo de vida de recursos con UI y hot-reload" },
+          { done: false, text: "Autenticación y firma de assets de UI" },
+          { done: false, text: "Tests de recursos con página" }
+        ]
+      },
+      {
+        id: 34,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 3 · Plan 2026-12",
+        title: "Tanda 34 · Compatibilidad FiveM, oxmysql y recursos base",
+        tasks: [
+          { done: false, text: "oxmysql sobre SQLite y mysql-async como alias" },
+          { done: false, text: "Recursos base propios Apache-2.0" },
+          { done: false, text: "ACE deny-wins con tests de herencia" },
+          { done: false, text: "Manifiestos, playerConnecting con deferrals e identificadores" },
+          { done: false, text: "Matriz de compatibilidad generada" }
+        ]
+      },
+      {
+        id: 35,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 4 · Plan 2026-12",
+        title: "Tanda 35 · Paridad de mundo y gameplay con VI:MP",
+        tasks: [
+          { done: false, text: "Relay y autoridad de saltos, aparcados, explosiones, restos y armas" },
+          { done: false, text: "Registro de entidades, IDs de red y ownership" },
+          { done: false, text: "Outfits de NPC y eventos de entidad" },
+          { done: false, text: "Checklist de sync y pruebas con 2 y 4 PCs" },
+          { done: false, text: "Anti-cheat y lag compensation para las nuevas acciones" }
+        ]
+      },
+      {
+        id: 36,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 5 · Plan 2026-12",
+        title: "Tanda 36 · Red, escala, anti-cheat y telemetría",
+        tasks: [
+          { done: false, text: "Stress SNET2 con 16, 32, 64 y 128 clientes en Linux" },
+          { done: false, text: "Culling, egress, throttling y join-burst con datos reales" },
+          { done: false, text: "Telemetría opt-in y export de logs redactado" },
+          { done: false, text: "Métricas de CPU, RAM y ancho de banda" },
+          { done: false, text: "NETBENCH público con perfiles de red" }
+        ]
+      },
+      {
+        id: 37,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 6 · Plan 2026-12",
+        title: "Tanda 37 · Hosting Linux, Docker y release train",
+        tasks: [
+          { done: false, text: "Artefactos Linux, Windows y macOS del Headless" },
+          { done: false, text: "Docker, systemd y Pterodactyl listos para producción" },
+          { done: false, text: "Auto-updater y canales Stable/Beta" },
+          { done: false, text: "Release train y matriz de versiones" },
+          { done: false, text: "Prueba de despliegue con un solo comando" }
+        ]
+      },
+      {
+        id: 38,
+        status: "planned",
+        badge: "Planificada",
+        version: "Fase 7 · Plan 2026-12",
+        title: "Tanda 38 · Ecosistema, comunidad y migración",
+        tasks: [
+          { done: false, text: "Documentación pública del servidor y guía de hosting" },
+          { done: false, text: "Recursos de ejemplo y kit de inicio" },
+          { done: false, text: "Migrador/validador de server.cfg y resources" },
+          { done: false, text: "API de voz para scripts y canales de radio" },
+          { done: false, text: "Comunidad, lista de servidores y feedback" }
+        ]
       }
     ];
 

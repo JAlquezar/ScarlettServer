@@ -212,6 +212,10 @@ public sealed class Snet2Tests
         }
         Assert.Equal(2, emitted);
         Assert.Equal(14, store.ParkedThrottleSkips);
+        // Combat/aim/weapon changes while parked must not wait for the 1/15 throttle.
+        Assert.True(store.ShouldEmitVehicleUpdate(
+            0x5EED01u, 10.0, 20.0, 3.0, 0.0, 0.5, 1,
+            combatFlags: 2, weaponHash: 0x1234, health: 173, armour: 50));
 
         // 2. Ownership: seated driver always wins; moving far without observers transfers at > 200 m
         var o1 = store.EvaluateVehicleOwnership(0x777u, 0, 0, 0, 0, [

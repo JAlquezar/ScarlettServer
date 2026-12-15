@@ -25,6 +25,10 @@ public sealed class Snet2NodeStore
     {
         public double X, Y, Z, Heading;
         public uint Flags;
+        public uint CombatFlags;
+        public uint WeaponHash;
+        public int Health;
+        public int Armour;
         public int SuppressCount;
     }
 
@@ -111,22 +115,34 @@ public sealed class Snet2NodeStore
     /// <summary>
     /// Throttles stationary vehicles to 1/15 emission rate when dirty state has not changed.
     /// </summary>
-    public bool ShouldEmitVehicleUpdate(uint vehNetId, double x, double y, double z, double speed, double hdg, uint flags)
+    public bool ShouldEmitVehicleUpdate(
+        uint vehNetId, double x, double y, double z, double speed, double hdg, uint flags,
+        uint combatFlags = 0, uint weaponHash = 0, int health = 200, int armour = 0)
     {
         if (vehNetId == 0) return true;
         lock (_gate)
         {
             if (!_parkedTrackers.TryGetValue(vehNetId, out ParkedTracker? tr))
             {
-                _parkedTrackers[vehNetId] = new ParkedTracker { X = x, Y = y, Z = z, Heading = hdg, Flags = flags };
+                _parkedTrackers[vehNetId] = new ParkedTracker
+                {
+                    X = x, Y = y, Z = z, Heading = hdg, Flags = flags,
+                    CombatFlags = combatFlags, WeaponHash = weaponHash,
+                    Health = health, Armour = armour,
+                };
                 return true;
             }
 
             bool moved = Math.Abs(x - tr.X) > 0.02 || Math.Abs(y - tr.Y) > 0.02 || Math.Abs(z - tr.Z) > 0.02
-                || Math.Abs(hdg - tr.Heading) > 0.01 || flags != tr.Flags || Math.Abs(speed) >= 0.08;
+                || Math.Abs(hdg - tr.Heading) > 0.01 || flags != tr.Flags || Math.Abs(speed) >= 0.08
+                || combatFlags != tr.CombatFlags || weaponHash != tr.WeaponHash
+                || health != tr.Health || armour != tr.Armour;
             if (moved)
             {
-                tr.X = x; tr.Y = y; tr.Z = z; tr.Heading = hdg; tr.Flags = flags; tr.SuppressCount = 0;
+                tr.X = x; tr.Y = y; tr.Z = z; tr.Heading = hdg; tr.Flags = flags;
+                tr.CombatFlags = combatFlags; tr.WeaponHash = weaponHash;
+                tr.Health = health; tr.Armour = armour;
+                tr.SuppressCount = 0;
                 return true;
             }
 

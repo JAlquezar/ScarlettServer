@@ -142,7 +142,9 @@ public sealed partial class ScarlettUdpRelay
 
         double spd = Math.Sqrt(mv.VelX * mv.VelX + mv.VelY * mv.VelY + mv.VelZ * mv.VelZ);
         if (mv.Seat == 0 && mv.VehNetId != 0 && _snet2 is not null &&
-            !_snet2.Nodes.ShouldEmitVehicleUpdate(mv.VehNetId, mv.X, mv.Y, mv.Z, spd, mv.HeadingRad, mv.VehFlags))
+            !_snet2.Nodes.ShouldEmitVehicleUpdate(
+                mv.VehNetId, mv.X, mv.Y, mv.Z, spd, mv.HeadingRad, mv.VehFlags,
+                mv.CombatFlags, mv.WeaponHash, mv.Health, mv.Armour))
         {
             return;
         }

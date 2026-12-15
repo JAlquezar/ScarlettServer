@@ -23,6 +23,8 @@ public sealed class AntiCheatService
         public bool WasInVehicle;
         public uint LastVehicleNetId;
         public DateTimeOffset ExitGraceUntilUtc = DateTimeOffset.MinValue;
+        public bool WasDead;
+        public DateTimeOffset RespawnGraceUntilUtc = DateTimeOffset.MinValue;
         public bool HasPendingSnapBack;
         public double SnapX, SnapY, SnapZ;
         public DateTimeOffset SnapExpiresUtc = DateTimeOffset.MinValue;
@@ -154,6 +156,12 @@ public sealed class AntiCheatService
                 return new MovementCheckResult(true, "disabled", 0, 0, usedExitGrace, false, st.Strikes);
             }
 
+            if (now <= st.RespawnGraceUntilUtc)
+            {
+                CommitPosition(st, x, y, z, now, inVehicle, vehNetId);
+                return new MovementCheckResult(true, "respawn_grace", 0, 0, usedExitGrace, false, st.Strikes);
+            }
+
             // Per-vehicle timestamp check when inside a shared/known vehicle.
             double dt;
             double dist;
@@ -254,13 +262,27 @@ public sealed class AntiCheatService
         return true;
     }
 
-    public void ObserveHealth(string playerId, int health, int armour)
+    public void ObserveHealth(string playerId, int health, int armour, DateTimeOffset? nowUtc = null)
     {
-        if (string.IsNullOrWhiteSpace(playerId) || health <= 0) return;
-        int total = Math.Clamp(health, 0, 1000) + Math.Clamp(armour, 0, 500);
+        if (string.IsNullOrWhiteSpace(playerId)) return;
+        DateTimeOffset now = nowUtc ?? DateTimeOffset.UtcNow;
         lock (_gate)
         {
             PlayerAcState st = GetOrAddUnlocked(playerId);
+            if (health <= 0)
+            {
+                st.WasDead = true;
+                st.RespawnGraceUntilUtc = now.AddSeconds(8.0);
+                st.AbsorbedHits = 0;
+                st.LastTotalHp = 0;
+                return;
+            }
+            if (st.WasDead)
+            {
+                st.WasDead = false;
+                st.RespawnGraceUntilUtc = now.AddSeconds(4.0);
+            }
+            int total = Math.Clamp(health, 0, 1000) + Math.Clamp(armour, 0, 500);
             if (st.LastTotalHp >= 0 && total < st.LastTotalHp)
                 st.AbsorbedHits = 0; // Health genuinely dropped -> clear suspicion.
             st.LastTotalHp = total;

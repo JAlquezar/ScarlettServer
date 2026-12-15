@@ -17,7 +17,7 @@ public sealed class Snet2NodeStore
 {
     public const int MaxInitialJoinBurst = 48;
     public const int MaxPerTickJoinDrain = 24;
-    public const int DefaultEgressBudgetBytesPerSec = 192 * 1024;
+    public const int DefaultEgressBudgetBytesPerSec = 512 * 1024;
     public const double OwnershipTransferRadiusMeters = 200.0;
     public const double ParkedObserverProtectMeters = 160.0;
 
@@ -55,6 +55,24 @@ public sealed class Snet2NodeStore
     public void UpsertAppearance(Snet2AppearanceNode node)
     {
         lock (_gate) _appearances[node.PlayerId] = node;
+    }
+
+    public Snet2AppearanceNode UpsertAppearanceItems(string playerId, uint[] items)
+    {
+        lock (_gate)
+        {
+            ulong pedModel = _appearances.TryGetValue(playerId, out Snet2AppearanceNode? cur) && cur.PedModel != 0
+                ? cur.PedModel
+                : (_movements.TryGetValue(playerId, out Snet2MovementNode? mv) ? mv.PedModel : 0UL);
+            var next = new Snet2AppearanceNode(playerId, pedModel, items);
+            _appearances[playerId] = next;
+            return next;
+        }
+    }
+
+    public bool HasAppearance(string playerId)
+    {
+        lock (_gate) return _appearances.ContainsKey(playerId);
     }
 
     public void UpsertVehicleDamage(Snet2VehicleDamageNode node)

@@ -82,12 +82,19 @@ public sealed partial class ScarlettUdpRelay
         if (!_snet2.TryHandlePacket(remote, raw, sink, nowMs, nowUtc, out Snet2InboundDispatch? dispatch) || dispatch is null)
             return;
 
+        bool wasSnet2 = _peers.TryGetValue(dispatch.SenderKey, out PeerEntry? existingPeer)
+            && existingPeer.IsSnet2
+            && string.Equals(existingPeer.PlayerId, dispatch.PlayerId, StringComparison.OrdinalIgnoreCase);
+
         PeerEntry peer = _peers.GetOrAdd(dispatch.SenderKey, _ => new PeerEntry { EndPoint = remote });
         peer.EndPoint = remote;
         peer.PlayerId = dispatch.PlayerId;
         peer.IsSnet2 = true;
         peer.BucketId = dispatch.BucketId;
         peer.LastSeenUtc = nowUtc;
+
+        if (!wasSnet2 || dispatch.Payloads.Count == 0)
+            await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
 
         foreach (Snet2Tlv tlv in dispatch.Payloads)
         {
@@ -210,10 +217,13 @@ public sealed partial class ScarlettUdpRelay
                 _snet2.SendReliableToSession(target, sink, (byte)Snet2Tag.NodeAppearance, enc, nowMs);
             }
         }
+        if (ap.OutfitItems.Length == 0)
+            return;
+
         string csv = string.Join(',', ap.OutfitItems.Select(x => $"0x{x:x}"));
         string textPkt = $"OUTFIT:{ap.PlayerId}|{csv}";
         byte[] raw = Encoding.UTF8.GetBytes(textPkt);
-        CacheOutfitPacket($"{ap.PlayerId}|{csv}", raw);
+        _cachedOutfits[ap.PlayerId] = raw;
         foreach (var kv in _peers)
         {
             if (!kv.Value.IsSnet2 && kv.Value.BucketId == sender.BucketId && !string.Equals(kv.Value.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase))

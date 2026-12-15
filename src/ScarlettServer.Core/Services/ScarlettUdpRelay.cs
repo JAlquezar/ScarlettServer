@@ -165,6 +165,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         if (ctrlKind == "CHAT") Line?.Invoke($"[chat] {payload.Replace('|', ':')}");
         else if (ctrlKind == "EVENT") { Line?.Invoke($"[event] {payload.Replace('|', ' ')}"); HandleEventControl(payload); }
         else if (ctrlKind == "OUTFIT") CacheOutfitPacket(payload, rawBytes);
+        else if (ctrlKind == "VEH_LOOK") { await HandleVehLookPacketAsync(udp, senderKey, payload, rawBytes, ct); return true; }
         return false;
     }
 

@@ -115,7 +115,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (_worldSync is { SharedAmbient: false })
                     return;
-                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 160))
+                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 360))
                 {
                     Interlocked.Increment(ref _ambQuotaDropped);
                     return;
@@ -234,7 +234,7 @@ public sealed partial class ScarlettUdpRelay
     [
         ("HELLO:", "HELLO"), ("SYNC:", "SYNC"), ("SHOT:", "SHOT"), ("HIT:", "HIT"), ("OUTFIT:", "OUTFIT"), ("REVIVE:", "REVIVE"),
         ("CHAT:", "CHAT"), ("EVENT:", "EVENT"), ("AMB_VEH:", "AMB_VEH"), ("AMB_PED:", "AMB_PED"),
-        ("AMB_HIT:", "AMB_HIT"), ("AMB_CLAIM:", "AMB_CLAIM"), ("VEHDMG:", "VEHDMG"), ("VOICE:", "VOICE"),
+        ("AMB_HIT:", "AMB_HIT"), ("AMB_CLAIM:", "AMB_CLAIM"), ("VEHDMG:", "VEHDMG"), ("VEH_LOOK:", "VEH_LOOK"), ("VOICE:", "VOICE"),
     ];
 
     private static bool IsControlPacket(byte[] buffer, out string kind, out string payload)

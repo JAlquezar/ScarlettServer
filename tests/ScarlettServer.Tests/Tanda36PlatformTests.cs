@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Security;
 using ScarlettServer.Services.State;
 using ScarlettServer.Services.Storage;
@@ -386,6 +387,75 @@ public sealed class Tanda36PlatformTests
         {
             try { Directory.Delete(tmpSqlite, recursive: true); } catch { }
             try { Directory.Delete(tmpFallback, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void AntiCheatV2_GrantsRespawnGraceOnDeathAndHospitalTeleport()
+    {
+        var ac = new AntiCheatService();
+        DateTimeOffset t0 = DateTimeOffset.UtcNow;
+
+        Assert.True(ac.EvaluateMovement("p1", 100, 100, 10, 0, -1, "", nowUtc: t0).Accepted);
+        ac.ObserveHealth("p1", 100, 0, t0);
+        ac.ObserveHealth("p1", 0, 0, t0.AddSeconds(1));
+        ac.ObserveHealth("p1", 100, 0, t0.AddSeconds(2));
+
+        // Immediate hospital teleport (900 m) right after respawn is accepted cleanly
+        MovementCheckResult respawnMove = ac.EvaluateMovement("p1", 1000, 100, 15, 0, -1, "", nowUtc: t0.AddSeconds(2.5));
+        Assert.True(respawnMove.Accepted);
+        Assert.Equal("respawn_grace", respawnMove.Reason);
+        Assert.Equal(0, respawnMove.Strikes);
+
+        // Once 4s post-respawn grace expires, a 900 m instant teleport is flagged
+        MovementCheckResult afterGrace = ac.EvaluateMovement("p1", 1900, 100, 15, 0, -1, "", nowUtc: t0.AddSeconds(7.5));
+        Assert.False(afterGrace.Accepted);
+        Assert.Equal("speed_exceeded", afterGrace.Reason);
+        Assert.Equal(1, afterGrace.Strikes);
+    }
+
+    [Fact]
+    public void Snet2NodeStore_EgressBudgetIs512KiB_AndUpsertAppearanceItemsFeedsJoinSnapshot()
+    {
+        Assert.Equal(512 * 1024, Snet2NodeStore.DefaultEgressBudgetBytesPerSec);
+
+        var store = new Snet2NodeStore();
+        store.UpsertMovement(new Snet2MovementNode(
+            "pA", 1, 10, 20, 30, 0, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0x12345678UL, 0, 100, 0, 0, 0, 0, 0, 0, "PlayerA"));
+        Snet2AppearanceNode node = store.UpsertAppearanceItems("pA", [0xAABB0011u, 0xCCDD0022u]);
+        Assert.Equal(0x12345678UL, node.PedModel);
+        Assert.Equal([0xAABB0011u, 0xCCDD0022u], node.OutfitItems);
+
+        List<(byte Tag, byte[] Payload)> joinSnap = store.QueueJoinSnapshots("pB", 0);
+        var apSnap = joinSnap.FirstOrDefault(s => s.Tag == (byte)Snet2Tag.NodeAppearance);
+        Assert.NotNull(apSnap.Payload);
+        Assert.True(Snet2NodeCodecs.TryDecodeAppearance(apSnap.Payload, out Snet2AppearanceNode decoded));
+        Assert.Equal("pA", decoded.PlayerId);
+        Assert.Equal(0x12345678UL, decoded.PedModel);
+        Assert.Equal([0xAABB0011u, 0xCCDD0022u], decoded.OutfitItems);
+    }
+
+    [Fact]
+    public void UdpRelay_CacheAndBroadcastOutfit_FeedsSnet2JoinSnapshots()
+    {
+        int udpPort = GetFreeUdpPort();
+        using var relay = new ScarlettUdpRelay();
+        string tmpDir = Path.Combine(Path.GetTempPath(), $"scarlett-relay-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(tmpDir, "data"));
+        try
+        {
+            relay.Start(udpPort, new WorldSyncService(), tmpDir);
+            relay.CacheAndBroadcastOutfit("p1", "OUTFIT:p1|0x00112233,0x44556677");
+
+            Assert.NotNull(relay.Snet2Transport);
+            Assert.True(relay.Snet2Transport!.Nodes.HasAppearance("p1"));
+            List<(byte Tag, byte[] Payload)> burst = relay.Snet2Transport.Nodes.QueueJoinSnapshots("late", 0);
+            Assert.Contains(burst, b => b.Tag == (byte)Snet2Tag.NodeAppearance);
+        }
+        finally
+        {
+            relay.Stop();
+            try { Directory.Delete(tmpDir, recursive: true); } catch { }
         }
     }
 

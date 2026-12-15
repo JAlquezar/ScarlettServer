@@ -13,9 +13,11 @@ public sealed partial class ScarlettUdpRelay
 
     private void RecordLegacySyncSecurity(PeerEntry sender, string[] parts, double x, double y, double z, string vehicle, int seat, uint vehNetId)
     {
-        int health = parts.Length >= 21 && int.TryParse(parts[20], NumberStyles.Integer, CultureInfo.InvariantCulture, out int hp) ? hp : 0;
-        int armour = parts.Length >= 26 && int.TryParse(parts[25], NumberStyles.Integer, CultureInfo.InvariantCulture, out int ar) ? ar : 0;
-        AntiCheat.ObserveHealth(sender.PlayerId, health, armour);
+        if (parts.Length >= 21 && int.TryParse(parts[20], NumberStyles.Integer, CultureInfo.InvariantCulture, out int hp))
+        {
+            int ar = parts.Length >= 26 && int.TryParse(parts[25], NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedAr) ? parsedAr : 0;
+            AntiCheat.ObserveHealth(sender.PlayerId, hp, ar);
+        }
         MovementCheckResult res = AntiCheat.EvaluateMovement(sender.PlayerId, x, y, z, vehNetId, seat, vehicle);
         if (!res.Accepted)
             Line?.Invoke($"[anticheat] {sender.PlayerId}: {res.Reason} ({res.ObservedSpeedMps:0.0}/{res.LimitMps:0.0} m/s, strike #{res.Strikes})");

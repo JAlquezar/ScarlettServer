@@ -115,7 +115,10 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (_worldSync is { SharedAmbient: false })
                     return;
-                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 360))
+                // Up to 32 vehicle customization items per ambient car can split a sample
+                // into more packets than the old 4-cars-per-packet layout. Keep the host
+                // quota generous enough that the full sampled traffic still fits.
+                if (!ConsumeWindowQuota(ref sender.AmbWindowStartUtc, ref sender.AmbPacketsInWindow, now, 720))
                 {
                     Interlocked.Increment(ref _ambQuotaDropped);
                     return;

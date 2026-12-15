@@ -16,6 +16,7 @@ public sealed record Snet2InboundDispatch(
     string PlayerId,
     IPEndPoint RemoteEndPoint,
     int BucketId,
+    uint SessionId,
     List<Snet2Tlv> Payloads);
 
 public sealed class Snet2ServerSession
@@ -239,7 +240,7 @@ public sealed class Snet2ServerTransport
         if (initTlvs.Count > 0)
             SendToSession(sess, sink, initTlvs, nowMs, critical: true);
 
-        dispatch = new Snet2InboundDispatch(remote.ToString(), playerId, remote, existingBucket, new List<Snet2Tlv>());
+        dispatch = new Snet2InboundDispatch(remote.ToString(), playerId, remote, existingBucket, sid, new List<Snet2Tlv>());
     }
 
     private void HandleEncryptedData(
@@ -311,6 +312,6 @@ public sealed class Snet2ServerTransport
         if (replyTlvs.Count > 0)
             SendToSession(sess, sink, replyTlvs, nowMs, critical: true);
 
-        dispatch = new Snet2InboundDispatch(remote.ToString(), sess.PlayerId, remote, sess.BucketId, delivered);
+        dispatch = new Snet2InboundDispatch(remote.ToString(), sess.PlayerId, remote, sess.BucketId, sess.SessionId, delivered);
     }
 }

@@ -82,10 +82,6 @@ public sealed partial class ScarlettUdpRelay
         if (!_snet2.TryHandlePacket(remote, raw, sink, nowMs, nowUtc, out Snet2InboundDispatch? dispatch) || dispatch is null)
             return;
 
-        bool wasSnet2 = _peers.TryGetValue(dispatch.SenderKey, out PeerEntry? existingPeer)
-            && existingPeer.IsSnet2
-            && string.Equals(existingPeer.PlayerId, dispatch.PlayerId, StringComparison.OrdinalIgnoreCase);
-
         PeerEntry peer = _peers.GetOrAdd(dispatch.SenderKey, _ => new PeerEntry { EndPoint = remote });
         peer.EndPoint = remote;
         peer.PlayerId = dispatch.PlayerId;
@@ -93,8 +89,14 @@ public sealed partial class ScarlettUdpRelay
         peer.BucketId = dispatch.BucketId;
         peer.LastSeenUtc = nowUtc;
 
-        if (!wasSnet2 || dispatch.Payloads.Count == 0)
+        // Send the cached outfits/vehicle looks once per SNET2 session. The previous
+        // condition also fired on every empty ACK datagram, creating a reliable-lane
+        // feedback loop: VEH_LOOK -> ACK -> all cached VEH_LOOK -> ACK -> ...
+        if (peer.CachedExtrasSessionId != dispatch.SessionId)
+        {
             await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
+            peer.CachedExtrasSessionId = dispatch.SessionId;
+        }
 
         foreach (Snet2Tlv tlv in dispatch.Payloads)
         {

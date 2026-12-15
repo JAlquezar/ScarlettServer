@@ -26,6 +26,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public uint VehicleNetId { get; set; }
         public int BucketId { get; set; }
         public bool IsSnet2 { get; set; }
+        public uint CachedExtrasSessionId { get; set; }
         public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
         public ConcurrentDictionary<string, DateTimeOffset> LastFarSyncSent { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset HitWindowStartUtc { get; set; } = DateTimeOffset.UtcNow;

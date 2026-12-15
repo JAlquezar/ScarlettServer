@@ -103,6 +103,11 @@ public sealed partial class ScarlettUdpRelay
         }
         foreach (var kv in _cachedVehLooks)
             await DeliverPeerDatagramAsync(udp, target, kv.Value, ct, reliable: true);
+        if (target.IsSnet2)
+        {
+            Line?.Invoke(
+                $"[snet2] cached extras -> {target.PlayerId} (looks={_cachedVehLooks.Count}, outfits={_cachedOutfits.Count})");
+        }
     }
 
     private void RemoveCachedOutfitIfOrphaned(string? playerId)

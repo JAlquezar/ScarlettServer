@@ -53,6 +53,7 @@ public sealed partial class ServerApiHost
         if (UdpRelay is not null)
         {
             UdpRelay.AntiCheat.UpdatePolicy(_config.AntiCheatEnabled, _config.AntiCheatStrikeKickThreshold);
+            EmitLog("INFO", "host", $"[anticheat] enabled={_config.AntiCheatEnabled} (2P sync pass)");
             UdpRelay.VoiceBlocks = VoiceBlocks;
         }
         Webhooks.StartWorker();

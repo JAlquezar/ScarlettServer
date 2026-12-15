@@ -18,7 +18,6 @@ Clean-room UI design reference:
   Scarlet (#E23B4E) palette.
 
 Clean-room architecture roadmap reference:
-- 2026-12-14: Read-only conceptual architecture review of Vonsek/AmericasM (v2.0.1,
   AGPL-3.0-or-later) for planning future server roadmap milestones (encrypted binary UDP
   handshake/AEAD/TOFU, reliable ordered lanes, join-burst pacing, stationary vehicle
   throttling, routing buckets, Anti-Cheat v2 + lag compensation, observer-protected idle

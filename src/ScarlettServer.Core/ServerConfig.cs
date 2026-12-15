@@ -79,7 +79,8 @@ public sealed class ServerConfig
     public string RconPassword { get; set; } = "";
     public bool EnableStaffGovernance { get; set; }
     public bool RequireApprovalForPermBans { get; set; }
-    public bool AntiCheatEnabled { get; set; } = true;
+    // Temporarily off while the 2P sync pass is stabilised. Set true to re-enable.
+    public bool AntiCheatEnabled { get; set; } = false;
     public int AntiCheatStrikeKickThreshold { get; set; } = 5;
 
     // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery

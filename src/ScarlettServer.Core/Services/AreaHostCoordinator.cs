@@ -9,8 +9,9 @@ public sealed record AreaPeerSample(
     double Y,
     double Z,
     DateTimeOffset LastSeenUtc,
-    int BucketId = 0,
-    double LatencyMs = 0.0);
+    int Seat = -1,
+    uint VehicleNetId = 0,
+    int BucketId = 0);
 
 public sealed record AreaHostAssignment(
     string PlayerId,
@@ -21,27 +22,20 @@ public sealed record AreaHostAssignment(
 
 /// <summary>
 /// Deterministic proximity-cluster Area Host coordinator (ScarlettSync Phase 3).
-/// The Area Host is only the holder of the ambient spawn permit; it does not own
-/// entities and never changes because a player enters a vehicle or changes seat.
-/// Uses 160 m join / 220 m leave hysteresis and a sustained-latency failover so
-/// the spawner stays stable while clusters merge or players roam near boundaries.
+/// Uses 260 m join / 340 m leave hysteresis to elect one authoritative traffic/ped host per cluster
+/// and minimize host hand-offs when clusters merge or players roam near boundaries.
 /// </summary>
 public sealed class AreaHostCoordinator
 {
-    public const double JoinRadiusMeters = 160.0;
-    public const double LeaveRadiusMeters = 220.0;
+    public const double JoinRadiusMeters = 260.0;
+    public const double LeaveRadiusMeters = 340.0;
     public const double PeerStaleSeconds = 8.0;
-    public const double HostLatencySoftLimitMs = 250.0;
-    public const double HostLatencyHardLimitMs = 350.0;
-    public const double HostLatencyImprovementMs = 80.0;
-    public const double HostLatencyHoldSeconds = 3.0;
 
     private const double JoinRadiusSq = JoinRadiusMeters * JoinRadiusMeters;
     private const double LeaveRadiusSq = LeaveRadiusMeters * LeaveRadiusMeters;
 
     private readonly object _gate = new();
     private readonly Dictionary<string, string> _previousHostByPlayer = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, DateTimeOffset> _latencySevereSince = new(StringComparer.Ordinal);
     private Dictionary<string, AreaHostAssignment> _latest = new(StringComparer.Ordinal);
     private int _epoch = 1;
 
@@ -77,12 +71,9 @@ public sealed class AreaHostCoordinator
                 if (_previousHostByPlayer.Count > 0)
                     _epoch++;
                 _previousHostByPlayer.Clear();
-                _latencySevereSince.Clear();
                 _latest = new Dictionary<string, AreaHostAssignment>(StringComparer.Ordinal);
                 return _latest;
             }
-
-            UpdateLatencyState(active, nowUtc);
 
             bool[] visited = new bool[n];
             var nextHostMap = new Dictionary<string, string>(n, StringComparer.Ordinal);
@@ -109,7 +100,7 @@ public sealed class AreaHostCoordinator
                     }
                 }
 
-                string chosenHost = ChooseComponentHost(active, component, nowUtc);
+                string chosenHost = ChooseComponentHost(active, component);
                 int followers = Math.Max(0, component.Count - 1);
                 followerCounts[chosenHost] = followers;
                 foreach (int idx in component)
@@ -212,7 +203,6 @@ public sealed class AreaHostCoordinator
         lock (_gate)
         {
             _previousHostByPlayer.Clear();
-            _latencySevereSince.Clear();
             _latest = new Dictionary<string, AreaHostAssignment>(StringComparer.Ordinal);
             _epoch = 1;
         }
@@ -236,83 +226,63 @@ public sealed class AreaHostCoordinator
                string.Equals(hostA, hostB, StringComparison.Ordinal);
     }
 
-    private void UpdateLatencyState(List<AreaPeerSample> active, DateTimeOffset nowUtc)
-    {
-        var activeIds = new HashSet<string>(active.Count, StringComparer.Ordinal);
-        foreach (AreaPeerSample p in active)
-        {
-            activeIds.Add(p.PlayerId);
-            if (p.LatencyMs >= HostLatencyHardLimitMs)
-            {
-                _latencySevereSince.TryAdd(p.PlayerId, nowUtc);
-            }
-            else if (p.LatencyMs < HostLatencySoftLimitMs)
-            {
-                _latencySevereSince.Remove(p.PlayerId);
-            }
-        }
-
-        foreach (string id in _latencySevereSince.Keys.Where(id => !activeIds.Contains(id)).ToList())
-            _latencySevereSince.Remove(id);
-    }
-
-    private bool IsLatencyStable(string playerId, DateTimeOffset nowUtc)
-    {
-        if (!_latencySevereSince.TryGetValue(playerId, out DateTimeOffset since))
-            return true;
-        return (nowUtc - since).TotalSeconds < HostLatencyHoldSeconds;
-    }
-
-    private string ChooseComponentHost(List<AreaPeerSample> active, List<int> component, DateTimeOffset nowUtc)
+    private string ChooseComponentHost(List<AreaPeerSample> active, List<int> component)
     {
         if (component.Count == 1)
             return active[component[0]].PlayerId;
 
-        var memberIds = component.Select(i => active[i].PlayerId).ToHashSet(StringComparer.Ordinal);
-        var prevSupport = new Dictionary<string, int>(StringComparer.Ordinal);
+        var vehCounts = new Dictionary<uint, int>();
+        bool anyPassengerInCluster = false;
         foreach (int idx in component)
         {
-            string memberId = active[idx].PlayerId;
-            if (_previousHostByPlayer.TryGetValue(memberId, out string? previousHost) &&
-                memberIds.Contains(previousHost))
+            AreaPeerSample p = active[idx];
+            if (p.Seat > 0)
+                anyPassengerInCluster = true;
+            if (p.VehicleNetId != 0)
+                vehCounts[p.VehicleNetId] = vehCounts.GetValueOrDefault(p.VehicleNetId) + 1;
+        }
+
+        string bestId = active[component[0]].PlayerId;
+        int bestTier = -1;
+        int bestSharedBonus = -1;
+        int bestPrevScore = -1;
+
+        foreach (int idx in component)
+        {
+            AreaPeerSample cand = active[idx];
+            string candidateId = cand.PlayerId;
+            int riders = (cand.VehicleNetId != 0 && vehCounts.TryGetValue(cand.VehicleNetId, out int rc)) ? rc : 0;
+            int roleTier = (cand.Seat == 0 && (riders >= 2 || anyPassengerInCluster))
+                ? 2
+                : (cand.Seat <= 0 ? 1 : 0);
+            int sharedBonus = (cand.Seat == 0 && riders >= 2) ? riders : 0;
+
+            int prevScore = 0;
+            foreach (int memberIdx in component)
             {
-                prevSupport[previousHost] = prevSupport.GetValueOrDefault(previousHost) + 1;
+                string memberId = active[memberIdx].PlayerId;
+                if (_previousHostByPlayer.TryGetValue(memberId, out string? prevHost) &&
+                    string.Equals(prevHost, candidateId, StringComparison.Ordinal))
+                {
+                    prevScore++;
+                }
+            }
+
+            bool better = roleTier > bestTier
+                || (roleTier == bestTier && sharedBonus > bestSharedBonus)
+                || (roleTier == bestTier && sharedBonus == bestSharedBonus && prevScore > bestPrevScore)
+                || (roleTier == bestTier && sharedBonus == bestSharedBonus && prevScore == bestPrevScore
+                    && string.Compare(candidateId, bestId, StringComparison.Ordinal) < 0);
+
+            if (better)
+            {
+                bestTier = roleTier;
+                bestSharedBonus = sharedBonus;
+                bestPrevScore = prevScore;
+                bestId = candidateId;
             }
         }
 
-        AreaPeerSample previous = default!;
-        bool hasPrevious = false;
-        if (prevSupport.Count > 0)
-        {
-            string previousHostId = prevSupport
-                .OrderByDescending(kv => kv.Value)
-                .ThenBy(kv => kv.Key, StringComparer.Ordinal)
-                .First().Key;
-            previous = active.First(p => string.Equals(p.PlayerId, previousHostId, StringComparison.Ordinal));
-            hasPrevious = true;
-            if (IsLatencyStable(previous.PlayerId, nowUtc))
-                return previous.PlayerId;
-        }
-
-        AreaPeerSample best = component
-            .Select(i => active[i])
-            .OrderBy(p => p.LatencyMs)
-            .ThenByDescending(p => prevSupport.GetValueOrDefault(p.PlayerId))
-            .ThenBy(p => p.PlayerId, StringComparer.Ordinal)
-            .First();
-
-        // A host that has been severely lagged for the hold window yields only if
-        // another peer is clearly better. Otherwise it stays to avoid churn.
-        if (hasPrevious)
-        {
-            if (best.PlayerId == previous.PlayerId ||
-                best.LatencyMs > HostLatencySoftLimitMs ||
-                best.LatencyMs + HostLatencyImprovementMs >= previous.LatencyMs)
-            {
-                return previous.PlayerId;
-            }
-        }
-
-        return best.PlayerId;
+        return bestId;
     }
 }

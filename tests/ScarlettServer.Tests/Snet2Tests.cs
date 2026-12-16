@@ -217,6 +217,13 @@ public sealed class Snet2Tests
             0x5EED01u, 10.0, 20.0, 3.0, 0.0, 0.5, 1,
             combatFlags: 2, weaponHash: 0x1234, health: 173, armour: 50));
 
+        // 2. Ownership: seated driver always wins; moving far without observers transfers at > 200 m
+        var o1 = store.EvaluateVehicleOwnership(0x777u, 0, 0, 0, 0, [
+            new VehicleOwnershipCandidate("pA", 5, 0, 0, Seat: -1, BucketId: 0),
+            new VehicleOwnershipCandidate("pB", 1, 0, 0, Seat: 0, BucketId: 0),
+        ]);
+        Assert.Equal("pB", o1.OwnerPlayerId);
+
         // 3. Join burst pacing (> 48 queued -> 48 immediate + drained <= 24/tick)
         for (int i = 0; i < 70; i++)
             store.UpsertVehicleDamage(new Snet2VehicleDamageNode((uint)(1000 + i), 900, 950, 0, 0, 0, new byte[8]));

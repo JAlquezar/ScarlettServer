@@ -1,5 +1,4 @@
 using System.IO;
-using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
@@ -145,15 +144,11 @@ public sealed class HeadlessServerHost : IDisposable
     public void Start(bool withBot, Action<string>? logSink = null)
     {
         if (logSink is not null)
-            ApiHost.Log += logSink;
-        UdpRelay.Line += line =>
         {
-            logSink?.Invoke(line);
-            if (line.StartsWith("[ENTREG]", StringComparison.Ordinal))
-                ApiHost.Logs.WriteLog("INFO", "entreg", line);
-        };
-        if (logSink is not null)
+            ApiHost.Log += logSink;
+            UdpRelay.Line += logSink;
             ExternalRelay.Line += line => logSink($"[relay] {line}");
+        }
 
         ApiHost.Start(Config);
         if (string.Equals(Config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase)
@@ -164,7 +159,6 @@ public sealed class HeadlessServerHost : IDisposable
         }
         else
         {
-            UdpRelay.EntityOptions = EntityRegistryOptions.FromConfig(Config);
             UdpRelay.Start(Config.RelayPort, ApiHost.WorldSync, ApiHost.BaseDirectory);
         }
 

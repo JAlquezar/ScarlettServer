@@ -118,25 +118,6 @@ public sealed partial class ScarlettUdpRelay
                     if (Snet2NodeCodecs.TryDecodeBucketAssign(tlv.Payload, out Snet2BucketAssign ba))
                         SetPlayerRoutingBucket(peer.PlayerId, ba.BucketId, ba.WeatherOverride, ba.HourOverride, ba.MinuteOverride);
                     break;
-                case Snet2Tag.EntitySpawnReq:
-                    if (IsEntityRegistrySession(peer) &&
-                        Snet2EntityCodecs.TryDecodeEntitySpawnReq(tlv.Payload, out Snet2EntitySpawnReq er))
-                        HandleEntitySpawnReq(peer, er, nowMs);
-                    break;
-                case Snet2Tag.EntitySnapshot:
-                    if (IsEntityRegistrySession(peer) &&
-                        Snet2EntityCodecs.TryDecodeEntitySnapshot(tlv.Payload, out Snet2EntitySnapshot es))
-                        HandleEntitySnapshot(peer, es, nowMs);
-                    break;
-                case Snet2Tag.OwnerClaimReq:
-                    if (IsEntityRegistrySession(peer) &&
-                        Snet2EntityCodecs.TryDecodeOwnerClaimReq(tlv.Payload, out Snet2OwnerClaimReq oc))
-                        HandleOwnerClaim(peer, oc, nowMs);
-                    break;
-                case Snet2Tag.VehicleOwnership:
-                    // Reserved legacy authority. EntityRegistryV1 sessions must use
-                    // ENTITY_CREATE/ENTITY_SNAPSHOT and OWNER_CLAIM_REQ instead.
-                    break;
                 case Snet2Tag.VoiceOpusFrame:
                     if (Snet2NodeCodecs.TryDecodeVoiceFrame(tlv.Payload, out Snet2VoiceFrame vf))
                         await RelaySnet2VoiceAsync(udp, sink, peer, vf, nowMs, ct);
@@ -157,7 +138,6 @@ public sealed partial class ScarlettUdpRelay
         sender.HasPos = true;
         sender.Seat = mv.Seat;
         sender.VehicleNetId = mv.VehNetId;
-        HandlePeerSeatChange(sender, mv.Seat >= 0 ? mv.VehNetId : 0, mv.Seat, nowMs);
         RecordSnet2MovementSecurity(sender, mv);
         _worldSync?.UpsertEntityState(mv.PlayerId, mv.X, mv.Y, mv.Z, mv.HeadingRad, $"{mv.VehModel:x}", 0, mv.Seat, mv.VehNetId);
         _snet2?.Nodes.UpsertMovement(mv);
@@ -166,8 +146,7 @@ public sealed partial class ScarlettUdpRelay
         if (mv.Seat == 0 && mv.VehNetId != 0 && _snet2 is not null &&
             !_snet2.Nodes.ShouldEmitVehicleUpdate(
                 mv.VehNetId, mv.X, mv.Y, mv.Z, spd, mv.HeadingRad, mv.VehFlags,
-                mv.CombatFlags, mv.WeaponHash, mv.Health, mv.Armour,
-                force: mv.Seat >= 0))
+                mv.CombatFlags, mv.WeaponHash, mv.Health, mv.Armour))
         {
             return;
         }
@@ -259,13 +238,7 @@ public sealed partial class ScarlettUdpRelay
     private async Task HandleLegacyTextTunnelAsync(UdpClient udp, string senderKey, IPEndPoint remote, byte[] textBytes, CancellationToken ct)
     {
         if (IsControlPacket(textBytes, out string kind, out string payload))
-        {
-            bool legacyAmbient = kind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG";
-            if (legacyAmbient && _peers.TryGetValue(senderKey, out PeerEntry? sender) &&
-                IsEntityRegistrySession(sender))
-                return;
             await DispatchControlPacketAsync(udp, senderKey, remote, kind, payload, textBytes, ct);
-        }
         else
             await ForwardToOtherPeersAsync(udp, senderKey, textBytes, ct);
     }

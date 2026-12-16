@@ -1113,7 +1113,7 @@ public sealed class ServerCoreTests
         Assert.Equal("pB", solo["pB"].HostPlayerId);
         Assert.Equal(0, solo["pB"].FollowerCount);
 
-        // 2. Second peer pA joins existing host pB <= 160 m -> established host pB keeps authority (no pop!), pA follows.
+        // 2. Second peer pA joins existing host pB <= 260 m -> established host pB keeps authority (no pop!), pA follows.
         var joined = coord.Evaluate([
             new AreaPeerSample("pA", 100, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
@@ -1123,17 +1123,17 @@ public sealed class ServerCoreTests
         Assert.False(joined["pA"].IsHost);
         Assert.Equal("pB", joined["pA"].HostPlayerId);
 
-        // 3. Hysteresis: drift apart to 200 m (> 160 m join, <= 220 m leave) -> pA still follows pB!
+        // 3. Hysteresis: drift apart to 300 m (> 260 m join, <= 340 m leave) -> pA still follows pB!
         var hold = coord.Evaluate([
-            new AreaPeerSample("pA", 200, 0, 3, now),
+            new AreaPeerSample("pA", 300, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
         ], now);
         Assert.False(hold["pA"].IsHost);
         Assert.Equal("pB", hold["pA"].HostPlayerId);
 
-        // 4. Beyond 220 m (240 m) -> splits into two solo hosts.
+        // 4. Beyond 340 m (360 m) -> splits into two solo hosts.
         var split = coord.Evaluate([
-            new AreaPeerSample("pA", 240, 0, 3, now),
+            new AreaPeerSample("pA", 360, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
         ], now);
         Assert.True(split["pA"].IsHost);
@@ -1141,14 +1141,14 @@ public sealed class ServerCoreTests
         Assert.Equal(0, split["pA"].FollowerCount);
         Assert.Equal(0, split["pB"].FollowerCount);
 
-        // 5. Merge: pC joins pB (pB hosts {pB,pC} = 2), then pA walks within 160 m of pC -> pB keeps leadership of merged 3!
+        // 5. Merge: pC joins pB (pB hosts {pB,pC} = 2), then pA walks within 200 m -> pB keeps leadership of merged 3!
         coord.Evaluate([
             new AreaPeerSample("pA", 800, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
             new AreaPeerSample("pC", 50, 0, 3, now),
         ], now);
         var merged = coord.Evaluate([
-            new AreaPeerSample("pA", 150, 0, 3, now),
+            new AreaPeerSample("pA", 180, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
             new AreaPeerSample("pC", 50, 0, 3, now),
         ], now);
@@ -1169,71 +1169,51 @@ public sealed class ServerCoreTests
     }
 
     [Fact]
-    public void AreaHostCoordinator_SplitsBeyond220Meters()
-    {
-        var coord = new AreaHostCoordinator();
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now),
-            new AreaPeerSample("pB", 100, 0, 3, now),
-        ], now);
-        var split = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now),
-            new AreaPeerSample("pB", 230, 0, 3, now),
-        ], now);
-        Assert.True(split["pA"].IsHost);
-        Assert.True(split["pB"].IsHost);
-        Assert.Equal(0, split["pA"].FollowerCount);
-        Assert.Equal(0, split["pB"].FollowerCount);
-    }
-
-    [Fact]
-    public void AreaHostCoordinator_LatencyFailoverIsSustainedAndHysteretic()
+    public void AreaHostCoordinator_PrefersDriverOverPassengerInSharedVehicle()
     {
         var coord = new AreaHostCoordinator();
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
-        // 1. Both peers healthy and equally rated: pA < pB starts as spawner.
+        // 1. Both on foot: pA < pB lexicographically, so pA starts as Host.
         var initial = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now, LatencyMs: 10),
-            new AreaPeerSample("pB", 10, 0, 3, now, LatencyMs: 10),
+            new AreaPeerSample("pA", 0, 0, 3, now),
+            new AreaPeerSample("pB", 10, 0, 3, now),
         ], now);
         Assert.True(initial["pA"].IsHost);
+        int epochBefore = initial["pA"].Epoch;
 
-        // 2. pB has better latency but the current spawner is still healthy: keep pA.
-        var betterPeer = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now, LatencyMs: 10),
-            new AreaPeerSample("pB", 10, 0, 3, now, LatencyMs: 0),
+        // 2. pB enters driver seat (0) and pA enters passenger seat (1) in same vehicle -> pB immediately takes Host.
+        var drivingShared = coord.Evaluate([
+            new AreaPeerSample("pA", 12, 0, 3, now, Seat: 1, VehicleNetId: 0x1234),
+            new AreaPeerSample("pB", 12, 0, 3, now, Seat: 0, VehicleNetId: 0x1234),
         ], now);
-        Assert.True(betterPeer["pA"].IsHost);
+        Assert.True(drivingShared["pB"].IsHost);
+        Assert.Equal("pB", drivingShared["pA"].HostPlayerId);
+        Assert.True(drivingShared["pB"].Epoch > epochBefore);
 
-        // 3. pA's latency becomes severe. It is not replaced until the hold window expires.
-        var severeStart = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now, LatencyMs: 400),
-            new AreaPeerSample("pB", 10, 0, 3, now, LatencyMs: 10),
+        // 3. Even if pA's VehicleNetId briefly reads 0 while still seated as passenger, driver pB retains Host.
+        var passengerTransientNetZero = coord.Evaluate([
+            new AreaPeerSample("pA", 40, 0, 3, now, Seat: 1, VehicleNetId: 0),
+            new AreaPeerSample("pB", 40, 0, 3, now, Seat: 0, VehicleNetId: 0x1234),
         ], now);
-        Assert.True(severeStart["pA"].IsHost);
-        var beforeHold = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now.AddSeconds(2), LatencyMs: 400),
-            new AreaPeerSample("pB", 10, 0, 3, now.AddSeconds(2), LatencyMs: 10),
-        ], now.AddSeconds(2));
-        Assert.True(beforeHold["pA"].IsHost);
+        Assert.True(passengerTransientNetZero["pB"].IsHost);
+        Assert.Equal("pB", passengerTransientNetZero["pA"].HostPlayerId);
 
-        // 4. After the sustained-latency hold, the clearly better peer takes over.
-        var switched = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now.AddSeconds(4), LatencyMs: 400),
-            new AreaPeerSample("pB", 10, 0, 3, now.AddSeconds(4), LatencyMs: 10),
-        ], now.AddSeconds(4));
-        Assert.True(switched["pB"].IsHost);
-        Assert.Equal("pB", switched["pA"].HostPlayerId);
+        // 4. Both exit on foot -> pB retains Host via hysteresis (no flapping back to pA).
+        var exited = coord.Evaluate([
+            new AreaPeerSample("pA", 42, 0, 3, now, Seat: -1, VehicleNetId: 0),
+            new AreaPeerSample("pB", 40, 0, 3, now, Seat: -1, VehicleNetId: 0),
+        ], now);
+        Assert.True(exited["pB"].IsHost);
+        Assert.Equal("pB", exited["pA"].HostPlayerId);
 
-        // 5. pA recovers; pB remains spawner to avoid flapping back.
-        var recovered = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now.AddSeconds(5), LatencyMs: 20),
-            new AreaPeerSample("pB", 10, 0, 3, now.AddSeconds(5), LatencyMs: 10),
-        ], now.AddSeconds(5));
-        Assert.True(recovered["pB"].IsHost);
-        Assert.Equal("pB", recovered["pA"].HostPlayerId);
+        // 5. Two solo drivers in distinct vehicles -> previous host pB retains Host via hysteresis.
+        var soloDrivers = coord.Evaluate([
+            new AreaPeerSample("pA", 42, 0, 3, now, Seat: 0, VehicleNetId: 1),
+            new AreaPeerSample("pB", 40, 0, 3, now, Seat: 0, VehicleNetId: 2),
+        ], now);
+        Assert.True(soloDrivers["pB"].IsHost);
+        Assert.Equal("pB", soloDrivers["pA"].HostPlayerId);
     }
 
     [Fact]

@@ -54,17 +54,6 @@ public sealed class ServerConfig
     public string GameMode { get; set; } = "freeroam";
     public bool FriendlyFire { get; set; } = true;
     public double ScopeRadiusMeters { get; set; } = 350.0;
-    public int AmbientMaxVehiclesPerArea { get; set; } = 24;
-    public int AmbientMaxPedsPerArea { get; set; } = 32;
-    public double ScopeEnterMeters { get; set; } = 400.0;
-    public double ScopeExitMeters { get; set; } = 450.0;
-    public double OwnerHysteresisSeconds { get; set; } = 2.0;
-    public int PlayerVehicleOrphanTimeoutSeconds { get; set; } = 90;
-    public int MaxOrphanPlayerVehiclesPerPeer { get; set; } = 4;
-    public int EntitySpawnRequestsPerSecondPerPeer { get; set; } = 12;
-    public int EntitySpawnVehicleRequestsPerSecondPerPeer { get; set; } = 3;
-    public int EntitySpawnPedRequestsPerSecondPerPeer { get; set; } = 3;
-    public double MaxEntityCoordinateMeters { get; set; } = 20000.0;
     public double TrafficDensity { get; set; } = 1.0;
     public double PedDensity { get; set; } = 1.0;
     public bool RandomCopsEnabled { get; set; } = true;
@@ -189,27 +178,6 @@ public static class ServerConfigStore
                 cfg.AntiCheatEnabled = false;
                 cfg.AntiCheatStrikeKickThreshold = Math.Clamp(cfg.AntiCheatStrikeKickThreshold <= 0 ? 5 : cfg.AntiCheatStrikeKickThreshold, 1, 50);
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
-                cfg.AmbientMaxVehiclesPerArea = Math.Clamp(cfg.AmbientMaxVehiclesPerArea <= 0 ? 24 : cfg.AmbientMaxVehiclesPerArea, 1, 512);
-                cfg.AmbientMaxPedsPerArea = Math.Clamp(cfg.AmbientMaxPedsPerArea <= 0 ? 32 : cfg.AmbientMaxPedsPerArea, 1, 512);
-                cfg.ScopeEnterMeters = double.IsFinite(cfg.ScopeEnterMeters) && cfg.ScopeEnterMeters > 0
-                    ? Math.Clamp(cfg.ScopeEnterMeters, 50.0, 5000.0) : 400.0;
-                cfg.ScopeExitMeters = double.IsFinite(cfg.ScopeExitMeters) && cfg.ScopeExitMeters >= cfg.ScopeEnterMeters
-                    ? Math.Clamp(cfg.ScopeExitMeters, cfg.ScopeEnterMeters, 5000.0)
-                    : Math.Min(5000.0, cfg.ScopeEnterMeters + 50.0);
-                cfg.OwnerHysteresisSeconds = double.IsFinite(cfg.OwnerHysteresisSeconds)
-                    ? Math.Clamp(cfg.OwnerHysteresisSeconds, 0.0, 60.0) : 2.0;
-                cfg.PlayerVehicleOrphanTimeoutSeconds = Math.Clamp(
-                    cfg.PlayerVehicleOrphanTimeoutSeconds <= 0 ? 90 : cfg.PlayerVehicleOrphanTimeoutSeconds, 1, 86400);
-                cfg.MaxOrphanPlayerVehiclesPerPeer = Math.Clamp(
-                    cfg.MaxOrphanPlayerVehiclesPerPeer <= 0 ? 4 : cfg.MaxOrphanPlayerVehiclesPerPeer, 1, 256);
-                cfg.EntitySpawnRequestsPerSecondPerPeer = Math.Clamp(
-                    cfg.EntitySpawnRequestsPerSecondPerPeer <= 0 ? 12 : cfg.EntitySpawnRequestsPerSecondPerPeer, 1, 512);
-                cfg.EntitySpawnVehicleRequestsPerSecondPerPeer = Math.Clamp(
-                    cfg.EntitySpawnVehicleRequestsPerSecondPerPeer <= 0 ? 3 : cfg.EntitySpawnVehicleRequestsPerSecondPerPeer, 1, 512);
-                cfg.EntitySpawnPedRequestsPerSecondPerPeer = Math.Clamp(
-                    cfg.EntitySpawnPedRequestsPerSecondPerPeer <= 0 ? 3 : cfg.EntitySpawnPedRequestsPerSecondPerPeer, 1, 512);
-                cfg.MaxEntityCoordinateMeters = double.IsFinite(cfg.MaxEntityCoordinateMeters) && cfg.MaxEntityCoordinateMeters > 0
-                    ? Math.Clamp(cfg.MaxEntityCoordinateMeters, 500.0, 100000.0) : 20000.0;
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
                 cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
                 cfg.VoiceProximityMeters = Math.Clamp(double.IsFinite(cfg.VoiceProximityMeters) ? cfg.VoiceProximityMeters : 35.0, 10.0, 120.0);

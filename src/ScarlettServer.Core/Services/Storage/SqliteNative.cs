@@ -12,8 +12,6 @@ internal static partial class SqliteNative
     public const int SqliteOk = 0;
     public const int SqliteRow = 100;
     public const int SqliteDone = 101;
-    public const int SqliteBusy = 5;
-    public const int SqliteLocked = 6;
     public const int OpenReadWrite = 0x00000002;
     public const int OpenCreate = 0x00000004;
     public const int OpenFullMutex = 0x00010000;
@@ -123,93 +121,6 @@ internal static partial class SqliteNative
 
     [DllImport(LibName, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     public static extern IntPtr sqlite3_errmsg(IntPtr db);
-
-    [DllImport(LibName, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern IntPtr sqlite3_backup_init(IntPtr destDb, byte[] destName, IntPtr sourceDb, byte[] sourceName);
-
-    [DllImport(LibName, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sqlite3_backup_step(IntPtr backup, int pages);
-
-    [DllImport(LibName, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int sqlite3_backup_finish(IntPtr backup);
-
-    /// <summary>
-    /// Online SQLite backup (sqlite3_backup_*): safe while the source connection has
-    /// the database open in WAL mode. This is the zero-NuGet equivalent of
-    /// SqliteConnection.BackupDatabase.
-    /// </summary>
-    public static bool BackupDatabase(string sourcePath, string destPath, out string error)
-    {
-        error = "";
-        if (!EnsureLoaded(out string loadError))
-        {
-            error = loadError;
-            return false;
-        }
-        IntPtr source = IntPtr.Zero;
-        IntPtr dest = IntPtr.Zero;
-        IntPtr backup = IntPtr.Zero;
-        try
-        {
-            if (File.Exists(destPath)) File.Delete(destPath);
-            byte[] sourceBytes = System.Text.Encoding.UTF8.GetBytes(sourcePath + "\0");
-            byte[] destBytes = System.Text.Encoding.UTF8.GetBytes(destPath + "\0");
-            int rc = sqlite3_open_v2(
-                sourceBytes, out source,
-                OpenReadWrite | OpenFullMutex, IntPtr.Zero);
-            if (rc != SqliteOk || source == IntPtr.Zero)
-            {
-                error = $"sqlite3_open source rc={rc}";
-                return false;
-            }
-            rc = sqlite3_open_v2(
-                destBytes, out dest,
-                OpenReadWrite | OpenCreate | OpenFullMutex, IntPtr.Zero);
-            if (rc != SqliteOk || dest == IntPtr.Zero)
-            {
-                error = $"sqlite3_open dest rc={rc}";
-                return false;
-            }
-            sqlite3_busy_timeout(source, 5000);
-            sqlite3_busy_timeout(dest, 5000);
-            backup = sqlite3_backup_init(dest, "main\0"u8.ToArray(), source, "main\0"u8.ToArray());
-            if (backup == IntPtr.Zero)
-            {
-                error = "sqlite3_backup_init returned null: " + ReadUtf8(sqlite3_errmsg(dest));
-                return false;
-            }
-            for (int attempt = 0; attempt < 20; attempt++)
-            {
-                rc = sqlite3_backup_step(backup, 128);
-                if (rc == SqliteDone) break;
-                if (rc == SqliteOk) continue;
-                if (rc == SqliteBusy || rc == SqliteLocked)
-                {
-                    Thread.Sleep(25);
-                    continue;
-                }
-                error = $"sqlite3_backup_step rc={rc}: " + ReadUtf8(sqlite3_errmsg(dest));
-                return false;
-            }
-            if (rc != SqliteDone)
-            {
-                error = $"sqlite3_backup incomplete rc={rc}";
-                return false;
-            }
-            return true;
-        }
-        catch (Exception ex)
-        {
-            error = ex.Message;
-            return false;
-        }
-        finally
-        {
-            if (backup != IntPtr.Zero) sqlite3_backup_finish(backup);
-            if (source != IntPtr.Zero) sqlite3_close_v2(source);
-            if (dest != IntPtr.Zero) sqlite3_close_v2(dest);
-        }
-    }
 
     public static string ReadUtf8(IntPtr ptr) =>
         ptr == IntPtr.Zero ? string.Empty : (Marshal.PtrToStringUTF8(ptr) ?? string.Empty);

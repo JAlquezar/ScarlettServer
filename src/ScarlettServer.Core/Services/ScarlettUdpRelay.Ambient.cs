@@ -42,7 +42,6 @@ public sealed partial class ScarlettUdpRelay
 
     private async Task AreaHostLoopAsync(CancellationToken ct)
     {
-        var previousAssignments = new Dictionary<string, AreaHostAssignment>(StringComparer.Ordinal);
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromMilliseconds(500), ct); }
@@ -57,78 +56,11 @@ public sealed partial class ScarlettUdpRelay
             {
                 PeerEntry p = kv.Value;
                 if (p.HasPos && !string.IsNullOrWhiteSpace(p.PlayerId))
-                {
-                    double latencyMs = 0.0;
-                    if (_snet2 is not null &&
-                        _snet2.TryGetSessionByPlayerId(p.PlayerId, out Snet2ServerSession? sess) &&
-                        sess is not null)
-                    {
-                        latencyMs = sess.Lane0.SrttMs;
-                    }
-                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.BucketId, latencyMs));
-                }
+                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId, p.BucketId));
             }
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
             int curEpoch = _areaHost.CurrentEpoch;
-            // AreaHost has an 8 s stale window, while PruneStalePeers used 60 s. Do not
-            // leave ownership on a vanished peer for almost a minute: remove it from the
-            // entity registry as soon as the assignment disappears.
-            if (_entityRegistry is not null)
-            {
-                foreach (string gonePeer in previousAssignments.Keys)
-                {
-                    if (assignments.ContainsKey(gonePeer)) continue;
-                    EntityOutboundBatch removedBatch =
-                        _entityRegistry.RemovePeer(gonePeer, Environment.TickCount64);
-                    DispatchEntityBatch(removedBatch);
-                    Line?.Invoke($"[ENTREG] PEER_REMOVE player={gonePeer} reason=areahost-stale");
-                }
-            }
-            bool assignmentsChanged = assignments.Count != previousAssignments.Count;
-            if (!assignmentsChanged)
-            {
-                foreach (var kv in assignments)
-                {
-                    if (!previousAssignments.TryGetValue(kv.Key, out AreaHostAssignment? prev) ||
-                        !string.Equals(prev.HostPlayerId, kv.Value.HostPlayerId, StringComparison.Ordinal) ||
-                        prev.IsHost != kv.Value.IsHost)
-                    {
-                        assignmentsChanged = true;
-                        break;
-                    }
-                }
-            }
-            string areaHostReason = previousAssignments.Count == 0 ? "initial" : "zone";
-            if (assignmentsChanged)
-            {
-                bool disconnect = false;
-                bool latency = false;
-                foreach (var kv in previousAssignments)
-                {
-                    if (!assignments.TryGetValue(kv.Key, out AreaHostAssignment? cur))
-                    {
-                        if (kv.Value.IsHost) disconnect = true;
-                        continue;
-                    }
-                    if (!string.Equals(kv.Value.HostPlayerId, cur.HostPlayerId, StringComparison.Ordinal))
-                    {
-                        AreaPeerSample? oldHost = samples.FirstOrDefault(s =>
-                            string.Equals(s.PlayerId, kv.Value.HostPlayerId, StringComparison.OrdinalIgnoreCase));
-                        if (oldHost is null) disconnect = true;
-                        else if (oldHost.LatencyMs >= AreaHostCoordinator.HostLatencyHardLimitMs) latency = true;
-                    }
-                }
-                if (disconnect) areaHostReason = "disconnect";
-                else if (latency) areaHostReason = "latency";
-                else if (areaHostReason != "initial") areaHostReason = "zone";
-                Line?.Invoke(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"[ENTREG] AREAHOST change epoch={curEpoch} peers={assignments.Count} " +
-                    $"reason={areaHostReason} {_areaHost.FormatSummary()}"));
-                previousAssignments = assignments.ToDictionary(
-                    kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
-            }
             if (curEpoch != _lastLoggedAreaHostEpoch)
             {
                 _lastLoggedAreaHostEpoch = curEpoch;
@@ -154,7 +86,7 @@ public sealed partial class ScarlettUdpRelay
 
                 string msg = string.Create(
                     CultureInfo.InvariantCulture,
-                    $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}|{areaHostReason}");
+                    $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}");
                 await DeliverPeerDatagramAsync(_udp, p, Encoding.UTF8.GetBytes(msg), ct);
             }
         }
@@ -174,12 +106,6 @@ public sealed partial class ScarlettUdpRelay
         DateTimeOffset now = DateTimeOffset.UtcNow;
         sender.LastSeenUtc = now;
         if (string.IsNullOrWhiteSpace(sender.PlayerId))
-            return;
-        // A session that negotiated EntityRegistryV1 is authoritative through
-        // ENTITY_* only. Its legacy ambient/vehicle packets must not be forwarded
-        // or processed a second time.
-        if (IsEntityRegistrySession(sender) &&
-            ctrlKind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG")
             return;
 
         switch (ctrlKind)
@@ -203,8 +129,6 @@ public sealed partial class ScarlettUdpRelay
                 foreach (var kv in _peers)
                 {
                     if (kv.Key == senderKey || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
-                        continue;
-                    if (IsEntityRegistrySession(kv.Value))
                         continue;
                     if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment targetAssign) &&
                         !targetAssign.IsHost &&
@@ -249,10 +173,8 @@ public sealed partial class ScarlettUdpRelay
                 double radiusSq = radius > 0 ? radius * radius : double.MaxValue;
                 foreach (var kv in _peers)
                 {
-                if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId)
-                    continue;
-                if (IsEntityRegistrySession(kv.Value))
-                    continue;
+                    if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId)
+                        continue;
                     if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > radiusSq)
                         continue;
                     await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
@@ -275,8 +197,6 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (kv.Key == senderKey || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
                     continue;
-                if (IsEntityRegistrySession(kv.Value))
-                    continue;
                 if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment peerAssign) &&
                     string.Equals(peerAssign.HostPlayerId, senderAssign.HostPlayerId, StringComparison.Ordinal))
                 {
@@ -292,8 +212,6 @@ public sealed partial class ScarlettUdpRelay
         foreach (var kv in _peers)
         {
             if (kv.Key == senderKey || (sender is not null && kv.Value.BucketId != sender.BucketId))
-                continue;
-            if (IsEntityRegistrySession(kv.Value))
                 continue;
             if (sender is { HasPos: true } && kv.Value.HasPos && DistanceSq(sender, kv.Value) > maxSq)
                 continue;

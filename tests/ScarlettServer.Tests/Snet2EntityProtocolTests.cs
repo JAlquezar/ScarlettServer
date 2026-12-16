@@ -84,6 +84,11 @@ public sealed class Snet2EntityProtocolTests
         };
 
         byte[] wire = Snet2EntityCodecs.EncodeEntityCreate(source);
+        const string goldenCreate =
+            "785634120700000001010203887766554433221102704109000000d2040000d2e9ffff10270000" +
+            "e4305e011fffc2016aff1900ad000000050000000000000000e0e204040302010200020270410101" +
+            "ddccbbaa0300aabbcc8403b6031234560102030405060708";
+        Assert.Equal(goldenCreate, Convert.ToHexString(wire).ToLowerInvariant());
         Assert.Equal(2, wire[20]);                 // OwnerPeerIdLen
         Assert.Equal((byte)'p', wire[21]);
         Assert.Equal((byte)'A', wire[22]);
@@ -158,6 +163,11 @@ public sealed class Snet2EntityProtocolTests
             Damage = new Snet2VehicleDamageNode(0, 700, 800, 1, 2, 3, new byte[8]),
         };
         byte[] wireFull = Snet2EntityCodecs.EncodeEntitySnapshot(full);
+        const string goldenSnapshot =
+            "4030201005000000090000000700000010270000204e0000307500005f1496006aff2c0170fe" +
+            "320050000000100000004d0000000040200388776655010002027042040001020304bc022003" +
+            "0102030000000000000000";
+        Assert.Equal(goldenSnapshot, Convert.ToHexString(wireFull).ToLowerInvariant());
         Assert.True(Snet2EntityCodecs.TryDecodeEntitySnapshot(wireFull, out Snet2EntitySnapshot fullDecoded));
         Assert.Equal(full.NetId, fullDecoded.NetId);
         Assert.Equal(full.OwnerEpoch, fullDecoded.OwnerEpoch);

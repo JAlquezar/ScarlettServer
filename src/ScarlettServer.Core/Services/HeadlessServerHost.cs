@@ -1,4 +1,5 @@
 using System.IO;
+using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
@@ -159,6 +160,7 @@ public sealed class HeadlessServerHost : IDisposable
         }
         else
         {
+            UdpRelay.EntityOptions = EntityRegistryOptions.FromConfig(Config);
             UdpRelay.Start(Config.RelayPort, ApiHost.WorldSync, ApiHost.BaseDirectory);
         }
 

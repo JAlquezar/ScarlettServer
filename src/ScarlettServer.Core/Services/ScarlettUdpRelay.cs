@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
@@ -44,6 +45,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
     private readonly ConcurrentDictionary<string, PeerEntry> _peers = new(StringComparer.Ordinal);
     private readonly AreaHostCoordinator _areaHost = new();
+    private EntityRegistry? _entityRegistry;
     private UdpClient? _udp;
     private WorldSyncService? _worldSync;
     private CancellationTokenSource? _cts;
@@ -51,6 +53,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
     public event Action<string>? Line;
     public AreaHostCoordinator AreaHost => _areaHost;
+    public EntityRegistry? EntityRegistry => _entityRegistry;
+    public EntityRegistryOptions EntityOptions { get; set; } = new();
 
     public bool IsRunning => _udp is not null && _cts is { IsCancellationRequested: false };
     public int Port { get; private set; }
@@ -76,6 +80,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         ResetAmbientTelemetry();
         Interlocked.Exchange(ref _packetsForwarded, 0);
         InitSnet2(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir);
+        _entityRegistry = new EntityRegistry(EntityOptions);
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
         if (OperatingSystem.IsWindows())
@@ -86,6 +91,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _ = ReceiveLoopAsync(_udp, _cts.Token);
         _ = CleanupAndBroadcastLoopAsync(_cts.Token);
         _ = AreaHostLoopAsync(_cts.Token);
+        _ = EntityLoopAsync(_cts.Token);
         _ = MaintenancePumpSnet2Async(_cts.Token);
         Line?.Invoke($"[udp-relay] Scarlett SNET2+UDP activo en 0.0.0.0:{port}");
     }
@@ -95,7 +101,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _cts?.Cancel();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
-        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2();
+        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); _entityRegistry = null; ResetAmbientTelemetry(); ShutdownSnet2();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)
@@ -380,6 +386,11 @@ public sealed partial class ScarlettUdpRelay : IDisposable
                 RemoveCachedOutfitIfOrphaned(removed.PlayerId);
                 AntiCheat.RemovePlayer(removed.PlayerId);
                 LagComp.RemovePlayer(removed.PlayerId);
+                if (_entityRegistry is not null)
+                {
+                    EntityOutboundBatch batch = _entityRegistry.RemovePeer(removed.PlayerId, Environment.TickCount64);
+                    DispatchEntityBatch(batch);
+                }
             }
         }
     }

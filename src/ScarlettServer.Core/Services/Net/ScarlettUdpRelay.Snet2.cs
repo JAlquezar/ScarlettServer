@@ -118,6 +118,21 @@ public sealed partial class ScarlettUdpRelay
                     if (Snet2NodeCodecs.TryDecodeBucketAssign(tlv.Payload, out Snet2BucketAssign ba))
                         SetPlayerRoutingBucket(peer.PlayerId, ba.BucketId, ba.WeatherOverride, ba.HourOverride, ba.MinuteOverride);
                     break;
+                case Snet2Tag.EntitySpawnReq:
+                    if (IsEntityRegistrySession(peer) &&
+                        Snet2EntityCodecs.TryDecodeEntitySpawnReq(tlv.Payload, out Snet2EntitySpawnReq er))
+                        HandleEntitySpawnReq(peer, er, nowMs);
+                    break;
+                case Snet2Tag.EntitySnapshot:
+                    if (IsEntityRegistrySession(peer) &&
+                        Snet2EntityCodecs.TryDecodeEntitySnapshot(tlv.Payload, out Snet2EntitySnapshot es))
+                        HandleEntitySnapshot(peer, es, nowMs);
+                    break;
+                case Snet2Tag.OwnerClaimReq:
+                    if (IsEntityRegistrySession(peer) &&
+                        Snet2EntityCodecs.TryDecodeOwnerClaimReq(tlv.Payload, out Snet2OwnerClaimReq oc))
+                        HandleOwnerClaim(peer, oc, nowMs);
+                    break;
                 case Snet2Tag.VoiceOpusFrame:
                     if (Snet2NodeCodecs.TryDecodeVoiceFrame(tlv.Payload, out Snet2VoiceFrame vf))
                         await RelaySnet2VoiceAsync(udp, sink, peer, vf, nowMs, ct);
@@ -138,6 +153,7 @@ public sealed partial class ScarlettUdpRelay
         sender.HasPos = true;
         sender.Seat = mv.Seat;
         sender.VehicleNetId = mv.VehNetId;
+        HandlePeerSeatChange(sender, mv.Seat >= 0 ? mv.VehNetId : 0, mv.Seat, nowMs);
         RecordSnet2MovementSecurity(sender, mv);
         _worldSync?.UpsertEntityState(mv.PlayerId, mv.X, mv.Y, mv.Z, mv.HeadingRad, $"{mv.VehModel:x}", 0, mv.Seat, mv.VehNetId);
         _snet2?.Nodes.UpsertMovement(mv);

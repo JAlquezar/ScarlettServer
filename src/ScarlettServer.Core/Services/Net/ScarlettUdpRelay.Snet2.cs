@@ -133,6 +133,10 @@ public sealed partial class ScarlettUdpRelay
                         Snet2EntityCodecs.TryDecodeOwnerClaimReq(tlv.Payload, out Snet2OwnerClaimReq oc))
                         HandleOwnerClaim(peer, oc, nowMs);
                     break;
+                case Snet2Tag.VehicleOwnership:
+                    // Reserved legacy authority. EntityRegistryV1 sessions must use
+                    // ENTITY_CREATE/ENTITY_SNAPSHOT and OWNER_CLAIM_REQ instead.
+                    break;
                 case Snet2Tag.VoiceOpusFrame:
                     if (Snet2NodeCodecs.TryDecodeVoiceFrame(tlv.Payload, out Snet2VoiceFrame vf))
                         await RelaySnet2VoiceAsync(udp, sink, peer, vf, nowMs, ct);
@@ -254,7 +258,13 @@ public sealed partial class ScarlettUdpRelay
     private async Task HandleLegacyTextTunnelAsync(UdpClient udp, string senderKey, IPEndPoint remote, byte[] textBytes, CancellationToken ct)
     {
         if (IsControlPacket(textBytes, out string kind, out string payload))
+        {
+            bool legacyAmbient = kind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG";
+            if (legacyAmbient && _peers.TryGetValue(senderKey, out PeerEntry? sender) &&
+                IsEntityRegistrySession(sender))
+                return;
             await DispatchControlPacketAsync(udp, senderKey, remote, kind, payload, textBytes, ct);
+        }
         else
             await ForwardToOtherPeersAsync(udp, senderKey, textBytes, ct);
     }

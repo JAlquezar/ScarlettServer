@@ -212,6 +212,24 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void Snapshot_PreservesPeerSeatsWhenOwnerOnlySendsEntitySeats()
+    {
+        EntityRegistry reg = NewRegistry();
+        EntityPeerSample host = Peer("host");
+        EntityPeerSample observer = Peer("observer", 5);
+        long now = 1000;
+        reg.Tick([host, observer], now);
+        var vehicle = Spawn(reg, host, now, 74, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Ambient);
+        reg.UpdatePeerSeat(observer.PlayerId, vehicle.NetId, 1, now);
+        Assert.True(reg.TryGetEntity(vehicle.NetId, out EntityRegistryView before));
+        Assert.Contains(before.Seats, s => s.OccupantKind == 2 && s.PeerId == observer.PlayerId);
+
+        reg.HandleSnapshot(host.PlayerId, Snapshot(vehicle.NetId, 1, 1, seats: []), now);
+        Assert.True(reg.TryGetEntity(vehicle.NetId, out EntityRegistryView after));
+        Assert.Contains(after.Seats, s => s.OccupantKind == 2 && s.PeerId == observer.PlayerId);
+    }
+
+    [Fact]
     public void Snapshot_RejectsOwnershipCyclesAndSelfLinks()
     {
         EntityRegistry reg = NewRegistry();

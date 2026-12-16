@@ -116,6 +116,12 @@ public sealed partial class ScarlettUdpRelay
         sender.LastSeenUtc = now;
         if (string.IsNullOrWhiteSpace(sender.PlayerId))
             return;
+        // A session that negotiated EntityRegistryV1 is authoritative through
+        // ENTITY_* only. Its legacy ambient/vehicle packets must not be forwarded
+        // or processed a second time.
+        if (IsEntityRegistrySession(sender) &&
+            ctrlKind is "AMB_VEH" or "AMB_PED" or "AMB_HIT" or "AMB_CLAIM" or "VEHDMG")
+            return;
 
         switch (ctrlKind)
         {
@@ -138,6 +144,8 @@ public sealed partial class ScarlettUdpRelay
                 foreach (var kv in _peers)
                 {
                     if (kv.Key == senderKey || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
+                        continue;
+                    if (IsEntityRegistrySession(kv.Value))
                         continue;
                     if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment targetAssign) &&
                         !targetAssign.IsHost &&
@@ -182,8 +190,10 @@ public sealed partial class ScarlettUdpRelay
                 double radiusSq = radius > 0 ? radius * radius : double.MaxValue;
                 foreach (var kv in _peers)
                 {
-                    if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId)
-                        continue;
+                if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId)
+                    continue;
+                if (IsEntityRegistrySession(kv.Value))
+                    continue;
                     if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > radiusSq)
                         continue;
                     await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
@@ -206,6 +216,8 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (kv.Key == senderKey || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
                     continue;
+                if (IsEntityRegistrySession(kv.Value))
+                    continue;
                 if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment peerAssign) &&
                     string.Equals(peerAssign.HostPlayerId, senderAssign.HostPlayerId, StringComparison.Ordinal))
                 {
@@ -221,6 +233,8 @@ public sealed partial class ScarlettUdpRelay
         foreach (var kv in _peers)
         {
             if (kv.Key == senderKey || (sender is not null && kv.Value.BucketId != sender.BucketId))
+                continue;
+            if (IsEntityRegistrySession(kv.Value))
                 continue;
             if (sender is { HasPos: true } && kv.Value.HasPos && DistanceSq(sender, kv.Value) > maxSq)
                 continue;

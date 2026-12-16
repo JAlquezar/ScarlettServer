@@ -16,9 +16,24 @@ public sealed partial class EntityRegistry
             if (snapshot.SeatOccupants is { Length: > MaxSeatsPerEntity }) return batch;
             if (snapshot.Metadata is { Length: > MaxMetadataBytes }) return batch;
 
-            List<Snet2SeatOccupant> proposedSeats = snapshot.SeatOccupants is null
-                ? CloneSeats(entity.Seats)
-                : CloneSeats(snapshot.SeatOccupants);
+            List<Snet2SeatOccupant> proposedSeats;
+            if (snapshot.SeatOccupants is null)
+            {
+                proposedSeats = CloneSeats(entity.Seats);
+            }
+            else
+            {
+                // The owning client knows native entity occupants, while peer seats are
+                // authoritative through NodeMovement. Preserve peer seats that the owner
+                // cannot address by string id, without allowing two occupants on one seat.
+                proposedSeats = CloneSeats(snapshot.SeatOccupants);
+                foreach (Snet2SeatOccupant oldPeer in entity.Seats)
+                {
+                    if (oldPeer.OccupantKind != 2) continue;
+                    if (proposedSeats.Any(s => s.Seat == oldPeer.Seat)) continue;
+                    proposedSeats.Add(oldPeer);
+                }
+            }
             if (snapshot.SeatOccupants is not null && !IsValidSeatCount(snapshot.SeatOccupants.Length))
                 return batch;
             uint proposedLinked = snapshot.LinkedNetId;

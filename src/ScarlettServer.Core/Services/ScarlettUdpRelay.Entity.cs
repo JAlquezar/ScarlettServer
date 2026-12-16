@@ -22,9 +22,11 @@ public sealed partial class ScarlettUdpRelay
     private List<EntityPeerSample> BuildEntityPeerSamples()
     {
         var samples = new List<EntityPeerSample>(_peers.Count);
+        DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
         foreach (PeerEntry peer in _peers.Values)
         {
             if (!peer.HasPos || string.IsNullOrWhiteSpace(peer.PlayerId)) continue;
+            if ((nowUtc - peer.LastSeenUtc).TotalSeconds > AreaHostCoordinator.PeerStaleSeconds) continue;
             double latencyMs = 0.0;
             if (_snet2 is not null &&
                 _snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? session) &&

@@ -357,7 +357,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             catch (OperationCanceledException) { break; }
 
             PruneStalePeers();
-            _snet2?.RemoveStaleSessions(TimeSpan.FromSeconds(60), DateTimeOffset.UtcNow);
+            _snet2?.RemoveStaleSessions(TimeSpan.FromSeconds(20), DateTimeOffset.UtcNow);
             _worldSync?.AdvanceClockIfDue();
 
             if (_worldSync is not null && _udp is not null && !_peers.IsEmpty)
@@ -381,7 +381,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
     private void PruneStalePeers()
     {
-        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-60);
+        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-20);
         foreach (var kv in _peers)
         {
             if (kv.Value.LastSeenUtc < cutoff && _peers.TryRemove(kv.Key, out var removed))

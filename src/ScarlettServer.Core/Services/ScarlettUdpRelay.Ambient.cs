@@ -71,6 +71,20 @@ public sealed partial class ScarlettUdpRelay
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
             int curEpoch = _areaHost.CurrentEpoch;
+            // AreaHost has an 8 s stale window, while PruneStalePeers used 60 s. Do not
+            // leave ownership on a vanished peer for almost a minute: remove it from the
+            // entity registry as soon as the assignment disappears.
+            if (_entityRegistry is not null)
+            {
+                foreach (string gonePeer in previousAssignments.Keys)
+                {
+                    if (assignments.ContainsKey(gonePeer)) continue;
+                    EntityOutboundBatch removedBatch =
+                        _entityRegistry.RemovePeer(gonePeer, Environment.TickCount64);
+                    DispatchEntityBatch(removedBatch);
+                    Line?.Invoke($"[ENTREG] PEER_REMOVE player={gonePeer} reason=areahost-stale");
+                }
+            }
             bool assignmentsChanged = assignments.Count != previousAssignments.Count;
             if (!assignmentsChanged)
             {

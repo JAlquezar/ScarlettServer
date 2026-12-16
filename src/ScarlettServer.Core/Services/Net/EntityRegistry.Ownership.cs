@@ -277,6 +277,14 @@ public sealed partial class EntityRegistry
                     LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=driver-seat-kind requester={requester.PlayerId}");
                     return batch;
                 }
+                string? denyReason = DriverSeatClaimDenyReasonUnlocked(entity, requester.PlayerId, nowMs);
+                if (denyReason is not null)
+                {
+                    LogEventUnlocked(
+                        $"OWNER_CLAIM_DENY net=0x{entity.NetId:x8} reason={denyReason} " +
+                        $"requester={requester.PlayerId} owner={entity.OwnerPeerId}");
+                    return batch;
+                }
                 bool seatConfirmed = _peerSeats.TryGetValue(requester.PlayerId, out PeerSeat seat) &&
                                      seat.NetId == entity.NetId && seat.Seat == 0;
                 if (!seatConfirmed)
@@ -291,6 +299,8 @@ public sealed partial class EntityRegistry
                     }
                     LogEventUnlocked($"OWNER_CLAIM_ACCEPT net=0x{entity.NetId:x8} reason=seat-fallback requester={requester.PlayerId}");
                 }
+                entity.LastDriverClaimMs = nowMs;
+                entity.LastDriverClaimPeer = requester.PlayerId;
             }
             else if (request.Reason == Snet2OwnerClaimReason.Interaction)
             {

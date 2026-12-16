@@ -205,6 +205,57 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void OwnerClaim_DriverOccupiedIsRejectedWithoutTransfer()
+    {
+        EntityRegistry reg = NewRegistry();
+        EntityPeerSample host = Peer("host");
+        EntityPeerSample claimant = Peer("claimant", 5);
+        long now = 1000;
+        reg.Tick([host, claimant], now);
+        var vehicle = Spawn(reg, host, now, 60, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Player, isHost: false);
+
+        reg.UpdatePeerSeat(host.PlayerId, vehicle.NetId, 0, now);
+        EntityOutboundBatch claim = reg.HandleOwnerClaim(claimant, new Snet2OwnerClaimReq
+        {
+            NetId = vehicle.NetId, RequestId = 61,
+            Reason = Snet2OwnerClaimReason.DriverSeat, RequestedSeat = 0,
+        }, now);
+
+        Assert.DoesNotContain(claim.Messages, m => m.Tag == (byte)Snet2Tag.OwnerTransfer);
+        Assert.True(reg.TryGetEntity(vehicle.NetId, out EntityRegistryView view));
+        Assert.Equal(host.PlayerId, view.OwnerPeerId);
+    }
+
+    [Fact]
+    public void OwnerClaim_DriverSeatCooldownBlocksRapidPingPong()
+    {
+        EntityRegistry reg = NewRegistry();
+        EntityPeerSample host = Peer("host");
+        EntityPeerSample claimant = Peer("claimant", 5);
+        EntityPeerSample third = Peer("third", 5);
+        long now = 1000;
+        reg.Tick([host, claimant, third], now);
+        var vehicle = Spawn(reg, host, now, 62, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Player, isHost: false);
+
+        EntityOutboundBatch first = reg.HandleOwnerClaim(claimant, new Snet2OwnerClaimReq
+        {
+            NetId = vehicle.NetId, RequestId = 63,
+            Reason = Snet2OwnerClaimReason.DriverSeat, RequestedSeat = 0,
+        }, now);
+        Assert.Contains(first.Messages, m => m.Tag == (byte)Snet2Tag.OwnerTransfer);
+
+        reg.Tick([host, claimant, third], now + 100);
+        EntityOutboundBatch second = reg.HandleOwnerClaim(third, new Snet2OwnerClaimReq
+        {
+            NetId = vehicle.NetId, RequestId = 64,
+            Reason = Snet2OwnerClaimReason.DriverSeat, RequestedSeat = 0,
+        }, now + 100);
+        Assert.DoesNotContain(second.Messages, m => m.Tag == (byte)Snet2Tag.OwnerTransfer);
+        Assert.True(reg.TryGetEntity(vehicle.NetId, out EntityRegistryView view));
+        Assert.Equal(claimant.PlayerId, view.OwnerPeerId);
+    }
+
+    [Fact]
     public void SpawnPermit_PerKindBudgetsDoNotStarvePeds()
     {
         EntityRegistry reg = NewRegistry(vehicleRate: 1, pedRate: 1);

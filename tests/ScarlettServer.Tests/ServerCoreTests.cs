@@ -1113,7 +1113,7 @@ public sealed class ServerCoreTests
         Assert.Equal("pB", solo["pB"].HostPlayerId);
         Assert.Equal(0, solo["pB"].FollowerCount);
 
-        // 2. Second peer pA joins existing host pB <= 260 m -> established host pB keeps authority (no pop!), pA follows.
+        // 2. Second peer pA joins existing host pB <= 160 m -> established host pB keeps authority (no pop!), pA follows.
         var joined = coord.Evaluate([
             new AreaPeerSample("pA", 100, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
@@ -1123,17 +1123,17 @@ public sealed class ServerCoreTests
         Assert.False(joined["pA"].IsHost);
         Assert.Equal("pB", joined["pA"].HostPlayerId);
 
-        // 3. Hysteresis: drift apart to 300 m (> 260 m join, <= 340 m leave) -> pA still follows pB!
+        // 3. Hysteresis: drift apart to 200 m (> 160 m join, <= 220 m leave) -> pA still follows pB!
         var hold = coord.Evaluate([
-            new AreaPeerSample("pA", 300, 0, 3, now),
+            new AreaPeerSample("pA", 200, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
         ], now);
         Assert.False(hold["pA"].IsHost);
         Assert.Equal("pB", hold["pA"].HostPlayerId);
 
-        // 4. Beyond 340 m (360 m) -> splits into two solo hosts.
+        // 4. Beyond 220 m (240 m) -> splits into two solo hosts.
         var split = coord.Evaluate([
-            new AreaPeerSample("pA", 360, 0, 3, now),
+            new AreaPeerSample("pA", 240, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
         ], now);
         Assert.True(split["pA"].IsHost);
@@ -1141,14 +1141,14 @@ public sealed class ServerCoreTests
         Assert.Equal(0, split["pA"].FollowerCount);
         Assert.Equal(0, split["pB"].FollowerCount);
 
-        // 5. Merge: pC joins pB (pB hosts {pB,pC} = 2), then pA walks within 200 m -> pB keeps leadership of merged 3!
+        // 5. Merge: pC joins pB (pB hosts {pB,pC} = 2), then pA walks within 160 m of pC -> pB keeps leadership of merged 3!
         coord.Evaluate([
             new AreaPeerSample("pA", 800, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
             new AreaPeerSample("pC", 50, 0, 3, now),
         ], now);
         var merged = coord.Evaluate([
-            new AreaPeerSample("pA", 180, 0, 3, now),
+            new AreaPeerSample("pA", 150, 0, 3, now),
             new AreaPeerSample("pB", 0, 0, 3, now),
             new AreaPeerSample("pC", 50, 0, 3, now),
         ], now);
@@ -1166,6 +1166,25 @@ public sealed class ServerCoreTests
         Assert.Equal(2, failover.Count);
         Assert.True(failover["pA"].IsHost);
         Assert.Equal("pA", failover["pC"].HostPlayerId);
+    }
+
+    [Fact]
+    public void AreaHostCoordinator_SplitsBeyond220Meters()
+    {
+        var coord = new AreaHostCoordinator();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now),
+            new AreaPeerSample("pB", 100, 0, 3, now),
+        ], now);
+        var split = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now),
+            new AreaPeerSample("pB", 230, 0, 3, now),
+        ], now);
+        Assert.True(split["pA"].IsHost);
+        Assert.True(split["pB"].IsHost);
+        Assert.Equal(0, split["pA"].FollowerCount);
+        Assert.Equal(0, split["pB"].FollowerCount);
     }
 
     [Fact]

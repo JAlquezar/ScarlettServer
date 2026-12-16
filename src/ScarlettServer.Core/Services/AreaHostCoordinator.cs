@@ -23,13 +23,13 @@ public sealed record AreaHostAssignment(
 /// Deterministic proximity-cluster Area Host coordinator (ScarlettSync Phase 3).
 /// The Area Host is only the holder of the ambient spawn permit; it does not own
 /// entities and never changes because a player enters a vehicle or changes seat.
-/// Uses 260 m join / 340 m leave hysteresis and a sustained-latency failover so
+/// Uses 160 m join / 220 m leave hysteresis and a sustained-latency failover so
 /// the spawner stays stable while clusters merge or players roam near boundaries.
 /// </summary>
 public sealed class AreaHostCoordinator
 {
-    public const double JoinRadiusMeters = 260.0;
-    public const double LeaveRadiusMeters = 340.0;
+    public const double JoinRadiusMeters = 160.0;
+    public const double LeaveRadiusMeters = 220.0;
     public const double PeerStaleSeconds = 8.0;
     public const double HostLatencySoftLimitMs = 250.0;
     public const double HostLatencyHardLimitMs = 350.0;

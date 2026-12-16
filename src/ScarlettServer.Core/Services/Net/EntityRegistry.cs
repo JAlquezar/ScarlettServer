@@ -103,6 +103,8 @@ public sealed partial class EntityRegistry
         public long CreatedMs;
         public long LastUpdateMs;
         public long LastOwnerChangeMs;
+        public long LastDriverClaimMs;
+        public string LastDriverClaimPeer = "";
         public long OwnerOutOfRangeSinceMs;
         public long OrphanSinceMs;
         public string LastOwnerPeerId = "";

@@ -2,6 +2,16 @@ namespace ScarlettServer.Services.Net;
 
 public sealed partial class EntityRegistry
 {
+    private double EffectiveEnterMeters() =>
+        _options.HardScopeMeters > 0
+            ? Math.Min(_options.ScopeEnterMeters, _options.HardScopeMeters)
+            : _options.ScopeEnterMeters;
+
+    private double EffectiveExitMeters() =>
+        _options.HardScopeMeters > 0
+            ? Math.Min(_options.ScopeExitMeters, _options.HardScopeMeters)
+            : _options.ScopeExitMeters;
+
     public EntityOutboundBatch Tick(IReadOnlyList<EntityPeerSample> peers, long nowMs)
     {
         var batch = new EntityOutboundBatch();
@@ -36,8 +46,8 @@ public sealed partial class EntityRegistry
         {
             if (!peer.EntityCapable || peer.BucketId != entity.Bucket) continue;
             double limit = entity.InScopePeers.Contains(peer.PlayerId)
-                ? _options.ScopeExitMeters
-                : _options.ScopeEnterMeters;
+                ? EffectiveExitMeters()
+                : EffectiveEnterMeters();
             if (DistSq(entity.X, entity.Y, entity.Z, peer.X, peer.Y, peer.Z) > limit * limit) continue;
             entity.InScopePeers.Add(peer.PlayerId);
             EmitCreate(batch, peer.PlayerId, entity);
@@ -53,8 +63,8 @@ public sealed partial class EntityRegistry
             {
                 if (!peer.EntityCapable || peer.BucketId != entity.Bucket) continue;
                 double limit = entity.InScopePeers.Contains(peer.PlayerId)
-                    ? _options.ScopeExitMeters
-                    : _options.ScopeEnterMeters;
+                    ? EffectiveExitMeters()
+                    : EffectiveEnterMeters();
                 if (DistSq(entity.X, entity.Y, entity.Z, peer.X, peer.Y, peer.Z) <= limit * limit)
                     desired.Add(peer.PlayerId);
             }
@@ -63,6 +73,8 @@ public sealed partial class EntityRegistry
             {
                 if (desired.Contains(peerId)) continue;
                 entity.InScopePeers.Remove(peerId);
+                LogEventUnlocked(
+                    $"SCOPE_EXIT peer={peerId} net=0x{entity.NetId:x8} owner={entity.OwnerPeerId}");
                 byte[] payload = Snet2EntityCodecs.EncodeEntityDespawn(new Snet2EntityDespawn
                 {
                     NetId = entity.NetId,

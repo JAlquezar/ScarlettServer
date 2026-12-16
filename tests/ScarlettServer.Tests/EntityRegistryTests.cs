@@ -13,7 +13,8 @@ public sealed class EntityRegistryTests
     private static EntityRegistry NewRegistry(
         int rate = 1000, int maxVehicles = 24, int maxPeds = 32,
         double scopeEnter = 400, double scopeExit = 450, double hysteresis = 0,
-        int orphanTimeout = 90, int maxOrphan = 4) =>
+        int orphanTimeout = 90, int maxOrphan = 4,
+        int vehicleRate = -1, int pedRate = -1, double hardScope = 0) =>
         new(new EntityRegistryOptions(
             AmbientMaxVehiclesPerArea: maxVehicles,
             AmbientMaxPedsPerArea: maxPeds,
@@ -22,7 +23,10 @@ public sealed class EntityRegistryTests
             OwnerHysteresisSeconds: hysteresis,
             PlayerVehicleOrphanTimeoutSeconds: orphanTimeout,
             MaxOrphanPlayerVehiclesPerPeer: maxOrphan,
-            SpawnRequestsPerSecondPerPeer: rate));
+            SpawnRequestsPerSecondPerPeer: rate,
+            VehicleSpawnRequestsPerSecondPerPeer: vehicleRate,
+            PedSpawnRequestsPerSecondPerPeer: pedRate,
+            HardScopeMeters: hardScope));
 
     private static Snet2EntitySpawnReq SpawnReq(
         uint requestId, Snet2EntityKind kind, Snet2EntityOrigin origin,
@@ -177,6 +181,59 @@ public sealed class EntityRegistryTests
             m.Tag == (byte)Snet2Tag.OwnerTransfer &&
             Snet2EntityCodecs.TryDecodeOwnerTransfer(m.Payload, out Snet2OwnerTransfer t) &&
             t.NetId == trailer.NetId && t.OwnerPeerId == claimant.PlayerId);
+    }
+
+    [Fact]
+    public void OwnerClaim_AttemptOneNearbyWithoutSeatPacket_IsAccepted()
+    {
+        EntityRegistry reg = NewRegistry();
+        EntityPeerSample host = Peer("host");
+        EntityPeerSample claimant = Peer("claimant", 5);
+        long now = 1000;
+        reg.Tick([host, claimant], now);
+        var vehicle = Spawn(reg, host, now, 30, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Ambient);
+
+        EntityOutboundBatch claim = reg.HandleOwnerClaim(claimant, new Snet2OwnerClaimReq
+        {
+            NetId = vehicle.NetId, RequestId = 31,
+            Reason = Snet2OwnerClaimReason.DriverSeat, RequestedSeat = 0,
+        }, now);
+
+        Assert.Contains(claim.Messages, m => m.Tag == (byte)Snet2Tag.OwnerTransfer);
+        Assert.True(reg.TryGetEntity(vehicle.NetId, out EntityRegistryView view));
+        Assert.Equal(claimant.PlayerId, view.OwnerPeerId);
+    }
+
+    [Fact]
+    public void SpawnPermit_PerKindBudgetsDoNotStarvePeds()
+    {
+        EntityRegistry reg = NewRegistry(vehicleRate: 1, pedRate: 1);
+        EntityPeerSample host = Peer("host");
+        long now = 1000;
+        reg.Tick([host], now);
+
+        Assert.Equal(Snet2SpawnPermitResult.Granted,
+            FindPermit(reg.HandleSpawnRequest(host, SpawnReq(40, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Ambient), true, now), 40).Result);
+        Assert.Equal(Snet2SpawnPermitResult.RateLimit,
+            FindPermit(reg.HandleSpawnRequest(host, SpawnReq(41, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Ambient), true, now), 41).Result);
+        Assert.Equal(Snet2SpawnPermitResult.Granted,
+            FindPermit(reg.HandleSpawnRequest(host, SpawnReq(42, Snet2EntityKind.Ped, Snet2EntityOrigin.Ambient), true, now), 42).Result);
+    }
+
+    [Fact]
+    public void ScopeExit_RespectsHardScopeRadius()
+    {
+        EntityRegistry reg = NewRegistry(scopeEnter: 400, scopeExit: 450, hardScope: 350);
+        EntityPeerSample host = Peer("host");
+        long now = 1000;
+        reg.Tick([host, Peer("observer", 300)], now);
+        var vehicle = Spawn(reg, host, now, 50, Snet2EntityKind.Vehicle, Snet2EntityOrigin.Ambient);
+        EntityOutboundBatch far = reg.Tick([host, Peer("observer", 360)], now + 100);
+        Assert.Contains(far.Messages, m =>
+            m.PlayerId == "observer" &&
+            m.Tag == (byte)Snet2Tag.EntityDespawn &&
+            Snet2EntityCodecs.TryDecodeEntityDespawn(m.Payload, out Snet2EntityDespawn d) &&
+            d.NetId == vehicle.NetId && d.Reason == Snet2EntityDespawnReason.ScopeExit);
     }
 
     [Fact]

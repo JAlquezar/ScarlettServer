@@ -166,7 +166,8 @@ public sealed partial class ScarlettUdpRelay
         if (mv.Seat == 0 && mv.VehNetId != 0 && _snet2 is not null &&
             !_snet2.Nodes.ShouldEmitVehicleUpdate(
                 mv.VehNetId, mv.X, mv.Y, mv.Z, spd, mv.HeadingRad, mv.VehFlags,
-                mv.CombatFlags, mv.WeaponHash, mv.Health, mv.Armour))
+                mv.CombatFlags, mv.WeaponHash, mv.Health, mv.Armour,
+                force: mv.Seat >= 0))
         {
             return;
         }

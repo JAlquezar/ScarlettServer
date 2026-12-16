@@ -62,6 +62,8 @@ public sealed class ServerConfig
     public int PlayerVehicleOrphanTimeoutSeconds { get; set; } = 90;
     public int MaxOrphanPlayerVehiclesPerPeer { get; set; } = 4;
     public int EntitySpawnRequestsPerSecondPerPeer { get; set; } = 12;
+    public int EntitySpawnVehicleRequestsPerSecondPerPeer { get; set; } = 3;
+    public int EntitySpawnPedRequestsPerSecondPerPeer { get; set; } = 3;
     public double MaxEntityCoordinateMeters { get; set; } = 20000.0;
     public double TrafficDensity { get; set; } = 1.0;
     public double PedDensity { get; set; } = 1.0;
@@ -202,6 +204,10 @@ public static class ServerConfigStore
                     cfg.MaxOrphanPlayerVehiclesPerPeer <= 0 ? 4 : cfg.MaxOrphanPlayerVehiclesPerPeer, 1, 256);
                 cfg.EntitySpawnRequestsPerSecondPerPeer = Math.Clamp(
                     cfg.EntitySpawnRequestsPerSecondPerPeer <= 0 ? 12 : cfg.EntitySpawnRequestsPerSecondPerPeer, 1, 512);
+                cfg.EntitySpawnVehicleRequestsPerSecondPerPeer = Math.Clamp(
+                    cfg.EntitySpawnVehicleRequestsPerSecondPerPeer <= 0 ? 3 : cfg.EntitySpawnVehicleRequestsPerSecondPerPeer, 1, 512);
+                cfg.EntitySpawnPedRequestsPerSecondPerPeer = Math.Clamp(
+                    cfg.EntitySpawnPedRequestsPerSecondPerPeer <= 0 ? 3 : cfg.EntitySpawnPedRequestsPerSecondPerPeer, 1, 512);
                 cfg.MaxEntityCoordinateMeters = double.IsFinite(cfg.MaxEntityCoordinateMeters) && cfg.MaxEntityCoordinateMeters > 0
                     ? Math.Clamp(cfg.MaxEntityCoordinateMeters, 500.0, 100000.0) : 20000.0;
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);

@@ -106,9 +106,10 @@ public sealed class Snet2NodeStore
     /// </summary>
     public bool ShouldEmitVehicleUpdate(
         uint vehNetId, double x, double y, double z, double speed, double hdg, uint flags,
-        uint combatFlags = 0, uint weaponHash = 0, int health = 200, int armour = 0)
+        uint combatFlags = 0, uint weaponHash = 0, int health = 200, int armour = 0, bool force = false)
     {
         if (vehNetId == 0) return true;
+        if (force) return true; // Player-occupied vehicles need a continuous 10-20 Hz heartbeat.
         lock (_gate)
         {
             if (!_parkedTrackers.TryGetValue(vehNetId, out ParkedTracker? tr))

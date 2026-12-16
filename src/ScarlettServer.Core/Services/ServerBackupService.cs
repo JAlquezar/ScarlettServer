@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using ScarlettServer.Services.Storage;
 
 namespace ScarlettServer.Services;
 
@@ -56,6 +57,7 @@ public static class ServerBackupService
 
         string cleanNote = (note ?? string.Empty).Trim();
         string tmp = zipPath + ".tmp";
+        string? tempDb = null;
 
         try
         {
@@ -67,6 +69,19 @@ public static class ServerBackupService
                     foreach (string file in Directory.EnumerateFiles(dataDir, "*", SearchOption.AllDirectories))
                     {
                         string rel = Path.GetRelativePath(dataDir, file).Replace('\\', '/');
+                        if (rel.Equals("scarlett.db-wal", StringComparison.OrdinalIgnoreCase) ||
+                            rel.Equals("scarlett.db-shm", StringComparison.OrdinalIgnoreCase) ||
+                            rel.EndsWith("/scarlett.db-wal", StringComparison.OrdinalIgnoreCase) ||
+                            rel.EndsWith("/scarlett.db-shm", StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        if (rel.Equals("scarlett.db", StringComparison.OrdinalIgnoreCase))
+                        {
+                            tempDb = Path.Combine(Path.GetTempPath(), $"scarlett_backup_{Guid.NewGuid():N}.db");
+                            if (!SqliteNative.BackupDatabase(file, tempDb, out string backupError))
+                                throw new IOException($"SQLite online backup failed: {backupError}");
+                            archive.CreateEntryFromFile(tempDb, $"data/{rel}", CompressionLevel.Fastest);
+                            continue;
+                        }
                         archive.CreateEntryFromFile(file, $"data/{rel}", CompressionLevel.Fastest);
                     }
                 }
@@ -80,10 +95,12 @@ public static class ServerBackupService
             }
 
             File.Move(tmp, zipPath, overwrite: true);
+            if (tempDb is not null && File.Exists(tempDb)) File.Delete(tempDb);
         }
         catch
         {
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* cleanup */ }
+            try { if (tempDb is not null && File.Exists(tempDb)) File.Delete(tempDb); } catch { /* cleanup */ }
             throw;
         }
 

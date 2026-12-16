@@ -163,7 +163,7 @@ public sealed partial class EntityRegistry
             return;
         if (!peer.EntityCapable || peer.BucketId != entity.Bucket) return;
         if (DistSq(entity.X, entity.Y, entity.Z, peer.X, peer.Y, peer.Z) >
-            _options.ScopeEnterMeters * _options.ScopeEnterMeters)
+            EffectiveEnterMeters() * EffectiveEnterMeters())
             return;
         if (entity.InScopePeers.Add(newOwner))
             EmitCreate(batch, newOwner, entity);
@@ -203,7 +203,7 @@ public sealed partial class EntityRegistry
     private EntityPeerSample? FindBestOwnerCandidateUnlocked(EntityRecord entity, string? excludePeerId)
     {
         EntityPeerSample? best = null;
-        double bestSq = _options.ScopeEnterMeters * _options.ScopeEnterMeters;
+        double bestSq = EffectiveEnterMeters() * EffectiveEnterMeters();
         foreach (EntityPeerSample peer in _peers.Values)
         {
             if (!peer.EntityCapable || peer.BucketId != entity.Bucket) continue;
@@ -240,9 +240,27 @@ public sealed partial class EntityRegistry
                     $"owner={entity.OwnerPeerId} epoch={entity.OwnerEpoch} origin={entity.Origin} " +
                     $"kind={entity.Kind} reason={request.Reason} seat={request.RequestedSeat}");
             }
-            if (entity is null || entity.ServerOwned || entity.Origin == Snet2EntityOrigin.Script) return batch;
-            if (request.Reason == Snet2OwnerClaimReason.Script) return batch;
-            if (!entity.InScopePeers.Contains(requester.PlayerId)) return batch;
+            if (entity is null)
+            {
+                LogEventUnlocked($"OWNER_CLAIM_REJECT req={request.RequestId} net=0x{request.NetId:x8} reason=unknown-entity requester={requester.PlayerId}");
+                return batch;
+            }
+            if (entity.ServerOwned || entity.Origin == Snet2EntityOrigin.Script)
+            {
+                LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=server-owned requester={requester.PlayerId}");
+                return batch;
+            }
+            if (request.Reason == Snet2OwnerClaimReason.Script)
+            {
+                LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=script-claim requester={requester.PlayerId}");
+                return batch;
+            }
+            if (!entity.InScopePeers.Contains(requester.PlayerId) &&
+                DistSq(entity.X, entity.Y, entity.Z, requester.X, requester.Y, requester.Z) > 9.0 * 9.0)
+            {
+                LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=not-in-scope requester={requester.PlayerId}");
+                return batch;
+            }
             if (!TryBuildParentMapUnlocked(0, null, null, requireReferences: false, out Dictionary<uint, uint> parentMap))
                 return batch;
             if (parentMap.ContainsKey(entity.NetId))
@@ -254,18 +272,37 @@ public sealed partial class EntityRegistry
 
             if (request.Reason == Snet2OwnerClaimReason.DriverSeat)
             {
-                if (entity.Kind != Snet2EntityKind.Vehicle || request.RequestedSeat != 0) return batch;
-                if (!_peerSeats.TryGetValue(requester.PlayerId, out PeerSeat seat) ||
-                    seat.NetId != entity.NetId || seat.Seat != 0)
+                if (entity.Kind != Snet2EntityKind.Vehicle || request.RequestedSeat != 0)
+                {
+                    LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=driver-seat-kind requester={requester.PlayerId}");
                     return batch;
+                }
+                bool seatConfirmed = _peerSeats.TryGetValue(requester.PlayerId, out PeerSeat seat) &&
+                                     seat.NetId == entity.NetId && seat.Seat == 0;
+                if (!seatConfirmed)
+                {
+                    // The claim is sent immediately after ENTER, frequently before the next
+                    // NodeMovement seat packet reaches the relay. Do not silently ignore
+                    // attempt=1: accept a nearby claimant and let attempt=2 reconfirm via seat.
+                    if (DistSq(entity.X, entity.Y, entity.Z, requester.X, requester.Y, requester.Z) > 8.0 * 8.0)
+                    {
+                        LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=seat-not-confirmed requester={requester.PlayerId}");
+                        return batch;
+                    }
+                    LogEventUnlocked($"OWNER_CLAIM_ACCEPT net=0x{entity.NetId:x8} reason=seat-fallback requester={requester.PlayerId}");
+                }
             }
             else if (request.Reason == Snet2OwnerClaimReason.Interaction)
             {
                 if (DistSq(entity.X, entity.Y, entity.Z, requester.X, requester.Y, requester.Z) > 9.0)
+                {
+                    LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=interaction-distance requester={requester.PlayerId}");
                     return batch;
+                }
             }
             else
             {
+                LogEventUnlocked($"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=unsupported reason={request.Reason} requester={requester.PlayerId}");
                 return batch;
             }
 
@@ -286,7 +323,8 @@ public sealed partial class EntityRegistry
         {
             _peers.Remove(playerId);
             _peerSeats.Remove(playerId);
-            _spawnRates.Remove(playerId);
+            _vehicleSpawnRates.Remove(playerId);
+            _pedSpawnRates.Remove(playerId);
             RemovePeerFromSeatsUnlocked(playerId);
             foreach (EntityRecord entity in _entities.Values)
                 entity.InScopePeers.Remove(playerId);
@@ -326,7 +364,7 @@ public sealed partial class EntityRegistry
         if (!TryBuildParentMapUnlocked(0, null, null, requireReferences: false, out Dictionary<uint, uint> parentMap))
             return;
         long holdMs = (long)Math.Round(_options.OwnerHysteresisSeconds * 1000.0);
-        double exitSq = _options.ScopeExitMeters * _options.ScopeExitMeters;
+        double exitSq = EffectiveExitMeters() * EffectiveExitMeters();
         foreach (EntityRecord root in _entities.Values
                      .Where(e => !parentMap.ContainsKey(e.NetId)).ToList())
         {

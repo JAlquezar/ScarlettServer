@@ -9,7 +9,10 @@ public sealed record EntityRegistryOptions(
     int PlayerVehicleOrphanTimeoutSeconds = 90,
     int MaxOrphanPlayerVehiclesPerPeer = 4,
     int SpawnRequestsPerSecondPerPeer = 12,
-    double MaxEntityCoordinateMeters = 20000)
+    double MaxEntityCoordinateMeters = 20000,
+    double HardScopeMeters = 0,
+    int VehicleSpawnRequestsPerSecondPerPeer = -1,
+    int PedSpawnRequestsPerSecondPerPeer = -1)
 {
     public static EntityRegistryOptions FromConfig(ScarlettServer.ServerConfig cfg) => new(
         cfg.AmbientMaxVehiclesPerArea,
@@ -20,7 +23,10 @@ public sealed record EntityRegistryOptions(
         cfg.PlayerVehicleOrphanTimeoutSeconds,
         cfg.MaxOrphanPlayerVehiclesPerPeer,
         cfg.EntitySpawnRequestsPerSecondPerPeer,
-        cfg.MaxEntityCoordinateMeters);
+        cfg.MaxEntityCoordinateMeters,
+        cfg.ScopeRadiusMeters,
+        cfg.EntitySpawnVehicleRequestsPerSecondPerPeer,
+        cfg.EntitySpawnPedRequestsPerSecondPerPeer);
 }
 
 public sealed record EntityPeerSample(
@@ -111,7 +117,8 @@ public sealed partial class EntityRegistry
     private readonly Dictionary<uint, EntityRecord> _entities = new();
     private readonly Dictionary<string, EntityPeerSample> _peers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, PeerSeat> _peerSeats = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, (long WindowStartMs, int Count)> _spawnRates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (long WindowStartMs, int Count)> _vehicleSpawnRates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (long WindowStartMs, int Count)> _pedSpawnRates = new(StringComparer.OrdinalIgnoreCase);
     private uint _nextNetId = 1;
     private long _spawnReqCount;
     private long _spawnGrantedCount;
@@ -199,7 +206,7 @@ public sealed partial class EntityRegistry
         _nextSummaryMs = nowMs + 10_000;
         if (_peers.Count == 0 && _entities.Count == 0) return;
 
-        int ambient = 0, player = 0, script = 0, owners = 0, ownerless = 0;
+        int ambient = 0, player = 0, script = 0, owners = 0, ownerless = 0, clones = 0;
         foreach (EntityRecord e in _entities.Values)
         {
             switch (e.Origin)
@@ -210,6 +217,11 @@ public sealed partial class EntityRegistry
             }
             if (string.IsNullOrWhiteSpace(e.OwnerPeerId)) ownerless++;
             else owners++;
+            foreach (string peerId in e.InScopePeers)
+            {
+                if (!string.Equals(peerId, e.OwnerPeerId, StringComparison.OrdinalIgnoreCase))
+                    clones++;
+            }
         }
         double srtt = 0.0;
         int latencySamples = 0;
@@ -224,7 +236,7 @@ public sealed partial class EntityRegistry
                       _spawnModelCount + _spawnScopeCount + _spawnOtherCount;
         LogEventUnlocked(
             $"SUMMARY 10s entities={_entities.Count} ambient={ambient} player={player} script={script} " +
-            $"owners={owners} clones={ownerless} spawnReq={_spawnReqCount} permits=(G:{_spawnGrantedCount} " +
+            $"owners={owners} clones={clones} ownerless={ownerless} spawnReq={_spawnReqCount} permits=(G:{_spawnGrantedCount} " +
             $"Q:{_spawnQuotaCount} R:{_spawnRateCount} NS:{_spawnNotSpawnerCount} M:{_spawnModelCount} " +
             $"S:{_spawnScopeCount} O:{_spawnOtherCount}) denied={denied} snapDrop=({_snapDropOwnerCount}," +
             $"{_snapDropEpochCount},{_snapDropSeqCount},{_snapDropOtherCount}) " +

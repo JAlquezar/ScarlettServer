@@ -2,16 +2,25 @@ namespace ScarlettServer.Services.Net;
 
 public sealed partial class EntityRegistry
 {
-    private bool AllowSpawnRateUnlocked(string peerId, long nowMs)
+    private bool AllowSpawnRateUnlocked(string peerId, Snet2EntityKind kind, long nowMs)
     {
-        if (!_spawnRates.TryGetValue(peerId, out var window) || nowMs - window.WindowStartMs >= 1000)
+        Dictionary<string, (long WindowStartMs, int Count)> rates =
+            kind == Snet2EntityKind.Vehicle ? _vehicleSpawnRates : _pedSpawnRates;
+        int limit = kind == Snet2EntityKind.Vehicle
+            ? (_options.VehicleSpawnRequestsPerSecondPerPeer > 0
+                ? _options.VehicleSpawnRequestsPerSecondPerPeer
+                : _options.SpawnRequestsPerSecondPerPeer)
+            : (_options.PedSpawnRequestsPerSecondPerPeer > 0
+                ? _options.PedSpawnRequestsPerSecondPerPeer
+                : _options.SpawnRequestsPerSecondPerPeer);
+        if (!rates.TryGetValue(peerId, out var window) || nowMs - window.WindowStartMs >= 1000)
         {
             window = (nowMs, 0);
-            _spawnRates[peerId] = window;
+            rates[peerId] = window;
         }
-        if (window.Count >= _options.SpawnRequestsPerSecondPerPeer)
+        if (window.Count >= limit)
             return false;
-        _spawnRates[peerId] = (window.WindowStartMs, window.Count + 1);
+        rates[peerId] = (window.WindowStartMs, window.Count + 1);
         return true;
     }
 
@@ -83,7 +92,7 @@ public sealed partial class EntityRegistry
                 $"origin={request.Origin} kind={request.Kind} model=0x{request.ModelHash:x16} " +
                 $"pos=({request.X:0.00},{request.Y:0.00},{request.Z:0.00})");
 
-            if (!AllowSpawnRateUnlocked(requester.PlayerId, nowMs))
+            if (!AllowSpawnRateUnlocked(requester.PlayerId, request.Kind, nowMs))
             {
                 AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.RateLimit);
                 return batch;
@@ -113,7 +122,7 @@ public sealed partial class EntityRegistry
             }
 
             double spawnDistSq = DistSq(requester.X, requester.Y, requester.Z, request.X, request.Y, request.Z);
-            if (spawnDistSq > _options.ScopeEnterMeters * _options.ScopeEnterMeters)
+            if (spawnDistSq > EffectiveEnterMeters() * EffectiveEnterMeters())
             {
                 AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.Scope);
                 return batch;

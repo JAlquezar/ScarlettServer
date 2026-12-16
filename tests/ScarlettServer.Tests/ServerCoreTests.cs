@@ -1169,51 +1169,52 @@ public sealed class ServerCoreTests
     }
 
     [Fact]
-    public void AreaHostCoordinator_PrefersDriverOverPassengerInSharedVehicle()
+    public void AreaHostCoordinator_LatencyFailoverIsSustainedAndHysteretic()
     {
         var coord = new AreaHostCoordinator();
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
-        // 1. Both on foot: pA < pB lexicographically, so pA starts as Host.
+        // 1. Both peers healthy and equally rated: pA < pB starts as spawner.
         var initial = coord.Evaluate([
-            new AreaPeerSample("pA", 0, 0, 3, now),
-            new AreaPeerSample("pB", 10, 0, 3, now),
+            new AreaPeerSample("pA", 0, 0, 3, now, LatencyMs: 10),
+            new AreaPeerSample("pB", 10, 0, 3, now, LatencyMs: 10),
         ], now);
         Assert.True(initial["pA"].IsHost);
-        int epochBefore = initial["pA"].Epoch;
 
-        // 2. pB enters driver seat (0) and pA enters passenger seat (1) in same vehicle -> pB immediately takes Host.
-        var drivingShared = coord.Evaluate([
-            new AreaPeerSample("pA", 12, 0, 3, now, Seat: 1, VehicleNetId: 0x1234),
-            new AreaPeerSample("pB", 12, 0, 3, now, Seat: 0, VehicleNetId: 0x1234),
+        // 2. pB has better latency but the current spawner is still healthy: keep pA.
+        var betterPeer = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now, LatencyMs: 10),
+            new AreaPeerSample("pB", 10, 0, 3, now, LatencyMs: 0),
         ], now);
-        Assert.True(drivingShared["pB"].IsHost);
-        Assert.Equal("pB", drivingShared["pA"].HostPlayerId);
-        Assert.True(drivingShared["pB"].Epoch > epochBefore);
+        Assert.True(betterPeer["pA"].IsHost);
 
-        // 3. Even if pA's VehicleNetId briefly reads 0 while still seated as passenger, driver pB retains Host.
-        var passengerTransientNetZero = coord.Evaluate([
-            new AreaPeerSample("pA", 40, 0, 3, now, Seat: 1, VehicleNetId: 0),
-            new AreaPeerSample("pB", 40, 0, 3, now, Seat: 0, VehicleNetId: 0x1234),
+        // 3. pA's latency becomes severe. It is not replaced until the hold window expires.
+        var severeStart = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now, LatencyMs: 400),
+            new AreaPeerSample("pB", 10, 0, 3, now, LatencyMs: 10),
         ], now);
-        Assert.True(passengerTransientNetZero["pB"].IsHost);
-        Assert.Equal("pB", passengerTransientNetZero["pA"].HostPlayerId);
+        Assert.True(severeStart["pA"].IsHost);
+        var beforeHold = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now.AddSeconds(2), LatencyMs: 400),
+            new AreaPeerSample("pB", 10, 0, 3, now.AddSeconds(2), LatencyMs: 10),
+        ], now.AddSeconds(2));
+        Assert.True(beforeHold["pA"].IsHost);
 
-        // 4. Both exit on foot -> pB retains Host via hysteresis (no flapping back to pA).
-        var exited = coord.Evaluate([
-            new AreaPeerSample("pA", 42, 0, 3, now, Seat: -1, VehicleNetId: 0),
-            new AreaPeerSample("pB", 40, 0, 3, now, Seat: -1, VehicleNetId: 0),
-        ], now);
-        Assert.True(exited["pB"].IsHost);
-        Assert.Equal("pB", exited["pA"].HostPlayerId);
+        // 4. After the sustained-latency hold, the clearly better peer takes over.
+        var switched = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now.AddSeconds(4), LatencyMs: 400),
+            new AreaPeerSample("pB", 10, 0, 3, now.AddSeconds(4), LatencyMs: 10),
+        ], now.AddSeconds(4));
+        Assert.True(switched["pB"].IsHost);
+        Assert.Equal("pB", switched["pA"].HostPlayerId);
 
-        // 5. Two solo drivers in distinct vehicles -> previous host pB retains Host via hysteresis.
-        var soloDrivers = coord.Evaluate([
-            new AreaPeerSample("pA", 42, 0, 3, now, Seat: 0, VehicleNetId: 1),
-            new AreaPeerSample("pB", 40, 0, 3, now, Seat: 0, VehicleNetId: 2),
-        ], now);
-        Assert.True(soloDrivers["pB"].IsHost);
-        Assert.Equal("pB", soloDrivers["pA"].HostPlayerId);
+        // 5. pA recovers; pB remains spawner to avoid flapping back.
+        var recovered = coord.Evaluate([
+            new AreaPeerSample("pA", 0, 0, 3, now.AddSeconds(5), LatencyMs: 20),
+            new AreaPeerSample("pB", 10, 0, 3, now.AddSeconds(5), LatencyMs: 10),
+        ], now.AddSeconds(5));
+        Assert.True(recovered["pB"].IsHost);
+        Assert.Equal("pB", recovered["pA"].HostPlayerId);
     }
 
     [Fact]

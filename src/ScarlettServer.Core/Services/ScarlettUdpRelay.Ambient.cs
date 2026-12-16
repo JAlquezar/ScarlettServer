@@ -56,7 +56,16 @@ public sealed partial class ScarlettUdpRelay
             {
                 PeerEntry p = kv.Value;
                 if (p.HasPos && !string.IsNullOrWhiteSpace(p.PlayerId))
-                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId, p.BucketId));
+                {
+                    double latencyMs = 0.0;
+                    if (_snet2 is not null &&
+                        _snet2.TryGetSessionByPlayerId(p.PlayerId, out Snet2ServerSession? sess) &&
+                        sess is not null)
+                    {
+                        latencyMs = sess.Lane0.SrttMs;
+                    }
+                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.BucketId, latencyMs));
+                }
             }
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);

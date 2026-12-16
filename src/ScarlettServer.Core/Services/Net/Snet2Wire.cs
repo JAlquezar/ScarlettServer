@@ -25,8 +25,9 @@ public enum Snet2Caps : uint
     VehicleDamageV2 = 1u << 5,
     ClockSync = 1u << 6,
     VoiceOpus48k = 1u << 7,
+    EntityRegistryV1 = 1u << 8,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k,
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | EntityRegistryV1,
 }
 
 public enum Snet2Tag : byte
@@ -41,6 +42,13 @@ public enum Snet2Tag : byte
     BucketAssign = 0x13,
     VehicleOwnership = 0x14,
     VoiceOpusFrame = 0x15,
+    EntitySpawnReq = 0x16,
+    SpawnPermit = 0x17,
+    EntityCreate = 0x18,
+    EntityDespawn = 0x19,
+    EntitySnapshot = 0x1A,
+    OwnerClaimReq = 0x1B,
+    OwnerTransfer = 0x1C,
     LegacyTextTunnel = 0x20,
 }
 

@@ -145,11 +145,15 @@ public sealed class HeadlessServerHost : IDisposable
     public void Start(bool withBot, Action<string>? logSink = null)
     {
         if (logSink is not null)
-        {
             ApiHost.Log += logSink;
-            UdpRelay.Line += logSink;
+        UdpRelay.Line += line =>
+        {
+            logSink?.Invoke(line);
+            if (line.StartsWith("[ENTREG]", StringComparison.Ordinal))
+                ApiHost.Logs.WriteLog("INFO", "entreg", line);
+        };
+        if (logSink is not null)
             ExternalRelay.Line += line => logSink($"[relay] {line}");
-        }
 
         ApiHost.Start(Config);
         if (string.Equals(Config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase)

@@ -17,6 +17,7 @@ public sealed partial class EntityRegistry
             UpdateScopeUnlocked(nowMs, batch);
             EvaluateOwnerMigrationsUnlocked(nowMs, batch);
             EvaluatePlayerOrphansUnlocked(nowMs, batch);
+            EmitPeriodicUnlocked(nowMs);
         }
         return batch;
     }

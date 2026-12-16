@@ -8,13 +8,41 @@ public sealed partial class EntityRegistry
         lock (_gate)
         {
             EntityRecord? entity = FindUnlocked(snapshot.NetId);
-            if (entity is null || entity.ServerOwned) return batch;
-            if (!string.Equals(entity.OwnerPeerId, senderPeerId, StringComparison.OrdinalIgnoreCase)) return batch;
-            if (snapshot.OwnerEpoch != entity.OwnerEpoch) return batch;
-            if (snapshot.Sequence <= entity.LastSequence) return batch;
-            if (!IsFinitePosition(snapshot.X, snapshot.Y, snapshot.Z)) return batch;
-            if (snapshot.SeatOccupants is { Length: > MaxSeatsPerEntity }) return batch;
-            if (snapshot.Metadata is { Length: > MaxMetadataBytes }) return batch;
+            if (entity is null || entity.ServerOwned)
+            {
+                NoteSnapshotDiscardUnlocked(3, "unknown-or-server-owned", snapshot);
+                return batch;
+            }
+            if (!string.Equals(entity.OwnerPeerId, senderPeerId, StringComparison.OrdinalIgnoreCase))
+            {
+                NoteSnapshotDiscardUnlocked(0, "not-owner", snapshot);
+                return batch;
+            }
+            if (snapshot.OwnerEpoch != entity.OwnerEpoch)
+            {
+                NoteSnapshotDiscardUnlocked(1, "owner-epoch", snapshot);
+                return batch;
+            }
+            if (snapshot.Sequence <= entity.LastSequence)
+            {
+                NoteSnapshotDiscardUnlocked(2, "sequence", snapshot);
+                return batch;
+            }
+            if (!IsFinitePosition(snapshot.X, snapshot.Y, snapshot.Z))
+            {
+                NoteSnapshotDiscardUnlocked(3, "invalid-position", snapshot);
+                return batch;
+            }
+            if (snapshot.SeatOccupants is { Length: > MaxSeatsPerEntity })
+            {
+                NoteSnapshotDiscardUnlocked(3, "seat-limit", snapshot);
+                return batch;
+            }
+            if (snapshot.Metadata is { Length: > MaxMetadataBytes })
+            {
+                NoteSnapshotDiscardUnlocked(3, "metadata-limit", snapshot);
+                return batch;
+            }
 
             List<Snet2SeatOccupant> proposedSeats;
             if (snapshot.SeatOccupants is null)
@@ -35,11 +63,25 @@ public sealed partial class EntityRegistry
                 }
             }
             if (snapshot.SeatOccupants is not null && !IsValidSeatCount(snapshot.SeatOccupants.Length))
+            {
+                NoteSnapshotDiscardUnlocked(3, "invalid-seat-count", snapshot);
                 return batch;
+            }
             uint proposedLinked = snapshot.LinkedNetId;
-            if (proposedLinked == entity.NetId) return batch;
-            if (!ValidateRelationshipsUnlocked(entity.NetId, proposedSeats, proposedLinked, out _))
+            if (proposedLinked == entity.NetId)
+            {
+                NoteSnapshotDiscardUnlocked(3, "self-parent", snapshot);
+                LogEventUnlocked(
+                    $"ENTITY_REJECT reason=self-parent net=0x{snapshot.NetId:x8} owner={entity.OwnerPeerId} epoch={entity.OwnerEpoch}");
                 return batch;
+            }
+            if (!ValidateRelationshipsUnlocked(entity.NetId, proposedSeats, proposedLinked, out _))
+            {
+                NoteSnapshotDiscardUnlocked(3, "cycle-or-parent", snapshot);
+                LogEventUnlocked(
+                    $"ENTITY_REJECT reason=cycle-or-parent net=0x{snapshot.NetId:x8} owner={entity.OwnerPeerId} epoch={entity.OwnerEpoch}");
+                return batch;
+            }
 
             entity.X = snapshot.X;
             entity.Y = snapshot.Y;

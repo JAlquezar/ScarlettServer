@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Collections.Concurrent;
 using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
@@ -13,8 +14,10 @@ public sealed partial class ScarlettUdpRelay
                session.NegotiatedCaps.HasFlag(Snet2Caps.EntityRegistryV1);
     }
 
-    private EntityPeerSample PeerSample(PeerEntry peer, bool capable) => new(
-        peer.PlayerId, peer.BucketId, peer.X, peer.Y, peer.Z, capable);
+    private readonly ConcurrentQueue<string> _entityLogLines = new();
+
+    private EntityPeerSample PeerSample(PeerEntry peer, bool capable, double latencyMs = 0.0) => new(
+        peer.PlayerId, peer.BucketId, peer.X, peer.Y, peer.Z, capable, latencyMs);
 
     private List<EntityPeerSample> BuildEntityPeerSamples()
     {
@@ -22,7 +25,12 @@ public sealed partial class ScarlettUdpRelay
         foreach (PeerEntry peer in _peers.Values)
         {
             if (!peer.HasPos || string.IsNullOrWhiteSpace(peer.PlayerId)) continue;
-            samples.Add(PeerSample(peer, IsEntityRegistrySession(peer)));
+            double latencyMs = 0.0;
+            if (_snet2 is not null &&
+                _snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? session) &&
+                session is not null)
+                latencyMs = session.Lane0.SrttMs;
+            samples.Add(PeerSample(peer, IsEntityRegistrySession(peer), latencyMs));
         }
         return samples;
     }
@@ -37,6 +45,8 @@ public sealed partial class ScarlettUdpRelay
             var samples = BuildEntityPeerSamples();
             EntityOutboundBatch batch = _entityRegistry.Tick(samples, Environment.TickCount64);
             DispatchEntityBatch(batch);
+            while (_entityLogLines.TryDequeue(out string? line))
+                Line?.Invoke(line);
         }
     }
 

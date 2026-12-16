@@ -29,7 +29,8 @@ public sealed record EntityPeerSample(
     double X,
     double Y,
     double Z,
-    bool EntityCapable = true);
+    bool EntityCapable = true,
+    double LatencyMs = 0.0);
 
 public sealed record EntityOutboundMessage(
     string PlayerId,
@@ -112,9 +113,123 @@ public sealed partial class EntityRegistry
     private readonly Dictionary<string, PeerSeat> _peerSeats = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (long WindowStartMs, int Count)> _spawnRates = new(StringComparer.OrdinalIgnoreCase);
     private uint _nextNetId = 1;
+    private long _spawnReqCount;
+    private long _spawnGrantedCount;
+    private long _spawnQuotaCount;
+    private long _spawnRateCount;
+    private long _spawnNotSpawnerCount;
+    private long _spawnModelCount;
+    private long _spawnScopeCount;
+    private long _spawnOtherCount;
+    private long _ownerTransferCount;
+    private long _childTransferCount;
+    private long _despawnCount;
+    private long _snapDropOwnerCount;
+    private long _snapDropEpochCount;
+    private long _snapDropSeqCount;
+    private long _snapDropOtherCount;
+    private long _snapDropWinOwner;
+    private long _snapDropWinEpoch;
+    private long _snapDropWinSeq;
+    private long _snapDropWinOther;
+    private long _lastDiscardSummaryMs;
+    private long _nextSummaryMs;
+
+    public Action<string>? Log { get; set; }
 
     public EntityRegistry(EntityRegistryOptions options) => _options = options;
     public EntityRegistryOptions Options => _options;
+
+    private void LogEventUnlocked(string message) => Log?.Invoke("[ENTREG] " + message);
+
+    private void NoteSnapshotDiscardUnlocked(
+        int category, string reason, Snet2EntitySnapshot snapshot)
+    {
+        bool first;
+        switch (category)
+        {
+            case 0:
+                first = _snapDropOwnerCount == 0;
+                _snapDropOwnerCount++;
+                _snapDropWinOwner++;
+                break;
+            case 1:
+                first = _snapDropEpochCount == 0;
+                _snapDropEpochCount++;
+                _snapDropWinEpoch++;
+                break;
+            case 2:
+                first = _snapDropSeqCount == 0;
+                _snapDropSeqCount++;
+                _snapDropWinSeq++;
+                break;
+            default:
+                first = _snapDropOtherCount == 0;
+                _snapDropOtherCount++;
+                _snapDropWinOther++;
+                break;
+        }
+        if (first)
+        {
+            LogEventUnlocked(
+                $"SNAP_DROP first reason={reason} net=0x{snapshot.NetId:x8} " +
+                $"ownerEpoch={snapshot.OwnerEpoch} seq={snapshot.Sequence}");
+        }
+    }
+
+    private void EmitPeriodicUnlocked(long nowMs)
+    {
+        if (_lastDiscardSummaryMs == 0) _lastDiscardSummaryMs = nowMs;
+        if (nowMs >= _lastDiscardSummaryMs + 5000)
+        {
+            long windowTotal = _snapDropWinOwner + _snapDropWinEpoch + _snapDropWinSeq + _snapDropWinOther;
+            if (windowTotal > 0)
+            {
+                LogEventUnlocked(
+                    $"SNAP_DROP summary 5s owner={_snapDropWinOwner} epoch={_snapDropWinEpoch} " +
+                    $"sequence={_snapDropWinSeq} other={_snapDropWinOther} " +
+                    $"totals=({_snapDropOwnerCount},{_snapDropEpochCount},{_snapDropSeqCount},{_snapDropOtherCount})");
+                _snapDropWinOwner = _snapDropWinEpoch = _snapDropWinSeq = _snapDropWinOther = 0;
+            }
+            _lastDiscardSummaryMs = nowMs;
+        }
+
+        if (_nextSummaryMs == 0) _nextSummaryMs = nowMs + 10_000;
+        if (nowMs < _nextSummaryMs) return;
+        _nextSummaryMs = nowMs + 10_000;
+        if (_peers.Count == 0 && _entities.Count == 0) return;
+
+        int ambient = 0, player = 0, script = 0, owners = 0, ownerless = 0;
+        foreach (EntityRecord e in _entities.Values)
+        {
+            switch (e.Origin)
+            {
+                case Snet2EntityOrigin.Ambient: ambient++; break;
+                case Snet2EntityOrigin.Player: player++; break;
+                case Snet2EntityOrigin.Script: script++; break;
+            }
+            if (string.IsNullOrWhiteSpace(e.OwnerPeerId)) ownerless++;
+            else owners++;
+        }
+        double srtt = 0.0;
+        int latencySamples = 0;
+        foreach (EntityPeerSample p in _peers.Values)
+        {
+            if (p.LatencyMs <= 0 || !double.IsFinite(p.LatencyMs)) continue;
+            srtt += p.LatencyMs;
+            latencySamples++;
+        }
+        if (latencySamples > 0) srtt /= latencySamples;
+        long denied = _spawnQuotaCount + _spawnRateCount + _spawnNotSpawnerCount +
+                      _spawnModelCount + _spawnScopeCount + _spawnOtherCount;
+        LogEventUnlocked(
+            $"SUMMARY 10s entities={_entities.Count} ambient={ambient} player={player} script={script} " +
+            $"owners={owners} clones={ownerless} spawnReq={_spawnReqCount} permits=(G:{_spawnGrantedCount} " +
+            $"Q:{_spawnQuotaCount} R:{_spawnRateCount} NS:{_spawnNotSpawnerCount} M:{_spawnModelCount} " +
+            $"S:{_spawnScopeCount} O:{_spawnOtherCount}) denied={denied} snapDrop=({_snapDropOwnerCount}," +
+            $"{_snapDropEpochCount},{_snapDropSeqCount},{_snapDropOtherCount}) " +
+            $"transfers={_ownerTransferCount} children={_childTransferCount} despawns={_despawnCount} srtt={srtt:0}ms");
+    }
 
     public bool TryGetEntity(uint netId, out EntityRegistryView view)
     {

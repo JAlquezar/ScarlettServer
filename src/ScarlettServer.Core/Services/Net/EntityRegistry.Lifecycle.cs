@@ -9,6 +9,10 @@ public sealed partial class EntityRegistry
     {
         if (!_entities.ContainsKey(entity.NetId)) return;
         EmitDespawn(batch, entity, reason);
+        _despawnCount++;
+        LogEventUnlocked(
+            $"ENTITY_DESPAWN net=0x{entity.NetId:x8} owner={entity.OwnerPeerId} " +
+            $"epoch={entity.OwnerEpoch} origin={entity.Origin} kind={entity.Kind} reason={reason}");
         uint netId = entity.NetId;
 
         foreach (EntityRecord other in _entities.Values)

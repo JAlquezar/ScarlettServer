@@ -42,6 +42,7 @@ public sealed partial class ScarlettUdpRelay
 
     private async Task AreaHostLoopAsync(CancellationToken ct)
     {
+        var previousAssignments = new Dictionary<string, AreaHostAssignment>(StringComparer.Ordinal);
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromMilliseconds(500), ct); }
@@ -70,6 +71,50 @@ public sealed partial class ScarlettUdpRelay
 
             IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
             int curEpoch = _areaHost.CurrentEpoch;
+            bool assignmentsChanged = assignments.Count != previousAssignments.Count;
+            if (!assignmentsChanged)
+            {
+                foreach (var kv in assignments)
+                {
+                    if (!previousAssignments.TryGetValue(kv.Key, out AreaHostAssignment? prev) ||
+                        !string.Equals(prev.HostPlayerId, kv.Value.HostPlayerId, StringComparison.Ordinal) ||
+                        prev.IsHost != kv.Value.IsHost)
+                    {
+                        assignmentsChanged = true;
+                        break;
+                    }
+                }
+            }
+            string areaHostReason = previousAssignments.Count == 0 ? "initial" : "zone";
+            if (assignmentsChanged)
+            {
+                bool disconnect = false;
+                bool latency = false;
+                foreach (var kv in previousAssignments)
+                {
+                    if (!assignments.TryGetValue(kv.Key, out AreaHostAssignment? cur))
+                    {
+                        if (kv.Value.IsHost) disconnect = true;
+                        continue;
+                    }
+                    if (!string.Equals(kv.Value.HostPlayerId, cur.HostPlayerId, StringComparison.Ordinal))
+                    {
+                        AreaPeerSample? oldHost = samples.FirstOrDefault(s =>
+                            string.Equals(s.PlayerId, kv.Value.HostPlayerId, StringComparison.OrdinalIgnoreCase));
+                        if (oldHost is null) disconnect = true;
+                        else if (oldHost.LatencyMs >= AreaHostCoordinator.HostLatencyHardLimitMs) latency = true;
+                    }
+                }
+                if (disconnect) areaHostReason = "disconnect";
+                else if (latency) areaHostReason = "latency";
+                else if (areaHostReason != "initial") areaHostReason = "zone";
+                Line?.Invoke(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"[ENTREG] AREAHOST change epoch={curEpoch} peers={assignments.Count} " +
+                    $"reason={areaHostReason} {_areaHost.FormatSummary()}"));
+                previousAssignments = assignments.ToDictionary(
+                    kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+            }
             if (curEpoch != _lastLoggedAreaHostEpoch)
             {
                 _lastLoggedAreaHostEpoch = curEpoch;
@@ -95,7 +140,7 @@ public sealed partial class ScarlettUdpRelay
 
                 string msg = string.Create(
                     CultureInfo.InvariantCulture,
-                    $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}");
+                    $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}|{areaHostReason}");
                 await DeliverPeerDatagramAsync(_udp, p, Encoding.UTF8.GetBytes(msg), ct);
             }
         }

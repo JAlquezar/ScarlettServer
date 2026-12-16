@@ -145,6 +145,11 @@ public sealed partial class EntityRegistry
                     child.OrphanSinceMs = 0;
                     child.OrphanOwnerPeerId = "";
                     EmitOwnerTransfer(batch, child, reason);
+                    _childTransferCount++;
+                    LogEventUnlocked(
+                        $"CHILD_TRANSFER parent=0x{parentId:x8} net=0x{child.NetId:x8} " +
+                        $"owner={child.OwnerPeerId} epoch={child.OwnerEpoch} " +
+                        $"origin={child.Origin} kind={child.Kind} reason={reason}");
                 }
                 queue.Enqueue(childId);
             }
@@ -176,6 +181,7 @@ public sealed partial class EntityRegistry
         if (sameOwner && root.Origin == newOrigin) return;
 
         string oldOwner = root.OwnerPeerId;
+        uint oldEpoch = root.OwnerEpoch;
         EnsureOwnerScopeUnlocked(root, newOwner, batch);
         root.OwnerPeerId = newOwner;
         root.Origin = newOrigin;
@@ -188,6 +194,10 @@ public sealed partial class EntityRegistry
         root.OrphanOwnerPeerId = "";
         EmitOwnerTransfer(batch, root, reason);
         AlignGroupOwnershipUnlocked(root.NetId, batch, nowMs, reason);
+        _ownerTransferCount++;
+        LogEventUnlocked(
+            $"OWNER_TRANSFER net=0x{root.NetId:x8} owner={oldOwner}->{newOwner} " +
+            $"epoch={oldEpoch}->{root.OwnerEpoch} origin={newOrigin} kind={root.Kind} reason={reason}");
     }
 
     private EntityPeerSample? FindBestOwnerCandidateUnlocked(EntityRecord entity, string? excludePeerId)
@@ -223,12 +233,24 @@ public sealed partial class EntityRegistry
         {
             if (!requester.EntityCapable || string.IsNullOrWhiteSpace(requester.PlayerId)) return batch;
             EntityRecord? entity = FindUnlocked(request.NetId);
+            if (entity is not null)
+            {
+                LogEventUnlocked(
+                    $"OWNER_CLAIM_REQ req={request.RequestId} net=0x{request.NetId:x8} " +
+                    $"owner={entity.OwnerPeerId} epoch={entity.OwnerEpoch} origin={entity.Origin} " +
+                    $"kind={entity.Kind} reason={request.Reason} seat={request.RequestedSeat}");
+            }
             if (entity is null || entity.ServerOwned || entity.Origin == Snet2EntityOrigin.Script) return batch;
             if (request.Reason == Snet2OwnerClaimReason.Script) return batch;
             if (!entity.InScopePeers.Contains(requester.PlayerId)) return batch;
             if (!TryBuildParentMapUnlocked(0, null, null, requireReferences: false, out Dictionary<uint, uint> parentMap))
                 return batch;
-            if (parentMap.ContainsKey(entity.NetId)) return batch; // children follow their parent
+            if (parentMap.ContainsKey(entity.NetId))
+            {
+                LogEventUnlocked(
+                    $"OWNER_CLAIM_REJECT net=0x{entity.NetId:x8} reason=parent-child owner={entity.OwnerPeerId}");
+                return batch; // children follow their parent
+            }
 
             if (request.Reason == Snet2OwnerClaimReason.DriverSeat)
             {

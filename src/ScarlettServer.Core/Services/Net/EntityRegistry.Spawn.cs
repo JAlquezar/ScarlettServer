@@ -17,7 +17,7 @@ public sealed partial class EntityRegistry
 
     private void AddSpawnPermit(
         EntityOutboundBatch batch,
-        string peerId,
+        EntityPeerSample requester,
         Snet2EntitySpawnReq request,
         Snet2SpawnPermitResult result,
         uint netId = 0,
@@ -32,7 +32,20 @@ public sealed partial class EntityRegistry
             Kind = request.Kind,
             Origin = request.Origin,
         });
-        Add(batch, peerId, Snet2Tag.SpawnPermit, payload, reliable: true);
+        Add(batch, requester.PlayerId, Snet2Tag.SpawnPermit, payload, reliable: true);
+        switch (result)
+        {
+            case Snet2SpawnPermitResult.Granted: _spawnGrantedCount++; break;
+            case Snet2SpawnPermitResult.Quota: _spawnQuotaCount++; break;
+            case Snet2SpawnPermitResult.RateLimit: _spawnRateCount++; break;
+            case Snet2SpawnPermitResult.NotSpawner: _spawnNotSpawnerCount++; break;
+            case Snet2SpawnPermitResult.Model: _spawnModelCount++; break;
+            case Snet2SpawnPermitResult.Scope: _spawnScopeCount++; break;
+            default: _spawnOtherCount++; break;
+        }
+        LogEventUnlocked(
+            $"SPAWN_PERMIT req={request.RequestId} net=0x{netId:x8} epoch={ownerEpoch} " +
+            $"result={result} owner={requester.PlayerId} origin={request.Origin} kind={request.Kind}");
     }
 
     private int CountAmbientInAreaUnlocked(
@@ -64,9 +77,15 @@ public sealed partial class EntityRegistry
             if (!requester.EntityCapable || string.IsNullOrWhiteSpace(requester.PlayerId))
                 return batch;
 
+            _spawnReqCount++;
+            LogEventUnlocked(
+                $"SPAWN_REQ req={request.RequestId} net=0 owner={requester.PlayerId} " +
+                $"origin={request.Origin} kind={request.Kind} model=0x{request.ModelHash:x16} " +
+                $"pos=({request.X:0.00},{request.Y:0.00},{request.Z:0.00})");
+
             if (!AllowSpawnRateUnlocked(requester.PlayerId, nowMs))
             {
-                AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.RateLimit);
+                AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.RateLimit);
                 return batch;
             }
 
@@ -74,7 +93,7 @@ public sealed partial class EntityRegistry
             bool originOk = request.Origin is Snet2EntityOrigin.Ambient or Snet2EntityOrigin.Player;
             if (!kindOk || !originOk)
             {
-                AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.NotSpawner);
+                AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.NotSpawner);
                 return batch;
             }
 
@@ -83,20 +102,20 @@ public sealed partial class EntityRegistry
                 (request.Flags & ~1) != 0 ||
                 !IsFinitePosition(request.X, request.Y, request.Z))
             {
-                AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.Model);
+                AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.Model);
                 return batch;
             }
 
             if (request.Origin == Snet2EntityOrigin.Ambient && !isSpawnPermitHolder)
             {
-                AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.NotSpawner);
+                AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.NotSpawner);
                 return batch;
             }
 
             double spawnDistSq = DistSq(requester.X, requester.Y, requester.Z, request.X, request.Y, request.Z);
             if (spawnDistSq > _options.ScopeEnterMeters * _options.ScopeEnterMeters)
             {
-                AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.Scope);
+                AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.Scope);
                 return batch;
             }
 
@@ -107,7 +126,7 @@ public sealed partial class EntityRegistry
                     : _options.AmbientMaxPedsPerArea;
                 if (CountAmbientInAreaUnlocked(requester.BucketId, request.Kind, request.X, request.Y) >= max)
                 {
-                    AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.Quota);
+                    AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.Quota);
                     return batch;
                 }
             }
@@ -115,7 +134,7 @@ public sealed partial class EntityRegistry
             uint netId = AllocateNetIdUnlocked();
             if (netId == 0)
             {
-                AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.RateLimit);
+                AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.RateLimit);
                 return batch;
             }
 
@@ -143,7 +162,10 @@ public sealed partial class EntityRegistry
             };
             _entities[netId] = entity;
 
-            AddSpawnPermit(batch, requester.PlayerId, request, Snet2SpawnPermitResult.Granted, netId, entity.OwnerEpoch);
+            AddSpawnPermit(batch, requester, request, Snet2SpawnPermitResult.Granted, netId, entity.OwnerEpoch);
+            LogEventUnlocked(
+                $"ENTITY_CREATE net=0x{entity.NetId:x8} owner={entity.OwnerPeerId} epoch={entity.OwnerEpoch} " +
+                $"origin={entity.Origin} kind={entity.Kind} mode=new-spawn");
             UpdateNewEntityScopeUnlocked(entity, requester, nowMs, batch);
         }
         return batch;

@@ -80,7 +80,10 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         ResetAmbientTelemetry();
         Interlocked.Exchange(ref _packetsForwarded, 0);
         InitSnet2(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir);
-        _entityRegistry = new EntityRegistry(EntityOptions);
+        _entityRegistry = new EntityRegistry(EntityOptions)
+        {
+            Log = line => _entityLogLines.Enqueue(line),
+        };
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
         if (OperatingSystem.IsWindows())

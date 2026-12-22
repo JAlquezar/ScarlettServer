@@ -64,6 +64,15 @@ public sealed class Snet2ClientSession(string playerId, string sessionToken, byt
         return Snet2Wire.SealEncryptedPacket(SessionId, ++_nextSendSeq, _keys.C2SIv, _keys.C2SKey, tlvs);
     }
 
+    /// <summary>Packets with the reliable messages that are due: new ones and the ones not acknowledged in time.</summary>
+    public List<byte[]> SealReliableDue(long nowMs)
+    {
+        var packets = new List<byte[]>();
+        if (_keys is null) return packets;
+        foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(Lane0.PollOutgoingFrames(nowMs))) packets.Add(Seal(packet));
+        return packets;
+    }
+
     private void OnChallenge(ReadOnlySpan<byte> raw, List<byte[]> replies)
     {
         if (!raw.Slice(6, 16).SequenceEqual(_nonce16)) return;

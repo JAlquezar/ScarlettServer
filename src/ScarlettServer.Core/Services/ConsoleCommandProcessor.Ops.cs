@@ -43,6 +43,10 @@ public static partial class ConsoleCommandProcessor
                 }
                 return true;
 
+            case "entities":
+                HandleEntitiesCommand(arg1, apiHost, config, configPath, onUiRefresh);
+                return true;
+
             case "resetkey":
                 if (string.IsNullOrWhiteSpace(arg1))
                     apiHost.EmitLog("WARN", "cmd", "Usage: /resetkey <playerId>");
@@ -204,4 +208,28 @@ public static partial class ConsoleCommandProcessor
         apiHost.GetOnlineSessions().FirstOrDefault(s =>
             s.Username.Equals(query, StringComparison.OrdinalIgnoreCase)
             || s.PlayerId.Equals(query, StringComparison.OrdinalIgnoreCase));
+
+    private static bool EntitiesOn(ServerConfig config) =>
+        EntityAuthorityOption.TryParse(config.EntityAuthority, out Net.EntityAuthorityMode mode) && mode != Net.EntityAuthorityMode.Off;
+
+    private static void HandleEntitiesCommand(
+        string arg, ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)
+    {
+        if (string.IsNullOrWhiteSpace(arg))
+        {
+            apiHost.EmitLog("INFO", "cmd", apiHost.UdpRelay?.Entities.FormatSummary() ?? "entities: relay not running");
+            return;
+        }
+        if (!EntityAuthorityOption.TryParse(arg, out Net.EntityAuthorityMode mode))
+        {
+            apiHost.EmitLog("WARN", "cmd", $"Usage: /entities <{EntityAuthorityOption.Usage}>");
+            return;
+        }
+        config.EntityAuthority = EntityAuthorityOption.Format(mode);
+        if (configPath is not null) ServerConfigStore.Save(config, configPath);
+        apiHost.UpdateConfig(config);
+        apiHost.Logs.WriteAudit("Console", "entities", "*", config.EntityAuthority);
+        apiHost.EmitLog("ADMIN", "cmd", $"EntityAuthority -> {config.EntityAuthority}");
+        onUiRefresh?.Invoke();
+    }
 }

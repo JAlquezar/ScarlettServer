@@ -1,0 +1,71 @@
+using System.Diagnostics;
+using ScarlettServer.Services;
+using ScarlettServer.Services.LoadTest;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Net.Simulation;
+
+namespace ScarlettServer.Headless;
+
+/// <summary>Checks that need no game: clients over a simulated bad network, and load over real UDP.</summary>
+internal static class TestTools
+{
+    public static async Task<int?> TryRunAsync(string[] args)
+    {
+        if (args.Contains("--entity-sim", StringComparer.OrdinalIgnoreCase)) return RunSimulation(args);
+        if (args.Contains("--load-test", StringComparer.OrdinalIgnoreCase)) return await RunLoadAsync(args);
+        return null;
+    }
+
+    private static int RunSimulation(string[] args)
+    {
+        int players = Math.Clamp(Number(args, "--entity-sim", 6), 2, 32);
+        int seconds = Math.Clamp(Number(args, "--seconds", 60), 5, 3600);
+        int seeds = Math.Clamp(Number(args, "--seeds", 1), 1, 10_000);
+        EntityAuthorityMode mode = Mode(args, EntityAuthorityMode.All);
+        var network = new ImpairedUdpProfile(Number(args, "--latency", 60), Number(args, "--jitter", 40), Number(args, "--loss", 5) / 100.0, 0.05, 0.03);
+        int failed = 0;
+        for (int seed = 1; seed <= seeds; seed++)
+        {
+            EntitySimReport r = EntitySimulator.RunRandomSession(players, seconds, mode, network, seed);
+            Console.WriteLine($"seed={seed} {r}");
+            foreach (string line in r.Problems.Concat(r.ReturnDetails)) Console.WriteLine("  " + line);
+            if (!r.Ok || r.Returns > 0) failed++;
+        }
+        return failed == 0 ? 0 : 1;
+    }
+
+    private static async Task<int> RunLoadAsync(string[] args)
+    {
+        var options = new UdpLoadOptions(
+            Math.Clamp(Number(args, "--load-test", 32), 2, 256), Math.Clamp(Number(args, "--seconds", 20), 3, 3600), Mode(args, EntityAuthorityMode.Vehicles));
+        UdpLoadReport report = await UdpLoadTest.RunAsync(options, StartServer);
+        Console.WriteLine(report);
+        return report.Ok ? 0 : 1;
+    }
+
+    private static Process StartServer(string configPath)
+    {
+        string self = Environment.ProcessPath ?? "dotnet";
+        var info = new ProcessStartInfo(self) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
+        if (Path.GetFileNameWithoutExtension(self).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ScarlettServer.Headless.dll"));
+        info.ArgumentList.Add("--config");
+        info.ArgumentList.Add(configPath);
+        Process p = Process.Start(info) ?? throw new InvalidOperationException("The server process did not start.");
+        p.OutputDataReceived += (_, _) => { }; // keeps its output from filling up
+        p.BeginOutputReadLine();
+        return p;
+    }
+
+    private static int Number(string[] args, string name, int fallback)
+    {
+        int i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int value) ? value : fallback;
+    }
+
+    private static EntityAuthorityMode Mode(string[] args, EntityAuthorityMode fallback)
+    {
+        int i = Array.FindIndex(args, a => a.Equals("--entities", StringComparison.OrdinalIgnoreCase));
+        return i >= 0 && i + 1 < args.Length && EntityAuthorityOption.TryParse(args[i + 1], out EntityAuthorityMode mode) ? mode : fallback;
+    }
+}

@@ -8,7 +8,7 @@ namespace ScarlettServer.Services;
 /// Multi-bot 3D simulator (up to 16 concurrent simulated players) emitting 20 Hz SYNC v3 packets
 /// across foot patrol, autonomous driving, shared passenger boarding, pickup driving, and combat testing.
 /// </summary>
-public sealed class BotSimulatorService : IDisposable
+public sealed partial class BotSimulatorService : IDisposable
 {
     public const string DefaultBotPlayerId = "scarlett-bot-1";
     public const int MaxActiveBots = 16;
@@ -26,6 +26,13 @@ public sealed class BotSimulatorService : IDisposable
         public required uint OwnVehicleNetId { get; init; }
         public required int SeatPreference { get; init; }
         public required CancellationTokenSource Cts { get; init; }
+        public required BotEntityDriver Driver { get; init; }
+        public BotTrail Trail { get; } = new();
+        public TrailFollower Follower { get; } = new();
+        public ulong RegisteredModel { get; set; }
+        public long PhaseSinceMs { get; set; }
+        public TrailPoint Center { get; set; }
+        public double Angle { get; set; }
 
         public string ModelHashHex { get; set; } = "0x0";
         public int MorphIndex { get; set; }
@@ -125,6 +132,7 @@ public sealed class BotSimulatorService : IDisposable
                 SeatPreference = Math.Clamp(req.SeatPreference, 1, 3),
                 OwnVehicleNetId = 0xB0700000u | (uint)slot,
                 Cts = new CancellationTokenSource(),
+                Driver = new BotEntityDriver(botId, cleanName, text => apiHost.EmitLog("INFO", "bot", text)),
             };
             _workers[botId] = worker;
         }
@@ -244,6 +252,7 @@ public sealed class BotSimulatorService : IDisposable
         double angle = (w.SlotIndex - 1) * (Math.PI * 0.45);
         long tick = 0;
         long nextDuelShotMs = Environment.TickCount64 + 2200;
+        long lastStepMs = Environment.TickCount64;
 
         while (!ct.IsCancellationRequested)
         {
@@ -260,8 +269,14 @@ public sealed class BotSimulatorService : IDisposable
                     await link.SendTextAsync(ctrl, ct);
                 }
 
-                string pkt = BuildNextTickPacket(w, apiHost, ref angle, ref nextDuelShotMs, tick);
+                long nowMs = Environment.TickCount64;
+                w.Driver.Read(link, nowMs);
+                string pkt = UsesRegistry(w)
+                    ? BuildRegistryTickPacket(w, apiHost, nowMs, Math.Clamp((nowMs - lastStepMs) / 1000.0, 0.01, 0.25), tick)
+                    : BuildNextTickPacket(w, apiHost, ref angle, ref nextDuelShotMs, tick);
+                lastStepMs = nowMs;
                 await link.SendTextAsync(pkt, ct);
+                await link.SendAsync(w.Driver.Entities.Step(nowMs), ct);
                 Interlocked.Increment(ref w.PacketsSent);
                 tick++;
 
@@ -279,111 +294,6 @@ public sealed class BotSimulatorService : IDisposable
         apiHost.UnregisterInternalSession(w.BotId);
         apiHost.WorldSync.RemoveEntity(w.BotId);
         apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' detenido.");
-    }
-
-    private static string BuildNextTickPacket(
-        BotWorker w,
-        ServerApiHost apiHost,
-        ref double angle,
-        ref long nextDuelShotMs,
-        long tick)
-    {
-        (double ax, double ay, double az, string targetId, EntitySyncState? human) = ResolveAnchor(apiHost);
-        w.FollowingPlayerId = targetId;
-
-        double radius = w.Behavior is BotBehavior.DriveVehicle or BotBehavior.PickupDriver
-            ? Math.Max(12.0, w.OrbitRadius)
-            : w.OrbitRadius;
-
-        double x = ax, y = ay, z = az, hdg = 0, vx = 0, vy = 0;
-        int seat = -1;
-        uint vehNetId = 0;
-        string vehHex = "0x0";
-        long nowMs = Environment.TickCount64;
-
-        if (w.Behavior == BotBehavior.RidePlayerVehicle && human is { VehicleNetId: > 0 } && !string.IsNullOrWhiteSpace(human.VehicleModel))
-        {
-            seat = w.SeatPreference;
-            vehNetId = human.VehicleNetId;
-            vehHex = RageHashHelper.ResolveVehicleHex(human.VehicleModel);
-            hdg = human.Heading;
-        }
-        else if (w.Behavior == BotBehavior.PickupDriver)
-        {
-            vehHex = RageHashHelper.ResolveVehicleHex(w.VehicleId);
-            vehNetId = w.OwnVehicleNetId;
-            seat = 0;
-            bool humanBoarded = human is not null && human.VehicleNetId == vehNetId;
-            if (humanBoarded)
-            {
-                angle = (angle + Math.Max(0.014, w.AngularStep)) % (Math.PI * 2.0);
-                double cruiseR = Math.Max(26.0, radius);
-                x = ax + Math.Cos(angle) * cruiseR;
-                y = ay + Math.Sin(angle) * cruiseR;
-                vx = -Math.Sin(angle) * 14.0;
-                vy = Math.Cos(angle) * 14.0;
-                hdg = Math.Atan2(-vx, vy);
-                if (hdg < 0) hdg += Math.PI * 2.0;
-            }
-            else
-            {
-                x = ax + Math.Max(7.0, w.OrbitRadius + 2.0);
-                y = ay + (w.SlotIndex - 1) * 4.0;
-                hdg = Math.PI * 0.5;
-            }
-        }
-        else
-        {
-            angle = (angle + w.AngularStep) % (Math.PI * 2.0);
-            x = ax + Math.Cos(angle) * radius;
-            y = ay + Math.Sin(angle) * radius;
-            double speedMul = w.Behavior == BotBehavior.DriveVehicle ? 16.0 : 3.2;
-            vx = -Math.Sin(angle) * speedMul;
-            vy = Math.Cos(angle) * speedMul;
-            hdg = Math.Atan2(-vx, vy);
-            if (hdg < 0) hdg += Math.PI * 2.0;
-            if (w.Behavior == BotBehavior.DriveVehicle)
-            {
-                seat = 0;
-                vehHex = RageHashHelper.ResolveVehicleHex(w.VehicleId);
-                vehNetId = w.OwnVehicleNetId;
-            }
-        }
-
-        if (w.Behavior == BotBehavior.CombatDuel && !w.IsDowned && human is not null && nowMs >= nextDuelShotMs)
-        {
-            nextDuelShotMs = nowMs + 2600;
-            w.ShootUntilTickMs = nowMs + 420;
-            w.PendingControlPacket ??= $"HIT:{w.BotId}|{human.PlayerId}|{RageHashHelper.ResolveWeaponHex(w.WeaponId)}|10";
-        }
-
-        w.ActiveSeat = seat;
-        w.ActiveVehNetId = vehNetId;
-        w.LastCoordsSummary = string.Format(CultureInfo.InvariantCulture, "{0:0.0}, {1:0.0}, {2:0.0}", x, y, z);
-
-        int hp = w.IsDowned ? 0 : 200;
-        bool shooting = !w.IsDowned && nowMs <= w.ShootUntilTickMs;
-        return RageHashHelper.BuildSyncV3Packet(
-            w.BotId, x, y, z, hdg, vehHex, w.ModelHashHex, w.Name,
-            tick * 50, vx, vy, seat, vehNetId,
-            RageHashHelper.ResolveWeaponHex(w.WeaponId), hp, shooting, 50);
-    }
-
-    private static EntitySyncState? FindTargetHuman(ServerApiHost apiHost) =>
-        apiHost.WorldSync.GetSnapshot().Entities.FirstOrDefault(
-            e => !e.PlayerId.StartsWith("scarlett-bot-", StringComparison.OrdinalIgnoreCase));
-
-    private static (double X, double Y, double Z, string TargetId, EntitySyncState? Human) ResolveAnchor(ServerApiHost apiHost)
-    {
-        EntitySyncState? human = FindTargetHuman(apiHost);
-        if (human is not null)
-            return (human.X, human.Y, human.Z, human.PlayerId, human);
-
-        WaypointEntry? wp = apiHost.World.GetWaypoints().FirstOrDefault();
-        if (wp is not null)
-            return (wp.X, wp.Y, wp.Z, wp.Name, null);
-
-        return (0.0, 0.0, 20.0, "origin", null);
     }
 
     public void Dispose() => Stop();

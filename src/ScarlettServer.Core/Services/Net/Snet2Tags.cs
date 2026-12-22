@@ -1,0 +1,53 @@
+namespace ScarlettServer.Services.Net;
+
+public enum Snet2PacketKind : byte
+{
+    ClientHello = 0x01,
+    ServerChallenge = 0x02,
+    ClientAuth = 0x03,
+    ServerHello = 0x04,
+    EncryptedData = 0x10,
+}
+
+[Flags]
+public enum Snet2Caps : uint
+{
+    None = 0,
+    EncryptedAead = 1u << 0,
+    ReliableLanes = 1u << 1,
+    QuantizedSync = 1u << 2,
+    RoutingBuckets = 1u << 3,
+    AreaHostAmbient = 1u << 4,
+    VehicleDamageV2 = 1u << 5,
+    ClockSync = 1u << 6,
+    VoiceOpus48k = 1u << 7,
+    // Bit 8 was the entity registry of 2026-12-16, with other rules. Do not reuse it.
+    EntityAuthority = 1u << 9,
+    AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | EntityAuthority,
+}
+
+public enum Snet2Tag : byte
+{
+    Ping = 0x01,
+    Pong = 0x02,
+    ReliableFrame = 0x03,
+    ReliableAck = 0x04,
+    NodeMovement = 0x10,
+    NodeVehicleDamage = 0x11,
+    NodeAppearance = 0x12,
+    BucketAssign = 0x13,
+    VehicleOwnership = 0x14,
+    VoiceOpusFrame = 0x15,
+    EntitySpawnReq = 0x16,
+    SpawnPermit = 0x17,
+    EntityCreate = 0x18,
+    EntityDespawn = 0x19,
+    EntitySnapshot = 0x1A,
+    OwnerClaimReq = 0x1B,
+    OwnerTransfer = 0x1C,
+    EntityRules = 0x1D,
+    EntityState = 0x1E,
+    EntityDamage = 0x1F,
+    LegacyTextTunnel = 0x20,
+}

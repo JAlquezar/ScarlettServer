@@ -17,6 +17,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public required IPEndPoint EndPoint { get; set; }
         public string DisplayName { get; set; } = "";
         public bool IsAlive { get; set; }
+        public long DiedAtMs { get; set; }
         public string LastAttackerName { get; set; } = "";
         public DateTimeOffset LastHitUtc { get; set; }
         public string SessionToken { get; set; } = "";

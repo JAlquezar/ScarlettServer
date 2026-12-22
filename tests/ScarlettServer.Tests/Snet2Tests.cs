@@ -244,6 +244,11 @@ public sealed class Snet2Tests
     {
         Snet2StressReport report = Snet2LoadTestHarness.RunStress(clientCount, tickCount: 60);
         Assert.Equal(clientCount, report.HandshakesOk);
+        // 3 % of the packets are lost in each direction, so both figures must be below the total and close to it.
+        Assert.Equal(clientCount * 60, report.EncryptedPacketsSent);
+        Assert.InRange(report.EncryptedPacketsDelivered / (double)report.EncryptedPacketsSent, 0.90, 0.995);
+        Assert.Equal(report.EncryptedPacketsDelivered * (clientCount - 1), report.MovementsRelayed);
+        Assert.InRange(report.MovementsDelivered / (double)report.MovementsRelayed, 0.90, 0.995);
         Assert.True(report.ReplayDrops > 0); // Anti-replay window actively rejects simulated UDP duplicates
         Assert.Equal(0, report.RubberBandViolations);
         Assert.Equal(0, report.DiscontinuityViolations);

@@ -15,16 +15,23 @@ public sealed class Snet2UdpClient : IDisposable
     private readonly Channel<Snet2Tlv> _inbox = Channel.CreateBounded<Snet2Tlv>(
         new BoundedChannelOptions(1024) { FullMode = BoundedChannelFullMode.DropOldest });
     private long _lastReceivedMs = Environment.TickCount64;
+    private long _bytesReceived;
+    private long _bytesSent;
 
-    public Snet2UdpClient(int relayPort, string playerId, string sessionToken, byte[] sessionSeed32)
+    public uint SessionId { get { lock (_gate) return _session.SessionId; } }
+
+    public Snet2UdpClient(int relayPort, string playerId, string sessionToken, byte[] sessionSeed32, IPAddress? localAddress = null)
     {
         _session = new Snet2ClientSession(playerId, sessionToken, sessionSeed32);
-        _udp = new UdpClient(AddressFamily.InterNetwork);
+        _udp = localAddress is null ? new UdpClient(AddressFamily.InterNetwork) : new UdpClient(new IPEndPoint(localAddress, 0));
+        _udp.Client.ReceiveBufferSize = 1 << 20;
         _udp.Connect(IPAddress.Loopback, relayPort);
         _ = ReceiveLoopAsync(_cts.Token);
     }
 
     public bool IsConnected { get { lock (_gate) return _session.IsConnected; } }
+    public long BytesReceived => Interlocked.Read(ref _bytesReceived);
+    public long BytesSent => Interlocked.Read(ref _bytesSent);
     public long LastReceivedMs => Interlocked.Read(ref _lastReceivedMs);
     public ChannelReader<Snet2Tlv> Inbox => _inbox.Reader;
 
@@ -49,6 +56,25 @@ public sealed class Snet2UdpClient : IDisposable
     public Task SendTextAsync(string text, CancellationToken ct = default) =>
         SendAsync(new Snet2Tlv((byte)Snet2Tag.LegacyTextTunnel, Encoding.UTF8.GetBytes(text)), ct);
 
+    /// <summary>Sends several messages. The reliable ones are repeated until the server confirms them.</summary>
+    public async Task SendAsync(IReadOnlyList<(Snet2Tlv Tlv, bool Reliable)> messages, CancellationToken ct = default)
+    {
+        var packets = new List<byte[]>();
+        lock (_gate)
+        {
+            if (!_session.IsConnected) return;
+            foreach ((Snet2Tlv tlv, _) in messages.Where(m => m.Reliable)) _session.Lane0.EnqueueSend(tlv.Tag, tlv.Payload);
+            packets.AddRange(_session.SealReliableDue(Environment.TickCount64));
+            foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(messages.Where(m => !m.Reliable).Select(m => m.Tlv).ToList()))
+                packets.Add(_session.Seal(packet));
+        }
+        foreach (byte[] packet in packets)
+        {
+            await _udp.SendAsync(packet, ct);
+            Interlocked.Add(ref _bytesSent, packet.Length);
+        }
+    }
+
     public async Task SendAsync(Snet2Tlv tlv, CancellationToken ct = default)
     {
         byte[] packet;
@@ -68,6 +94,7 @@ public sealed class Snet2UdpClient : IDisposable
             try
             {
                 UdpReceiveResult rx = await _udp.ReceiveAsync(ct);
+                Interlocked.Add(ref _bytesReceived, rx.Buffer.Length);
                 List<Snet2Tlv> delivered;
                 replies.Clear();
                 lock (_gate) delivered = _session.OnDatagram(rx.Buffer, Environment.TickCount64, replies);

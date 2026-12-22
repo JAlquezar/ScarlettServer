@@ -1,0 +1,113 @@
+namespace ScarlettServer.Services.Net;
+
+/// <summary>Periodic work: who sees each entity, within a budget, and what is no longer needed.</summary>
+public sealed partial class EntityRegistry
+{
+    private const int ScopePassMs = 250;
+    private const int CellPassMs = 500;
+    private long _nextScopeMs;
+    private long _nextCellsMs;
+
+    /// <summary>To be called several times per second.</summary>
+    public EntityOutboundBatch Tick(long nowMs)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate)
+        {
+            if (_mode == EntityAuthorityMode.Off) return batch;
+            if (nowMs >= _nextCellsMs || _nextCellsMs - nowMs > CellPassMs)
+            {
+                _nextCellsMs = nowMs + CellPassMs;
+                UpdateCells(batch);
+            }
+            if (nowMs >= _nextScopeMs || _nextScopeMs - nowMs > ScopePassMs)
+            {
+                _nextScopeMs = nowMs + ScopePassMs;
+                CheckOwnership(nowMs, batch);
+                DropStrayPeds(nowMs, batch);
+                foreach (Peer p in _peers.Values)
+                    if (p.Capable) UpdateScope(p, nowMs, batch);
+            }
+        }
+        return batch;
+    }
+
+    private void UpdateScope(Peer p, long nowMs, EntityOutboundBatch batch)
+    {
+        var wanted = new HashSet<uint>();
+        var ambientVehicles = new List<(double Key, Entity Root)>();
+        var ambientPeds = new List<(double Key, Entity Root)>();
+        int vehicles = 0, peds = 0;
+
+        foreach (Entity e in _entities.Values)
+        {
+            if (e.Parent != 0 || e.Bucket != p.Bucket) continue;
+            bool sees = e.Scope.Contains(p.Id);
+            if (Same(e.Owner, p.Id) || p.SeatNetId == e.NetId)
+            {
+                Want(e);
+                continue;
+            }
+            if (e.BlockedUntil.TryGetValue(p.Id, out long until))
+            {
+                if (nowMs < until) continue;
+                e.BlockedUntil.Remove(p.Id);
+            }
+            double meters = Distance(e, p);
+            double limit = e.IsAmbient
+                ? (sees ? _opt.AmbientExitMeters : _opt.AmbientEnterMeters)
+                : (sees ? _opt.PlayerExitMeters : _opt.PlayerEnterMeters);
+            if (meters > limit) continue;
+            if (!e.IsAmbient) { Want(e); continue; }
+            // Whatever is already there counts as closer, so two at the edge do not take turns.
+            (e.Kind == Snet2EntityKind.Vehicle ? ambientVehicles : ambientPeds).Add((meters - (sees ? _opt.StickyBonusMeters : 0), e));
+        }
+
+        foreach ((_, Entity root) in ambientVehicles.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
+            if (vehicles < _opt.AmbientVehiclesPerViewer) Want(root);
+        foreach ((_, Entity root) in ambientPeds.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
+            if (peds < _opt.AmbientPedsPerViewer) Want(root);
+
+        int created = 0;
+        foreach (Entity e in _entities.Values)
+        {
+            bool sees = e.Scope.Contains(p.Id);
+            bool want = wanted.Contains(e.NetId);
+            if (sees && !want)
+            {
+                e.Scope.Remove(p.Id);
+                e.Ready.Remove(p.Id);
+                SendDespawn(e, p.Id, Snet2EntityDespawnReason.ScopeExit, batch);
+            }
+            else if (!sees && want && (!e.IsAmbient || created++ < _opt.CreatesPerPass))
+            {
+                e.Scope.Add(p.Id);
+                SendCreate(e, p.Id, batch);
+            }
+        }
+
+        void Want(Entity root)
+        {
+            foreach (Entity m in GroupOf(root))
+            {
+                bool mine = Same(m.Owner, p.Id);
+                if (m.IsAmbient && m.Kind == Snet2EntityKind.Ped)
+                {
+                    if (!mine && (peds >= _opt.AmbientPedsPerViewer || (m.BlockedUntil.TryGetValue(p.Id, out long until) && nowMs < until))) continue;
+                    peds++;
+                }
+                else if (m.IsAmbient) vehicles++;
+                wanted.Add(m.NetId);
+            }
+        }
+    }
+
+    /// <summary>With pedestrians out of the mode, one that got out of its vehicle has no place in the table.</summary>
+    private void DropStrayPeds(long nowMs, EntityOutboundBatch batch)
+    {
+        if (_mode == EntityAuthorityMode.All) return;
+        foreach (Entity e in _entities.Values
+            .Where(e => e.Kind == Snet2EntityKind.Ped && e.IsAmbient && e.Parent == 0 && nowMs - e.UnseatedSinceMs >= _opt.UnseatedPedMs).ToList())
+            Delete(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
+    }
+}

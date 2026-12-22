@@ -1,0 +1,132 @@
+namespace ScarlettServer.Services.Net;
+
+/// <summary>Who may add an entity, and how many.</summary>
+public sealed partial class EntityRegistry
+{
+    private const int MaxRememberedRequests = 64;
+
+    public EntityOutboundBatch HandleSpawn(string playerId, Snet2EntitySpawnReq req, long nowMs)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate)
+        {
+            if (!TryActor(playerId, out Peer p)) return batch;
+            // The same request twice (a retry after a cut) must not create two vehicles.
+            if (p.Requests.TryGetValue(req.RequestId, out uint known) && _entities.TryGetValue(known, out Entity? done))
+            {
+                // Meanwhile it may have changed hands. Saying "granted" without giving it back would leave two owners.
+                bool taken = !Same(done.Owner, p.Id);
+                bool lost = taken && (done.IsAmbient || done.Players.Values.Any(id => !Same(id, p.Id)));
+                if (taken && !lost) SetOwner(RootOf(done), p.Id, Snet2OwnerTransferReason.Spawn, nowMs, batch);
+                SendPermit(p, req, lost ? Snet2SpawnPermitResult.Quota : Snet2SpawnPermitResult.Granted, lost ? null : done, batch);
+                return batch;
+            }
+
+            Snet2SpawnPermitResult result = Judge(p, req, nowMs, batch);
+            if (result != Snet2SpawnPermitResult.Granted)
+            {
+                _counters.Denied++;
+                SendPermit(p, req, result, null, batch);
+                return batch;
+            }
+
+            Entity e = Create(p, req, nowMs);
+            if (p.Requests.Count >= MaxRememberedRequests) p.Requests.Clear();
+            p.Requests[req.RequestId] = e.NetId;
+            _counters.Granted++;
+            SendPermit(p, req, result, e, batch);
+            if (e.IsAmbient) return batch;
+            Log?.Invoke($"vehicle net=0x{e.NetId:x8} owner={p.Id} model=0x{e.ModelHash:x}");
+            // The others already see the driver: do not make them wait for the next pass.
+            foreach (Peer viewer in _peers.Values)
+                if (viewer.Capable && viewer.Bucket == e.Bucket && !Same(viewer.Id, p.Id) && Distance(e, viewer) <= _opt.PlayerEnterMeters
+                    && e.Scope.Add(viewer.Id))
+                    SendCreate(e, viewer.Id, batch);
+        }
+        return batch;
+    }
+
+    private Snet2SpawnPermitResult Judge(Peer p, Snet2EntitySpawnReq req, long nowMs, EntityOutboundBatch batch)
+    {
+        if (!p.Spawns.TryTake(nowMs, _opt.SpawnsPerSecond)) return Snet2SpawnPermitResult.RateLimit;
+        if (req.ModelHash == 0 || req.Metadata.Length > Snet2EntityCodecs.MaxMetadataBytes) return Snet2SpawnPermitResult.Model;
+        if (!IsSane(req.X, req.Y, req.Z)) return Snet2SpawnPermitResult.Scope;
+        if (_entities.Count >= _opt.MaxEntities) return Snet2SpawnPermitResult.Quota;
+        return req.Origin switch
+        {
+            Snet2EntityOrigin.Player => JudgePlayerVehicle(p, req, batch),
+            Snet2EntityOrigin.Ambient => JudgeAmbient(p, req),
+            // Only the server's own bots, to test. A client cannot choose this origin.
+            Snet2EntityOrigin.Script when p.IsBot => _entities.Values.Count(e => Same(e.Creator, p.Id)) < _opt.ScriptEntitiesPerBot
+                ? Snet2SpawnPermitResult.Granted : Snet2SpawnPermitResult.Quota,
+            _ => Snet2SpawnPermitResult.NotSpawner,
+        };
+    }
+
+    private Snet2SpawnPermitResult JudgePlayerVehicle(Peer p, Snet2EntitySpawnReq req, EntityOutboundBatch batch)
+    {
+        if (req.Kind != Snet2EntityKind.Vehicle) return Snet2SpawnPermitResult.NotSpawner;
+        if (Distance(req.X, req.Y, req.Z, p.X, p.Y, p.Z) > _opt.SpawnReachMeters) return Snet2SpawnPermitResult.Scope;
+        List<Entity> own = _entities.Values
+            .Where(e => e.Origin == Snet2EntityOrigin.Player && e.Kind == Snet2EntityKind.Vehicle && Same(e.Creator, p.Id))
+            .OrderBy(e => e.CreatedMs).ThenBy(e => e.NetId).ToList();
+        if (own.Count < _opt.PlayerVehiclesPerPeer) return Snet2SpawnPermitResult.Granted;
+        Entity? oldest = own.FirstOrDefault(e => e.Players.Count == 0);
+        if (oldest is null) return Snet2SpawnPermitResult.Quota;
+        DeleteGroup(oldest, Snet2EntityDespawnReason.Destroyed, batch);
+        return Snet2SpawnPermitResult.Granted;
+    }
+
+    private Snet2SpawnPermitResult JudgeAmbient(Peer p, Snet2EntitySpawnReq req)
+    {
+        var flags = (Snet2SpawnFlags)req.Flags;
+        bool onlyInAll = flags.HasFlag(Snet2SpawnFlags.Trailer)
+            || (req.Kind == Snet2EntityKind.Ped && !flags.HasFlag(Snet2SpawnFlags.Seated));
+        if (!p.CanSimulate || _mode < (onlyInAll ? EntityAuthorityMode.All : EntityAuthorityMode.Traffic)) return Snet2SpawnPermitResult.NotSpawner;
+        (int, int, int) cell = CellOf(p.Bucket, req.X, req.Y);
+        if (!_cells.TryGetValue(cell, out string? holder) || !Same(holder, p.Id)) return Snet2SpawnPermitResult.NotSpawner;
+
+        bool vehicle = req.Kind == Snet2EntityKind.Vehicle;
+        int owned = 0, here = 0;
+        foreach (Entity e in _entities.Values)
+        {
+            if (!e.IsAmbient || e.Kind != req.Kind) continue;
+            if (Same(e.Owner, p.Id)) owned++;
+            if (CellOf(e.Bucket, e.X, e.Y) == cell) here++;
+        }
+        return owned >= (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner)
+            || here >= (vehicle ? _opt.AmbientVehiclesPerCell : _opt.AmbientPedsPerCell)
+            ? Snet2SpawnPermitResult.Quota : Snet2SpawnPermitResult.Granted;
+    }
+
+    private Entity Create(Peer p, Snet2EntitySpawnReq req, long nowMs)
+    {
+        var e = new Entity
+        {
+            NetId = NextNetId(), Bucket = p.Bucket, Kind = req.Kind, ModelHash = req.ModelHash, CreatedMs = nowMs,
+            IsTrailer = ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Trailer),
+            Origin = req.Origin, Creator = p.Id, Owner = p.Id, OwnerSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs,
+            X = req.X, Y = req.Y, Z = req.Z, Yaw = req.HeadingRad, Health = req.Health, Metadata = req.Metadata,
+        };
+        e.Scope.Add(p.Id);
+        e.Ready.Add(p.Id);
+        _entities[e.NetId] = e;
+        return e;
+    }
+
+    private uint NextNetId()
+    {
+        while (true)
+        {
+            uint id = _nextNetId++;
+            if (_nextNetId < FirstNetId) _nextNetId = FirstNetId;
+            if (!_entities.ContainsKey(id) && !_peers.Values.Any(p => p.OtherVehicleNetId == id)) return id;
+        }
+    }
+
+    private static void SendPermit(Peer p, Snet2EntitySpawnReq req, Snet2SpawnPermitResult result, Entity? e, EntityOutboundBatch batch) =>
+        batch.Add(p.Id, Snet2Tag.SpawnPermit, Snet2EntityCodecs.EncodeSpawnPermit(new Snet2SpawnPermit
+        {
+            RequestId = req.RequestId, NetId = e?.NetId ?? 0, OwnerEpoch = e?.Epoch ?? 0, Result = result, Kind = req.Kind, Origin = req.Origin,
+        }), reliable: true);
+}

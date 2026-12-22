@@ -7,6 +7,8 @@ public sealed record Snet2StressReport(
     int HandshakesOk,
     long EncryptedPacketsSent,
     long EncryptedPacketsDelivered,
+    long MovementsRelayed,
+    long MovementsDelivered,
     long ReplayDrops,
     long ParkedThrottleSkips,
     double MaxBackwardStepMeters,
@@ -36,6 +38,7 @@ public sealed class Snet2LoadTestHarness
         public string PlayerId => _playerId;
         public IPEndPoint EndPoint => _ep;
         public long PacketsSent { get; private set; }
+        public long MovementsReceived { get; private set; }
         public double MaxBackwardMeters { get; private set; }
         public double MaxJumpMeters { get; private set; }
         public int RubberBandCount { get; private set; }
@@ -126,6 +129,7 @@ public sealed class Snet2LoadTestHarness
         {
             if (tag == (byte)Snet2Tag.NodeMovement && Snet2NodeCodecs.TryDecodeMovement(payload, out Snet2MovementNode mv))
             {
+                MovementsReceived++;
                 if (_peers.TryGetValue(mv.PlayerId, out var prev))
                 {
                     if (mv.Sequence != 0 && prev.Seq != 0 && mv.Sequence <= prev.Seq) return;
@@ -162,6 +166,7 @@ public sealed class Snet2LoadTestHarness
         var server = new Snet2ServerTransport(new byte[32]) { Authority = sessions };
         var sink = new HarnessSink(net, srvEp, () => nowMs);
         DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
+        var counts = new RelayCounts();
 
         var clients = Enumerable.Range(0, clientCount).Select(i => new SimClient($"p-{i:D2}", 40000 + i)).ToList();
         foreach (SimClient c in clients)
@@ -174,7 +179,7 @@ public sealed class Snet2LoadTestHarness
         for (int t = 0; t < 20; t++)
         {
             nowMs += 40;
-            PumpStep(net, server, sink, clients, srvEp, nowMs, nowUtc);
+            PumpStep(net, server, sink, clients, srvEp, nowMs, nowUtc, counts);
             foreach (SimClient c in clients.Where(x => !x.IsConnected && t % 6 == 5))
                 net.Enqueue(c.EndPoint, srvEp, c.BuildHello(), nowMs);
         }
@@ -190,18 +195,22 @@ public sealed class Snet2LoadTestHarness
                 SimClient c = clients[idx];
                 c.SendOrbitStep(net, srvEp, idx, nowMs, simSec);
             }
-            PumpStep(net, server, sink, clients, srvEp, nowMs, nowUtc);
+            PumpStep(net, server, sink, clients, srvEp, nowMs, nowUtc, counts);
             server.PumpMaintenance(sink, nowMs);
             foreach (SimClient c in clients)
                 c.StepAdaptiveInterpolation(nowMs, 0.04);
         }
+        // What is still on its way counts too.
+        for (int t = 0; t < 10; t++) PumpStep(net, server, sink, clients, srvEp, nowMs += 40, nowUtc, counts);
 
         long totalSent = clients.Sum(c => c.PacketsSent);
         return new Snet2StressReport(
             clientCount,
             clients.Count(c => c.IsConnected),
             totalSent,
-            Interlocked.Read(ref server.HandshakesCompleted),
+            counts.Accepted,
+            counts.Relayed,
+            clients.Sum(c => c.MovementsReceived),
             Interlocked.Read(ref server.ReplayRejected),
             server.Nodes.ParkedThrottleSkips,
             clients.Max(c => c.MaxBackwardMeters),
@@ -210,9 +219,15 @@ public sealed class Snet2LoadTestHarness
             clients.Sum(c => c.DiscontinuityCount));
     }
 
+    private sealed class RelayCounts
+    {
+        public long Accepted;
+        public long Relayed;
+    }
+
     private static void PumpStep(
         ImpairedUdpTransport net, Snet2ServerTransport srv, HarnessSink sink,
-        List<SimClient> clients, IPEndPoint srvEp, long nowMs, DateTimeOffset nowUtc)
+        List<SimClient> clients, IPEndPoint srvEp, long nowMs, DateTimeOffset nowUtc, RelayCounts counts)
     {
         foreach (QueuedDatagram d in net.DrainDue(srvEp, nowMs))
         {
@@ -222,12 +237,16 @@ public sealed class Snet2LoadTestHarness
                 {
                     if (tlv.Tag == (byte)Snet2Tag.NodeMovement && Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv))
                     {
+                        counts.Accepted++;
                         srv.Nodes.UpsertMovement(mv);
                         byte[] rawMv = Snet2NodeCodecs.EncodeMovement(mv);
                         foreach (Snet2ServerSession target in srv.GetAllSessions())
                         {
                             if (!string.Equals(target.PlayerId, mv.PlayerId, StringComparison.OrdinalIgnoreCase) && target.BucketId == disp.BucketId)
+                            {
+                                counts.Relayed++;
                                 srv.SendToSession(target, sink, [new Snet2Tlv((byte)Snet2Tag.NodeMovement, rawMv)], nowMs, false);
+                            }
                         }
                     }
                 }

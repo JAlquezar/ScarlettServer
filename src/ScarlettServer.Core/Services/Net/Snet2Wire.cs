@@ -5,46 +5,6 @@ using System.Text;
 
 namespace ScarlettServer.Services.Net;
 
-public enum Snet2PacketKind : byte
-{
-    ClientHello = 0x01,
-    ServerChallenge = 0x02,
-    ClientAuth = 0x03,
-    ServerHello = 0x04,
-    EncryptedData = 0x10,
-}
-
-[Flags]
-public enum Snet2Caps : uint
-{
-    None = 0,
-    EncryptedAead = 1u << 0,
-    ReliableLanes = 1u << 1,
-    QuantizedSync = 1u << 2,
-    RoutingBuckets = 1u << 3,
-    AreaHostAmbient = 1u << 4,
-    VehicleDamageV2 = 1u << 5,
-    ClockSync = 1u << 6,
-    VoiceOpus48k = 1u << 7,
-    AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k,
-}
-
-public enum Snet2Tag : byte
-{
-    Ping = 0x01,
-    Pong = 0x02,
-    ReliableFrame = 0x03,
-    ReliableAck = 0x04,
-    NodeMovement = 0x10,
-    NodeVehicleDamage = 0x11,
-    NodeAppearance = 0x12,
-    BucketAssign = 0x13,
-    VehicleOwnership = 0x14,
-    VoiceOpusFrame = 0x15,
-    LegacyTextTunnel = 0x20,
-}
-
 public readonly record struct Snet2Tlv(byte Tag, byte[] Payload);
 
 public sealed record Snet2MovementNode(
@@ -369,6 +329,26 @@ public static class Snet2Wire
         header.CopyTo(pkt, 0);
         sealedBody.CopyTo(pkt.AsSpan(EncryptedHeaderSize));
         return pkt;
+    }
+
+    /// <summary>Groups messages in packets below the usual MTU. One that is larger on its own travels alone.</summary>
+    public static IEnumerable<List<Snet2Tlv>> SplitByDatagram(IReadOnlyList<Snet2Tlv> tlvs, int maxInnerBytes = 1200)
+    {
+        var packet = new List<Snet2Tlv>();
+        int size = 0;
+        foreach (Snet2Tlv t in tlvs)
+        {
+            int bytes = 3 + t.Payload.Length;
+            if (packet.Count > 0 && (size + bytes > maxInnerBytes || packet.Count >= MaxTlvsPerPacket))
+            {
+                yield return packet;
+                packet = [];
+                size = 0;
+            }
+            packet.Add(t);
+            size += bytes;
+        }
+        if (packet.Count > 0) yield return packet;
     }
 
     public static List<Snet2Tlv> ParseTlvs(ReadOnlySpan<byte> inner)

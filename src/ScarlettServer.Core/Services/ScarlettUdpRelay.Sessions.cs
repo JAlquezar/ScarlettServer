@@ -65,6 +65,7 @@ public sealed partial class ScarlettUdpRelay
         LagComp.RemovePlayer(gone.PlayerId);
         _worldSync?.RemoveEntity(gone.PlayerId);
         if (string.IsNullOrWhiteSpace(gone.PlayerId)) return;
+        ForgetEntityPeer(gone.PlayerId);
 
         // Without this the others keep the ped standing there until their own timeout.
         BroadcastRaw(FormatPeerLeft(gone.PlayerId), reliable: true);

@@ -496,7 +496,7 @@ public sealed class ServerCoreTests
             await Task.Delay(80);
             Assert.Equal(0, nearPeer.Available);
 
-            // 3. FriendlyFire=true allows HIT (clamped) & REVIVE works
+            // 3. FriendlyFire=true allows HIT (clamped); nobody can revive somebody who is alive
             world.SetRules("freeroam", friendlyFire: true, scopeRadiusMeters: 100.0);
             await sender.SendAsync(Encoding.UTF8.GetBytes("HIT:p-sender|p-near|0x1234|999"), serverEp);
             await sender.SendAsync(Encoding.UTF8.GetBytes("REVIVE:p-sender|p-near"), serverEp);
@@ -515,7 +515,7 @@ public sealed class ServerCoreTests
                 }
             }
             Assert.Contains("HIT:p-sender|p-near|0x1234|200", nearMsgs);
-            Assert.Contains("REVIVE:p-sender|p-near", nearMsgs);
+            Assert.DoesNotContain("REVIVE:p-sender|p-near", nearMsgs);
 
             // 4. OUTFIT forward; a kill announced by a client counts for nothing, a death after a relayed hit does
             await sender.SendAsync(Encoding.UTF8.GetBytes("OUTFIT:p-sender|0xA14F843D"), serverEp);
@@ -526,10 +526,12 @@ public sealed class ServerCoreTests
             await nearPeer.SendAsync(nearDead, serverEp);
             await Task.Delay(60);
             await nearPeer.SendAsync(nearDead, serverEp); // still dead: not a second kill
+            await Task.Delay(60);
+            await sender.SendAsync(Encoding.UTF8.GetBytes("REVIVE:p-sender|p-near"), serverEp);
 
             var moreMsgs = new List<string>();
             dl = DateTime.UtcNow.AddSeconds(2);
-            while (DateTime.UtcNow < dl && moreMsgs.Count < 3)
+            while (DateTime.UtcNow < dl && !moreMsgs.Contains("REVIVE:p-sender|p-near"))
             {
                 if (nearPeer.Available > 0)
                     moreMsgs.Add(Encoding.UTF8.GetString((await nearPeer.ReceiveAsync()).Buffer));
@@ -537,6 +539,7 @@ public sealed class ServerCoreTests
                     await Task.Delay(20);
             }
             Assert.Contains("OUTFIT:p-sender|0xA14F843D", moreMsgs);
+            Assert.Contains("REVIVE:p-sender|p-near", moreMsgs);
 
             IReadOnlyList<PlayerScore> scores = world.GetScoreboardSummary();
             PlayerScore killerScore = Assert.Single(scores, s => s.Player == "Sender");

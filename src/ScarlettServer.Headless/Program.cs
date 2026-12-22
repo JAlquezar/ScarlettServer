@@ -7,8 +7,10 @@ namespace ScarlettServer.Headless;
 
 public static class Program
 {
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
+        if (await TestTools.TryRunAsync(args) is { } code) return code;
+
         HeadlessLaunchOptions opts = HeadlessServerHost.ParseArgs(args);
 
         if (opts.ShowVersionOnly)
@@ -38,7 +40,7 @@ public static class Program
         if (opts.StressTestOnly)
         {
             var rep = Snet2LoadTestHarness.RunStress(opts.StressClients);
-            Console.WriteLine($"SNET2_STRESS clients={rep.ClientCount} hs={rep.HandshakesOk} back={rep.MaxBackwardStepMeters:0.00}m jump={rep.MaxJumpMeters:0.00}m rb={rep.RubberBandViolations}");
+            Console.WriteLine($"SNET2_STRESS clients={rep.ClientCount} hs={rep.HandshakesOk} sent={rep.EncryptedPacketsSent} delivered={rep.EncryptedPacketsDelivered} relayed={rep.MovementsRelayed} received={rep.MovementsDelivered} back={rep.MaxBackwardStepMeters:0.00}m jump={rep.MaxJumpMeters:0.00}m rb={rep.RubberBandViolations}");
             return rep.HandshakesOk == rep.ClientCount && rep.RubberBandViolations == 0 ? 0 : 1;
         }
 
@@ -132,5 +134,7 @@ public static class Program
         Console.WriteLine("         --http-port <port> --udp-port <port> --admin-key <key>");
         Console.WriteLine("         --rcon-port <port> --rcon-password <pwd> --public-host <host>");
         Console.WriteLine("         --server-name <name> --with-bot --stress-test [N] --validate-resources [dir] --version --help");
+        Console.WriteLine("Tests:   --entity-sim [players] --seeds <n> --seconds <n> --loss <%> --latency <ms> --entities <off|vehicles|traffic|all>");
+        Console.WriteLine("         --load-test [clients] --seconds <n> --entities <...>   (real UDP against a server in another process)");
     }
 }

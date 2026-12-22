@@ -128,9 +128,16 @@ public sealed partial class Snet2ServerTransport
     public void SendReliableToSession(Snet2ServerSession session, ISnet2PacketSink sink, byte tag, byte[] payload, long nowMs)
     {
         session.Lane0.EnqueueSend(tag, payload);
-        List<Snet2Tlv> frames = session.Lane0.PollOutgoingFrames(nowMs, 16);
-        if (frames.Count > 0)
-            SendToSession(session, sink, frames, nowMs, critical: true);
+        FlushReliable(session, sink, nowMs);
+    }
+
+    public void FlushReliable(Snet2ServerSession session, ISnet2PacketSink sink, long nowMs) =>
+        SendPacked(session, sink, session.Lane0.PollOutgoingFrames(nowMs, 16), nowMs, critical: true);
+
+    /// <summary>Splits the messages so that no datagram has to be fragmented on the way.</summary>
+    public void SendPacked(Snet2ServerSession session, ISnet2PacketSink sink, IReadOnlyList<Snet2Tlv> tlvs, long nowMs, bool critical)
+    {
+        foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(tlvs)) SendToSession(session, sink, packet, nowMs, critical);
     }
 
     public void PumpMaintenance(ISnet2PacketSink sink, long nowMs)
@@ -141,8 +148,7 @@ public sealed partial class Snet2ServerTransport
             List<(byte Tag, byte[] Payload)> drained = _nodes.DrainJoinBurstTick(sess.PlayerId);
             foreach (var item in drained)
                 frames.Add(new Snet2Tlv(item.Tag, item.Payload));
-            if (frames.Count > 0)
-                SendToSession(sess, sink, frames, nowMs, critical: true);
+            SendPacked(sess, sink, frames, nowMs, critical: true);
         }
     }
 

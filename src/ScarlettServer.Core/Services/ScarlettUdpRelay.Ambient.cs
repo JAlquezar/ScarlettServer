@@ -74,7 +74,7 @@ public sealed partial class ScarlettUdpRelay
                     CultureInfo.InvariantCulture,
                     $"[sync-stats] ambV={Interlocked.Read(ref _ambVehForwarded)} ambP={Interlocked.Read(ref _ambPedForwarded)} ambDrop={Interlocked.Read(ref _ambQuotaDropped)} vehDmg={Interlocked.Read(ref _vehDmgForwarded)} | {FormatSnet2Stats()}"));
             }
-            if (_worldSync is { SharedAmbient: false } || assignments.Count == 0)
+            if (_worldSync is { SharedAmbient: false } || assignments.Count == 0 || ReplacedByRegistry("AMB_PED"))
                 continue;
 
             foreach (var kv in _peers)
@@ -102,6 +102,7 @@ public sealed partial class ScarlettUdpRelay
         CancellationToken ct)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (ReplacedByRegistry(ctrlKind)) return;
 
         switch (ctrlKind)
         {

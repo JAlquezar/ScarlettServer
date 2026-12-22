@@ -116,6 +116,7 @@ public sealed partial class ScarlettUdpRelay
                 ? grant.Username : peer.PlayerId;
             await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
             peer.CachedExtrasSessionId = dispatch.SessionId;
+            ResetEntityPeer(peer.PlayerId);
         }
 
         foreach (Snet2Tlv tlv in dispatch.Payloads)
@@ -147,6 +148,9 @@ public sealed partial class ScarlettUdpRelay
                 case Snet2Tag.LegacyTextTunnel:
                     await DispatchPeerTextAsync(udp, peer, tlv.Payload, ct);
                     break;
+                case >= Snet2Tag.EntitySpawnReq and <= Snet2Tag.EntityDamage:
+                    HandleEntityMessage(peer, tlv);
+                    break;
             }
         }
     }
@@ -162,6 +166,7 @@ public sealed partial class ScarlettUdpRelay
         sender.VehicleNetId = mv.VehNetId;
         RecordSnet2MovementSecurity(sender, mv);
         ObserveLife(sender, mv.Health);
+        TrackEntityPeer(sender);
         _worldSync?.UpsertEntityState(mv.PlayerId, mv.X, mv.Y, mv.Z, mv.HeadingRad, $"{mv.VehModel:x}", 0, mv.Seat, mv.VehNetId);
         _snet2?.Nodes.UpsertMovement(mv);
 
@@ -296,7 +301,8 @@ public sealed partial class ScarlettUdpRelay
             try { await Task.Delay(50, ct); }
             catch (OperationCanceledException) { break; }
             if (_udp is null || _snet2 is null) continue;
-            _snet2.PumpMaintenance(new UdpSnet2Sink(_udp, this), Environment.TickCount64);
+            PumpEntities();
+            _snet2?.PumpMaintenance(new UdpSnet2Sink(_udp, this), Environment.TickCount64);
         }
     }
 }

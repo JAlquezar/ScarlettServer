@@ -62,7 +62,10 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
 
     private void ApplyRelayPolicy()
     {
-        if (UdpRelay is not null) UdpRelay.AllowLegacyText = _config.AllowLegacyTextProtocol;
+        if (UdpRelay is null) return;
+        UdpRelay.AllowLegacyText = _config.AllowLegacyTextProtocol;
+        EntityAuthorityOption.TryParse(_config.EntityAuthority, out EntityAuthorityMode entities);
+        UdpRelay.SetEntityAuthority(entities);
     }
 
     /// <summary>Ids travel inside '|' separated messages and one length byte, and bots own a prefix.</summary>

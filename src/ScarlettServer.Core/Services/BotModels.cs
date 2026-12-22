@@ -9,6 +9,12 @@ public enum BotBehavior
     RidePlayerVehicle,
     PickupDriver,
     CombatDuel,
+    /// <summary>Drives behind the player along the player's own path.</summary>
+    Convoy,
+    /// <summary>Parks a car near the player and gets out, so that the player can take it.</summary>
+    Handoff,
+    /// <summary>Shows next to the player a copy of what the player's game registers.</summary>
+    Mirror,
 }
 
 public sealed record BotSpawnRequest(
@@ -48,6 +54,20 @@ public static class RageHashHelper
         ("WEAPON_SHOTGUN_PUMP", "Pump Shotgun"),
         ("WEAPON_SMG", "SMG"),
     ];
+
+    /// <summary>Vehicles that game build 1.0.2.1 created correctly in our own sessions.</summary>
+    public static IReadOnlyList<ulong> KnownVehicleModels { get; } =
+    [
+        0x370BE17E0B6B7ED5, 0xC5DFEB180225A12A, 0xE35F4C932B2E9C3F, 0xE10EC77986103679, 0x2C53994D504CB073, 0x233129AD7F008CCF,
+    ];
+
+    /// <summary>Real models have 64 bits. A short name such as "banshee" does not identify any vehicle of this game.</summary>
+    public static bool TryParseVehicleModel(string? text, out ulong model)
+    {
+        string s = (text ?? "").Trim();
+        if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) s = s[2..];
+        return ulong.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out model) && model > uint.MaxValue;
+    }
 
     public static string[] MorphPoolHashes { get; } =
     [

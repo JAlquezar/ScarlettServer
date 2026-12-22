@@ -29,7 +29,7 @@ public static partial class ConsoleCommandProcessor
         switch (cmd)
         {
             case "help":
-                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resetkey <playerId> | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot | /clear");
+                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /entities <off|vehicles|traffic|all> | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resetkey <playerId> | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot <foot|drive|passenger|pickup|combat|convoy|handoff|mirror|squad|clear> | /clear");
                 return true;
 
             case "clear":
@@ -284,8 +284,16 @@ public static partial class ConsoleCommandProcessor
             "passenger" => BotBehavior.RidePlayerVehicle,
             "pickup" => BotBehavior.PickupDriver,
             "combat" => BotBehavior.CombatDuel,
+            "convoy" => BotBehavior.Convoy,
+            "handoff" => BotBehavior.Handoff,
+            "mirror" => BotBehavior.Mirror,
             _ => BotBehavior.FootOrbit,
         };
+        if (behavior is BotBehavior.Handoff or BotBehavior.Mirror && !EntitiesOn(config))
+        {
+            apiHost.EmitLog("WARN", "cmd", $"/bot {mode} needs the entity registry. Turn it on first: /entities vehicles (or traffic, or all).");
+            return;
+        }
         apiHost.Bot.SpawnBot(apiHost, config, new BotSpawnRequest(null, behavior, veh, behavior == BotBehavior.CombatDuel ? "WEAPON_RIFLE_CARBINE" : "none", behavior == BotBehavior.DriveVehicle ? 16.0 : 4.2, 0.022));
         onUiRefresh?.Invoke();
     }

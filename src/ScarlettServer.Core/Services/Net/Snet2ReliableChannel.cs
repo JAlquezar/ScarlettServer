@@ -8,7 +8,11 @@ namespace ScarlettServer.Services.Net;
 /// </summary>
 public sealed class Snet2ReliableChannel
 {
-    public const int MaxInflight = 64;
+    /// <summary>
+    /// Messages covered by one acknowledgement. The sender never goes further than this beyond its oldest
+    /// unconfirmed message: past that point no acknowledgement could name it and the lane would fill up.
+    /// </summary>
+    public const uint AckWindow = 32;
 
     /// <summary>Furthest out-of-order frame kept. Anything beyond is neither stored nor acknowledged.</summary>
     public const uint MaxReorderAhead = 256;
@@ -46,6 +50,12 @@ public sealed class Snet2ReliableChannel
     public long RetransmitCount { get; private set; }
     public long DeliveredCount { get; private set; }
     public double SrttMs { get { lock (_gate) return _srttMs; } }
+
+    public string Describe()
+    {
+        lock (_gate)
+            return $"next={_nextSendSeq} pending={_pendingQueue.Count} inflight={_inflight.Count}@{(_inflight.Count > 0 ? _inflight.Keys.First() : 0)} expected={_expectedRecvSeq} highest={_highestRecvSeq} held={_reorderBuffer.Count}";
+    }
 
     public Snet2ReliableChannel(byte laneId = 0) => _laneId = laneId;
 
@@ -92,9 +102,12 @@ public sealed class Snet2ReliableChannel
                 }
             }
 
-            while (_inflight.Count < MaxInflight && _pendingQueue.Count > 0 && result.Count < maxFrames)
+            uint oldest = _inflight.Count > 0 ? _inflight.Keys.First() : 0;
+            while (_pendingQueue.Count > 0 && result.Count < maxFrames
+                && (oldest == 0 || _pendingQueue.Peek().Seq - oldest < AckWindow))
             {
                 OutboundItem item = _pendingQueue.Dequeue();
+                if (oldest == 0) oldest = item.Seq;
                 item.SentAtMs = nowMs;
                 item.NextRetryMs = nowMs + rto;
                 _inflight[item.Seq] = item;
@@ -107,14 +120,16 @@ public sealed class Snet2ReliableChannel
 
     public Snet2Tlv BuildAckTlv()
     {
-        lock (_gate)
-        {
-            byte[] b = new byte[9];
-            b[0] = _laneId;
-            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(1, 4), _highestRecvSeq);
-            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(5, 4), _recvBitmask);
-            return new Snet2Tlv((byte)Snet2Tag.ReliableAck, b);
-        }
+        lock (_gate) return BuildAck(_highestRecvSeq, _recvBitmask);
+    }
+
+    private Snet2Tlv BuildAck(uint seq, uint bits)
+    {
+        byte[] b = new byte[9];
+        b[0] = _laneId;
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(1, 4), seq);
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(5, 4), bits);
+        return new Snet2Tlv((byte)Snet2Tag.ReliableAck, b);
     }
 
     public List<(byte Tag, byte[] Payload)> OnIncomingFrame(ReadOnlySpan<byte> frameBytes, out Snet2Tlv ackTlv)
@@ -154,6 +169,12 @@ public sealed class Snet2ReliableChannel
                 _reorderBuffer[seq] = (innerTag, innerPayload);
 
             RecordRecvSeq(seq);
+            if (_highestRecvSeq - seq >= AckWindow)
+            {
+                // An old duplicate: the normal acknowledgement no longer reaches it, so it gets its own.
+                ackTlv = BuildAck(seq, 1u);
+                return delivered;
+            }
 
             while (_reorderBuffer.TryGetValue(_expectedRecvSeq, out var entry))
             {

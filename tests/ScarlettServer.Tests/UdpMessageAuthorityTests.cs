@@ -30,6 +30,11 @@ public sealed class UdpMessageAuthorityTests
         Snet2UdpClient victim = await srv.EnterAsync("victim", "Victim", 5);
         Snet2UdpClient mallory = await srv.EnterAsync("mallory", "Mallory");
         await Collect(victim, 700); // area host assignment
+        if (sent.StartsWith("REVIVE:", StringComparison.Ordinal))
+        {
+            await victim.SendTextAsync(Sync("victim", 5, health: 0));
+            await Task.Delay(100);
+        }
         await mallory.SendTextAsync(sent);
         List<string> got = await CollectText(victim);
         Assert.Contains(expected, got);

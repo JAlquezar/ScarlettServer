@@ -13,6 +13,12 @@ public sealed partial class ScarlettUdpRelay
     private const int MaxChatLength = 180;
     private static readonly TimeSpan KillCreditWindow = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    /// The game stops running scripts a few seconds after a death. A later revive arrives with the player
+    /// already on the way to the hospital, so it is refused instead of being lost.
+    /// </summary>
+    public static readonly TimeSpan ReviveWindow = TimeSpan.FromSeconds(4);
+
     private async Task DispatchPeerTextAsync(UdpClient udp, PeerEntry sender, byte[] datagram, CancellationToken ct)
     {
         if (!IsControlPacket(datagram, out string kind, out string raw))
@@ -105,6 +111,7 @@ public sealed partial class ScarlettUdpRelay
         _worldSync?.UpsertEntityState(sender.PlayerId, x, y, z, heading, vehicle, 0, seat, vehNetId);
         if (parts.Length >= 21 && int.TryParse(parts[20], NumberStyles.Integer, CultureInfo.InvariantCulture, out int health))
             ObserveLife(sender, health);
+        TrackEntityPeer(sender);
         return true;
     }
 
@@ -118,7 +125,9 @@ public sealed partial class ScarlettUdpRelay
         bool alive = health > 0;
         bool died = peer.IsAlive && !alive;
         peer.IsAlive = alive;
+        if (alive) peer.DiedAtMs = 0;
         if (!died) return;
+        peer.DiedAtMs = Environment.TickCount64;
 
         string killer = peer.LastAttackerName;
         peer.LastAttackerName = "";
@@ -160,8 +169,14 @@ public sealed partial class ScarlettUdpRelay
         if (target is null || ReferenceEquals(target, rescuer) || target.BucketId != rescuer.BucketId
             || !rescuer.HasPos || !target.HasPos || DistanceSq(rescuer, target) > 15.0 * 15.0)
             return;
+        long sinceDeathMs = Environment.TickCount64 - target.DiedAtMs;
+        if (rescuer.DiedAtMs != 0 || target.DiedAtMs == 0 || sinceDeathMs > ReviveWindow.TotalMilliseconds)
+        {
+            Line?.Invoke($"[revive] refused {rescuer.PlayerId} -> {target.PlayerId} (rescuerDead={rescuer.DiedAtMs != 0} afterMs={(target.DiedAtMs == 0 ? -1 : sinceDeathMs)})");
+            return;
+        }
 
-        await DeliverPeerDatagramAsync(udp, target, Encoding.UTF8.GetBytes($"REVIVE:{rescuer.PlayerId}|{target.PlayerId}"), ct);
-        Line?.Invoke($"[revive] {rescuer.PlayerId} -> {target.PlayerId}");
+        await DeliverPeerDatagramAsync(udp, target, Encoding.UTF8.GetBytes($"REVIVE:{rescuer.PlayerId}|{target.PlayerId}"), ct, reliable: true);
+        Line?.Invoke($"[revive] {rescuer.PlayerId} -> {target.PlayerId} afterMs={sinceDeathMs}");
     }
 }

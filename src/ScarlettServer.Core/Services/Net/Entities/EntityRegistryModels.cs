@@ -1,0 +1,85 @@
+namespace ScarlettServer.Services.Net;
+
+/// <summary>Limits of the entity registry. Distances in meters, times in milliseconds.</summary>
+public sealed record EntityRegistryOptions
+{
+    public double PlayerEnterMeters { get; init; } = 340;
+    public double PlayerExitMeters { get; init; } = 400;
+    public double AmbientEnterMeters { get; init; } = 220;
+    public double AmbientExitMeters { get; init; } = 270;
+    /// <summary>Server scope radius. It can only shrink the distances above; 0 means no limit.</summary>
+    public double ScopeRadiusMeters { get; init; }
+    public double SpawnReachMeters { get; init; } = 25;
+    public double SeatReachMeters { get; init; } = 15;
+    public double InteractReachMeters { get; init; } = 8;
+    public double DamageReachMeters { get; init; } = 250;
+    /// <summary>How far another client may be to inherit an entity that its owner's game removed.</summary>
+    public double InheritMeters { get; init; } = 120;
+    public double StickyBonusMeters { get; init; } = 30;
+    public double MaxCoordinateMeters { get; init; } = 20000;
+
+    public int MaxEntities { get; init; } = 1024;
+    public int PlayerVehiclesPerPeer { get; init; } = 6;
+    public int ScriptEntitiesPerBot { get; init; } = 24;
+    public int AmbientVehiclesPerOwner { get; init; } = 24;
+    public int AmbientPedsPerOwner { get; init; } = 32;
+    public int AmbientVehiclesPerCell { get; init; } = 8;
+    public int AmbientPedsPerCell { get; init; } = 10;
+    public int AmbientVehiclesPerViewer { get; init; } = 32;
+    public int AmbientPedsPerViewer { get; init; } = 32;
+    public int CreatesPerPass { get; init; } = 12;
+
+    public int CellSizeMeters { get; init; } = 160;
+    public double CellTakeMeters { get; init; } = 200;
+    public double CellKeepMeters { get; init; } = 280;
+    public double AudienceMeters { get; init; } = 450;
+
+    public int TransferCooldownMs { get; init; } = 2000;
+    public int OwnerSilentMs { get; init; } = 4000;
+    public int AmbientAbandonedMs { get; init; } = 10_000;
+    public int PlayerOrphanMs { get; init; } = 90_000;
+    public int FailedRetryMs { get; init; } = 60_000;
+    public int UnseatedPedMs { get; init; } = 5000;
+
+    public int SpawnsPerSecond { get; init; } = 12;
+    public int ClaimsPerSecond { get; init; } = 10;
+    public int DamagePerSecond { get; init; } = 20;
+    public int StatesPerSecond { get; init; } = 40;
+    public int SnapshotsPerSecond { get; init; } = 1500;
+}
+
+/// <summary>What the relay knows about a player after each movement.</summary>
+public sealed record EntityPeerUpdate(
+    string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false);
+
+public sealed record EntityOutboundMessage(string PlayerId, byte Tag, byte[] Payload, bool Reliable);
+
+/// <summary>Messages produced by one registry operation. The caller sends them once the registry lock is free.</summary>
+public sealed class EntityOutboundBatch
+{
+    public List<EntityOutboundMessage> Messages { get; } = [];
+    public bool IsEmpty => Messages.Count == 0;
+
+    internal void Add(string playerId, Snet2Tag tag, byte[] payload, bool reliable) =>
+        Messages.Add(new EntityOutboundMessage(playerId, (byte)tag, payload, reliable));
+}
+
+public sealed record EntityView(
+    uint NetId, int Bucket, Snet2EntityKind Kind, Snet2EntityOrigin Origin, ulong ModelHash,
+    string Owner, uint OwnerEpoch, uint Sequence, double X, double Y, double Z, int Health,
+    uint ParentNetId, IReadOnlyDictionary<int, string> Players, IReadOnlyList<Snet2SeatOccupant> PedSeats,
+    IReadOnlyCollection<string> Scope, IReadOnlyCollection<string> Ready, bool IsTrailer, double Yaw, double Pitch, double Roll);
+
+public sealed record EntityRegistryCounters
+{
+    public long Granted { get; internal set; }
+    public long Denied { get; internal set; }
+    public long Transfers { get; internal set; }
+    public long Despawns { get; internal set; }
+    public long SnapshotsAccepted { get; internal set; }
+    public long SnapshotsFromOthers { get; internal set; }
+    public long SnapshotsOutdated { get; internal set; }
+    public long RelationsIgnored { get; internal set; }
+    public long DamageForwarded { get; internal set; }
+    public long DamageRefused { get; internal set; }
+}

@@ -43,6 +43,15 @@ public static partial class ConsoleCommandProcessor
                 }
                 return true;
 
+            case "resetkey":
+                if (string.IsNullOrWhiteSpace(arg1))
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /resetkey <playerId>");
+                else if (apiHost.ResetPlayerIdentity(arg1.Trim(), "Console"))
+                    apiHost.EmitLog("ADMIN", "cmd", $"Identity key of '{arg1.Trim()}' cleared: the next join binds a new one.");
+                else
+                    apiHost.EmitLog("WARN", "cmd", $"No identity key stored for '{arg1.Trim()}'.");
+                return true;
+
             case "tp":
             case "bring":
                 HandleTpCommand(cmd, arg1, arg2, apiHost, config);

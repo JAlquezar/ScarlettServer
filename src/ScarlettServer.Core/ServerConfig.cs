@@ -77,6 +77,8 @@ public sealed class ServerConfig
     public string RconBindAddress { get; set; } = "127.0.0.1";
     public int RconPort { get; set; } = 27021;
     public string RconPassword { get; set; } = "";
+    /// <summary>Accepts old clients over unencrypted UDP without key proof. Only for private testing.</summary>
+    public bool AllowLegacyTextProtocol { get; set; }
     public bool EnableStaffGovernance { get; set; }
     public bool RequireApprovalForPermBans { get; set; }
     // Temporarily off while the 2P sync pass is stabilised. Set true to re-enable.

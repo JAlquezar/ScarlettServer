@@ -94,7 +94,7 @@ public sealed class Tanda40HubClientTests
 
         (byte[] hubSeed, byte[] hubPub) = Snet2Ed25519.GenerateKeyPair();
         string hubPubHex = Convert.ToHexString(hubPub).ToLowerInvariant();
-        (_, byte[] playerPub) = Snet2Ed25519.GenerateKeyPair();
+        byte[] playerPub = Snet2Ed25519.GetPublicKey(JoinHelper.IdentitySeedOf("clean-player-40"));
         string playerPubHex = Convert.ToHexString(playerPub).ToLowerInvariant();
 
         var cfg = new ServerConfig
@@ -122,7 +122,7 @@ public sealed class Tanda40HubClientTests
             using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{httpPort}") };
 
             // 1. Global ban rejected with 403
-            HttpResponseMessage bannedRes = await http.PostAsJsonAsync("/api/join", new
+            HttpResponseMessage bannedRes = await http.JoinAsync(new
             {
                 playerId = "banned-global-1",
                 playerName = "Griefer",
@@ -131,7 +131,7 @@ public sealed class Tanda40HubClientTests
             Assert.Equal(HttpStatusCode.Forbidden, bannedRes.StatusCode);
 
             // 2. Missing Hub attestation rejected with 403
-            HttpResponseMessage unverifiedRes = await http.PostAsJsonAsync("/api/join", new
+            HttpResponseMessage unverifiedRes = await http.JoinAsync(new
             {
                 playerId = "clean-player-40",
                 playerName = "CleanJason",
@@ -145,7 +145,7 @@ public sealed class Tanda40HubClientTests
             byte[] attestMsg = Encoding.UTF8.GetBytes($"attest-v1|clean-player-40|CleanJason|{playerPubHex}|{issued}");
             string attestSigHex = Convert.ToHexString(Snet2Ed25519.Sign(hubSeed, attestMsg)).ToLowerInvariant();
 
-            HttpResponseMessage verifiedRes = await http.PostAsJsonAsync("/api/join", new
+            HttpResponseMessage verifiedRes = await http.JoinAsync(new
             {
                 playerId = "clean-player-40",
                 playerName = "CleanJason",

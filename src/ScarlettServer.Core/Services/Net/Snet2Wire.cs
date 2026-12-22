@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -108,6 +109,16 @@ public sealed record Snet2VehicleOwnership(
     string OwnerPlayerId,
     uint Epoch);
 
+public sealed record Snet2ClientAuth(
+    ushort Protocol,
+    byte[] Nonce16,
+    byte[] Cookie32,
+    byte[] ClientXPub,
+    byte[] ClientEdPub,
+    Snet2Caps RequestedCaps,
+    string PlayerId,
+    byte[] SessionReference);
+
 public sealed record Snet2VoiceFrame(
     string SenderId,
     uint Sequence,
@@ -123,8 +134,10 @@ public static class Snet2Wire
 {
     public const byte Magic0 = (byte)'S';
     public const byte Magic1 = (byte)'2';
-    public const ushort MinSupportedProtocol = 1;
-    public const ushort CurrentProtocol = 2;
+    public const ushort MinSupportedProtocol = 3;
+    public const ushort CurrentProtocol = 3;
+    public const int MaxPlayerIdBytes = 64;
+    public const int MaxTlvsPerPacket = 64;
     public const int EncryptedHeaderSize = 18; // magic[2] + kind[1] + ver[1] + sid[4] + seq[8] + innerVer[2]
     private const float InvSqrt2 = 0.7071067811865475f;
 
@@ -251,8 +264,8 @@ public static class Snet2Wire
         string sessionToken)
     {
         byte[] pidBytes = Encoding.UTF8.GetBytes(playerId);
-        byte[] tokBytes = Encoding.UTF8.GetBytes(sessionToken);
-        int sigOff = 6 + 16 + 32 + 32 + 32 + 4 + 1 + pidBytes.Length + 1 + tokBytes.Length;
+        if (pidBytes.Length is 0 or > MaxPlayerIdBytes) throw new ArgumentException("Invalid player id length.", nameof(playerId));
+        int sigOff = 122 + 1 + pidBytes.Length + 32;
         byte[] buf = new byte[sigOff + 64];
         buf[0] = Magic0; buf[1] = Magic1; buf[2] = (byte)Snet2PacketKind.ClientAuth; buf[3] = (byte)chosenProto;
         BinaryPrimitives.WriteUInt16LittleEndian(buf.AsSpan(4, 2), chosenProto);
@@ -263,47 +276,36 @@ public static class Snet2Wire
         BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(118, 4), (uint)requestedCaps);
         int pos = 122;
         buf[pos++] = (byte)pidBytes.Length; pidBytes.CopyTo(buf.AsSpan(pos)); pos += pidBytes.Length;
-        buf[pos++] = (byte)tokBytes.Length; tokBytes.CopyTo(buf.AsSpan(pos)); pos += tokBytes.Length;
+        Snet2SessionReference.Compute(sessionToken).CopyTo(buf.AsSpan(pos)); pos += 32;
 
         byte[] sig = Snet2Ed25519.Sign(clientEdSeed32, buf.AsSpan(0, pos));
         sig.CopyTo(buf.AsSpan(pos));
         return buf;
     }
 
-    public static bool TryParseClientAuth(
-        ReadOnlySpan<byte> raw,
-        out ushort chosenProto,
-        out byte[] clientNonce16,
-        out byte[] cookie32,
-        out byte[] clientX25519Pub32,
-        out byte[] clientEdPub32,
-        out Snet2Caps requestedCaps,
-        out string playerId,
-        out string sessionToken,
-        out ReadOnlySpan<byte> signedBody)
+    /// <summary>Reads the fields only. The caller checks cookie, session and key before the costly signature check.</summary>
+    public static bool TryParseClientAuth(ReadOnlySpan<byte> raw, [NotNullWhen(true)] out Snet2ClientAuth? auth)
     {
-        chosenProto = 0; clientNonce16 = cookie32 = clientX25519Pub32 = clientEdPub32 = Array.Empty<byte>();
-        requestedCaps = Snet2Caps.None; playerId = sessionToken = ""; signedBody = default;
-        if (raw.Length < 124 + 64 || raw[0] != Magic0 || raw[1] != Magic1 || raw[2] != (byte)Snet2PacketKind.ClientAuth)
+        auth = null;
+        if (raw.Length < 123 || raw[0] != Magic0 || raw[1] != Magic1 || raw[2] != (byte)Snet2PacketKind.ClientAuth)
+            return false;
+        int pidLen = raw[122];
+        if (pidLen is 0 or > MaxPlayerIdBytes || raw.Length != 123 + pidLen + 32 + 64)
             return false;
 
-        chosenProto = BinaryPrimitives.ReadUInt16LittleEndian(raw.Slice(4, 2));
-        clientNonce16 = raw.Slice(6, 16).ToArray();
-        cookie32 = raw.Slice(22, 32).ToArray();
-        clientX25519Pub32 = raw.Slice(54, 32).ToArray();
-        clientEdPub32 = raw.Slice(86, 32).ToArray();
-        requestedCaps = (Snet2Caps)BinaryPrimitives.ReadUInt32LittleEndian(raw.Slice(118, 4));
-        int pos = 122;
-        int pidLen = raw[pos++];
-        if (pos + pidLen + 1 + 64 > raw.Length) return false;
-        playerId = Encoding.UTF8.GetString(raw.Slice(pos, pidLen)); pos += pidLen;
-        int tokLen = raw[pos++];
-        if (pos + tokLen + 64 > raw.Length) return false;
-        sessionToken = Encoding.UTF8.GetString(raw.Slice(pos, tokLen)); pos += tokLen;
-        signedBody = raw[..pos];
-        ReadOnlySpan<byte> sig = raw.Slice(pos, 64);
-        return Snet2Ed25519.Verify(clientEdPub32, signedBody, sig);
+        int refPos = 123 + pidLen;
+        auth = new Snet2ClientAuth(
+            BinaryPrimitives.ReadUInt16LittleEndian(raw.Slice(4, 2)),
+            raw.Slice(6, 16).ToArray(), raw.Slice(22, 32).ToArray(),
+            raw.Slice(54, 32).ToArray(), raw.Slice(86, 32).ToArray(),
+            (Snet2Caps)BinaryPrimitives.ReadUInt32LittleEndian(raw.Slice(118, 4)),
+            Encoding.UTF8.GetString(raw.Slice(123, pidLen)),
+            raw.Slice(refPos, 32).ToArray());
+        return true;
     }
+
+    public static bool VerifyClientAuthSignature(ReadOnlySpan<byte> raw, Snet2ClientAuth auth) =>
+        Snet2Ed25519.Verify(auth.ClientEdPub, raw[..^64], raw[^64..]);
 
     public static byte[] BuildServerHello(
         ushort chosenProto,
@@ -373,7 +375,7 @@ public static class Snet2Wire
     {
         var list = new List<Snet2Tlv>();
         int pos = 0;
-        while (pos + 3 <= inner.Length)
+        while (pos + 3 <= inner.Length && list.Count < MaxTlvsPerPacket)
         {
             byte tag = inner[pos++];
             ushort len = BinaryPrimitives.ReadUInt16LittleEndian(inner.Slice(pos, 2));

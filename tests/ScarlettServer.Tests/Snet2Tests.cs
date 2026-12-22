@@ -154,8 +154,8 @@ public sealed class Snet2Tests
 
         // Golden ClientHello header vector (exact prefix)
         byte[] nonce = Enumerable.Range(0, 16).Select(i => (byte)i).ToArray();
-        byte[] hello = Snet2Wire.BuildClientHello(1, 2, nonce, "v2");
-        Assert.Equal("5332010201000200000102030405060708090a0b0c0d0e0f027632", Convert.ToHexString(hello).ToLowerInvariant());
+        byte[] hello = Snet2Wire.BuildClientHello(3, 3, nonce, "v2");
+        Assert.Equal("5332010303000300000102030405060708090a0b0c0d0e0f027632", Convert.ToHexString(hello).ToLowerInvariant());
 
         // Unknown TLV skipping test
         byte[] tlvStream = [0xFE, 0x03, 0x00, 0x01, 0x02, 0x03, (byte)Snet2Tag.BucketAssign, 0x05, 0x00, 0x07, 0x00, 0x00, 0x00, 0x00];

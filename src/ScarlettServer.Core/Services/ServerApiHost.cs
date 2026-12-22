@@ -38,7 +38,7 @@ public sealed record ServerInfoPayload(
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
     string ServerVersion = "2.5.14",
-    int ProtocolVersion = 7,
+    int ProtocolVersion = ServerApiHost.CurrentProtocolVersion,
     bool RequireRulesAcceptance = false);
 
 public sealed class ActiveSession
@@ -49,6 +49,7 @@ public sealed class ActiveSession
     public string Ip { get; init; } = "";
     public DateTimeOffset ConnectedUtc { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+    public Net.Snet2SessionGrant? Grant { get; init; }
 }
 
 internal sealed record JoinRequestPayload(
@@ -62,7 +63,10 @@ internal sealed record JoinRequestPayload(
     string? RulesAcceptedVersion = null,
     string? PublicKeyHex = null,
     long HubAttestationIssuedUtc = 0,
-    string? HubAttestationSignatureHex = null);
+    string? HubAttestationSignatureHex = null,
+    string? SessionPublicKeyHex = null,
+    string? JoinChallenge = null,
+    string? IdentitySignatureHex = null);
 
 internal sealed record SyncStatsPayload(string? SessionToken, PlayerStats? Stats);
 
@@ -79,7 +83,7 @@ internal sealed class DirectoryEntry
 public sealed partial class ServerApiHost : IDisposable
 {
     public const string CurrentServerVersion = "2.5.14";
-    public const int CurrentProtocolVersion = 7;
+    public const int CurrentProtocolVersion = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -151,7 +155,7 @@ public sealed partial class ServerApiHost : IDisposable
         if (IsRunning)
             return;
 
-        _config = config;
+        UpdateConfig(config);
         _startedAt = DateTimeOffset.UtcNow;
         _sessions.Clear();
         _kickedTokens.Clear();
@@ -211,7 +215,11 @@ public sealed partial class ServerApiHost : IDisposable
         StateChanged?.Invoke();
     }
 
-    public void UpdateConfig(ServerConfig config) => _config = config;
+    public void UpdateConfig(ServerConfig config)
+    {
+        _config = config;
+        ApplyRelayPolicy();
+    }
 
     public IReadOnlyList<ActiveSession> GetOnlineSessions()
     {
@@ -223,50 +231,6 @@ public sealed partial class ServerApiHost : IDisposable
     {
         PruneAndCountOnline();
         return _sessions.Values.Any(s => s.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public void KickPlayer(string playerId, string reason = "Expulsado por administración.", string actor = "HostUI")
-    {
-        foreach (var kv in _sessions)
-        {
-            if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
-                _kickedTokens[kv.Key] = (reason, DateTimeOffset.UtcNow);
-        }
-        Logs.WriteAudit(actor, "kick", playerId, reason);
-        Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Kick -> {playerId}: {reason}");
-        BroadcastEvent("leave", playerId);
-        Webhooks.Enqueue(_config, "kick", "Player Kicked", $"`{playerId}` kicked by {actor}: {reason}", 0xE6A23C);
-        StateChanged?.Invoke();
-    }
-
-    public BanRecord BanPlayer(
-        string? playerId,
-        string? username,
-        string? ip,
-        string reason,
-        TimeSpan? duration,
-        bool includeIp,
-        string actor = "HostUI")
-    {
-        BanRecord ban = Moderation.BanPlayer(playerId, username, ip, reason, duration, includeIp, actor);
-        if (!string.IsNullOrWhiteSpace(playerId))
-            KickPlayer(playerId, $"Baneado: {ban.Reason}", actor);
-
-        if (includeIp && !string.IsNullOrWhiteSpace(ip))
-        {
-            foreach (var kv in _sessions)
-            {
-                if (kv.Value.Ip.Equals(ip, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
-                    _kickedTokens[kv.Key] = ($"IP baneada: {ban.Reason}", DateTimeOffset.UtcNow);
-            }
-        }
-
-        string target = username ?? playerId ?? ip ?? "unknown";
-        Logs.WriteAudit(actor, includeIp ? "ban_ip" : "ban", target, ban.Reason);
-        Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Ban {ban.Id} -> {target}: {ban.Reason}");
-        Webhooks.Enqueue(_config, "ban", "Player Banned", $"`{target}` banned by {actor}: {ban.Reason}", 0xE23B4E);
-        StateChanged?.Invoke();
-        return ban;
     }
 
     public void ExecuteAdminAction(string playerId, string type, Dictionary<string, string>? payload = null, string actor = "HostUI")
@@ -377,9 +341,8 @@ public sealed partial class ServerApiHost : IDisposable
 
     private int PruneAndCountOnline()
     {
-        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddMinutes(-30);
         foreach (var kv in _sessions)
-            if (kv.Value.LastSeenUtc < cutoff) _sessions.TryRemove(kv.Key, out _);
+            if (IsExpired(kv.Value)) _sessions.TryRemove(kv.Key, out _);
         return _sessions.Values.Select(s => s.PlayerId).Distinct(StringComparer.OrdinalIgnoreCase).Count();
     }
 

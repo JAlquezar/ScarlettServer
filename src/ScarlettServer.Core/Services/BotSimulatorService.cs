@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Net.Sockets;
-using System.Text;
+using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
@@ -196,7 +195,7 @@ public sealed class BotSimulatorService : IDisposable
                 EntitySyncState? target = FindTargetHuman(apiHost);
                 string victimName = target?.PlayerId ?? "Player";
                 apiHost.WorldSync.RecordKill(w.Name, victimName);
-                w.PendingControlPacket = $"EVENT:kill|{w.Name}|{victimName}";
+                apiHost.UdpRelay?.BroadcastRaw($"EVENT:kill|{w.Name}|{victimName}");
                 return true;
 
             default:
@@ -235,12 +234,9 @@ public sealed class BotSimulatorService : IDisposable
 
     private async Task RunWorkerLoopAsync(BotWorker w, ServerApiHost apiHost, int relayPort, CancellationToken ct)
     {
-        string token = apiHost.RegisterInternalSession(w.BotId, w.Name);
-        using var udp = new UdpClient();
-        udp.Connect("127.0.0.1", relayPort);
-
-        byte[] helloBytes = Encoding.UTF8.GetBytes($"HELLO:{token}");
-        try { await udp.SendAsync(helloBytes, helloBytes.Length); } catch { /* ignore */ }
+        (byte[] seed, byte[] pub) = Snet2Ed25519.GenerateKeyPair();
+        string token = apiHost.RegisterInternalSession(w.BotId, w.Name, pub);
+        using var link = new Snet2UdpClient(relayPort, w.BotId, token, seed);
         apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' ({w.BotId}, {w.Behavior}) -> UDP :{relayPort}");
 
         double angle = (w.SlotIndex - 1) * (Math.PI * 0.45);
@@ -251,20 +247,19 @@ public sealed class BotSimulatorService : IDisposable
         {
             try
             {
-                if (tick > 0 && tick % 200 == 0)
-                    await udp.SendAsync(helloBytes, helloBytes.Length);
+                if ((!link.IsConnected || Environment.TickCount64 - link.LastReceivedMs > 15_000)
+                    && !await link.ConnectAsync(TimeSpan.FromSeconds(2), ct))
+                    continue;
 
                 string? ctrl = w.PendingControlPacket;
                 if (ctrl is not null)
                 {
                     w.PendingControlPacket = null;
-                    byte[] cb = Encoding.UTF8.GetBytes(ctrl);
-                    await udp.SendAsync(cb, cb.Length);
+                    await link.SendTextAsync(ctrl, ct);
                 }
 
                 string pkt = BuildNextTickPacket(w, apiHost, ref angle, ref nextDuelShotMs, tick);
-                byte[] bytes = Encoding.UTF8.GetBytes(pkt);
-                await udp.SendAsync(bytes, bytes.Length);
+                await link.SendTextAsync(pkt, ct);
                 Interlocked.Increment(ref w.PacketsSent);
                 tick++;
 

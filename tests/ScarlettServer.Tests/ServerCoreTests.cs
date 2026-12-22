@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using ScarlettServer;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
 using Xunit;
 
 namespace ScarlettServer.Tests;
@@ -220,7 +221,7 @@ public sealed class ServerCoreTests
 
             Task<string>[] joins = Enumerable.Range(1, 72).Select(async i =>
             {
-                HttpResponseMessage res = await http.PostAsJsonAsync("/api/join", new
+                HttpResponseMessage res = await http.JoinAsync(new
                 {
                     playerId = $"load-p-{i}",
                     playerName = $"Runner{i}",
@@ -271,6 +272,7 @@ public sealed class ServerCoreTests
 
         using var host = new ServerApiHost(cfgPath);
         using var udp = new ScarlettUdpRelay();
+        host.AttachUdpRelay(udp);
         host.Start(cfg);
         udp.Start(udpPort, host.WorldSync);
         try
@@ -323,6 +325,7 @@ public sealed class ServerCoreTests
             AdminApiKey = "chat-test-key",
             EnableMasterDirectory = false,
             AutoBackupEnabled = false,
+            AllowLegacyTextProtocol = true,
         };
         ServerConfigStore.Save(cfg, cfgPath);
 
@@ -337,8 +340,8 @@ public sealed class ServerCoreTests
             using var peer2 = new System.Net.Sockets.UdpClient(0);
             var serverEp = new IPEndPoint(IPAddress.Loopback, udpPort);
 
-            await peer1.SendAsync(Encoding.UTF8.GetBytes("HELLO:tok1"), serverEp);
-            await peer2.SendAsync(Encoding.UTF8.GetBytes("HELLO:tok2"), serverEp);
+            await peer1.SendAsync(Encoding.UTF8.GetBytes("HELLO:" + host.RegisterInternalSession("chat-p1", "Alice")), serverEp);
+            await peer2.SendAsync(Encoding.UTF8.GetBytes("HELLO:" + host.RegisterInternalSession("chat-p2", "Bob")), serverEp);
             _ = await peer1.ReceiveAsync(); // WELCOME
             _ = await peer2.ReceiveAsync(); // WELCOME
 
@@ -368,7 +371,7 @@ public sealed class ServerCoreTests
             }
             Assert.Equal("CHAT:[Admin]|Bienvenidos", adminBroadcast);
 
-            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            HttpResponseMessage joinRes = await http.JoinAsync(new
             {
                 playerId = "char-p1",
                 playerName = "Marco",
@@ -438,6 +441,12 @@ public sealed class ServerCoreTests
 
         int udpPort = GetFreeUdpPort();
         using var udp = new ScarlettUdpRelay();
+        var sessions = new InMemorySessionAuthority();
+        sessions.Grant("t1", "p-sender", "Sender");
+        sessions.Grant("t2", "p-near", "Near");
+        sessions.Grant("t3", "p-far", "Far");
+        udp.Authority = sessions;
+        udp.AllowLegacyText = true;
         udp.Start(udpPort, world);
         try
         {
@@ -454,7 +463,7 @@ public sealed class ServerCoreTests
             _ = await farPeer.ReceiveAsync();
 
             await sender.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-sender|0|0|0|0|0|0|Sender|0"), serverEp);
-            await nearPeer.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-near|10|0|0|0|0|0|Near|0"), serverEp);
+            await nearPeer.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-near|10|0|0|0|0|0|Near|0|0|0|0|0|1|0|0|0|-1|0x0|0x0|200"), serverEp);
             await farPeer.SendAsync(Encoding.UTF8.GetBytes("SYNC:p-far|500|0|0|0|0|0|Far|0"), serverEp);
             await Task.Delay(80);
             while (nearPeer.Available > 0) _ = await nearPeer.ReceiveAsync();
@@ -508,11 +517,15 @@ public sealed class ServerCoreTests
             Assert.Contains("HIT:p-sender|p-near|0x1234|200", nearMsgs);
             Assert.Contains("REVIVE:p-sender|p-near", nearMsgs);
 
-            // 4. OUTFIT forward & EVENT:kill deduped K/D scoreboard tracking
+            // 4. OUTFIT forward; a kill announced by a client counts for nothing, a death after a relayed hit does
             await sender.SendAsync(Encoding.UTF8.GetBytes("OUTFIT:p-sender|0xA14F843D"), serverEp);
-            await sender.SendAsync(Encoding.UTF8.GetBytes("EVENT:kill|Sender|Near"), serverEp);
+            await sender.SendAsync(Encoding.UTF8.GetBytes("EVENT:kill|Sender|Far"), serverEp);
             await Task.Delay(60);
-            await sender.SendAsync(Encoding.UTF8.GetBytes("EVENT:kill|Sender|Near"), serverEp); // deduped within 2s
+            Assert.Empty(world.GetScoreboardSummary());
+            byte[] nearDead = Encoding.UTF8.GetBytes("SYNC:p-near|10|0|0|0|0|0|Near|0|0|0|0|0|1|0|0|0|-1|0x0|0x0|0");
+            await nearPeer.SendAsync(nearDead, serverEp);
+            await Task.Delay(60);
+            await nearPeer.SendAsync(nearDead, serverEp); // still dead: not a second kill
 
             var moreMsgs = new List<string>();
             dl = DateTime.UtcNow.AddSeconds(2);
@@ -577,6 +590,7 @@ public sealed class ServerCoreTests
 
         using var host = new ServerApiHost(cfgPath);
         using var udp = new ScarlettUdpRelay();
+        host.AttachUdpRelay(udp);
         host.Start(cfg);
         udp.Start(udpPort, host.WorldSync);
         try
@@ -736,7 +750,7 @@ public sealed class ServerCoreTests
         try
         {
             using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
-            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            HttpResponseMessage joinRes = await http.JoinAsync(new
             {
                 playerId = "tamper-p1",
                 playerName = "TamperUser",
@@ -835,7 +849,7 @@ public sealed class ServerCoreTests
             Assert.Equal(info.Sha256, infoDoc.RootElement.GetProperty("saveTemplateSha256").GetString());
             Assert.Equal(expectedBytes.LongLength, infoDoc.RootElement.GetProperty("saveTemplateSize").GetInt64());
 
-            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            HttpResponseMessage joinRes = await http.JoinAsync(new
             {
                 playerId = "tpl-p1",
                 playerName = "TplUser",
@@ -910,8 +924,8 @@ public sealed class ServerCoreTests
         try
         {
             using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
-            var r1 = await http.PostAsJsonAsync("/api/join", new { playerId = "tp-p1", playerName = "Alice", password = "" });
-            var r2 = await http.PostAsJsonAsync("/api/join", new { playerId = "tp-p2", playerName = "Bob", password = "" });
+            var r1 = await http.JoinAsync(new { playerId = "tp-p1", playerName = "Alice", password = "" });
+            var r2 = await http.JoinAsync(new { playerId = "tp-p2", playerName = "Bob", password = "" });
             r1.EnsureSuccessStatusCode();
             r2.EnsureSuccessStatusCode();
             using var d1 = JsonDocument.Parse(await r1.Content.ReadAsStringAsync());
@@ -1008,6 +1022,11 @@ public sealed class ServerCoreTests
         var world = new WorldSyncService();
         world.SetRules("freeroam", friendlyFire: false, scopeRadiusMeters: 50.0);
         using var relay = new ScarlettUdpRelay();
+        var sessions = new InMemorySessionAuthority();
+        sessions.Grant("tokA", "pA", "Alex");
+        sessions.Grant("tokB", "pB", "Bro");
+        relay.Authority = sessions;
+        relay.AllowLegacyText = true;
         relay.Start(port, world);
 
         using var peerA = new System.Net.Sockets.UdpClient(0);
@@ -1016,15 +1035,19 @@ public sealed class ServerCoreTests
         peerB.Client.ReceiveTimeout = 2000;
         var relayEp = new IPEndPoint(IPAddress.Loopback, port);
 
+        byte[] helloA = System.Text.Encoding.UTF8.GetBytes("HELLO:tokA");
+        await peerA.SendAsync(helloA, relayEp);
+        await peerA.ReceiveAsync(); // WELCOME
         byte[] syncA = System.Text.Encoding.UTF8.GetBytes("SYNC:pA|10.00|20.00|3.00|0.00|0|0|Alex|0|1");
         await peerA.SendAsync(syncA, relayEp);
         await Task.Delay(40);
 
         // Heartbeat HELLO every 5 s must not wipe pA's PlayerId/HasPos/X/Y/Z.
-        byte[] helloA = System.Text.Encoding.UTF8.GetBytes("HELLO:tokA");
         await peerA.SendAsync(helloA, relayEp);
         await peerA.ReceiveAsync(); // WELCOME
 
+        await peerB.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tokB"), relayEp);
+        await peerB.ReceiveAsync(); // WELCOME
         byte[] syncB = System.Text.Encoding.UTF8.GetBytes("SYNC:pB|1000.00|1000.00|3.00|0.00|0|0|Bro|0|1");
         await peerB.SendAsync(syncB, relayEp);
         await Task.Delay(40);
@@ -1272,6 +1295,7 @@ public sealed class ServerCoreTests
             VoiceProximityMeters = 35.0,
             EnableMasterDirectory = false,
             AutoBackupEnabled = false,
+            AllowLegacyTextProtocol = true,
         };
         ServerConfigStore.Save(cfg, cfgPath);
 
@@ -1291,9 +1315,9 @@ public sealed class ServerCoreTests
             pFar.Client.ReceiveTimeout = 1500;
             var ep = new IPEndPoint(IPAddress.Loopback, port);
 
-            await pA.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tA"), ep);
-            await pNear.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tB"), ep);
-            await pFar.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:tC"), ep);
+            await pA.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:" + host.RegisterInternalSession("pA", "A")), ep);
+            await pNear.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:" + host.RegisterInternalSession("pNear", "Near")), ep);
+            await pFar.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:" + host.RegisterInternalSession("pFar", "Far")), ep);
             await pA.ReceiveAsync();
             await pNear.ReceiveAsync();
             await pFar.ReceiveAsync();
@@ -1358,6 +1382,7 @@ public sealed class ServerCoreTests
             RequireInitialCharacterCreator = true,
             EnableMasterDirectory = false,
             AutoBackupEnabled = false,
+            AllowLegacyTextProtocol = true,
         };
         ServerConfigStore.Save(cfg, cfgPath);
 
@@ -1370,7 +1395,7 @@ public sealed class ServerCoreTests
         try
         {
             using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{cfg.InfoPort}") };
-            HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new { playerId = "char-p1", playerName = "CreatorOne", password = "" });
+            HttpResponseMessage joinRes = await http.JoinAsync(new { playerId = "char-p1", playerName = "CreatorOne", password = "" });
             joinRes.EnsureSuccessStatusCode();
             string tok = JsonDocument.Parse(await joinRes.Content.ReadAsStringAsync()).RootElement.GetProperty("sessionToken").GetString()!;
 
@@ -1414,7 +1439,7 @@ public sealed class ServerCoreTests
             using var pLate = new System.Net.Sockets.UdpClient(0);
             pLate.Client.ReceiveTimeout = 1500;
             var ep = new IPEndPoint(IPAddress.Loopback, port);
-            await pLate.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:late-tok"), ep);
+            await pLate.SendAsync(System.Text.Encoding.UTF8.GetBytes("HELLO:" + host.RegisterInternalSession("late-p", "Late")), ep);
             Assert.StartsWith("WELCOME:", System.Text.Encoding.UTF8.GetString((await pLate.ReceiveAsync()).Buffer));
             string cachedOutfit = System.Text.Encoding.UTF8.GetString((await pLate.ReceiveAsync()).Buffer);
             Assert.StartsWith("OUTFIT:char-p1|0xA14F843D,0x614A7A58", cachedOutfit);

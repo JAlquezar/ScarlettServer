@@ -170,7 +170,7 @@ public sealed class Tanda36PlatformTests
             Assert.True(cfg.RequireRulesAcceptance);
 
             // 3. Interactive Rules Gate: /api/join returns 428 until /api/rules/accept succeeds
-            using HttpResponseMessage deniedJoin = await http.PostAsJsonAsync("/api/join", new
+            using HttpResponseMessage deniedJoin = await http.JoinAsync(new
             {
                 playerId = "p-rp-1",
                 playerName = "Alice",
@@ -184,7 +184,7 @@ public sealed class Tanda36PlatformTests
             using HttpResponseMessage acceptRes = await http.PostAsJsonAsync("/api/rules/accept", new { playerId = "p-rp-1", rulesVersion = rulesVer });
             Assert.Equal(HttpStatusCode.OK, acceptRes.StatusCode);
 
-            using HttpResponseMessage okJoin = await http.PostAsJsonAsync("/api/join", new
+            using HttpResponseMessage okJoin = await http.JoinAsync(new
             {
                 playerId = "p-rp-1",
                 playerName = "Alice",

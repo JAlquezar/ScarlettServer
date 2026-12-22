@@ -73,7 +73,7 @@ public sealed class Tanda39WhitelistTests
             using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{httpPort}") };
 
             // 1. Join denied when not whitelisted (403)
-            using HttpResponseMessage joinDenied = await http.PostAsJsonAsync("/api/join", new
+            using HttpResponseMessage joinDenied = await http.JoinAsync(new
             {
                 playerId = "p-applicant-1",
                 playerName = "LuciaCandidate",
@@ -118,7 +118,7 @@ public sealed class Tanda39WhitelistTests
             Assert.True(host.Access.IsWhitelisted("p-applicant-1"));
 
             // 6. Player can now join!
-            using HttpResponseMessage joinAllowed = await http.PostAsJsonAsync("/api/join", new
+            using HttpResponseMessage joinAllowed = await http.JoinAsync(new
             {
                 playerId = "p-applicant-1",
                 playerName = "LuciaCandidate",

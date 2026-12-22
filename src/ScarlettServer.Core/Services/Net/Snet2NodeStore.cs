@@ -21,6 +21,17 @@ public sealed class Snet2NodeStore
     public const double OwnershipTransferRadiusMeters = 200.0;
     public const double ParkedObserverProtectMeters = 160.0;
 
+    /// <summary>Cap for tables keyed by a vehicle id that a client chooses.</summary>
+    public const int MaxTrackedVehicles = 2048;
+
+    public int TrackedVehicleCount { get { lock (_gate) return Math.Max(_vehDamages.Count, _parkedTrackers.Count); } }
+
+    private static void MakeRoom<T>(Dictionary<uint, T> table, uint incomingKey)
+    {
+        if (table.Count >= MaxTrackedVehicles && !table.ContainsKey(incomingKey))
+            table.Remove(table.Keys.First());
+    }
+
     private sealed class ParkedTracker
     {
         public double X, Y, Z, Heading;
@@ -81,7 +92,11 @@ public sealed class Snet2NodeStore
 
     public void UpsertVehicleDamage(Snet2VehicleDamageNode node)
     {
-        lock (_gate) _vehDamages[node.VehNetId] = node;
+        lock (_gate)
+        {
+            MakeRoom(_vehDamages, node.VehNetId);
+            _vehDamages[node.VehNetId] = node;
+        }
     }
 
     public void SetPlayerBucket(string playerId, Snet2BucketAssign assign)
@@ -124,6 +139,7 @@ public sealed class Snet2NodeStore
         {
             if (!_parkedTrackers.TryGetValue(vehNetId, out ParkedTracker? tr))
             {
+                MakeRoom(_parkedTrackers, vehNetId);
                 _parkedTrackers[vehNetId] = new ParkedTracker
                 {
                     X = x, Y = y, Z = z, Heading = hdg, Flags = flags,

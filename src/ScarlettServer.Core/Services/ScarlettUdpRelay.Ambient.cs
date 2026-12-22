@@ -33,6 +33,7 @@ public sealed partial class ScarlettUdpRelay
         int maskPack = vd.TyreMask | (vd.DoorMask << 8) | (vd.WindowMask << 16);
         if (!_lastDmgMasksByVeh.TryGetValue(vd.VehNetId, out int prevMask) || prevMask != maskPack)
         {
+            if (_lastDmgMasksByVeh.Count >= Snet2NodeStore.MaxTrackedVehicles) _lastDmgMasksByVeh.Clear();
             _lastDmgMasksByVeh[vd.VehNetId] = maskPack;
             Line?.Invoke(string.Create(
                 CultureInfo.InvariantCulture,
@@ -94,19 +95,13 @@ public sealed partial class ScarlettUdpRelay
 
     private async Task HandleAmbientOrDamagePacketAsync(
         UdpClient udp,
-        string senderKey,
+        PeerEntry sender,
         string ctrlKind,
         string payload,
         byte[] buffer,
         CancellationToken ct)
     {
-        if (!_peers.TryGetValue(senderKey, out PeerEntry? sender))
-            return;
-
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        sender.LastSeenUtc = now;
-        if (string.IsNullOrWhiteSpace(sender.PlayerId))
-            return;
 
         switch (ctrlKind)
         {
@@ -128,7 +123,7 @@ public sealed partial class ScarlettUdpRelay
 
                 foreach (var kv in _peers)
                 {
-                    if (kv.Key == senderKey || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
+                    if (kv.Key == sender.Key || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
                         continue;
                     if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment targetAssign) &&
                         !targetAssign.IsHost &&
@@ -150,17 +145,19 @@ public sealed partial class ScarlettUdpRelay
                 if (parts.Length < 5)
                     return;
 
-                await ForwardToClusterPeersAsync(udp, senderKey, sender.PlayerId, buffer, ct);
+                await ForwardToClusterPeersAsync(udp, sender, buffer, ct);
                 return;
             }
 
             case "AMB_CLAIM":
             {
+                if (!ConsumeWindowQuota(ref sender.AmbHitWindowStartUtc, ref sender.AmbHitsInWindow, now, 20))
+                    return;
                 string[] parts = payload.Split('|');
                 if (parts.Length < 2)
                     return;
 
-                await ForwardToClusterPeersAsync(udp, senderKey, sender.PlayerId, buffer, ct);
+                await ForwardToClusterPeersAsync(udp, sender, buffer, ct);
                 return;
             }
 
@@ -173,7 +170,7 @@ public sealed partial class ScarlettUdpRelay
                 double radiusSq = radius > 0 ? radius * radius : double.MaxValue;
                 foreach (var kv in _peers)
                 {
-                    if (kv.Key == senderKey || kv.Value.BucketId != sender.BucketId)
+                    if (kv.Key == sender.Key || kv.Value.BucketId != sender.BucketId)
                         continue;
                     if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > radiusSq)
                         continue;
@@ -186,16 +183,15 @@ public sealed partial class ScarlettUdpRelay
 
     private async Task ForwardToClusterPeersAsync(
         UdpClient udp,
-        string senderKey,
-        string senderPlayerId,
+        PeerEntry sender,
         byte[] buffer,
         CancellationToken ct)
     {
-        if (_areaHost.TryGetAssignment(senderPlayerId, out AreaHostAssignment senderAssign))
+        if (_areaHost.TryGetAssignment(sender.PlayerId, out AreaHostAssignment senderAssign))
         {
             foreach (var kv in _peers)
             {
-                if (kv.Key == senderKey || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
+                if (kv.Key == sender.Key || string.IsNullOrWhiteSpace(kv.Value.PlayerId))
                     continue;
                 if (_areaHost.TryGetAssignment(kv.Value.PlayerId, out AreaHostAssignment peerAssign) &&
                     string.Equals(peerAssign.HostPlayerId, senderAssign.HostPlayerId, StringComparison.Ordinal))
@@ -207,13 +203,12 @@ public sealed partial class ScarlettUdpRelay
         }
 
         // Fallback when AreaHost hasn't evaluated yet: forward within 350 m scope.
-        _peers.TryGetValue(senderKey, out PeerEntry? sender);
         double maxSq = 350.0 * 350.0;
         foreach (var kv in _peers)
         {
-            if (kv.Key == senderKey || (sender is not null && kv.Value.BucketId != sender.BucketId))
+            if (kv.Key == sender.Key || kv.Value.BucketId != sender.BucketId)
                 continue;
-            if (sender is { HasPos: true } && kv.Value.HasPos && DistanceSq(sender, kv.Value) > maxSq)
+            if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > maxSq)
                 continue;
             await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }

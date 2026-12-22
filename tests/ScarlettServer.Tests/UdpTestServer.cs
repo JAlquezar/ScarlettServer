@@ -1,0 +1,117 @@
+using System.IO;
+using System.Net.Http;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using Xunit;
+using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>Real HTTP API and UDP relay on loopback, as a hosted server runs them.</summary>
+internal sealed class UdpTestServer : IAsyncDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"ss-f1-{Guid.NewGuid():N}");
+    private readonly List<Snet2UdpClient> _clients = [];
+
+    public UdpTestServer(Action<ServerConfig>? configure = null)
+    {
+        Directory.CreateDirectory(_dir);
+        Config = new ServerConfig
+        {
+            ServerName = "F1", InfoPort = FreePort(tcp: true), RelayPort = FreePort(tcp: false),
+            EnableMasterDirectory = false, EnableLanDiscovery = false, AutoBackupEnabled = false, RateLimitPerMinute = 1000,
+        };
+        configure?.Invoke(Config);
+        string path = Path.Combine(_dir, "server-config.json");
+        ServerConfigStore.Save(Config, path);
+        Host = new ServerApiHost(path);
+        Host.AttachUdpRelay(Relay);
+        Host.Start(Config);
+        Relay.Start(Config.RelayPort, Host.WorldSync, _dir);
+        Http = new HttpClient { BaseAddress = new Uri($"http://localhost:{Config.InfoPort}") };
+    }
+
+    public ServerConfig Config { get; }
+    public ServerApiHost Host { get; }
+    public ScarlettUdpRelay Relay { get; } = new();
+    public HttpClient Http { get; }
+    public IPEndPoint RelayEndPoint => new(IPAddress.Loopback, Config.RelayPort);
+
+    public async Task<string> JoinAsync(string playerId, string name, byte[]? identitySeed = null, byte[]? sessionSeed = null)
+    {
+        using HttpResponseMessage res = await Http.JoinAsync(new { playerId, playerName = name }, identitySeed, sessionSeed);
+        res.EnsureSuccessStatusCode();
+        using JsonDocument doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+        return doc.RootElement.GetProperty("sessionToken").GetString()!;
+    }
+
+    public Snet2UdpClient Client(string playerId, string token, byte[]? sessionSeed = null)
+    {
+        var c = new Snet2UdpClient(Config.RelayPort, playerId, token, sessionSeed ?? JoinHelper.SessionSeedOf(playerId));
+        _clients.Add(c);
+        return c;
+    }
+
+    /// <summary>Joins, connects and places a player.</summary>
+    public async Task<Snet2UdpClient> EnterAsync(string playerId, string name, double x = 0, byte[]? sessionSeed = null)
+    {
+        Snet2UdpClient c = Client(playerId, await JoinAsync(playerId, name, sessionSeed: sessionSeed), sessionSeed);
+        Assert.True(await c.ConnectAsync(TimeSpan.FromSeconds(3)), $"{playerId} could not connect");
+        await c.SendTextAsync(Sync(playerId, x));
+        await WaitUntil(() => Host.WorldSync.GetSnapshot().Entities.Any(e => e.PlayerId == playerId));
+        return c;
+    }
+
+    public static string Sync(string playerId, double x, int health = 200, string name = "forged") =>
+        FormattableString.Invariant($"SYNC:{playerId}|{x}|0|0|0|0|0|{name}|0|0|0|0|0|1|0|0|0|-1|0x0|0x0|{health}");
+
+    public static async Task WaitUntil(Func<bool> condition, int timeoutMs = 3000)
+    {
+        long end = Environment.TickCount64 + timeoutMs;
+        while (!condition())
+        {
+            Assert.True(Environment.TickCount64 < end, "Condition not met in time");
+            await Task.Delay(15);
+        }
+    }
+
+    /// <summary>Everything received so far plus what arrives in the window. Environment broadcasts are left out.</summary>
+    public static async Task<List<Snet2Tlv>> Collect(Snet2UdpClient c, int windowMs = 250)
+    {
+        await Task.Delay(windowMs);
+        var all = new List<Snet2Tlv>();
+        while (c.Inbox.TryRead(out Snet2Tlv tlv))
+            if (!Text(tlv).StartsWith("WORLD:", StringComparison.Ordinal) && !Text(tlv).StartsWith("AREAHOST:", StringComparison.Ordinal))
+                all.Add(tlv);
+        return all;
+    }
+
+    public static async Task<List<string>> CollectText(Snet2UdpClient c, int windowMs = 250) =>
+        (await Collect(c, windowMs)).Select(Text).Where(t => t.Length > 0).ToList();
+
+    public static string Text(Snet2Tlv t) => t.Tag == (byte)Snet2Tag.LegacyTextTunnel ? Encoding.UTF8.GetString(t.Payload) : "";
+
+    private static int FreePort(bool tcp)
+    {
+        if (!tcp) { using var u = new UdpClient(0); return ((IPEndPoint)u.Client.LocalEndPoint!).Port; }
+        var l = new TcpListener(IPAddress.Loopback, 0);
+        l.Start();
+        int port = ((IPEndPoint)l.LocalEndpoint).Port;
+        l.Stop();
+        return port;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (Snet2UdpClient c in _clients) c.Dispose();
+        Http.Dispose();
+        Relay.Dispose();
+        Host.Dispose();
+        await Task.Delay(50);
+        try { Directory.Delete(_dir, recursive: true); }
+        catch (IOException) { /* a log file may still be closing */ }
+    }
+}

@@ -29,7 +29,7 @@ public static partial class ConsoleCommandProcessor
         switch (cmd)
         {
             case "help":
-                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot | /clear");
+                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resetkey <playerId> | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot | /clear");
                 return true;
 
             case "clear":

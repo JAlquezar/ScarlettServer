@@ -56,21 +56,12 @@ public sealed partial class ScarlettUdpRelay
         if (muted)
             peer.LastMuteNotifyUtc = DateTimeOffset.UtcNow;
 
-        byte[] pkt = Encoding.UTF8.GetBytes(muted ? "VOICEMUTE:1" : "VOICEMUTE:0");
-        try
-        {
-            _ = _udp.SendAsync(pkt, peer.EndPoint);
-            Interlocked.Increment(ref _packetsForwarded);
-        }
-        catch
-        {
-            // Ignore transient peer send error.
-        }
+        _ = DeliverPeerDatagramAsync(_udp, peer, Encoding.UTF8.GetBytes(muted ? "VOICEMUTE:1" : "VOICEMUTE:0"), CancellationToken.None);
     }
 
     private async Task HandleVoicePacketAsync(
         UdpClient udp,
-        string senderKey,
+        PeerEntry sender,
         string payload,
         byte[] buffer,
         CancellationToken ct)
@@ -78,31 +69,14 @@ public sealed partial class ScarlettUdpRelay
         if (_worldSync is { VoiceEnabled: false })
             return;
 
-        if (!_peers.TryGetValue(senderKey, out PeerEntry? sender))
-            return;
-
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        sender.LastSeenUtc = now;
-
-        string senderId = !string.IsNullOrWhiteSpace(sender.PlayerId) ? sender.PlayerId : "";
-        if (string.IsNullOrEmpty(senderId))
-        {
-            int pipe = payload.IndexOf('|');
-            if (pipe > 0)
-            {
-                senderId = payload[..pipe].Trim();
-                sender.PlayerId = senderId;
-            }
-        }
-        if (string.IsNullOrEmpty(senderId))
-            return;
-
+        string senderId = sender.PlayerId;
         if (IsVoiceMuted(senderId))
         {
             if ((now - sender.LastMuteNotifyUtc).TotalSeconds >= 5.0)
             {
                 sender.LastMuteNotifyUtc = now;
-                await SendPacketSafeAsync(udp, sender.EndPoint, Encoding.UTF8.GetBytes("VOICEMUTE:1"), ct);
+                await DeliverPeerDatagramAsync(udp, sender, Encoding.UTF8.GetBytes("VOICEMUTE:1"), ct);
             }
             return;
         }
@@ -124,7 +98,7 @@ public sealed partial class ScarlettUdpRelay
 
         foreach (var kv in _peers)
         {
-            if (kv.Key == senderKey)
+            if (kv.Key == sender.Key)
                 continue;
 
             PeerEntry target = kv.Value;
@@ -145,7 +119,7 @@ public sealed partial class ScarlettUdpRelay
         if (_worldSync is { VoiceEnabled: false } || _snet2 is null)
             return Task.CompletedTask;
 
-        string senderId = !string.IsNullOrWhiteSpace(sender.PlayerId) ? sender.PlayerId : vf.SenderId;
+        string senderId = sender.PlayerId;
         if (string.IsNullOrWhiteSpace(senderId) || vf.Payload is null || vf.Payload.Length == 0 || vf.Payload.Length > 512)
             return Task.CompletedTask;
 
@@ -181,7 +155,7 @@ public sealed partial class ScarlettUdpRelay
                 continue;
 
             if (vf.Channel == 0 && sender.HasPos &&
-                _peers.TryGetValue(target.EndPoint.ToString(), out PeerEntry? tp) &&
+                _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) &&
                 tp.HasPos && DistanceSq(sender, tp) > rangeSq)
             {
                 continue;

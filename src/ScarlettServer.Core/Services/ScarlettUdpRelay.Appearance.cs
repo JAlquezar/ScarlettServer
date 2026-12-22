@@ -65,8 +65,10 @@ public sealed partial class ScarlettUdpRelay
     }
 
     private async Task HandleVehLookPacketAsync(
-        UdpClient udp, string senderKey, string payload, byte[] rawBytes, CancellationToken ct)
+        UdpClient udp, PeerEntry sender, string payload, byte[] rawBytes, CancellationToken ct)
     {
+        if (!ConsumeWindowQuota(ref sender.LookWindowStartUtc, ref sender.LooksInWindow, DateTimeOffset.UtcNow, 30))
+            return;
         string[] parts = payload.Split('|');
         if (parts.Length < 3 || !TryParseHexOrUInt(parts[1], out uint vehNetId) || vehNetId == 0)
             return;
@@ -77,10 +79,9 @@ public sealed partial class ScarlettUdpRelay
             _cachedVehLooks.Clear();
         _cachedVehLooks[vehNetId] = copy;
 
-        int bucket = _peers.TryGetValue(senderKey, out PeerEntry? s) ? s.BucketId : 0;
         foreach (var kv in _peers)
         {
-            if (kv.Key != senderKey && kv.Value.BucketId == bucket)
+            if (kv.Key != sender.Key && kv.Value.BucketId == sender.BucketId)
                 await DeliverPeerDatagramAsync(udp, kv.Value, copy, ct, reliable: true);
         }
     }

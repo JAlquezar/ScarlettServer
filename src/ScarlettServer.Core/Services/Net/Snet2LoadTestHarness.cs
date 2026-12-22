@@ -1,6 +1,4 @@
-using System.Buffers.Binary;
 using System.Net;
-using System.Security.Cryptography;
 
 namespace ScarlettServer.Services.Net;
 
@@ -24,25 +22,17 @@ public sealed class Snet2LoadTestHarness
 {
     public sealed class SimClient
     {
-        private readonly byte[] _edSeed;
-        private readonly byte[] _edPub;
-        private readonly byte[] _xPriv;
-        private readonly byte[] _xPub;
-        private readonly byte[] _nonce16;
+        private readonly Snet2ClientSession _session;
         private readonly string _playerId;
         private readonly IPEndPoint _ep;
-        private byte[]? _pinnedServerEdPub;
-        private Snet2SessionKeys? _keys;
-        private readonly AntiReplayWindow256 _replay = new();
-        private uint _sessionId;
-        private ulong _nextSendSeq;
         private uint _moveSeq;
         private readonly Dictionary<string, (uint Seq, double X, double Y, double Z, double Vx, double Vy, long RxMs, bool Init, double RenderX, double RenderY)> _peers = new(StringComparer.Ordinal);
 
-        public Snet2ReliableChannel Lane0 { get; } = new(0);
-        public Snet2Caps NegotiatedCaps { get; private set; }
+        public Snet2ReliableChannel Lane0 => _session.Lane0;
+        public Snet2Caps NegotiatedCaps => _session.NegotiatedCaps;
+        public Snet2SessionGrant Grant { get; }
         public int AssignedBucket { get; private set; }
-        public bool IsConnected => _keys is not null;
+        public bool IsConnected => _session.IsConnected;
         public string PlayerId => _playerId;
         public IPEndPoint EndPoint => _ep;
         public long PacketsSent { get; private set; }
@@ -56,79 +46,25 @@ public sealed class Snet2LoadTestHarness
         {
             _playerId = playerId;
             _ep = new IPEndPoint(IPAddress.Loopback, port);
-            (_edSeed, _edPub) = Snet2Ed25519.GenerateKeyPair();
-            (_xPriv, _xPub) = Snet2Field25519.GenerateX25519KeyPair();
-            _nonce16 = RandomNumberGenerator.GetBytes(16);
+            (byte[] seed, byte[] pub) = Snet2Ed25519.GenerateKeyPair();
+            Grant = new Snet2SessionGrant($"tok-{playerId}", playerId, playerId, pub);
+            _session = new Snet2ClientSession(playerId, Grant.Token, seed);
         }
 
-        public byte[] BuildHello() => Snet2Wire.BuildClientHello(1, 2, _nonce16, "sim-2.0.0");
+        public byte[] BuildHello() => _session.BuildHello();
 
         public bool OnReceive(ReadOnlySpan<byte> raw, ImpairedUdpTransport net, IPEndPoint serverEp, long nowMs)
         {
-            if (!Snet2Wire.IsSnet2Packet(raw) || raw.Length < 4) return false;
-            var kind = (Snet2PacketKind)raw[2];
-
-            if (kind == Snet2PacketKind.ServerChallenge && raw.Length >= 54)
-            {
-                ushort chosen = BinaryPrimitives.ReadUInt16LittleEndian(raw.Slice(4, 2));
-                byte[] cookie = raw.Slice(22, 32).ToArray();
-                byte[] auth = Snet2Wire.BuildClientAuth(
-                    chosen, _nonce16, cookie, _xPub, _edPub, Snet2Caps.AllImplemented, _edSeed, _playerId, $"tok-{_playerId}");
-                net.Enqueue(_ep, serverEp, auth, nowMs);
-                return true;
-            }
-
-            if (kind == Snet2PacketKind.ServerHello && raw.Length >= 190)
-            {
-                ReadOnlySpan<byte> body = raw[..126];
-                ReadOnlySpan<byte> sig = raw.Slice(126, 64);
-                ReadOnlySpan<byte> srvEdPub = raw.Slice(62, 32);
-                if (!Snet2Ed25519.Verify(srvEdPub, body, sig)) return false;
-                if (_pinnedServerEdPub is not null && !CryptographicOperations.FixedTimeEquals(_pinnedServerEdPub, srvEdPub))
-                    return false;
-                _pinnedServerEdPub = srvEdPub.ToArray();
-
-                _sessionId = BinaryPrimitives.ReadUInt32LittleEndian(raw.Slice(6, 4));
-                NegotiatedCaps = (Snet2Caps)BinaryPrimitives.ReadUInt32LittleEndian(raw.Slice(10, 4));
-                ReadOnlySpan<byte> srvXPub = raw.Slice(30, 32);
-                byte[] shared = Snet2Field25519.X25519ScalarMult(_xPriv, srvXPub);
-                byte[] fullHash = SHA256.HashData(body);
-                _keys = Snet2Aead.DeriveSessionKeys(shared, fullHash);
-                CryptographicOperations.ZeroMemory(shared);
-                return true;
-            }
-
-            if (kind == Snet2PacketKind.EncryptedData && _keys is not null && raw.Length >= Snet2Wire.EncryptedHeaderSize + 16)
-            {
-                ulong seq = BinaryPrimitives.ReadUInt64LittleEndian(raw.Slice(8, 8));
-                if (!_replay.CanAccept(seq)) return false;
-                Span<byte> nonce = stackalloc byte[12];
-                Snet2Aead.BuildNonce12(_keys.S2CIv, seq, nonce);
-                if (!Snet2Aead.TryOpen(_keys.S2CKey, nonce, raw[..Snet2Wire.EncryptedHeaderSize], raw[Snet2Wire.EncryptedHeaderSize..], out byte[] plain))
-                    return false;
-                _replay.RecordAccepted(seq);
-
-                foreach (Snet2Tlv tlv in Snet2Wire.ParseTlvs(plain))
-                {
-                    if (tlv.Tag == (byte)Snet2Tag.ReliableAck)
-                        Lane0.OnIncomingAck(tlv.Payload, nowMs);
-                    else if (tlv.Tag == (byte)Snet2Tag.ReliableFrame)
-                    {
-                        var items = Lane0.OnIncomingFrame(tlv.Payload, out Snet2Tlv ack);
-                        SendEncrypted(net, serverEp, [ack]);
-                        foreach (var (itTag, itPayload) in items) ProcessInner(itTag, itPayload, nowMs);
-                    }
-                    else
-                        ProcessInner(tlv.Tag, tlv.Payload, nowMs);
-                }
-                return true;
-            }
-            return false;
+            var replies = new List<byte[]>();
+            List<Snet2Tlv> delivered = _session.OnDatagram(raw, nowMs, replies);
+            foreach (byte[] reply in replies) net.Enqueue(_ep, serverEp, reply, nowMs);
+            foreach (Snet2Tlv tlv in delivered) ProcessInner(tlv.Tag, tlv.Payload, nowMs);
+            return delivered.Count > 0 || replies.Count > 0;
         }
 
         public void SendOrbitStep(ImpairedUdpTransport net, IPEndPoint serverEp, int clientIndex, long nowMs, double simTimeSec)
         {
-            if (_keys is null) return;
+            if (!IsConnected) return;
             double angle = simTimeSec * 0.25 + (clientIndex * 0.10);
             double r = 40.0 + (clientIndex % 5) * 4.0;
             double x = Math.Cos(angle) * r;
@@ -180,9 +116,9 @@ public sealed class Snet2LoadTestHarness
 
         public void SendEncrypted(ImpairedUdpTransport net, IPEndPoint serverEp, IReadOnlyList<Snet2Tlv> tlvs)
         {
-            if (_keys is null) return;
+            if (!IsConnected) return;
             PacketsSent++;
-            byte[] pkt = Snet2Wire.SealEncryptedPacket(_sessionId, ++_nextSendSeq, _keys.C2SIv, _keys.C2SKey, tlvs);
+            byte[] pkt = _session.Seal(tlvs);
             net.Enqueue(_ep, serverEp, pkt, 0);
         }
 
@@ -222,12 +158,17 @@ public sealed class Snet2LoadTestHarness
         long nowMs = 1000;
         var net = new ImpairedUdpTransport(profile ?? new ImpairedUdpProfile(BaseLatencyMs: 20, JitterMs: 12, LossRate: 0.03, ReorderRate: 0.04, DuplicateRate: 0.02));
         var srvEp = new IPEndPoint(IPAddress.Loopback, 27019);
-        var server = new Snet2ServerTransport(new byte[32]);
+        var sessions = new InMemorySessionAuthority();
+        var server = new Snet2ServerTransport(new byte[32]) { Authority = sessions };
         var sink = new HarnessSink(net, srvEp, () => nowMs);
         DateTimeOffset nowUtc = DateTimeOffset.UtcNow;
 
         var clients = Enumerable.Range(0, clientCount).Select(i => new SimClient($"p-{i:D2}", 40000 + i)).ToList();
-        foreach (SimClient c in clients) net.Enqueue(c.EndPoint, srvEp, c.BuildHello(), nowMs);
+        foreach (SimClient c in clients)
+        {
+            sessions.Grant(c.Grant.Token, c.PlayerId, c.PlayerId, c.Grant.SessionPublicKey);
+            net.Enqueue(c.EndPoint, srvEp, c.BuildHello(), nowMs);
+        }
 
         // Handshake ticks
         for (int t = 0; t < 20; t++)

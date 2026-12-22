@@ -1,0 +1,94 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Channels;
+
+namespace ScarlettServer.Services.Net;
+
+/// <summary>Managed SNET2 client over a real UDP socket (simulated players and integration tests).</summary>
+public sealed class Snet2UdpClient : IDisposable
+{
+    private readonly object _gate = new();
+    private readonly UdpClient _udp;
+    private readonly Snet2ClientSession _session;
+    private readonly CancellationTokenSource _cts = new();
+    private readonly Channel<Snet2Tlv> _inbox = Channel.CreateBounded<Snet2Tlv>(
+        new BoundedChannelOptions(1024) { FullMode = BoundedChannelFullMode.DropOldest });
+    private long _lastReceivedMs = Environment.TickCount64;
+
+    public Snet2UdpClient(int relayPort, string playerId, string sessionToken, byte[] sessionSeed32)
+    {
+        _session = new Snet2ClientSession(playerId, sessionToken, sessionSeed32);
+        _udp = new UdpClient(AddressFamily.InterNetwork);
+        _udp.Connect(IPAddress.Loopback, relayPort);
+        _ = ReceiveLoopAsync(_cts.Token);
+    }
+
+    public bool IsConnected { get { lock (_gate) return _session.IsConnected; } }
+    public long LastReceivedMs => Interlocked.Read(ref _lastReceivedMs);
+    public ChannelReader<Snet2Tlv> Inbox => _inbox.Reader;
+
+    public async Task<bool> ConnectAsync(TimeSpan timeout, CancellationToken ct = default)
+    {
+        long deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+        lock (_gate) _session.Restart();
+        while (!ct.IsCancellationRequested && Environment.TickCount64 < deadline)
+        {
+            byte[] hello;
+            lock (_gate) hello = _session.BuildHello();
+            await _udp.SendAsync(hello, ct);
+            for (int i = 0; i < 20; i++)
+            {
+                if (IsConnected) return true;
+                await Task.Delay(20, ct);
+            }
+        }
+        return IsConnected;
+    }
+
+    public Task SendTextAsync(string text, CancellationToken ct = default) =>
+        SendAsync(new Snet2Tlv((byte)Snet2Tag.LegacyTextTunnel, Encoding.UTF8.GetBytes(text)), ct);
+
+    public async Task SendAsync(Snet2Tlv tlv, CancellationToken ct = default)
+    {
+        byte[] packet;
+        lock (_gate)
+        {
+            if (!_session.IsConnected) return;
+            packet = _session.Seal([tlv]);
+        }
+        await _udp.SendAsync(packet, ct);
+    }
+
+    private async Task ReceiveLoopAsync(CancellationToken ct)
+    {
+        var replies = new List<byte[]>();
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                UdpReceiveResult rx = await _udp.ReceiveAsync(ct);
+                List<Snet2Tlv> delivered;
+                replies.Clear();
+                lock (_gate) delivered = _session.OnDatagram(rx.Buffer, Environment.TickCount64, replies);
+                Interlocked.Exchange(ref _lastReceivedMs, Environment.TickCount64);
+                foreach (byte[] reply in replies) await _udp.SendAsync(reply, ct);
+                foreach (Snet2Tlv tlv in delivered) _inbox.Writer.TryWrite(tlv);
+            }
+            catch (OperationCanceledException) { break; }
+            catch (ObjectDisposedException) { break; }
+            catch (SocketException)
+            {
+                // The relay is not listening yet (ICMP port unreachable): wait for the next attempt.
+                await Task.Delay(50, CancellationToken.None);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _udp.Dispose();
+        _cts.Dispose();
+    }
+}

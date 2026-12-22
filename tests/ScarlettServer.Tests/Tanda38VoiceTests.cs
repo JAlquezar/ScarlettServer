@@ -107,7 +107,7 @@ public sealed class Tanda38VoiceTests
             Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/voice/blocks")).StatusCode);
 
             // Join as p1
-            using HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            using HttpResponseMessage joinRes = await http.JoinAsync(new
             {
                 playerId = "p1-voice",
                 playerName = "VoiceAlice",

@@ -386,7 +386,7 @@ public sealed class Tanda37ScriptingTests
             Assert.Equal(HttpStatusCode.NotFound, travRes.StatusCode);
 
             // 3. Join -> trigger script event -> rate limit 429
-            using HttpResponseMessage joinRes = await http.PostAsJsonAsync("/api/join", new
+            using HttpResponseMessage joinRes = await http.JoinAsync(new
             {
                 playerId = "p-ev-1",
                 playerName = "EvTester",

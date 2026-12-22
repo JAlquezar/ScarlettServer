@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Net;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace ScarlettServer.Services.Net;
 
@@ -28,6 +26,13 @@ public sealed class Snet2ServerSession
     public required byte[] ClientEdPublicKey { get; init; }
     public required Snet2SessionKeys Keys { get; init; }
     public required Snet2Caps NegotiatedCaps { get; init; }
+    public required byte[] ClientAuthHash { get; init; }
+    public required byte[] ServerHelloPacket { get; init; }
+    public string PeerKey => PeerKeyOf(PlayerId);
+    public static string PeerKeyOf(string playerId) => "snet2:" + playerId;
+    public ulong HighestRecvSeq;
+    public long RateWindowStartMs;
+    public int RatePackets;
     public AntiReplayWindow256 Replay { get; } = new();
     public Snet2ReliableChannel Lane0 { get; } = new(0);
     public Snet2ReliableChannel Lane1 { get; } = new(1);
@@ -41,21 +46,21 @@ public sealed class Snet2ServerSession
 /// 4-step handshake (Cookie anti-amp + Ed25519 + X25519 + ServerIdentity), ChaCha20-Poly1305 AEAD,
 /// 256-packet anti-replay, reliable lanes, QPC clock echo, Routing Buckets, and join-burst pacing.
 /// </summary>
-public sealed class Snet2ServerTransport
+public sealed partial class Snet2ServerTransport
 {
     private readonly byte[] _serverEdSeed;
     private readonly byte[] _serverEdPub;
     private readonly Snet2CookieAuthority _cookies = new();
     private readonly Snet2NodeStore _nodes = new();
     private readonly ConcurrentDictionary<uint, Snet2ServerSession> _byId = new();
-    private readonly ConcurrentDictionary<string, uint> _byEndpoint = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, uint> _byPlayerId = new(StringComparer.OrdinalIgnoreCase);
-    private uint _nextSessionId = 0x520001u;
 
     public long HandshakesCompleted;
     public long CookiesRejected;
     public long AeadDecryptFailures;
     public long ReplayRejected;
+    public long SessionsRejected;
+    public long RateLimited;
 
     public Snet2ServerTransport(string identityKeyPath)
     {
@@ -70,6 +75,12 @@ public sealed class Snet2ServerTransport
 
     public ReadOnlySpan<byte> ServerPublicKey => _serverEdPub;
     public Snet2NodeStore Nodes => _nodes;
+
+    /// <summary>Decides which sessions exist. While null, every handshake is refused.</summary>
+    public ISnet2SessionAuthority? Authority { get; set; }
+
+    /// <summary>Routing bucket for a player that connects. Defaults to the last one stored.</summary>
+    public Func<string, int>? InitialBucket { get; set; }
     public int ActiveSessionCount => _byId.Count;
 
     public bool TryHandlePacket(
@@ -143,106 +154,6 @@ public sealed class Snet2ServerTransport
 
     public IEnumerable<Snet2ServerSession> GetAllSessions() => _byId.Values;
 
-    public void RemoveStaleSessions(TimeSpan maxIdle, DateTimeOffset nowUtc)
-    {
-        DateTimeOffset cutoff = nowUtc - maxIdle;
-        foreach (var kv in _byId)
-        {
-            if (kv.Value.LastSeenUtc < cutoff && _byId.TryRemove(kv.Key, out Snet2ServerSession? removed))
-            {
-                _byEndpoint.TryRemove(removed.EndPoint.ToString(), out _);
-                _byPlayerId.TryRemove(removed.PlayerId, out _);
-                _nodes.RemovePlayer(removed.PlayerId);
-            }
-        }
-    }
-
-    private void HandleClientHello(IPEndPoint remote, ReadOnlySpan<byte> raw, ISnet2PacketSink sink, DateTimeOffset nowUtc)
-    {
-        if (!Snet2Wire.TryParseClientHello(raw, out ushort minP, out ushort maxP, out byte[] nonce16, out _))
-            return;
-        if (maxP < Snet2Wire.MinSupportedProtocol || minP > Snet2Wire.CurrentProtocol)
-            return;
-
-        ushort chosen = Math.Min(maxP, Snet2Wire.CurrentProtocol);
-        byte[] cookie = _cookies.IssueCookie(remote, nonce16, nowUtc);
-        sink.SendRaw(remote, Snet2Wire.BuildServerChallenge(chosen, nonce16, cookie));
-    }
-
-    private void HandleClientAuth(
-        IPEndPoint remote,
-        ReadOnlySpan<byte> raw,
-        ISnet2PacketSink sink,
-        long nowMs,
-        DateTimeOffset nowUtc,
-        out Snet2InboundDispatch? dispatch)
-    {
-        dispatch = null;
-        if (!Snet2Wire.TryParseClientAuth(
-                raw, out ushort chosen, out byte[] nonce16, out byte[] cookie32,
-                out byte[] clientXPub, out byte[] clientEdPub, out Snet2Caps reqCaps,
-                out string playerId, out string sessionToken, out _))
-        {
-            return;
-        }
-
-        if (!_cookies.ValidateCookie(remote, nonce16, cookie32, nowUtc))
-        {
-            Interlocked.Increment(ref CookiesRejected);
-            return;
-        }
-
-        if (chosen < Snet2Wire.MinSupportedProtocol || chosen > Snet2Wire.CurrentProtocol || string.IsNullOrWhiteSpace(playerId))
-            return;
-
-        byte[] clientAuthHash = System.Security.Cryptography.SHA256.HashData(raw);
-        (byte[] srvXPriv, byte[] srvXPub) = Snet2Field25519.GenerateX25519KeyPair();
-        byte[] shared = Snet2Field25519.X25519ScalarMult(srvXPriv, clientXPub);
-        CryptographicOperations.ZeroMemory(srvXPriv);
-
-        uint sid = Interlocked.Increment(ref _nextSessionId);
-        Snet2Caps caps = reqCaps & Snet2Caps.AllImplemented;
-        byte[] helloPkt = Snet2Wire.BuildServerHello(
-            chosen, sid, caps, nonce16, srvXPub, _serverEdPub, clientAuthHash, _serverEdSeed, out byte[] fullHash);
-        Snet2SessionKeys keys = Snet2Aead.DeriveSessionKeys(shared, fullHash);
-        CryptographicOperations.ZeroMemory(shared);
-
-        int existingBucket = _nodes.GetPlayerBucket(playerId);
-        var sess = new Snet2ServerSession
-        {
-            SessionId = sid,
-            PlayerId = playerId,
-            SessionToken = sessionToken,
-            EndPoint = remote,
-            ClientEdPublicKey = clientEdPub,
-            Keys = keys,
-            NegotiatedCaps = caps,
-            BucketId = existingBucket,
-            LastSeenUtc = nowUtc,
-        };
-
-        if (_byPlayerId.TryRemove(playerId, out uint oldSid))
-            _byId.TryRemove(oldSid, out _);
-        _byId[sid] = sess;
-        _byPlayerId[playerId] = sid;
-        _byEndpoint[remote.ToString()] = sid;
-        Interlocked.Increment(ref HandshakesCompleted);
-
-        sink.SendRaw(remote, helloPkt);
-
-        List<(byte Tag, byte[] Payload)> burst = _nodes.QueueJoinSnapshots(playerId, existingBucket);
-        var initTlvs = new List<Snet2Tlv>(burst.Count + 1)
-        {
-            new((byte)Snet2Tag.BucketAssign, Snet2NodeCodecs.EncodeBucketAssign(new Snet2BucketAssign(existingBucket, "", -1, -1)))
-        };
-        foreach (var item in burst)
-            initTlvs.Add(new Snet2Tlv(item.Tag, item.Payload));
-        if (initTlvs.Count > 0)
-            SendToSession(sess, sink, initTlvs, nowMs, critical: true);
-
-        dispatch = new Snet2InboundDispatch(remote.ToString(), playerId, remote, existingBucket, sid, new List<Snet2Tlv>());
-    }
-
     private void HandleEncryptedData(
         IPEndPoint remote,
         ReadOnlySpan<byte> raw,
@@ -274,18 +185,37 @@ public sealed class Snet2ServerTransport
         }
 
         sess.Replay.RecordAccepted(seq);
-        sess.EndPoint = remote;
+        if (nowMs - sess.RateWindowStartMs >= 1000)
+        {
+            sess.RateWindowStartMs = nowMs;
+            sess.RatePackets = 0;
+        }
+        if (++sess.RatePackets > MaxPacketsPerSessionPerSecond)
+        {
+            Interlocked.Increment(ref RateLimited);
+            return;
+        }
+
+        // Only the newest packet may move the session to another address: a delayed copy must not.
+        if (seq > sess.HighestRecvSeq)
+        {
+            sess.HighestRecvSeq = seq;
+            sess.EndPoint = remote;
+        }
         sess.LastSeenUtc = nowUtc;
-        _byEndpoint[remote.ToString()] = sid;
 
         List<Snet2Tlv> incoming = Snet2Wire.ParseTlvs(plain);
         var delivered = new List<Snet2Tlv>(incoming.Count);
         var replyTlvs = new List<Snet2Tlv>();
+        Snet2Tlv? ackTlv = null;
+        bool ponged = false;
 
         foreach (Snet2Tlv tlv in incoming)
         {
-            if (tlv.Tag == (byte)Snet2Tag.Ping && tlv.Payload.Length >= 8)
+            if (tlv.Tag == (byte)Snet2Tag.Ping)
             {
+                if (ponged || tlv.Payload.Length < 8) continue;
+                ponged = true;
                 long clientQpc = BinaryPrimitives.ReadInt64LittleEndian(tlv.Payload);
                 byte[] pong = new byte[16];
                 BinaryPrimitives.WriteInt64LittleEndian(pong.AsSpan(0, 8), clientQpc);
@@ -299,7 +229,7 @@ public sealed class Snet2ServerTransport
             else if (tlv.Tag == (byte)Snet2Tag.ReliableFrame)
             {
                 var ordered = sess.Lane0.OnIncomingFrame(tlv.Payload, out Snet2Tlv ack);
-                replyTlvs.Add(ack);
+                ackTlv = ack; // cumulative: the last one covers the whole datagram
                 foreach (var (innerTag, innerPayload) in ordered)
                     delivered.Add(new Snet2Tlv(innerTag, innerPayload));
             }
@@ -309,9 +239,10 @@ public sealed class Snet2ServerTransport
             }
         }
 
+        if (ackTlv is { } lastAck) replyTlvs.Add(lastAck);
         if (replyTlvs.Count > 0)
             SendToSession(sess, sink, replyTlvs, nowMs, critical: true);
 
-        dispatch = new Snet2InboundDispatch(remote.ToString(), sess.PlayerId, remote, sess.BucketId, sess.SessionId, delivered);
+        dispatch = new Snet2InboundDispatch(sess.PeerKey, sess.PlayerId, remote, sess.BucketId, sess.SessionId, delivered);
     }
 }

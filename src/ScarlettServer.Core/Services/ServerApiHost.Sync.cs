@@ -46,7 +46,10 @@ public sealed partial class ServerApiHost
 
     public void AttachUdpRelay(ScarlettUdpRelay? relay)
     {
+        if (UdpRelay is not null && !ReferenceEquals(UdpRelay, relay)) UdpRelay.Authority = null;
         UdpRelay = relay;
+        if (relay is not null) relay.Authority = this;
+        ApplyRelayPolicy();
         if (relay is not null && VoiceBlocks is not null)
             relay.VoiceBlocks = VoiceBlocks;
     }
@@ -131,19 +134,10 @@ public sealed partial class ServerApiHost
     private static string SanitizePipeField(string value)
         => value.Replace('|', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim();
 
-    public string RegisterInternalSession(string playerId, string username)
+    public string RegisterInternalSession(string playerId, string username, byte[]? sessionPublicKey = null)
     {
         PlayerRecord rec = Players.UpsertOnJoin(playerId, username, "#3FBF7F", "Scarlett 3D Test Bot", "127.0.0.1");
-        string token = Guid.NewGuid().ToString("N");
-        _sessions[token] = new ActiveSession
-        {
-            SessionToken = token,
-            PlayerId = rec.PlayerId,
-            Username = rec.Username,
-            Ip = "127.0.0.1",
-        };
-        StateChanged?.Invoke();
-        return token;
+        return OpenSession(rec, "127.0.0.1", sessionPublicKey ?? [], provenIdentity: true);
     }
 
     public void UnregisterInternalSession(string playerId)
@@ -156,6 +150,7 @@ public sealed partial class ServerApiHost
                 if (_sessions.TryRemove(kv.Key, out _)) removed = true;
             }
         }
+        UdpRelay?.DisconnectPlayer(playerId, "session closed");
         if (removed) StateChanged?.Invoke();
     }
 

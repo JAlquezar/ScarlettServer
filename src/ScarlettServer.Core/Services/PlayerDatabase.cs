@@ -28,6 +28,8 @@ public sealed class PlayerRecord
 {
     public string PlayerId { get; set; } = "";
     public string Username { get; set; } = "Player";
+    /// <summary>Ed25519 public key that owns this player id (hex). Empty until the first proven join.</summary>
+    public string IdentityKeyHex { get; set; } = "";
     public string AvatarColor { get; set; } = "#E23B4E";
     public string Bio { get; set; } = "";
     public string CharacterModel { get; set; } = "";
@@ -336,6 +338,7 @@ public sealed partial class PlayerDatabase
             {
                 if (!string.IsNullOrWhiteSpace(p.PlayerId))
                 {
+                    p.IdentityKeyHex ??= "";
                     p.Appearance ??= new CharacterAppearance();
                     p.CharacterSlots ??= new List<SavedCharacterSlot>();
                     _players[p.PlayerId] = p;

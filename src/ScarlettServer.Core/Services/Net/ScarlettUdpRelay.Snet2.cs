@@ -30,7 +30,7 @@ public sealed partial class ScarlettUdpRelay
     private void InitSnet2(string baseDir)
     {
         string keyPath = Path.Combine(baseDir, "data", "server_identity.key");
-        _snet2 = new Snet2ServerTransport(keyPath);
+        _snet2 = new Snet2ServerTransport(keyPath) { Authority = _authority, InitialBucket = BaseBucketOf };
     }
 
     private void ShutdownSnet2() => _snet2 = null;
@@ -41,13 +41,31 @@ public sealed partial class ScarlettUdpRelay
         Snet2NodeStore n = _snet2.Nodes;
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"SNET2: sessions={_snet2.ActiveSessionCount} handshakes={Interlocked.Read(ref _snet2.HandshakesCompleted)} aeadFail={Interlocked.Read(ref _snet2.AeadDecryptFailures)} replayDrop={Interlocked.Read(ref _snet2.ReplayRejected)} cookieDrop={Interlocked.Read(ref _snet2.CookiesRejected)} parkedSkip={n.ParkedThrottleSkips} egressDrop={n.EgressDrops}");
+            $"SNET2: sessions={_snet2.ActiveSessionCount} handshakes={Interlocked.Read(ref _snet2.HandshakesCompleted)} aeadFail={Interlocked.Read(ref _snet2.AeadDecryptFailures)} replayDrop={Interlocked.Read(ref _snet2.ReplayRejected)} cookieDrop={Interlocked.Read(ref _snet2.CookiesRejected)} sessionDrop={Interlocked.Read(ref _snet2.SessionsRejected)} limitDrop={PacketsDroppedByLimits} parkedSkip={n.ParkedThrottleSkips} egressDrop={n.EgressDrops}");
     }
 
     public bool SetPlayerRoutingBucket(string playerId, int bucketId, string weather = "", short hour = -1, short minute = -1)
     {
         if (string.IsNullOrWhiteSpace(playerId)) return false;
         string cleanId = playerId.Trim();
+        if (bucketId == 0) _baseBuckets.TryRemove(cleanId, out _);
+        else _baseBuckets[cleanId] = bucketId;
+        ApplyBucket(cleanId, bucketId, weather, hour, minute);
+        return true;
+    }
+
+    /// <summary>
+    /// A client can only ask to leave the shared world (character studio) or to come back.
+    /// The server picks the private bucket and remembers where the player belongs.
+    /// </summary>
+    private void HandleBucketRequest(PeerEntry peer, uint sessionId, bool wantsPrivate)
+    {
+        if (!ConsumeWindowQuota(ref peer.BucketWindowStartUtc, ref peer.BucketRequestsInWindow, DateTimeOffset.UtcNow, 4)) return;
+        ApplyBucket(peer.PlayerId, wantsPrivate ? 0x40000000 | (int)(sessionId & 0x3FFFFFFF) : BaseBucketOf(peer.PlayerId));
+    }
+
+    private void ApplyBucket(string cleanId, int bucketId, string weather = "", short hour = -1, short minute = -1)
+    {
         var assign = new Snet2BucketAssign(bucketId, weather ?? "", hour, minute);
 
         foreach (var kv in _peers)
@@ -69,7 +87,6 @@ public sealed partial class ScarlettUdpRelay
                     _snet2.SendToSession(sess, sink, [new Snet2Tlv(snap.Tag, snap.Payload)], nowMs, critical: false);
             }
         }
-        return true;
     }
 
     private async Task HandleSnet2DatagramAsync(UdpClient udp, IPEndPoint remote, byte[] raw, CancellationToken ct)
@@ -82,7 +99,7 @@ public sealed partial class ScarlettUdpRelay
         if (!_snet2.TryHandlePacket(remote, raw, sink, nowMs, nowUtc, out Snet2InboundDispatch? dispatch) || dispatch is null)
             return;
 
-        PeerEntry peer = _peers.GetOrAdd(dispatch.SenderKey, _ => new PeerEntry { EndPoint = remote });
+        PeerEntry peer = _peers.GetOrAdd(dispatch.SenderKey, _ => new PeerEntry { Key = dispatch.SenderKey, EndPoint = remote });
         peer.EndPoint = remote;
         peer.PlayerId = dispatch.PlayerId;
         peer.IsSnet2 = true;
@@ -94,6 +111,9 @@ public sealed partial class ScarlettUdpRelay
         // feedback loop: VEH_LOOK -> ACK -> all cached VEH_LOOK -> ACK -> ...
         if (peer.CachedExtrasSessionId != dispatch.SessionId)
         {
+            peer.DisplayName = _snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? own) && own is not null
+                && _authority is not null && _authority.TryFindByToken(own.SessionToken, out Snet2SessionGrant? grant)
+                ? grant.Username : peer.PlayerId;
             await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
             peer.CachedExtrasSessionId = dispatch.SessionId;
         }
@@ -104,41 +124,44 @@ public sealed partial class ScarlettUdpRelay
             {
                 case Snet2Tag.NodeMovement:
                     if (Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv))
-                        await RelaySnet2MovementAsync(udp, sink, peer, dispatch.SenderKey, mv, nowMs, ct);
+                        await RelaySnet2MovementAsync(udp, sink, peer, mv, nowMs, ct);
                     break;
                 case Snet2Tag.NodeVehicleDamage:
-                    if (Snet2NodeCodecs.TryDecodeVehicleDamage(tlv.Payload, out Snet2VehicleDamageNode vd))
+                    if (ConsumeWindowQuota(ref peer.VehDmgWindowStartUtc, ref peer.VehDmgInWindow, nowUtc, 60)
+                        && Snet2NodeCodecs.TryDecodeVehicleDamage(tlv.Payload, out Snet2VehicleDamageNode vd))
                         await RelaySnet2VehicleDamageAsync(udp, sink, peer, vd, nowMs, ct);
                     break;
                 case Snet2Tag.NodeAppearance:
-                    if (Snet2NodeCodecs.TryDecodeAppearance(tlv.Payload, out Snet2AppearanceNode ap))
+                    if (ConsumeWindowQuota(ref peer.LookWindowStartUtc, ref peer.LooksInWindow, nowUtc, 30)
+                        && Snet2NodeCodecs.TryDecodeAppearance(tlv.Payload, out Snet2AppearanceNode ap) && ap.OutfitItems.Length <= 200)
                         await RelaySnet2AppearanceAsync(udp, sink, peer, ap, nowMs, ct);
                     break;
                 case Snet2Tag.BucketAssign:
                     if (Snet2NodeCodecs.TryDecodeBucketAssign(tlv.Payload, out Snet2BucketAssign ba))
-                        SetPlayerRoutingBucket(peer.PlayerId, ba.BucketId, ba.WeatherOverride, ba.HourOverride, ba.MinuteOverride);
+                        HandleBucketRequest(peer, dispatch.SessionId, ba.BucketId != 0);
                     break;
                 case Snet2Tag.VoiceOpusFrame:
                     if (Snet2NodeCodecs.TryDecodeVoiceFrame(tlv.Payload, out Snet2VoiceFrame vf))
                         await RelaySnet2VoiceAsync(udp, sink, peer, vf, nowMs, ct);
                     break;
                 case Snet2Tag.LegacyTextTunnel:
-                    if (tlv.Payload.Length > 0)
-                        await HandleLegacyTextTunnelAsync(udp, dispatch.SenderKey, remote, tlv.Payload, ct);
+                    await DispatchPeerTextAsync(udp, peer, tlv.Payload, ct);
                     break;
             }
         }
     }
 
     private async Task RelaySnet2MovementAsync(
-        UdpClient udp, UdpSnet2Sink sink, PeerEntry sender, string senderKey, Snet2MovementNode mv, long nowMs, CancellationToken ct)
+        UdpClient udp, UdpSnet2Sink sink, PeerEntry sender, Snet2MovementNode mv, long nowMs, CancellationToken ct)
     {
-        mv = mv with { PlayerId = sender.PlayerId, BucketId = sender.BucketId };
+        if (!IsSanePosition(mv.X, mv.Y, mv.Z)) return;
+        mv = mv with { PlayerId = sender.PlayerId, DisplayName = sender.DisplayName, BucketId = sender.BucketId };
         sender.X = mv.X; sender.Y = mv.Y; sender.Z = mv.Z;
         sender.HasPos = true;
         sender.Seat = mv.Seat;
         sender.VehicleNetId = mv.VehNetId;
         RecordSnet2MovementSecurity(sender, mv);
+        ObserveLife(sender, mv.Health);
         _worldSync?.UpsertEntityState(mv.PlayerId, mv.X, mv.Y, mv.Z, mv.HeadingRad, $"{mv.VehModel:x}", 0, mv.Seat, mv.VehNetId);
         _snet2?.Nodes.UpsertMovement(mv);
 
@@ -162,11 +185,11 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase)) continue;
                 if (target.BucketId != sender.BucketId) continue;
-                if (scope > 0 && _peers.TryGetValue(target.EndPoint.ToString(), out PeerEntry? tp) &&
+                if (scope > 0 && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) &&
                     tp.HasPos && DistanceSq(sender, tp) > scope * scope)
                 {
-                    if (tp.LastFarSyncSent.TryGetValue(senderKey, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0) continue;
-                    tp.LastFarSyncSent[senderKey] = now;
+                    if (tp.LastFarSyncSent.TryGetValue(sender.Key, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0) continue;
+                    tp.LastFarSyncSent[sender.Key] = now;
                 }
                 _snet2.SendToSession(target, sink, tlvList, nowMs, critical: false);
             }
@@ -176,7 +199,7 @@ public sealed partial class ScarlettUdpRelay
         byte[] textBytes = Encoding.UTF8.GetBytes(textWire);
         foreach (var kv in _peers)
         {
-            if (kv.Key == senderKey || kv.Value.IsSnet2 || kv.Value.BucketId != sender.BucketId) continue;
+            if (kv.Key == sender.Key || kv.Value.IsSnet2 || kv.Value.BucketId != sender.BucketId) continue;
             await SendPacketSafeAsync(udp, kv.Value.EndPoint, textBytes, ct);
         }
     }
@@ -235,14 +258,6 @@ public sealed partial class ScarlettUdpRelay
         }
     }
 
-    private async Task HandleLegacyTextTunnelAsync(UdpClient udp, string senderKey, IPEndPoint remote, byte[] textBytes, CancellationToken ct)
-    {
-        if (IsControlPacket(textBytes, out string kind, out string payload))
-            await DispatchControlPacketAsync(udp, senderKey, remote, kind, payload, textBytes, ct);
-        else
-            await ForwardToOtherPeersAsync(udp, senderKey, textBytes, ct);
-    }
-
     private Task DeliverPeerDatagramAsync(UdpClient udp, PeerEntry target, byte[] plainTextDatagram, CancellationToken ct, bool reliable = false)
     {
         if (target.IsSnet2 && _snet2 is not null &&
@@ -256,7 +271,8 @@ public sealed partial class ScarlettUdpRelay
                 _snet2.SendToSession(sess, sink, [new Snet2Tlv((byte)Snet2Tag.LegacyTextTunnel, plainTextDatagram)], nowMs, critical: false);
             return Task.CompletedTask;
         }
-        return SendPacketSafeAsync(udp, target.EndPoint, plainTextDatagram, ct);
+        // An encrypted player without a live session gets nothing: never fall back to plain text.
+        return target.IsSnet2 ? Task.CompletedTask : SendPacketSafeAsync(udp, target.EndPoint, plainTextDatagram, ct);
     }
 
     private static string BuildLegacySyncFromMovement(Snet2MovementNode m)

@@ -52,6 +52,11 @@ public sealed partial class ServerApiHost
                 await HandleModDownloadAsync(ctx, path["/api/mods/download/".Length..]);
                 return;
             }
+            if (method == "GET" && path == "/api/join/challenge")
+            {
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, challenge = _joinProofs.IssueChallenge(DateTimeOffset.UtcNow), protocolVersion = CurrentProtocolVersion });
+                return;
+            }
             if (method == "POST" && path == "/api/join")
             {
                 await HandleJoinAsync(ctx);
@@ -90,174 +95,6 @@ public sealed partial class ServerApiHost
             try { await WriteJsonAsync(ctx.Response, 500, new { ok = false, message = ex.Message }); }
             catch { /* response closed */ }
         }
-    }
-
-    private async Task HandleJoinAsync(HttpListenerContext ctx)
-    {
-        string clientIp = ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1";
-        (bool allowedRate, int retrySec) = Gate.TryConsumeJoinAttempt(clientIp, _config.RateLimitPerMinute);
-        if (!allowedRate)
-        {
-            EmitLog("WARN", "security", $"Rate limit excedido desde {clientIp}");
-            await WriteJsonAsync(ctx.Response, 429, new
-            {
-                ok = false,
-                retryAfterSeconds = retrySec,
-                message = $"Demasiados intentos. Reintenta en {retrySec} s.",
-            });
-            return;
-        }
-
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        JoinRequestPayload? req = JsonSerializer.Deserialize<JoinRequestPayload>(await reader.ReadToEndAsync(), JsonOptions);
-
-        string player = string.IsNullOrWhiteSpace(req?.PlayerName) ? "Player" : req.PlayerName.Trim();
-        string playerId = string.IsNullOrWhiteSpace(req?.PlayerId) ? $"anon-{player.ToLowerInvariant()}" : req.PlayerId.Trim();
-
-        if (_config.HasPassword && !PasswordHasher.Verify(_config.PasswordSalt, _config.PasswordHash, req?.Password ?? ""))
-        {
-            EmitLog("WARN", "auth", $"Contraseña incorrecta para '{player}' ({clientIp})");
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Contraseña incorrecta." });
-            return;
-        }
-
-        BanRecord? ban = Moderation.FindActiveBan(playerId, clientIp);
-        if (ban is not null)
-        {
-            string exp = ban.ExpiresUtc.HasValue ? $" (hasta {ban.ExpiresUtc:g} UTC)" : " (permanente)";
-            EmitLog("WARN", "auth", $"Acceso denegado a '{player}' por ban {ban.Id}");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Baneado: {ban.Reason}{exp}" });
-            return;
-        }
-
-        if (_config.UseGlobalBanlist)
-        {
-            GlobalBanCacheEntry? gban = HubIntegration.FindGlobalBan(playerId, req?.PublicKeyHex);
-            if (gban is not null)
-            {
-                EmitLog("WARN", "auth", $"Global Hub Ban bloqueó a '{player}' ({playerId}): {gban.Reason}");
-                await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Global Hub Ban: {gban.Reason}" });
-                return;
-            }
-        }
-
-        if (_config.RequireHubVerifiedIdentity
-            && !HubIntegrationService.VerifyHubAttestation(
-                playerId, player, req?.PublicKeyHex, req?.HubAttestationIssuedUtc ?? 0,
-                req?.HubAttestationSignatureHex, _config.HubPublicKeyHex))
-        {
-            EmitLog("WARN", "auth", $"Bloqueado '{player}' ({playerId}): identidad global no verificada por el Hub.");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Hub-verified Ed25519 identity attestation is required." });
-            return;
-        }
-
-        if (_config.EnableWhitelist && !Access.IsWhitelisted(playerId))
-        {
-            EmitLog("WARN", "whitelist", $"Bloqueado '{player}' ({playerId}) por no estar en whitelist.");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
-            return;
-        }
-
-        if (_config.EnforceRequiredMods)
-        {
-            var installed = new HashSet<string>(req?.InstalledModIds ?? [], StringComparer.OrdinalIgnoreCase);
-            var missing = _config.RequiredMods.Where(m => m.Required && !IsModPresent(m, installed)).ToList();
-            if (missing.Count > 0)
-            {
-                await WriteJsonAsync(ctx.Response, 428, new
-                {
-                    ok = false,
-                    message = $"Faltan {missing.Count} mods obligatorios del servidor.",
-                    missingMods = missing,
-                });
-                return;
-            }
-        }
-
-        if (_config.RequireRulesAcceptance && !string.IsNullOrWhiteSpace(_config.RulesText))
-        {
-            string rulesVer = RulesGateService.ComputeRulesVersion(_config.RulesText);
-            if (!string.IsNullOrWhiteSpace(req?.RulesAcceptedVersion) &&
-                string.Equals(req.RulesAcceptedVersion.Trim(), rulesVer, StringComparison.OrdinalIgnoreCase))
-            {
-                RulesGate.RecordAcceptance(playerId, rulesVer);
-            }
-            if (!RulesGate.IsAccepted(playerId, _config.RulesText))
-            {
-                await WriteJsonAsync(ctx.Response, 428, new
-                {
-                    ok = false,
-                    rulesRequired = true,
-                    rulesVersion = rulesVer,
-                    rulesText = _config.RulesText,
-                    acceptEndpoint = "/api/rules/accept",
-                    message = "Accept server rules before joining.",
-                });
-                return;
-            }
-        }
-
-        string role = Staff.GetActiveShiftRole(playerId) ?? Access.GetRole(playerId);
-        int online = PruneAndCountOnline();
-        if (!IsPlayerOnline(playerId) && online >= _config.MaxPlayers)
-        {
-            if (_config.EnableQueue)
-            {
-                (int pos, int total) = Gate.EnqueueOrRefresh(playerId, player, role);
-                StateChanged?.Invoke();
-                await WriteJsonAsync(ctx.Response, 202, new
-                {
-                    ok = false,
-                    queued = true,
-                    queuePosition = pos,
-                    queueLength = total,
-                    role,
-                    message = $"Servidor lleno ({online}/{_config.MaxPlayers}). Posición en cola: {pos}/{total} (rol {role}).",
-                });
-                return;
-            }
-
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
-            return;
-        }
-
-        Gate.Remove(playerId);
-        PlayerRecord rec = Players.UpsertOnJoin(playerId, player, req?.AvatarColor, req?.Bio, clientIp, req?.CharacterModel);
-        string sessionToken = Guid.NewGuid().ToString("N");
-        _sessions[sessionToken] = new ActiveSession
-        {
-            SessionToken = sessionToken,
-            PlayerId = rec.PlayerId,
-            Username = rec.Username,
-            Ip = clientIp,
-        };
-        StateChanged?.Invoke();
-
-        string host = ResolveHostFromRequest(ctx.Request);
-        string relayAddress = $"{host}:{_config.RelayPort}";
-        EmitLog("INFO", "join", $"'{rec.Username}' ({rec.PlayerId}, {role}) conectado -> {relayAddress}");
-        BroadcastEvent("join", rec.Username);
-        Webhooks.Enqueue(_config, "join", "Player Joined", $"**{rec.Username}** (`{role}`) joined via `{_config.TransportMode}`.", 0x3B82F6);
-
-        SaveTemplateInfo tpl = SaveTemplate.GetInfo();
-        await WriteJsonAsync(ctx.Response, 200, new
-        {
-            ok = true,
-            message = "Acceso concedido.",
-            sessionToken,
-            role,
-            transportMode = _config.TransportMode,
-            relayAddress,
-            roomCode = _config.RoomCode,
-            motd = _config.Motd,
-            serverName = _config.ServerName,
-            stats = rec.Stats,
-            requiredMods = _config.RequiredMods,
-            saveTemplateSha256 = tpl.Sha256,
-            saveTemplateSize = tpl.SizeBytes,
-            saveTemplateName = tpl.FileName,
-            authoritativeEconomy = true,
-        });
     }
 
     private async Task HandlePlayerSyncAsync(HttpListenerContext ctx)

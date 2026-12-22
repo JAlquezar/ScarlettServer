@@ -10,6 +10,12 @@ public sealed class Snet2ReliableChannel
 {
     public const int MaxInflight = 64;
 
+    /// <summary>Furthest out-of-order frame kept. Anything beyond is neither stored nor acknowledged.</summary>
+    public const uint MaxReorderAhead = 256;
+
+    /// <summary>Unacknowledged backlog after which the owner should close the session.</summary>
+    public const int MaxPending = 2048;
+
     private sealed class OutboundItem
     {
         public uint Seq;
@@ -34,6 +40,8 @@ public sealed class Snet2ReliableChannel
     private double _rttVarMs = 60.0;
     private bool _hasRttSample;
 
+    public bool IsBacklogged { get { lock (_gate) return _pendingQueue.Count > MaxPending; } }
+    public int BufferedFrames { get { lock (_gate) return _reorderBuffer.Count; } }
     public long SentCount { get; private set; }
     public long RetransmitCount { get; private set; }
     public long DeliveredCount { get; private set; }
@@ -137,6 +145,11 @@ public sealed class Snet2ReliableChannel
 
         lock (_gate)
         {
+            if (seq == 0 || (seq > _expectedRecvSeq && seq - _expectedRecvSeq > MaxReorderAhead))
+            {
+                ackTlv = BuildAckTlv();
+                return delivered;
+            }
             if (seq >= _expectedRecvSeq && !_reorderBuffer.ContainsKey(seq))
                 _reorderBuffer[seq] = (innerTag, innerPayload);
 

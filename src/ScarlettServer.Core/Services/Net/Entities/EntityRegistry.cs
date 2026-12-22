@@ -225,7 +225,7 @@ public sealed partial class EntityRegistry
             OwnerPeerId = e.Owner, OwnerEpoch = e.Epoch, IsTrailer = e.IsTrailer,
             X = e.X, Y = e.Y, Z = e.Z, YawRaw = e.Yaw, PitchDeg = e.Pitch, RollDeg = e.Roll,
             VelX = e.VelX, VelY = e.VelY, VelZ = e.VelZ, Health = e.Health, StateFlags = e.StateFlags, Scenario = e.Scenario,
-            Steer = e.Steer, FwdSpeed = e.FwdSpeed, LinkedNetId = e.Kind == Snet2EntityKind.Vehicle ? e.Parent : 0,
+            Steer = e.Steer, FwdSpeed = e.FwdSpeed, LinkedNetId = e.Parent,
             SeatOccupants = seats.Take(MaxSeats).ToArray(), Metadata = e.Metadata, Damage = e.Damage,
         }), reliable: true);
     }

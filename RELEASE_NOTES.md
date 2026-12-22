@@ -1,17 +1,24 @@
-# Scarlett Server v2.5.16
+# Scarlett Server v2.5.17
 
-Compatible con Scarlett Launcher v2.5.20 y posteriores. Con el launcher v2.5.21 se aprovechan todos los cambios.
+Funciona con Scarlett Launcher v2.5.20 y posteriores. Las novedades de entidades necesitan el launcher v2.5.22.
 
 ## Cambios
 
-- Cuando alguien sale, es expulsado o pierde la conexión, el servidor avisa a los demás para que su personaje desaparezca en el momento. Antes podía quedarse 30 segundos.
-- El aviso de salida muestra el nombre del jugador en lugar de su identificador, y aparece una sola vez.
+- **Registro de entidades, apagado por defecto.** El servidor decide quién mueve cada coche compartido, y cada coche tiene un solo dueño. Se enciende y se apaga sin reiniciar, desde la consola: `/entities off`, `/entities vehicles`, `/entities traffic` o `/entities all`. Con la opción apagada, los vehículos y el tráfico funcionan como en la v2.5.16.
+- **Bots para probar sin más personas:** `/bot convoy` te sigue conduciendo, `/bot handoff` te deja un coche aparcado, `/bot mirror` muestra a tu lado lo que ven los demás y `/bot clear` los retira.
+- **Reanimar** solo se acepta durante los 4 segundos en los que el juego puede responder, a menos de 15 metros y con el rescatador vivo.
+- Pruebas para administradores en la versión de consola: `--load-test` mide el servidor por red real y `--entity-sim` simula jugadores con pérdida y retardo.
+- El test de estrés cuenta los paquetes que llegan de verdad.
+- Los mensajes que no pueden perderse ya no se atascan cuando hay muchos en espera.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 109 de 109 |
-| Conexión segura de la v2.5.15 | Validada en partida con 2 PCs durante 15 minutos |
-| Cambios de esta versión en partida | Pendiente |
+| Tests automáticos | Sí, 195 de 195 |
+| Simulador con pérdida, retardo y desorden | Sí |
+| Cliente real y servidor real, sin el juego | Sí |
+| Registro de entidades, bots y reanimación en partida | Pendiente |
+
+Límite medido en nuestro PC de pruebas con `/entities vehicles`: 48 jugadores sin pérdida. Con 64, el servidor satura un núcleo y pierde paquetes.

@@ -1,0 +1,34 @@
+using System.Diagnostics;
+using ScarlettServer.Services;
+using ScarlettServer.Tests;
+
+// host <exe> <dir> <mode> world <players> <loss> <delay> <cars> <peds> [cmd | @seconds cmd]...
+// host <exe> <dir> <mode> drive <seconds> [cmd]...
+string exe = args[0], dir = args[1], mode = args[2];
+bool world = args[3] == "world";
+int count = world ? int.Parse(args[4]) : 1;
+await using var srv = new UdpTestServer(c => { c.EntityAuthority = mode; c.MaxPlayers = 64; });
+if (Environment.GetEnvironmentVariable("SCARLETT_SERVER_LOG") is not null) srv.Relay.Line += Console.WriteLine;
+var tokens = new List<string>();
+for (int i = 0; i < count; i++)
+{
+    string id = $"native{i}";
+    Directory.CreateDirectory(Path.Combine(dir, id));
+    tokens.Add($"{id}:{await srv.JoinAsync(id, id)}");
+    File.WriteAllText(Path.Combine(dir, id, "scarlett_session.key"), JoinHelper.Hex(JoinHelper.SessionSeedOf(id)));
+}
+string at = $"127.0.0.1:{srv.Config.RelayPort}";
+string[] rest = world ? args[9..] : args[5..];
+string[] run = world ? [dir, at, args[5], args[6], args[7], args[8], .. tokens]
+    : [Path.Combine(dir, "native0"), at, "native0", tokens[0][8..], args[4], "drive"];
+foreach (string r in rest)
+{
+    int wait = r.StartsWith('@') ? int.Parse(r[1..r.IndexOf(' ')]) : 0;
+    string cmd = wait > 0 ? r[(r.IndexOf(' ') + 1)..] : r;
+    if (wait == 0) ConsoleCommandProcessor.TryExecute(cmd, srv.Host, srv.Config);
+    else _ = Task.Run(async () => { await Task.Delay(wait * 1000); ConsoleCommandProcessor.TryExecute(cmd, srv.Host, srv.Config); Console.WriteLine($"SERVER {wait}s {cmd}"); });
+}
+using var p = Process.Start(new ProcessStartInfo(exe, run) { UseShellExecute = false })!;
+await p.WaitForExitAsync();
+Console.WriteLine($"SERVER entities={srv.Relay.Entities.Count} exit={p.ExitCode}");
+return p.ExitCode;

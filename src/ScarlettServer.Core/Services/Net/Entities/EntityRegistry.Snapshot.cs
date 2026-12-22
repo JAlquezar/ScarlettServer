@@ -36,7 +36,8 @@ public sealed partial class EntityRegistry
             byte[] payload = Snet2EntityCodecs.EncodeEntitySnapshot(s with
             {
                 SeatOccupants = s.SeatOccupants is null ? null : PedSeatList(e).ToArray(),
-                LinkedNetId = e.Kind == Snet2EntityKind.Vehicle ? e.Parent : 0,
+                // A trailer names its truck and a pedestrian the vehicle that carries them.
+                LinkedNetId = e.Parent,
             });
             bool hasDetails = s.SeatOccupants is not null || s.Metadata is not null || s.Damage is not null;
             foreach (string id in e.Scope)

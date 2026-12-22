@@ -594,6 +594,25 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void SeatedPed_NamesItsVehicle_WhenItAppearsAndInEveryPose()
+    {
+        (EntityRegistry r, uint car) = TrafficOfA();
+        uint ped = Spawn(r, "A", 50, origin: Snet2EntityOrigin.Ambient, kind: Snet2EntityKind.Ped, request: 2, flags: Snet2SpawnFlags.Seated).NetId;
+        Pose(r, "A", car, 1, 1, 50, seats: [new Snet2SeatOccupant { Seat = 0, OccupantKind = 1, EntityNetId = ped }]);
+
+        EntityOutboundBatch seen = Tick(r);
+        byte[] create = seen.Messages.Where(m => m.PlayerId == "B" && m.Tag == (byte)Snet2Tag.EntityCreate).Select(m => m.Payload)
+            .Single(b => Snet2EntityCodecs.TryDecodeEntityCreate(b, out Snet2EntityCreate c) && c.NetId == ped);
+        Assert.True(Snet2EntityCodecs.TryDecodeEntityCreate(create, out Snet2EntityCreate created));
+        Assert.Equal(car, created.LinkedNetId);
+
+        // The owner does not need to say it: the message about the seats may have been lost on its way to B.
+        byte[] pose = Pose(r, "A", ped, 1, 1, 50).Messages.Single(m => m.PlayerId == "B").Payload;
+        Assert.True(Snet2EntityCodecs.TryDecodeEntitySnapshot(pose, out Snet2EntitySnapshot sent));
+        Assert.Equal(car, sent.LinkedNetId);
+    }
+
+    [Fact]
     public void BadRelations_AreIgnoredAndThePoseStillCounts()
     {
         (EntityRegistry r, uint car) = TrafficOfA();

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Starts a real server for the native test programs of ScarlettLauncher/native/ScarlettNet/interop.ps1. Not part of the product. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ScarlettServer.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\ScarlettServer.Tests\UdpTestServer.cs" />
+    <Compile Include="..\ScarlettServer.Tests\JoinHelper.cs" />
+    <PackageReference Include="xunit.assert" Version="2.9.2" />
+    <PackageReference Include="xunit.extensibility.core" Version="2.9.2" />
+    <ProjectReference Include="..\..\src\ScarlettServer.Core\ScarlettServer.Core.csproj" />
+  </ItemGroup>
+</Project>

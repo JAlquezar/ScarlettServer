@@ -75,3 +75,12 @@ Hub v0.4.0 Signed Heartbeats, Opt-In Banlist & LAN Discovery (Tanda 40 / v2.4.0)
   signing public heartbeats, opt-in `GlobalBanlist` verification, optional Hub identity
   attestation verification on `/api/join`) and UDP `LanDiscoveryResponder`
   (`SCARLETT_LAN_DISCOVER_V1`) in `ScarlettServer.Core` (100% Apache-2.0, 0 NuGet).
+
+Entity registry (F2 / v2.5.17):
+- 2026-12-22: Conceptual review of how other projects decide who owns each shared entity:
+  OneSync (`citizenfx/fivem`, source-available), VI-MP (GPL-3.0) and AmericasM
+  (AGPL-3.0). Ideas considered: one owner with a growing epoch, candidates that already
+  hold the entity, zones kept by whoever arrived first, sender time in each pose and
+  separate budgets for traffic. The registry, the wire format, the simulator, the bots
+  and the limits are an original Apache-2.0 implementation. The limits come from our own
+  measurements. No code, text, constants or assets were copied.

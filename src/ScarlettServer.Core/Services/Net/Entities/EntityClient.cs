@@ -39,6 +39,7 @@ public sealed class EntityClient(string selfId)
         public long LastPoseMs { get; set; }
         public long LastSentMs { get; set; } = -100_000;
         public long LastDetailsMs { get; set; } = -100_000;
+        public int RestPosesSent { get; set; }
         public bool Confirmed { get; set; } = true;
         public bool Moving => VelX * VelX + VelY * VelY > 0.01;
     }
@@ -46,6 +47,8 @@ public sealed class EntityClient(string selfId)
     private const int PlayerPoseMs = 50;
     private const int AmbientPoseMs = 100;
     private const int ParkedPoseMs = 1000;
+    // A stop is told at the usual pace a few times: without it the others would see the car go past for a second.
+    private const int StopPoses = 3;
     private const int DetailsMs = 2000;
     private const int ConfirmMs = 5000;
 
@@ -183,9 +186,10 @@ public sealed class EntityClient(string selfId)
 
     private void SendPoseIfDue(Copy c, long nowMs)
     {
-        int every = !c.Moving ? ParkedPoseMs : c.Origin == Snet2EntityOrigin.Ambient ? AmbientPoseMs : PlayerPoseMs;
+        int every = !c.Moving && c.RestPosesSent >= StopPoses ? ParkedPoseMs : c.Origin == Snet2EntityOrigin.Ambient ? AmbientPoseMs : PlayerPoseMs;
         if (nowMs - c.LastSentMs < every) return;
         c.LastSentMs = nowMs;
+        c.RestPosesSent = c.Moving ? 0 : c.RestPosesSent + 1;
         bool details = nowMs - c.LastDetailsMs >= DetailsMs;
         if (details) c.LastDetailsMs = nowMs;
         Emit(Snet2Tag.EntitySnapshot, Snet2EntityCodecs.EncodeEntitySnapshot(new Snet2EntitySnapshot

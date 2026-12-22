@@ -218,6 +218,34 @@ public sealed class EntityBotTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task NetCut_SilencesThePersonButNotTheBots_AndTheCarIsStillMineAfterwards()
+    {
+        (UdpTestServer srv, Person me) = await Enter("vehicles");
+        await using (srv)
+        {
+            ConsoleCommandProcessor.TryExecute("/bot drive", srv.Host, srv.Config);
+            await me.GetACar();
+            await me.Run(() => CarOf(me, "scarlett-bot-1") is not null, 8000);
+            uint car = me.Car, botCar = CarOf(me, "scarlett-bot-1")!.NetId;
+
+            ConsoleCommandProcessor.TryExecute("/netcut 6", srv.Host, srv.Config);
+            await me.For(500); // what was already on its way
+            int seen = me.Seen.Count;
+            Assert.True(srv.Relay.Entities.TryGet(botCar, out EntityView before));
+            await me.For(5000);
+            Assert.Equal(seen, me.Seen.Count);
+            Assert.True(srv.Relay.Entities.TryGet(botCar, out EntityView after));
+            Assert.True(after.Sequence > before.Sequence + 40, "the bot stopped too");
+
+            await me.Run(() => me.Seen.Count > seen + 20, 4000);
+            await me.For(1500);
+            Assert.True(srv.Relay.Entities.TryGet(car, out EntityView mine));
+            Assert.Equal("me", mine.Owner);
+            Assert.True(me.Entities.Owns(car));
+        }
+    }
+
+    [Fact]
     public async Task HittingABotCar_ReachesTheBot()
     {
         (UdpTestServer srv, Person me) = await Enter("vehicles");

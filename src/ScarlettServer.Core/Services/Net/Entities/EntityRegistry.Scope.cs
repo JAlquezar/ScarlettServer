@@ -37,7 +37,7 @@ public sealed partial class EntityRegistry
         var wanted = new HashSet<uint>();
         var ambientVehicles = new List<(double Key, Entity Root)>();
         var ambientPeds = new List<(double Key, Entity Root)>();
-        int vehicles = 0, peds = 0;
+        int vehicles = 0, peds = 0, pedRoom = _opt.AmbientPedsPerViewer;
 
         foreach (Entity e in _entities.Values)
         {
@@ -63,10 +63,12 @@ public sealed partial class EntityRegistry
             (e.Kind == Snet2EntityKind.Vehicle ? ambientVehicles : ambientPeds).Add((meters - (sees ? _opt.StickyBonusMeters : 0), e));
         }
 
+        int vehicleRoom = RoomFor(_opt.AmbientVehiclesPerViewer, vehicles);
+        pedRoom = RoomFor(_opt.AmbientPedsPerViewer, peds);
         foreach ((_, Entity root) in ambientVehicles.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
-            if (vehicles < _opt.AmbientVehiclesPerViewer) Want(root);
+            if (vehicles < vehicleRoom) Want(root);
         foreach ((_, Entity root) in ambientPeds.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
-            if (peds < _opt.AmbientPedsPerViewer) Want(root);
+            if (peds < pedRoom) Want(root);
 
         int created = 0;
         foreach (Entity e in _entities.Values)
@@ -86,6 +88,8 @@ public sealed partial class EntityRegistry
             }
         }
 
+        int RoomFor(int budget, int already) => Math.Max(budget, already + Math.Min(budget, _opt.AmbientCopiesMin));
+
         void Want(Entity root)
         {
             foreach (Entity m in GroupOf(root))
@@ -93,7 +97,7 @@ public sealed partial class EntityRegistry
                 bool mine = Same(m.Owner, p.Id);
                 if (m.IsAmbient && m.Kind == Snet2EntityKind.Ped)
                 {
-                    if (!mine && (peds >= _opt.AmbientPedsPerViewer || (m.BlockedUntil.TryGetValue(p.Id, out long until) && nowMs < until))) continue;
+                    if (!mine && (peds >= pedRoom || (m.BlockedUntil.TryGetValue(p.Id, out long until) && nowMs < until))) continue;
                     peds++;
                 }
                 else if (m.IsAmbient) vehicles++;

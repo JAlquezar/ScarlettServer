@@ -120,6 +120,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             catch (SocketException ex) when (!ct.IsCancellationRequested) { Line?.Invoke($"[udp-relay] socket warn: {ex.Message}"); continue; }
             catch (Exception ex) { if (!ct.IsCancellationRequested) Line?.Invoke($"[udp-relay] receive error: {ex.Message}"); break; }
 
+            if (IsCut(packet.RemoteEndPoint)) continue;
             // One bad packet must never stop the relay for everyone.
             try { await HandleDatagramAsync(udp, packet.RemoteEndPoint, packet.Buffer, ct); }
             catch (OperationCanceledException) { break; }
@@ -174,6 +175,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
     private async Task SendPacketSafeAsync(UdpClient udp, IPEndPoint ep, byte[] buffer, CancellationToken ct)
     {
+        if (IsCut(ep)) return;
         try { await udp.SendAsync(buffer, ep, ct); Interlocked.Increment(ref _packetsForwarded); }
         catch { /* Ignore transient peer send errors. */ }
     }

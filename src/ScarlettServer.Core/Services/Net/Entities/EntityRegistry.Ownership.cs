@@ -132,13 +132,16 @@ public sealed partial class EntityRegistry
 
     private double TakeMeters(Entity e) => e.IsAmbient ? _opt.AmbientEnterMeters : _opt.PlayerEnterMeters;
 
-    /// <summary>The nearest client that already has the entity. Whoever travels inside goes first.</summary>
+    /// <summary>
+    /// The nearest client that already has the entity. Whoever travels inside goes first. Whoever went silent a moment ago is skipped, except when the entity has nobody at all: with nothing of its
+    /// own it cannot send the pose that would clear it, and if it is still silent nothing is lost.
+    /// </summary>
     private Peer? FindCandidate(Entity e, double reachMeters, string exceptId, long nowMs) =>
         _peers.Values
-            .Where(p => p.CanSimulate && p.Bucket == e.Bucket && p.SilentUntilMs <= nowMs && e.Ready.Contains(p.Id) && !Same(p.Id, exceptId))
+            .Where(p => p.CanSimulate && p.Bucket == e.Bucket && (p.SilentUntilMs <= nowMs || e.Owner.Length == 0) && e.Ready.Contains(p.Id) && !Same(p.Id, exceptId))
             .Select(p => (Peer: p, Meters: p.SeatNetId == e.NetId ? 0 : Distance(e, p)))
             .Where(c => c.Meters <= reachMeters)
-            .OrderBy(c => c.Meters).ThenBy(c => c.Peer.Id, StringComparer.Ordinal)
+            .OrderBy(c => c.Peer.SilentUntilMs > nowMs).ThenBy(c => c.Meters).ThenBy(c => c.Peer.Id, StringComparer.Ordinal)
             .Select(c => c.Peer).FirstOrDefault();
 
     private bool TryAdopt(Entity e, long nowMs, EntityOutboundBatch batch)

@@ -332,6 +332,21 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void OwnerSilent_WhenItIsTheOnlyOneLeft_TakesTheCarBackAtOnce()
+    {
+        (EntityRegistry r, uint net) = CarOfA();
+        Place(r, "A", 0);
+        Say(r, "A", net);
+        Say(r, "B", net);
+        Tick(r, 4100);
+        Assert.Equal("B", See(r, net).Owner);
+        // A is back, but with nothing of its own it has no pose to send that would prove it.
+        r.RemovePeer("B", _now);
+        Tick(r, 300);
+        Assert.Equal("A", See(r, net).Owner);
+    }
+
+    [Fact]
     public void PlayerCarWithoutCandidates_WaitsAndIsAdoptedOrRemoved()
     {
         (EntityRegistry r, uint net) = CarOfA();
@@ -543,6 +558,21 @@ public sealed class EntityRegistryTests
         Tick(r);
         Assert.Equal(ids[..4], r.GetAll().Where(e => e.Scope.Contains("B")).Select(e => e.NetId));
         Assert.All(ids, id => Assert.Contains("A", See(r, id).Scope));
+    }
+
+    [Fact]
+    public void Traffic_WhoeverHasALotOfItsOwn_StillSeesTheNearestOfTheOthers()
+    {
+        EntityRegistry r = New(options: new EntityRegistryOptions { AmbientPedsPerViewer = 4, AmbientCopiesMin = 2, AmbientPedsPerOwner = 4 });
+        Place(r, "A", 10);
+        Place(r, "B", 170); // the next cell
+        Tick(r);
+        for (uint i = 0; i < 4; i++) Assert.Equal(Snet2SpawnPermitResult.Granted, Spawn(r, "A", 20 + i, origin: Snet2EntityOrigin.Ambient, kind: Snet2EntityKind.Ped, request: 10 + i).Result);
+        uint[] others = [.. Enumerable.Range(0, 3).Select(i => Spawn(r, "B", 180 + i * 10, origin: Snet2EntityOrigin.Ambient, kind: Snet2EntityKind.Ped, request: 20 + (uint)i).NetId)];
+        Tick(r);
+        Tick(r);
+        // Its own four already fill the budget, and even so the two nearest ones are there.
+        Assert.Equal([true, true, false], others.Select(id => See(r, id).Scope.Contains("A")));
     }
 
     [Fact]

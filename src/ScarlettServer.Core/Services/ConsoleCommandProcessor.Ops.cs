@@ -47,6 +47,19 @@ public static partial class ConsoleCommandProcessor
                 HandleEntitiesCommand(arg1, apiHost, config, configPath, onUiRefresh);
                 return true;
 
+            case "netcut":
+                int seconds = int.TryParse(arg1, NumberStyles.Integer, CultureInfo.InvariantCulture, out int asked)
+                    ? Math.Clamp(asked, 1, ScarlettUdpRelay.MaxNetCutSeconds) : 20;
+                if (apiHost.UdpRelay is not { } relay)
+                {
+                    apiHost.EmitLog("WARN", "cmd", "Start the server first.");
+                    return true;
+                }
+                relay.CutNetwork(TimeSpan.FromSeconds(seconds));
+                apiHost.Logs.WriteAudit("Console", "netcut", "*", $"{seconds}s");
+                apiHost.EmitLog("ADMIN", "cmd", $"Simulated network cut: {seconds} s without players.");
+                return true;
+
             case "resetkey":
                 if (string.IsNullOrWhiteSpace(arg1))
                     apiHost.EmitLog("WARN", "cmd", "Usage: /resetkey <playerId>");

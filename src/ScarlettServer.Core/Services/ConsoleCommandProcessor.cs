@@ -29,7 +29,7 @@ public static partial class ConsoleCommandProcessor
         switch (cmd)
         {
             case "help":
-                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /entities <off|vehicles|traffic|all> | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resetkey <playerId> | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot <foot|drive|passenger|pickup|combat|convoy|handoff|mirror|medic|patient|squad|clear> | /clear");
+                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /entities <off|vehicles|traffic|all> | /netcut <seconds> | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resetkey <playerId> | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot <foot|drive|passenger|pickup|combat|convoy|handoff|mirror|medic|patient|squad|clear> | /clear");
                 return true;
 
             case "clear":

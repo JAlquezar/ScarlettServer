@@ -14,6 +14,7 @@ public sealed partial class ScarlettUdpRelay
     {
         public void SendRaw(IPEndPoint remote, ReadOnlyMemory<byte> datagram)
         {
+            if (owner.IsCut(remote)) return;
             try
             {
                 _ = udp.SendAsync(datagram.ToArray(), datagram.Length, remote);

@@ -27,6 +27,8 @@ public sealed record EntityRegistryOptions
     public int AmbientPedsPerCell { get; init; } = 10;
     public int AmbientVehiclesPerViewer { get; init; } = 32;
     public int AmbientPedsPerViewer { get; init; } = 32;
+    /// <summary>Of each kind. Somebody whose own traffic fills the budget must still see what the others have nearby.</summary>
+    public int AmbientCopiesMin { get; init; } = 16;
     public int CreatesPerPass { get; init; } = 12;
 
     public int CellSizeMeters { get; init; } = 160;

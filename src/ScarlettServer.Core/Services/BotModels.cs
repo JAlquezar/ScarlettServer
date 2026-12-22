@@ -15,6 +15,10 @@ public enum BotBehavior
     Handoff,
     /// <summary>Shows next to the player a copy of what the player's game registers.</summary>
     Mirror,
+    /// <summary>Stays close and revives the player shortly after a death.</summary>
+    Medic,
+    /// <summary>Collapses from time to time, so that the player can revive it.</summary>
+    Patient,
 }
 
 public sealed record BotSpawnRequest(

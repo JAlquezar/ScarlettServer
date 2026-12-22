@@ -16,7 +16,7 @@ public sealed partial class BotSimulatorService
     private readonly record struct BotPose(TrailPoint At, double Vx, double Vy, int Seat, uint NetId, ulong Model);
 
     private static bool UsesRegistry(BotWorker w) =>
-        w.Behavior is BotBehavior.Convoy or BotBehavior.Handoff or BotBehavior.Mirror
+        w.Behavior is BotBehavior.Convoy or BotBehavior.Handoff or BotBehavior.Mirror or BotBehavior.Medic or BotBehavior.Patient
         || (w.Driver.Active && w.Behavior is BotBehavior.DriveVehicle or BotBehavior.PickupDriver);
 
     private string BuildRegistryTickPacket(BotWorker w, ServerApiHost apiHost, long nowMs, double dt, long tick)
@@ -30,6 +30,7 @@ public sealed partial class BotSimulatorService
             BotBehavior.Convoy => StepConvoy(w, anchor, humanDrives, human, nowMs, dt),
             BotBehavior.Handoff => StepHandoff(w, anchor, humanDrives, human, nowMs),
             BotBehavior.Mirror => StepMirror(w, anchor, nowMs),
+            BotBehavior.Medic or BotBehavior.Patient => StepRescue(w, anchor, nowMs),
             BotBehavior.PickupDriver => StepPickup(w, anchor, human, nowMs, dt),
             _ => StepCircle(w, anchor, human, nowMs, dt),
         };
@@ -127,6 +128,15 @@ public sealed partial class BotSimulatorService
     {
         w.Driver.Mirror.Step(human.X, human.Y, nowMs);
         return OnFoot(w, human, 3);
+    }
+
+    private static BotPose StepRescue(BotWorker w, TrailPoint human, long nowMs)
+    {
+        if (w.Behavior == BotBehavior.Medic) w.PendingControlPacket ??= w.Driver.Rescue.StepMedic(nowMs);
+        else w.IsDowned = w.Driver.Rescue.StepPatient(w.IsDowned, nowMs);
+        // On the ground it stays where it fell.
+        if (!w.IsDowned) w.Center = human;
+        return OnFoot(w, w.Center, 2.5);
     }
 
     private static BotPose StepCircle(BotWorker w, TrailPoint human, EntitySyncState? state, long nowMs, double dt)

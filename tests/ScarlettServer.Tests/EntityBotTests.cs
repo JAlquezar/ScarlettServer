@@ -17,6 +17,7 @@ public sealed class EntityBotTests(ITestOutputHelper output)
         public List<Snet2Tlv> Seen { get; } = [];
         public double X, Y, Yaw, Speed;
         public int Seat = -1;
+        public int Health = 200;
         public uint Car;
 
         public async Task Run(Func<bool> until, int timeoutMs, Action<double>? eachStep = null)
@@ -36,10 +37,12 @@ public sealed class EntityBotTests(ITestOutputHelper output)
                 double vx = -Math.Sin(Yaw) * Speed, vy = Math.Cos(Yaw) * Speed;
                 if (Car != 0 && Entities.Owns(Car)) Entities.SetPose(Car, X, Y, 0, Yaw, vx, vy);
                 await link.SendAsync(new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(new Snet2MovementNode(
-                    id, ++_seq, X, Y, 0, Yaw, vx, vy, 0, 1, 0, 0, 0, Seat, Car, Seat >= 0 ? 0xE35F4C932B2E9C3FUL : 0UL, 1, 0, 200, 0, 0, 0f, 0f, 0, 0))));
+                    id, ++_seq, X, Y, 0, Yaw, vx, vy, 0, 1, 0, 0, 0, Seat, Car, Seat >= 0 ? 0xE35F4C932B2E9C3FUL : 0UL, 1, 0, Health, 0, 0, 0f, 0f, 0, 0))));
                 await link.SendAsync(Entities.Step(now));
             }
         }
+
+        public Task Say(string text) => link.SendTextAsync(text);
 
         public Task For(int ms, Action<double>? eachStep = null)
         {
@@ -173,6 +176,44 @@ public sealed class EntityBotTests(ITestOutputHelper output)
         {
             ConsoleCommandProcessor.TryExecute(command, srv.Host, srv.Config);
             Assert.Equal(0, srv.Host.Bot.ActiveCount);
+        }
+    }
+
+    private static bool HasText(Person me, string text) =>
+        me.Seen.Any(t => t.Tag == (byte)Snet2Tag.LegacyTextTunnel && System.Text.Encoding.UTF8.GetString(t.Payload) == text);
+
+    /// <summary>Bots move with text messages. The health is the field number 20. It is -1 until something arrives.</summary>
+    private static int HealthOf(Person me, string bot) => me.Seen.Where(t => t.Tag == (byte)Snet2Tag.LegacyTextTunnel)
+        .Select(t => System.Text.Encoding.UTF8.GetString(t.Payload).Split('|'))
+        .Where(p => p[0] == "SYNC:" + bot && p.Length > 20).Select(p => int.Parse(p[20])).LastOrDefault(-1);
+
+    [Fact]
+    public async Task Medic_RevivesMeWhileMyGameStillAnswers_WithTheRegistryOff()
+    {
+        (UdpTestServer srv, Person me) = await Enter("off");
+        await using (srv)
+        {
+            ConsoleCommandProcessor.TryExecute("/bot medic", srv.Host, srv.Config);
+            await me.Run(() => HealthOf(me, "scarlett-bot-1") > 0, 5000);
+            Assert.False(HasText(me, "REVIVE:scarlett-bot-1|me"));
+            me.Health = 0;
+            long died = Environment.TickCount64;
+            await me.Run(() => HasText(me, "REVIVE:scarlett-bot-1|me"), 5000);
+            Assert.InRange(Environment.TickCount64 - died, BotRescue.AskAfterMs - 100, (long)ScarlettUdpRelay.ReviveWindow.TotalMilliseconds);
+        }
+    }
+
+    [Fact]
+    public async Task Patient_CollapsesAndGetsUpWhenIReviveIt()
+    {
+        (UdpTestServer srv, Person me) = await Enter("off");
+        await using (srv)
+        {
+            ConsoleCommandProcessor.TryExecute("/bot patient", srv.Host, srv.Config);
+            await me.Run(() => HealthOf(me, "scarlett-bot-1") > 0, 5000);
+            await me.Run(() => HealthOf(me, "scarlett-bot-1") == 0, BotRescue.FirstCollapseMs + 3000);
+            await me.Say("REVIVE:me|scarlett-bot-1");
+            await me.Run(() => HealthOf(me, "scarlett-bot-1") > 0, 2000); // on its own it would take 8 s
         }
     }
 

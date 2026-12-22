@@ -21,10 +21,12 @@ internal sealed class BotEntityDriver
             _log($"Bot '{name}': 0x{car.NetId:x8} hit by {hit.AttackerId} ({hit.Kind} {hit.Amount}), {car.Health} left");
         };
         Mirror = new BotMirror(Entities);
+        Rescue = new BotRescue(botId, name, log);
     }
 
     public EntityClient Entities { get; }
     public BotMirror Mirror { get; }
+    public BotRescue Rescue { get; }
     public bool Active => Entities.Mode != EntityAuthorityMode.Off;
     public uint Car { get; private set; }
     public bool OwnsCar => Car != 0 && Entities.Owns(Car);
@@ -36,7 +38,11 @@ internal sealed class BotEntityDriver
             _sessionId = link.SessionId;
             Entities.OnNewSession(nowMs);
         }
-        while (link.Inbox.TryRead(out Snet2Tlv tlv)) Entities.OnMessage(tlv, nowMs);
+        while (link.Inbox.TryRead(out Snet2Tlv tlv))
+        {
+            Entities.OnMessage(tlv, nowMs);
+            Rescue.OnMessage(tlv, nowMs);
+        }
         if (Car != 0 && !Entities.Copies.ContainsKey(Car)) Car = 0;
     }
 

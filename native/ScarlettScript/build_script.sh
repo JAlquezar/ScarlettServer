@@ -9,7 +9,7 @@ OUT="$ROOT/out"
 mkdir -p "$TP" "$OUT"
 
 if [ ! -f "$LUA_DIR/lgrit.h" ]; then
-  curl -fsSL https://github.com/citizenfx/lua/archive/refs/heads/grit-power.tar.gz -o "$TP/cfxlua.tar.gz"
+  curl -fsSL https://github.com/citizenfx/lua/archive/60c8150e6fcab40142a42df94e75b2b0d49484c8.tar.gz -o "$TP/cfxlua.tar.gz"
   mkdir -p "$LUA_DIR" && tar -xzf "$TP/cfxlua.tar.gz" --strip-components=1 -C "$LUA_DIR"
   rm -f "$TP/cfxlua.tar.gz"
 fi

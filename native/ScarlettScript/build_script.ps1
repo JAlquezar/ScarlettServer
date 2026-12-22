@@ -25,7 +25,7 @@ function Ensure-Archive {
     Remove-Item $ex, $zip -Recurse -Force
 }
 
-Ensure-Archive (Join-Path $luaDir 'lgrit.h') 'https://github.com/citizenfx/lua/archive/refs/heads/grit-power.zip' $luaDir 'cfxlua'
+Ensure-Archive (Join-Path $luaDir 'lgrit.h') 'https://github.com/citizenfx/lua/archive/60c8150e6fcab40142a42df94e75b2b0d49484c8.zip' $luaDir 'cfxlua'
 Ensure-Archive (Join-Path $qjsDir 'quickjs.h') 'https://github.com/quickjs-ng/quickjs/archive/refs/tags/v0.18.0.zip' $qjsDir 'quickjs'
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"

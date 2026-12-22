@@ -45,7 +45,7 @@ Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
 - 2026-12-14: Added the clean-room `scarlett_script` (`.dll`/`.so`/`.dylib`) native C++17
   bridge loaded via zero-NuGet P/Invoke (`NativeScriptRuntime`), embedding two permissive
   MIT-licensed scripting runtimes strictly isolated inside the plugin binary:
-  - **CfxLua 5.4** (`citizenfx/lua`, branch `grit-power`, **MIT License**): GLM-free C Lua
+  - **CfxLua 5.4** (`citizenfx/lua`, commit `60c8150` of the retired `grit-power` branch, **MIT License**): GLM-free C Lua
     5.4 runtime with native `LUA_TVECTOR` (`vector2`/`vector3`/`vector4`/`quat`) and
     compile-time JOAAT backtick literals, running under per-resource memory quotas,
     instruction/wall-clock watchdogs, and OS-API sandboxing.

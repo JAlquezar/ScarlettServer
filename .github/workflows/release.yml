@@ -78,6 +78,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
+          # RELEASE_NOTES.md is used when its first line names this tag; otherwise GitHub writes the notes.
+          $notes = @("--generate-notes")
+          if ((Test-Path "RELEASE_NOTES.md") -and ((Get-Content "RELEASE_NOTES.md" -TotalCount 1) -match "$([regex]::Escape($env:TAG))$")) {
+            $notes = @("--notes-file", "RELEASE_NOTES.md")
+          }
           gh release create "$env:TAG" "$env:ZIP_PATH" "$env:SUMS_PATH" `
             --title "Scarlett Server Host $env:TAG" `
-            --generate-notes
+            @notes

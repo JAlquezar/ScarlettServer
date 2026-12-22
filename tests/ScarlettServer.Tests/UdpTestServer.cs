@@ -94,14 +94,23 @@ internal sealed class UdpTestServer : IAsyncDisposable
 
     public static string Text(Snet2Tlv t) => t.Tag == (byte)Snet2Tag.LegacyTextTunnel ? Encoding.UTF8.GetString(t.Payload) : "";
 
+    private static int _lastPort = 20_000 + Environment.ProcessId % 10_000;
+
+    /// <summary>Below the range that Windows gives to clients, and never the same one twice in a run.</summary>
     private static int FreePort(bool tcp)
     {
-        if (!tcp) { using var u = new UdpClient(0); return ((IPEndPoint)u.Client.LocalEndPoint!).Port; }
-        var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        int port = ((IPEndPoint)l.LocalEndpoint).Port;
-        l.Stop();
-        return port;
+        while (true)
+        {
+            int port = Interlocked.Increment(ref _lastPort);
+            Assert.True(port < 49_000, "No free port");
+            try
+            {
+                using var s = new Socket(AddressFamily.InterNetwork, tcp ? SocketType.Stream : SocketType.Dgram, tcp ? ProtocolType.Tcp : ProtocolType.Udp);
+                s.Bind(new IPEndPoint(IPAddress.Any, port));
+                return port;
+            }
+            catch (SocketException) { /* in use by another program: the next one */ }
+        }
     }
 
     public async ValueTask DisposeAsync()

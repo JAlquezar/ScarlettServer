@@ -206,6 +206,8 @@ public sealed class Snet2EntityProtocolTests
         Assert.Equal((byte)Snet2EntityOrigin.Ambient, wire[5]);
         Assert.Equal(1, BitConverter.ToUInt16(wire, 6));
         Assert.Equal(41, wire.Length); // 38 fixed + 3 metadata
+        // Repeated in selfcheck_entities.cpp.
+        Assert.Equal("07000000020101009078563412efcdab6c77feff3a0e0300ac0d0000ee320000c80000000300090807", Convert.ToHexString(wire).ToLowerInvariant());
         Assert.True(Snet2EntityCodecs.TryDecodeEntitySpawnReq(wire, out Snet2EntitySpawnReq decoded));
         Assert.Equal(req.ModelHash, decoded.ModelHash);
         Assert.InRange(decoded.HeadingRad, req.HeadingRad - 0.001, req.HeadingRad + 0.001);

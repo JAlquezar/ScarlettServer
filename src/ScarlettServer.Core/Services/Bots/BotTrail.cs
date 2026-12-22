@@ -69,6 +69,8 @@ public sealed class TrailFollower
     private const double MaxAcceleration = 7;
     private const double MaxBraking = 12;
     private const double MaxSpeed = 60;
+    private const double GentleBraking = 5;
+    private const double Headway = 1.4;
 
     public double Arc { get; private set; } = double.NaN;
     public double Speed { get; private set; }
@@ -80,8 +82,9 @@ public sealed class TrailFollower
         double target = Math.Max(trail.Start, trail.Length - gapMeters);
         if (double.IsNaN(Arc) || Arc < trail.Start || Arc > trail.Length) { Arc = Math.Min(target, trail.Length); Speed = 0; }
         double room = target - Arc;
-        // The speed from which it can still stop at the target.
-        double wanted = room < 0.3 ? 0 : Math.Min(MaxSpeed, Math.Min(room / 0.8, Math.Sqrt(2 * MaxBraking * room)));
+        // A steady braking ends in a full stop. A speed proportional to the distance would creep for seconds.
+        double cruise = Math.Max(room / Headway, Math.Sqrt(2 * GentleBraking * Math.Max(0, room)));
+        double wanted = room < 0.3 ? 0 : Math.Min(MaxSpeed, Math.Min(cruise, Math.Sqrt(2 * MaxBraking * room)));
         Speed = Math.Max(0, Math.Clamp(wanted, Speed - MaxBraking * dt, Speed + MaxAcceleration * dt));
         Arc = Math.Min(trail.Length, Arc + Speed * dt);
         return trail.At(Arc);

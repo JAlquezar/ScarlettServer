@@ -85,7 +85,7 @@ public sealed partial class BotSimulatorService
             LeaveCar(w);
         }
         int place = 1 + _workers.Values.Count(o => o.Behavior == BotBehavior.Convoy && o.SlotIndex < w.SlotIndex);
-        double gap = ConvoyGapMeters * place + w.Follower.Speed * 0.6;
+        double gap = ConvoyGapMeters * place;
         // Until the player has covered some ground there is no known road to put a car on.
         if (w.Trail.Length - w.Trail.Start < ConvoyGapMeters * place + 4) return OnFoot(w, human, 3);
         ulong model = ModelFor(w, state);

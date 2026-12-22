@@ -15,7 +15,7 @@ public sealed partial class ScarlettUdpRelay
 
     /// <summary>
     /// The game stops running scripts a few seconds after a death. A later revive arrives with the player
-    /// already on the way to the hospital, so it is refused instead of being lost.
+    /// already on the way to the hospital, so it is refused instead of being lost. Only with the entity registry on.
     /// </summary>
     public static readonly TimeSpan ReviveWindow = TimeSpan.FromSeconds(4);
 
@@ -169,14 +169,15 @@ public sealed partial class ScarlettUdpRelay
         if (target is null || ReferenceEquals(target, rescuer) || target.BucketId != rescuer.BucketId
             || !rescuer.HasPos || !target.HasPos || DistanceSq(rescuer, target) > 15.0 * 15.0)
             return;
-        long sinceDeathMs = Environment.TickCount64 - target.DiedAtMs;
-        if (rescuer.DiedAtMs != 0 || target.DiedAtMs == 0 || sinceDeathMs > ReviveWindow.TotalMilliseconds)
+        bool limited = Entities.Mode != Net.EntityAuthorityMode.Off;
+        long sinceDeathMs = target.DiedAtMs == 0 ? -1 : Environment.TickCount64 - target.DiedAtMs;
+        if (limited && (rescuer.DiedAtMs != 0 || sinceDeathMs < 0 || sinceDeathMs > ReviveWindow.TotalMilliseconds))
         {
-            Line?.Invoke($"[revive] refused {rescuer.PlayerId} -> {target.PlayerId} (rescuerDead={rescuer.DiedAtMs != 0} afterMs={(target.DiedAtMs == 0 ? -1 : sinceDeathMs)})");
+            Line?.Invoke($"[revive] refused {rescuer.PlayerId} -> {target.PlayerId} (rescuerDead={rescuer.DiedAtMs != 0} afterMs={sinceDeathMs})");
             return;
         }
 
-        await DeliverPeerDatagramAsync(udp, target, Encoding.UTF8.GetBytes($"REVIVE:{rescuer.PlayerId}|{target.PlayerId}"), ct, reliable: true);
+        await DeliverPeerDatagramAsync(udp, target, Encoding.UTF8.GetBytes($"REVIVE:{rescuer.PlayerId}|{target.PlayerId}"), ct, reliable: limited);
         Line?.Invoke($"[revive] {rescuer.PlayerId} -> {target.PlayerId} afterMs={sinceDeathMs}");
     }
 }

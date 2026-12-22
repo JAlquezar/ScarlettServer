@@ -143,6 +143,7 @@ public sealed class EntityRelayTests
             await medic.SendTextAsync("REVIVE:medic|down");
             return (await CollectText(down)).Contains("REVIVE:medic|down");
         }
+        srv.Relay.SetEntityAuthority(EntityAuthorityMode.Vehicles);
         Assert.False(await Revived());                              // alive
         await down.SendTextAsync(Sync("down", 5, health: 0));
         Assert.True(await Revived());                               // just died
@@ -155,5 +156,28 @@ public sealed class EntityRelayTests
         await down.SendTextAsync(Sync("down", 5, health: 0));
         await Task.Delay(ScarlettUdpRelay.ReviveWindow + TimeSpan.FromMilliseconds(300));
         Assert.False(await Revived());                              // too late: the hospital is already on its way
+        srv.Relay.SetEntityAuthority(EntityAuthorityMode.Off);
+        Assert.True(await Revived());                               // the previous rules are back, without a restart
+    }
+
+    [Fact]
+    public async Task Revive_WithTheRegistryOff_IsPassedOnAsBefore()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient down = await srv.EnterAsync("down", "Down", 5), medic = await srv.EnterAsync("medic", "Medic");
+        Assert.Equal(EntityAuthorityMode.Off, srv.Relay.Entities.Mode);
+        async Task<bool> Revived()
+        {
+            await Collect(down, 30);
+            await medic.SendTextAsync("REVIVE:medic|down");
+            return (await CollectText(down)).Contains("REVIVE:medic|down");
+        }
+        Assert.True(await Revived());                               // the server did not look at who was dead
+        await medic.SendTextAsync(Sync("medic", 0, health: 0));
+        Assert.True(await Revived());
+        await medic.SendTextAsync(Sync("medic", 0));
+        await down.SendTextAsync(Sync("down", 5, health: 0));
+        await Task.Delay(ScarlettUdpRelay.ReviveWindow + TimeSpan.FromMilliseconds(300));
+        Assert.True(await Revived());                               // nor at how long ago
     }
 }

@@ -13,7 +13,6 @@ public sealed partial class ServerApiHost
         UdpRelay?.DisconnectPlayer(playerId, "kicked");
         Logs.WriteAudit(actor, "kick", playerId, reason);
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Kick -> {playerId}: {reason}");
-        BroadcastEvent("leave", playerId);
         Webhooks.Enqueue(_config, "kick", "Player Kicked", $"`{playerId}` kicked by {actor}: {reason}", 0xE6A23C);
         StateChanged?.Invoke();
     }

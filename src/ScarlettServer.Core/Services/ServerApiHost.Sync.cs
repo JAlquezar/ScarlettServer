@@ -46,12 +46,26 @@ public sealed partial class ServerApiHost
 
     public void AttachUdpRelay(ScarlettUdpRelay? relay)
     {
-        if (UdpRelay is not null && !ReferenceEquals(UdpRelay, relay)) UdpRelay.Authority = null;
+        if (UdpRelay is not null)
+        {
+            UdpRelay.PlayerLeft -= AnnouncePlayerLeft;
+            if (!ReferenceEquals(UdpRelay, relay)) UdpRelay.Authority = null;
+        }
         UdpRelay = relay;
-        if (relay is not null) relay.Authority = this;
+        if (relay is not null)
+        {
+            relay.Authority = this;
+            relay.PlayerLeft += AnnouncePlayerLeft;
+        }
         ApplyRelayPolicy();
         if (relay is not null && VoiceBlocks is not null)
             relay.VoiceBlocks = VoiceBlocks;
+    }
+
+    private void AnnouncePlayerLeft(string playerId, string displayName)
+    {
+        if (!BotSimulatorService.IsBotId(playerId))
+            BroadcastEvent("leave", string.IsNullOrWhiteSpace(displayName) ? playerId : displayName);
     }
 
     public async Task SendHeartbeatOnceAsync(CancellationToken ct)

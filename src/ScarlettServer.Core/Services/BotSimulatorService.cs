@@ -81,6 +81,8 @@ public sealed class BotSimulatorService : IDisposable
             DefaultBotPlayerId);
     }
 
+    public static bool IsBotId(string playerId) => playerId.StartsWith("scarlett-bot", StringComparison.OrdinalIgnoreCase);
+
     public BotInstanceInfo? SpawnBot(
         ServerApiHost apiHost,
         ServerConfig config,

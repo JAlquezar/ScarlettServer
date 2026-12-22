@@ -29,6 +29,9 @@ public sealed partial class ScarlettUdpRelay
     /// <summary>Accepts the old unencrypted protocol. Off by default: it has no key proof.</summary>
     public bool AllowLegacyText { get; set; }
 
+    /// <summary>A player is gone from the relay for any reason. Arguments: player id and display name.</summary>
+    public event Action<string, string>? PlayerLeft;
+
     public long PacketsDroppedByLimits => _guard.Dropped + (_snet2 is null ? 0 : Interlocked.Read(ref _snet2.RateLimited));
 
     /// <summary>Closes every UDP presence of a player. It stops sending and receiving at once.</summary>
@@ -61,7 +64,15 @@ public sealed partial class ScarlettUdpRelay
         AntiCheat.RemovePlayer(gone.PlayerId);
         LagComp.RemovePlayer(gone.PlayerId);
         _worldSync?.RemoveEntity(gone.PlayerId);
+        if (string.IsNullOrWhiteSpace(gone.PlayerId)) return;
+
+        // Without this the others keep the ped standing there until their own timeout.
+        BroadcastRaw(FormatPeerLeft(gone.PlayerId), reliable: true);
+        PlayerLeft?.Invoke(gone.PlayerId, gone.DisplayName);
     }
+
+    /// <summary>Tells the clients to remove a player now. Same text as <c>ParsePeerLeft</c> in SessionRules.h.</summary>
+    public static string FormatPeerLeft(string playerId) => $"PEERLEFT:{playerId}";
 
     private void SweepSessions()
     {

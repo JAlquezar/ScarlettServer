@@ -1,22 +1,17 @@
-# Scarlett Server v2.5.15
+# Scarlett Server v2.5.16
 
-**Actualiza también el launcher a v2.5.20.** Los launchers anteriores no pueden entrar en este servidor.
+Compatible con Scarlett Launcher v2.5.20 y posteriores. Con el launcher v2.5.21 se aprovechan todos los cambios.
 
 ## Cambios
 
-- La conexión de juego queda ligada a la entrada en el servidor y a la identidad de cada jugador.
-- Expulsar o banear corta también la conexión de juego.
-- El servidor decide el autor de cada mensaje, la instancia y las bajas.
-- Límites de tráfico por dirección y por jugador.
-- El protocolo antiguo sin cifrar queda desactivado por defecto.
-- Nuevo comando `/resetkey <playerId>` para un jugador que haya perdido su identidad.
-
-La primera vez que cada jugador entre, el servidor guardará su identidad. Tras reiniciar el servidor hay que volver a entrar desde el launcher.
+- Cuando alguien sale, es expulsado o pierde la conexión, el servidor avisa a los demás para que su personaje desaparezca en el momento. Antes podía quedarse 30 segundos.
+- El aviso de salida muestra el nombre del jugador en lugar de su identificador, y aparece una sola vez.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 107 de 107 |
-| Validado en partida | Pendiente |
+| Tests automáticos | Sí, 109 de 109 |
+| Conexión segura de la v2.5.15 | Validada en partida con 2 PCs durante 15 minutos |
+| Cambios de esta versión en partida | Pendiente |

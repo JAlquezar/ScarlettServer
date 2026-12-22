@@ -206,14 +206,14 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         }
     }
 
-    public void BroadcastRaw(string packet)
+    public void BroadcastRaw(string packet, bool reliable = false)
     {
         if (!IsRunning || _udp is null || string.IsNullOrWhiteSpace(packet) || _peers.IsEmpty)
             return;
 
         byte[] bytes = Encoding.UTF8.GetBytes(packet);
         foreach (var kv in _peers)
-            _ = DeliverPeerDatagramAsync(_udp, kv.Value, bytes, CancellationToken.None);
+            _ = DeliverPeerDatagramAsync(_udp, kv.Value, bytes, CancellationToken.None, reliable);
     }
 
     private void PruneStalePeers()

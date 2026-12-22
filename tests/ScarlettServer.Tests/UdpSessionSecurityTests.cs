@@ -175,6 +175,29 @@ public sealed class UdpSessionSecurityTests
         Assert.False(await alice.ConnectAsync(Refused), "the old session must not reopen");
     }
 
+    /// <summary>Same literal as TestPeerLeft in ScarlettLauncher/native/ScarlettNet/selfcheck_sync.cpp.</summary>
+    [Fact]
+    public void PeerLeft_TextIsTheOneTheClientParses() =>
+        Assert.Equal("PEERLEFT:cbf7c950d8ce4c18872e43f7d5ea8e5f", ScarlettUdpRelay.FormatPeerLeft("cbf7c950d8ce4c18872e43f7d5ea8e5f"));
+
+    [Fact]
+    public async Task RemovedPlayer_IsAnnouncedOnceToTheOthersByName()
+    {
+        await using var srv = new UdpTestServer();
+        await srv.EnterAsync("alice", "Alice");
+        Snet2UdpClient bob = await srv.EnterAsync("bob", "Bob", 1);
+        await Collect(bob, 100);
+
+        srv.Host.KickPlayer("alice");
+        List<string> seen = await CollectText(bob, 500);
+        Assert.Single(seen, t => t == "PEERLEFT:alice");
+        Assert.Single(seen, t => t.StartsWith("EVENT:leave|", StringComparison.Ordinal));
+        Assert.Contains("EVENT:leave|Alice", seen);
+
+        srv.Host.KickPlayer("alice");
+        Assert.DoesNotContain(await CollectText(bob), t => t.StartsWith("PEERLEFT:", StringComparison.Ordinal) || t.StartsWith("EVENT:leave", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task PlainText_IsOffByDefault_AndReachesNobody()
     {

@@ -295,40 +295,27 @@ public static class Snet2Wire
         return buf;
     }
 
-    public static byte[] SealEncryptedPacket(
-        uint sessionId,
-        ulong packetSeq,
-        ReadOnlySpan<byte> dirIv4,
-        ReadOnlySpan<byte> key32,
-        IReadOnlyList<Snet2Tlv> tlvs,
-        ushort protoVer = CurrentProtocol)
+    /// <summary>A data packet with its header and its messages still readable, and room at the end for the seal.</summary>
+    public static byte[] LayOutDataPacket(Snet2PacketKind kind, uint sessionId, ulong sequence, IReadOnlyList<Snet2Tlv> tlvs, int sealSize)
     {
         int innerLen = 0;
-        foreach (Snet2Tlv t in tlvs) innerLen += 3 + t.Payload.Length;
-        byte[] plain = new byte[innerLen];
-        int p = 0;
-        foreach (Snet2Tlv t in tlvs)
+        for (int i = 0; i < tlvs.Count; i++) innerLen += 3 + tlvs[i].Payload.Length;
+        byte[] packet = new byte[EncryptedHeaderSize + innerLen + sealSize];
+        packet[0] = Magic0; packet[1] = Magic1; packet[2] = (byte)kind; packet[3] = (byte)CurrentProtocol;
+        BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(4, 4), sessionId);
+        BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(8, 8), sequence);
+        BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(16, 2), CurrentProtocol);
+        int p = EncryptedHeaderSize;
+        for (int i = 0; i < tlvs.Count; i++)
         {
-            plain[p++] = t.Tag;
-            BinaryPrimitives.WriteUInt16LittleEndian(plain.AsSpan(p, 2), (ushort)t.Payload.Length);
+            Snet2Tlv t = tlvs[i];
+            packet[p++] = t.Tag;
+            BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(p, 2), (ushort)t.Payload.Length);
             p += 2;
-            t.Payload.CopyTo(plain.AsSpan(p));
+            t.Payload.CopyTo(packet.AsSpan(p));
             p += t.Payload.Length;
         }
-
-        byte[] header = new byte[EncryptedHeaderSize];
-        header[0] = Magic0; header[1] = Magic1; header[2] = (byte)Snet2PacketKind.EncryptedData; header[3] = (byte)protoVer;
-        BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(4, 4), sessionId);
-        BinaryPrimitives.WriteUInt64LittleEndian(header.AsSpan(8, 8), packetSeq);
-        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(16, 2), protoVer);
-
-        Span<byte> nonce = stackalloc byte[12];
-        Snet2Aead.BuildNonce12(dirIv4, packetSeq, nonce);
-        byte[] sealedBody = Snet2Aead.Seal(key32, nonce, header, plain);
-        byte[] pkt = new byte[EncryptedHeaderSize + sealedBody.Length];
-        header.CopyTo(pkt, 0);
-        sealedBody.CopyTo(pkt.AsSpan(EncryptedHeaderSize));
-        return pkt;
+        return packet;
     }
 
     /// <summary>Groups messages in packets below the usual MTU. One that is larger on its own travels alone.</summary>

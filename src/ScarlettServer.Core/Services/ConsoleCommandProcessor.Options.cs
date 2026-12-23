@@ -1,0 +1,45 @@
+using ScarlettServer.Services.Security;
+
+namespace ScarlettServer.Services;
+
+/// <summary>Systems that are off until somebody turns them on. All of them change with players inside; without a value they show their state.</summary>
+public static partial class ConsoleCommandProcessor
+{
+    private static bool TryExecuteOption(
+        string cmd, string arg, ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)
+    {
+        switch (cmd)
+        {
+            case "cipher":
+                if (arg.Length > 0) Change(() => config.Cipher = CipherOption.Normalize(arg));
+                Report($"Cipher -> {config.Cipher}");
+                return true;
+
+            case "netbatch":
+                if (arg.Length > 0) Change(() => config.NetBatching = IsOn(arg));
+                Report($"NetBatching -> {(config.NetBatching ? "ON" : "OFF")}");
+                return true;
+
+            case "anticheat":
+                if (arg.Length > 0) Change(() => config.AntiCheat = AntiCheatOption.Normalize(arg));
+                Report($"AntiCheat -> {config.AntiCheat} {apiHost.UdpRelay?.Recorder.Format()}");
+                if (arg.Length > 0) return true;
+                foreach (AntiCheatRecord r in apiHost.UdpRelay?.Recorder.Recent(10) ?? []) Report($"{r.Utc.ToLocalTime():HH:mm:ss} {r}");
+                return true;
+        }
+        return false;
+
+        void Change(Action apply)
+        {
+            apply();
+            if (configPath is not null) ServerConfigStore.Save(config, configPath);
+            apiHost.UpdateConfig(config);
+            apiHost.Logs.WriteAudit("Console", cmd, "*", arg.ToLowerInvariant());
+            onUiRefresh?.Invoke();
+        }
+
+        void Report(string text) => apiHost.EmitLog("ADMIN", "cmd", text);
+    }
+
+    private static bool IsOn(string text) => text.Equals("on", StringComparison.OrdinalIgnoreCase);
+}

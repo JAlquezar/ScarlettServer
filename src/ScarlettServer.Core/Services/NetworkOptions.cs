@@ -1,0 +1,26 @@
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Services;
+
+/// <summary>Text form of the Cipher option, shared by the configuration file and the console.</summary>
+public static class CipherOption
+{
+    public const string ChaCha = "chacha";
+    public const string Aes = "aes";
+
+    public static Snet2Cipher Parse(string? text) =>
+        string.Equals(text?.Trim(), Aes, StringComparison.OrdinalIgnoreCase) ? Snet2Cipher.AesGcm : Snet2Cipher.ChaCha20;
+
+    /// <summary>Anything unknown in the file means the cipher that every client has.</summary>
+    public static string Normalize(string? text) => Parse(text) == Snet2Cipher.AesGcm ? Aes : ChaCha;
+}
+
+/// <summary>Text form of the AntiCheat option. There is no value that punishes anybody.</summary>
+public static class AntiCheatOption
+{
+    public const string Off = "off";
+    public const string Record = "record";
+
+    public static bool IsRecording(string? text) => string.Equals(text?.Trim(), Record, StringComparison.OrdinalIgnoreCase);
+    public static string Normalize(string? text) => IsRecording(text) ? Record : Off;
+}

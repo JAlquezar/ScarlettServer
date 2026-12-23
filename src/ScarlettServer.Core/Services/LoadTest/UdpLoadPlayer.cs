@@ -1,0 +1,109 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Services.LoadTest;
+
+/// <summary>One simulated client of the load test: it drives in circles and writes down what it hears.</summary>
+internal sealed class UdpLoadPlayer
+{
+    private const double TurnRate = 0.4;
+    /// <summary>Whoever is closer than this must be heard at the full rate, whatever the server saves on the others.</summary>
+    public const double NearMeters = 60;
+
+    private readonly double _centerX, _centerY, _radius, _phase;
+    private readonly ConcurrentDictionary<uint, long> _sentAt = new();
+    private readonly Dictionary<string, long> _lastNearTicks = new(StringComparer.Ordinal);
+    private readonly object _gate = new();
+    private double _x, _y;
+    private uint _sequence;
+    private long _askAtMs;
+
+    public UdpLoadPlayer(int index, string id, Snet2UdpClient link, UdpLoadOptions options)
+    {
+        Id = id;
+        Link = link;
+        Entities = new EntityClient(id) { CreateDelayMs = 100, OnPermit = (_, permit) => Car = permit.NetId };
+        _radius = 20 + index % 8 * 5;
+        _phase = index * 0.7;
+        if (!options.Spread) return;
+        int columns = (int)Math.Ceiling(Math.Sqrt(options.Clients * 2.0));
+        (_centerX, _centerY) = (index % columns * UdpLoadOptions.SpreadMeters, index / columns * UdpLoadOptions.SpreadMeters);
+    }
+
+    public string Id { get; }
+    public Snet2UdpClient Link { get; }
+    public EntityClient Entities { get; }
+    public uint Car { get; private set; }
+    public List<double> DelaysMs { get; } = [];
+    /// <summary>Time between two movements of the same player while it is near.</summary>
+    public List<double> NearGapsMs { get; } = [];
+    public HashSet<string> Heard { get; } = new(StringComparer.Ordinal);
+
+    public bool Sees(UdpLoadPlayer other, double meters)
+    {
+        double dx = _centerX - other._centerX, dy = _centerY - other._centerY;
+        return Math.Sqrt(dx * dx + dy * dy) + _radius + other._radius <= meters;
+    }
+
+    public async Task PlayAsync(IReadOnlyDictionary<string, UdpLoadPlayer> all, Stopwatch clock, Func<bool> measuring, UdpLoadOptions options, CancellationToken ct)
+    {
+        // Reading on its own: waiting for the next step would add the timer of the system to every delay.
+        Task reading = Task.Run(async () =>
+        {
+            await foreach (Snet2Tlv tlv in Link.Inbox.ReadAllAsync(ct))
+                lock (_gate) Receive(tlv, all, measuring());
+        }, ct);
+        double next = clock.Elapsed.TotalMilliseconds;
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                next += options.StepMs;
+                List<(Snet2Tlv Tlv, bool Reliable)> output;
+                lock (_gate) output = Step(clock, options);
+                await Link.SendAsync(output, ct);
+                await Task.Delay((int)Math.Max(1, next - clock.Elapsed.TotalMilliseconds), ct);
+            }
+            await reading;
+        }
+        catch (OperationCanceledException) { /* end of the test */ }
+    }
+
+    private void Receive(Snet2Tlv tlv, IReadOnlyDictionary<string, UdpLoadPlayer> all, bool measuring)
+    {
+        if (Entities.OnMessage(tlv, Environment.TickCount64) || !measuring) return;
+        if (tlv.Tag != (byte)Snet2Tag.NodeMovement || !Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv)) return;
+        if (!all.TryGetValue(mv.PlayerId, out UdpLoadPlayer? sender) || !sender._sentAt.TryGetValue(mv.Sequence, out long sentTicks)) return;
+        long now = Stopwatch.GetTimestamp();
+        Heard.Add(mv.PlayerId);
+        DelaysMs.Add(Stopwatch.GetElapsedTime(sentTicks, now).TotalMilliseconds);
+        double dx = mv.X - _x, dy = mv.Y - _y;
+        if (dx * dx + dy * dy > NearMeters * NearMeters) { _lastNearTicks.Remove(mv.PlayerId); return; }
+        if (_lastNearTicks.TryGetValue(mv.PlayerId, out long before)) NearGapsMs.Add(Stopwatch.GetElapsedTime(before, now).TotalMilliseconds);
+        _lastNearTicks[mv.PlayerId] = now;
+    }
+
+    private List<(Snet2Tlv Tlv, bool Reliable)> Step(Stopwatch clock, UdpLoadOptions options)
+    {
+        double angle = _phase + clock.Elapsed.TotalSeconds * TurnRate;
+        _x = _centerX + Math.Cos(angle) * _radius;
+        _y = _centerY + Math.Sin(angle) * _radius;
+        double vx = -Math.Sin(angle) * _radius * TurnRate, vy = Math.Cos(angle) * _radius * TurnRate;
+        long nowMs = Environment.TickCount64;
+        if (Car == 0 && options.Entities != EntityAuthorityMode.Off && Entities.Mode != EntityAuthorityMode.Off && nowMs >= _askAtMs)
+        {
+            // The first time it only accepts the registry: the server ignores a request that arrives before that answer.
+            if (_askAtMs != 0) Entities.RequestSpawn(0x1234, _x, _y, 5, 0);
+            _askAtMs = nowMs + 500;
+        }
+        if (Car != 0) Entities.SetPose(Car, _x, _y, 5, angle, vx, vy);
+        uint sequence = ++_sequence;
+        _sentAt[sequence] = Stopwatch.GetTimestamp();
+        var node = new Snet2MovementNode(Id, sequence, _x, _y, 5, angle, vx, vy, 0, 1, 0, 0, 0,
+            Car != 0 ? 0 : -1, Car, Car != 0 ? 0x1234UL : 0UL, 1, 0, 200, 0, 0, 0f, 0f, 0, 0);
+        List<(Snet2Tlv Tlv, bool Reliable)> output = Entities.Step(nowMs);
+        output.Insert(0, (new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(node)), false));
+        return output;
+    }
+}

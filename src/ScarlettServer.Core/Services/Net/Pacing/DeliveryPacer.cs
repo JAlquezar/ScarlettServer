@@ -1,0 +1,246 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace ScarlettServer.Services.Net;
+
+/// <summary>How often a player hears about another one, by distance, and how much may be sent to each.</summary>
+public sealed record DeliveryPacerOptions
+{
+    /// <summary>Up to here every movement goes on, at most one for each turn.</summary>
+    public double NearMeters { get; init; } = 60;
+    public double MidMeters { get; init; } = 150;
+    public int MidMs { get; init; } = 60;
+    public int FarMs { get; init; } = 120;
+    /// <summary>Outside of the scope: only enough for the map and the list of players.</summary>
+    public int OutOfScopeMs { get; init; } = 2000;
+    /// <summary>For the messages that go through here. The rest (voice, reliable messages) needs the remaining part of the 1.5 Mbps.</summary>
+    public int BytesPerSecond { get; init; } = 150_000;
+}
+
+/// <summary>
+/// Delivery by turns. Instead of sending each movement to everybody as it arrives, it keeps the newest one of each player
+/// and, on each turn, it chooses for each receiver what is due: near first, then whoever has waited the longest.
+/// Only what has just arrived is sent. The receiver draws by the time of arrival, so a movement that waits here would look
+/// like a step back: when it is not its turn, or it does not fit, it leaves its place to the next one.
+/// It decides, but never touches the network.
+/// </summary>
+/// <param name="clock">Milliseconds. The one of the system jumps from 16 to 16, too much for these times.</param>
+public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<long>? clock = null)
+{
+    private const int MaxLateMoves = 600;
+    private const int FarPassMs = 250;
+    private const int BurstMs = 250;
+    private const int NearWeightMs = 30;
+    /// <summary>Without a newer one by then, the player stopped sending and this is the last word.</summary>
+    private const int LastWordMs = 250;
+
+    private sealed class Player
+    {
+        public int Bucket;
+        public double X, Y, Z;
+        public uint Sequence;
+        public uint Version;
+        public byte[] Payload = [];
+        public long ArrivedMs;
+        public bool Gone;
+
+        // As a receiver.
+        public readonly Dictionary<Player, Heard> Others = [];
+        public readonly Dictionary<uint, Pose> Poses = [];
+        public readonly List<Snet2Tlv> Details = [];
+        public double Allowance;
+        public long LastTurnMs = -1, NextFarMs;
+    }
+
+    private struct Heard
+    {
+        public uint Version;
+        public long AtMs;
+    }
+
+    private sealed class Pose
+    {
+        public byte[]? Payload;
+        public double Meters;
+        public long ArrivedMs, SentMs;
+    }
+
+    /// <param name="Urgency">Times that it has waited its interval.</param>
+    private readonly record struct Due(double Urgency, Player? Mover, uint NetId, byte[] Payload);
+
+    private readonly Func<long> _clock = clock ?? (() => Stopwatch.GetTimestamp() * 1000 / Stopwatch.Frequency);
+    private readonly object _gate = new();
+    private readonly DeliveryPacerOptions _opt = options ?? new DeliveryPacerOptions();
+    private readonly Dictionary<string, Player> _players = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SpatialGrid<Player> _grid = new();
+    private readonly List<Player> _near = [];
+    private readonly List<Due> _due = [];
+    private long _nowMs, _previousTurnMs, _dueBytes;
+
+    /// <summary>Messages that had to wait because the receiver had already used its share.</summary>
+    public long Postponed { get; private set; }
+
+    /// <summary>The newest movement of a player, ready to be sent. One that was overtaken on the way is ignored.</summary>
+    public void OfferMovement(string playerId, int bucket, double x, double y, double z, uint sequence, byte[] payload)
+    {
+        lock (_gate)
+        {
+            Player p = Of(playerId);
+            int ahead = unchecked((int)(sequence - p.Sequence));
+            if (p.Version != 0 && sequence != 0 && ahead <= 0 && ahead > -MaxLateMoves) return;
+            (p.Bucket, p.X, p.Y, p.Z, p.Sequence, p.Payload, p.ArrivedMs) = (bucket, x, y, z, sequence, payload, _clock());
+            p.Version++;
+        }
+    }
+
+    /// <summary>The newest pose of an entity for somebody that has it. A later one takes its place.</summary>
+    public void OfferPose(string receiverId, uint netId, double meters, byte[] payload)
+    {
+        lock (_gate)
+        {
+            ref Pose? pose = ref CollectionsMarshal.GetValueRefOrAddDefault(Of(receiverId).Poses, netId, out _);
+            pose ??= new Pose { SentMs = long.MinValue / 2 };
+            (pose.Payload, pose.Meters, pose.ArrivedMs) = (payload, meters, _clock());
+        }
+    }
+
+    /// <summary>Something that no later message repeats, such as the damage of a vehicle: it goes in the next turn, always.</summary>
+    public void OfferDetail(string receiverId, Snet2Tlv message)
+    {
+        lock (_gate) Of(receiverId).Details.Add(message);
+    }
+
+    /// <summary>The player left, or opened another connection and has to hear everything again.</summary>
+    public void Forget(string playerId)
+    {
+        lock (_gate)
+        {
+            if (!_players.Remove(playerId, out Player? gone)) return;
+            gone.Gone = true;
+            foreach (Player p in _players.Values) p.Others.Remove(gone);
+        }
+    }
+
+    public void Clear()
+    {
+        lock (_gate) _players.Clear();
+    }
+
+    /// <summary>Puts everybody in the grid. Once for each turn, before asking for anybody.</summary>
+    public void BeginTurn()
+    {
+        lock (_gate)
+        {
+            _nowMs = _clock();
+            _grid.Clear();
+            foreach (Player p in _players.Values)
+                if (p.Version != 0) _grid.Add(p.Bucket, p.X, p.Y, p);
+        }
+    }
+
+    /// <summary>What a receiver gets in this turn, the most urgent first.</summary>
+    /// <param name="scopeMeters">Zero means that everybody is near enough.</param>
+    public List<Snet2Tlv> TakeTurn(string receiverId, int bucket, double scopeMeters)
+    {
+        lock (_gate)
+        {
+            long nowMs = _nowMs;
+            Player me = Of(receiverId);
+            long elapsed = me.LastTurnMs < 0 ? BurstMs : Math.Clamp(nowMs - me.LastTurnMs, 0, BurstMs);
+            _previousTurnMs = me.LastTurnMs;
+            me.LastTurnMs = nowMs;
+            me.Allowance = Math.Min(me.Allowance + _opt.BytesPerSecond * elapsed / 1000.0, _opt.BytesPerSecond * BurstMs / 1000.0);
+
+            bool farPass = nowMs >= me.NextFarMs;
+            if (farPass)
+            {
+                me.NextFarMs = nowMs + FarPassMs;
+                DropOldPoses(me, nowMs);
+            }
+            _due.Clear();
+            _dueBytes = 0;
+            CollectMovements(me, bucket, scopeMeters, nowMs, farPass);
+            foreach ((uint netId, Pose pose) in me.Poses)
+                if (pose.Payload is { } payload) AddIfDue(null, netId, payload, IntervalAt(pose.Meters), nowMs - pose.SentMs, pose.ArrivedMs, nowMs);
+
+            var turn = new List<Snet2Tlv>(me.Details.Count + _due.Count);
+            foreach (Snet2Tlv detail in me.Details)
+            {
+                turn.Add(detail);
+                me.Allowance -= SizeOf(detail.Payload);
+            }
+            me.Details.Clear();
+            if (_dueBytes > me.Allowance) _due.Sort(static (a, b) => b.Urgency.CompareTo(a.Urgency));
+            foreach (Due d in _due)
+            {
+                if (me.Allowance < SizeOf(d.Payload)) { Postponed++; continue; }
+                me.Allowance -= SizeOf(d.Payload);
+                if (d.Mover is { } mover)
+                {
+                    me.Others[mover] = new Heard { Version = mover.Version, AtMs = nowMs };
+                    turn.Add(new Snet2Tlv((byte)Snet2Tag.NodeMovement, d.Payload));
+                }
+                else
+                {
+                    Pose pose = me.Poses[d.NetId];
+                    (pose.Payload, pose.SentMs) = (null, nowMs);
+                    turn.Add(new Snet2Tlv((byte)Snet2Tag.EntitySnapshot, d.Payload));
+                }
+            }
+            return turn;
+        }
+    }
+
+    private void CollectMovements(Player me, int bucket, double scope, long nowMs, bool farPass)
+    {
+        // Somebody that has not said where they are hears about everybody, like without turns.
+        bool placed = me.Version != 0 && scope > 0;
+        IEnumerable<Player> candidates = _players.Values;
+        if (placed && !farPass)
+        {
+            _near.Clear();
+            _grid.Near(bucket, me.X, me.Y, scope, _near);
+            candidates = _near;
+        }
+        foreach (Player other in candidates)
+        {
+            if (ReferenceEquals(other, me) || other.Version == 0 || other.Gone || other.Bucket != bucket) continue;
+            bool known = me.Others.TryGetValue(other, out Heard heard);
+            if (known && heard.Version == other.Version) continue;
+            long waited = known ? nowMs - heard.AtMs : long.MaxValue / 2;
+            double meters = placed ? Distance(me, other) : _opt.MidMeters;
+            AddIfDue(other, 0, other.Payload, placed && meters > scope ? _opt.OutOfScopeMs : IntervalAt(meters), waited, other.ArrivedMs, nowMs);
+        }
+    }
+
+    private int IntervalAt(double meters) => meters <= _opt.NearMeters ? 0 : meters <= _opt.MidMeters ? _opt.MidMs : _opt.FarMs;
+
+    private void AddIfDue(Player? mover, uint netId, byte[] payload, int everyMs, long waitedMs, long arrivedMs, long nowMs)
+    {
+        bool isNew = arrivedMs >= _previousTurnMs || nowMs - arrivedMs >= LastWordMs;
+        if (waitedMs < everyMs || !isNew) return;
+        _dueBytes += SizeOf(payload);
+        // Waiting makes anybody urgent in the end, only that sooner for the near ones.
+        _due.Add(new Due(Math.Min(waitedMs, 60_000) / (double)Math.Max(everyMs, NearWeightMs), mover, netId, payload));
+    }
+
+    private void DropOldPoses(Player me, long nowMs)
+    {
+        foreach ((uint netId, Pose pose) in me.Poses)
+            if (pose.Payload is null && nowMs - pose.SentMs > 10_000) me.Poses.Remove(netId);
+    }
+
+    private Player Of(string playerId)
+    {
+        ref Player? p = ref CollectionsMarshal.GetValueRefOrAddDefault(_players, playerId, out _);
+        return p ??= new Player();
+    }
+
+    private static int SizeOf(byte[] payload) => 3 + payload.Length;
+
+    private static double Distance(Player a, Player b)
+    {
+        double dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
+        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+    }
+}

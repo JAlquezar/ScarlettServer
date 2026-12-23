@@ -57,7 +57,9 @@ public sealed record EntityRegistryOptions
 public sealed record EntityPeerUpdate(
     string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false, bool Offer = false, uint Sequence = 0);
 
-public sealed record EntityOutboundMessage(string PlayerId, byte Tag, byte[] Payload, bool Reliable);
+/// <param name="PoseOf">Entity of a pose that the next one makes useless. Zero for what nobody repeats.</param>
+/// <param name="Meters">From that entity to the player that receives it.</param>
+public sealed record EntityOutboundMessage(string PlayerId, byte Tag, byte[] Payload, bool Reliable, uint PoseOf = 0, double Meters = 0);
 
 /// <summary>Messages produced by one registry operation. The caller sends them once the registry lock is free.</summary>
 public sealed class EntityOutboundBatch
@@ -67,6 +69,9 @@ public sealed class EntityOutboundBatch
 
     internal void Add(string playerId, Snet2Tag tag, byte[] payload, bool reliable) =>
         Messages.Add(new EntityOutboundMessage(playerId, (byte)tag, payload, reliable));
+
+    internal void AddPose(string playerId, uint netId, double meters, byte[] payload) =>
+        Messages.Add(new EntityOutboundMessage(playerId, (byte)Snet2Tag.EntitySnapshot, payload, Reliable: false, netId, meters));
 }
 
 public sealed record EntityView(

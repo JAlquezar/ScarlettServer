@@ -17,7 +17,7 @@ public sealed partial class ScarlettUdpRelay
             if (owner.IsCut(remote)) return;
             try
             {
-                _ = udp.SendAsync(datagram.ToArray(), datagram.Length, remote);
+                _ = udp.SendAsync(datagram, remote);
                 Interlocked.Increment(ref owner._packetsForwarded);
             }
             catch { /* Ignore transient UDP send error */ }
@@ -31,7 +31,7 @@ public sealed partial class ScarlettUdpRelay
     private void InitSnet2(string baseDir)
     {
         string keyPath = Path.Combine(baseDir, "data", "server_identity.key");
-        _snet2 = new Snet2ServerTransport(keyPath) { Authority = _authority, InitialBucket = BaseBucketOf, EntityTraffic = _entities.Mode != EntityAuthorityMode.Off };
+        _snet2 = new Snet2ServerTransport(keyPath) { Authority = _authority, InitialBucket = BaseBucketOf, EntityTraffic = _entities.Mode != EntityAuthorityMode.Off, PreferredCipher = _cipher };
     }
 
     private void ShutdownSnet2() => _snet2 = null;
@@ -42,7 +42,7 @@ public sealed partial class ScarlettUdpRelay
         Snet2NodeStore n = _snet2.Nodes;
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"SNET2: sessions={_snet2.ActiveSessionCount} handshakes={Interlocked.Read(ref _snet2.HandshakesCompleted)} aeadFail={Interlocked.Read(ref _snet2.AeadDecryptFailures)} replayDrop={Interlocked.Read(ref _snet2.ReplayRejected)} cookieDrop={Interlocked.Read(ref _snet2.CookiesRejected)} sessionDrop={Interlocked.Read(ref _snet2.SessionsRejected)} limitDrop={PacketsDroppedByLimits} parkedSkip={n.ParkedThrottleSkips} egressDrop={n.EgressDrops}");
+            $"SNET2: sessions={_snet2.ActiveSessionCount} handshakes={Interlocked.Read(ref _snet2.HandshakesCompleted)} aeadFail={Interlocked.Read(ref _snet2.AeadDecryptFailures)} replayDrop={Interlocked.Read(ref _snet2.ReplayRejected)} cookieDrop={Interlocked.Read(ref _snet2.CookiesRejected)} sessionDrop={Interlocked.Read(ref _snet2.SessionsRejected)} limitDrop={PacketsDroppedByLimits} parkedSkip={n.ParkedThrottleSkips} egressDrop={n.EgressDrops} cipher={CipherOption.Normalize(_cipher == Snet2Cipher.AesGcm ? CipherOption.Aes : "")} aesReady={_snet2.GetAllSessions().Count(s => s.Cipher.HasAes)} {FormatDelivery()}");
     }
 
     public bool SetPlayerRoutingBucket(string playerId, int bucketId, string weather = "", short hour = -1, short minute = -1)
@@ -117,6 +117,7 @@ public sealed partial class ScarlettUdpRelay
                 ? grant.Username : peer.PlayerId;
             await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
             peer.CachedExtrasSessionId = dispatch.SessionId;
+            _pacer.Forget(peer.PlayerId);
             ResetEntityPeer(peer.PlayerId);
         }
 
@@ -181,12 +182,13 @@ public sealed partial class ScarlettUdpRelay
         }
 
         byte[] encoded = Snet2NodeCodecs.EncodeMovement(mv);
-        var tlvList = new[] { new Snet2Tlv((byte)Snet2Tag.NodeMovement, encoded) };
-        double scope = _worldSync?.ScopeRadiusMeters ?? 350.0;
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-
-        if (_snet2 is not null)
+        if (_batching)
+            _pacer.OfferMovement(mv.PlayerId, sender.BucketId, mv.X, mv.Y, mv.Z, mv.Sequence, encoded);
+        else if (_snet2 is not null)
         {
+            var tlvList = new[] { new Snet2Tlv((byte)Snet2Tag.NodeMovement, encoded) };
+            double scope = _worldSync?.ScopeRadiusMeters ?? 350.0;
+            DateTimeOffset now = DateTimeOffset.UtcNow;
             foreach (Snet2ServerSession target in _snet2.GetAllSessions())
             {
                 if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase)) continue;
@@ -201,8 +203,8 @@ public sealed partial class ScarlettUdpRelay
             }
         }
 
-        string textWire = BuildLegacySyncFromMovement(mv);
-        byte[] textBytes = Encoding.UTF8.GetBytes(textWire);
+        if (!AllowLegacyText) return;
+        byte[] textBytes = Encoding.UTF8.GetBytes(BuildLegacySyncFromMovement(mv));
         foreach (var kv in _peers)
         {
             if (kv.Key == sender.Key || kv.Value.IsSnet2 || kv.Value.BucketId != sender.BucketId) continue;

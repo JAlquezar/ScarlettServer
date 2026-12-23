@@ -30,8 +30,10 @@ public static class EntityMessagePump
         }
     }
 
-    public static void Send(Snet2ServerTransport transport, ISnet2PacketSink sink, EntityOutboundBatch batch, long nowMs)
+    /// <param name="pacer">With delivery by turns, the poses wait there. The reliable messages always leave now.</param>
+    public static void Send(Snet2ServerTransport transport, ISnet2PacketSink sink, EntityOutboundBatch batch, long nowMs, DeliveryPacer? pacer = null)
     {
+        if (pacer is not null) batch = HandOver(batch, pacer);
         if (batch.IsEmpty) return;
         foreach (IGrouping<string, EntityOutboundMessage> group in batch.Messages.GroupBy(m => m.PlayerId, StringComparer.OrdinalIgnoreCase))
         {
@@ -45,5 +47,17 @@ public static class EntityMessagePump
             if (reliable) transport.FlushReliable(session, sink, nowMs);
             transport.SendPacked(session, sink, group.Where(m => !m.Reliable).Select(m => new Snet2Tlv(m.Tag, m.Payload)).ToList(), nowMs, critical: false);
         }
+    }
+
+    private static EntityOutboundBatch HandOver(EntityOutboundBatch batch, DeliveryPacer pacer)
+    {
+        var reliable = new EntityOutboundBatch();
+        foreach (EntityOutboundMessage m in batch.Messages)
+        {
+            if (m.Reliable) reliable.Messages.Add(m);
+            else if (m.PoseOf != 0) pacer.OfferPose(m.PlayerId, m.PoseOf, m.Meters, m.Payload);
+            else pacer.OfferDetail(m.PlayerId, new Snet2Tlv(m.Tag, m.Payload));
+        }
+        return reliable;
     }
 }

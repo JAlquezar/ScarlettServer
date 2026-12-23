@@ -52,6 +52,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public DateTimeOffset LastMuteNotifyUtc = DateTimeOffset.MinValue;
     }
 
+    private const int SocketBufferBytes = 4 << 20;
     private readonly ConcurrentDictionary<string, PeerEntry> _peers = new(StringComparer.Ordinal);
     private readonly AreaHostCoordinator _areaHost = new();
     private UdpClient? _udp;
@@ -89,6 +90,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         InitSnet2(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir);
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
+        _udp.Client.ReceiveBufferSize = SocketBufferBytes; // the system default holds a few milliseconds of a full server
+        _udp.Client.SendBufferSize = SocketBufferBytes;
         if (OperatingSystem.IsWindows())
         {
             try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null); } catch { /* Windows only */ }
@@ -98,6 +101,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _ = CleanupAndBroadcastLoopAsync(_cts.Token);
         _ = AreaHostLoopAsync(_cts.Token);
         _ = MaintenancePumpSnet2Async(_cts.Token);
+        _ = DeliveryLoopAsync(_cts.Token);
         Line?.Invoke($"[udp-relay] Scarlett SNET2+UDP activo en 0.0.0.0:{port}");
     }
 
@@ -106,7 +110,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _cts?.Cancel();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
-        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2();
+        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)

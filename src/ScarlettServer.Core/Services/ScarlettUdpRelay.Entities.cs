@@ -27,7 +27,7 @@ public sealed partial class ScarlettUdpRelay
         {
             EntityOutboundBatch batch = action(nowMs);
             if (!batch.IsEmpty && _snet2 is { } transport && _udp is { } udp)
-                EntityMessagePump.Send(transport, new UdpSnet2Sink(udp, this), batch, nowMs);
+                EntityMessagePump.Send(transport, new UdpSnet2Sink(udp, this), batch, nowMs, _batching ? _pacer : null);
         }
     }
 

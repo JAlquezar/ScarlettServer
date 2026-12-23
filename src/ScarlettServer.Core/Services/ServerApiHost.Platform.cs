@@ -53,8 +53,9 @@ public sealed partial class ServerApiHost
         CoreEconomy.ReloadFromResources(Resources);
         if (UdpRelay is not null)
         {
-            UdpRelay.AntiCheat.UpdatePolicy(_config.AntiCheatEnabled, _config.AntiCheatStrikeKickThreshold);
-            EmitLog("INFO", "host", $"[anticheat] enabled={_config.AntiCheatEnabled} (2P sync pass)");
+            // The rules with strikes stay off: their data was full of false positives. See AntiCheatRecorder.
+            UdpRelay.AntiCheat.UpdatePolicy(false, _config.AntiCheatStrikeKickThreshold);
+            EmitLog("INFO", "host", $"[anticheat] mode={_config.AntiCheat}");
             UdpRelay.VoiceBlocks = VoiceBlocks;
         }
         Webhooks.StartWorker();
@@ -101,17 +102,18 @@ public sealed partial class ServerApiHost
             && double.TryParse(payload.GetValueOrDefault("y"), NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
             && double.TryParse(payload.GetValueOrDefault("z"), NumberStyles.Float, CultureInfo.InvariantCulture, out double z))
         {
-            UdpRelay.AntiCheat.RegisterServerTeleport(playerId, x, y, z, "teleport");
+            UdpRelay.ExpectTeleport(playerId, x, y, z, "teleport");
         }
         else if (type == "creator")
         {
-            UdpRelay.AntiCheat.RegisterServerTeleport(playerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "creator");
+            UdpRelay.ExpectTeleport(playerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "creator");
         }
         else if (type == "godmode")
         {
             bool gm = payload.GetValueOrDefault("enabled")?.Equals("true", StringComparison.OrdinalIgnoreCase) == true
                 || payload.GetValueOrDefault("value") == "1";
             UdpRelay.AntiCheat.SetServerGodmode(playerId, gm);
+            UdpRelay.Recorder.SetUntouchable(playerId, gm);
         }
     }
 

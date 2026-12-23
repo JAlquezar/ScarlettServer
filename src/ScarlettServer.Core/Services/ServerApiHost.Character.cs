@@ -56,6 +56,7 @@ public sealed partial class ServerApiHost
         }
 
         rec.Appearance ??= new CharacterAppearance();
+        UdpRelay?.RememberPlace(rec.PlayerId, rec.Stats.PosX, rec.Stats.PosY, rec.Stats.PosZ, reported: false);
         await WriteJsonAsync(ctx.Response, 200, new
         {
             ok = true,
@@ -139,7 +140,7 @@ public sealed partial class ServerApiHost
         }
 
         if (body.Completed)
-            UdpRelay?.AntiCheat.RegisterServerTeleport(session.PlayerId, _config.WorldSpawnX, _config.WorldSpawnY, _config.WorldSpawnZ, "creator_finish");
+            UdpRelay?.ExpectTeleport(session.PlayerId, _config.WorldSpawnX, _config.WorldSpawnY, _config.WorldSpawnZ, "creator_finish");
 
         EmitLog("INFO", "character", $"Saved appearance for {session.Username} ({updated.Appearance.BaseType}, {updated.Appearance.Items.Count} items)");
         StateChanged?.Invoke();
@@ -176,7 +177,7 @@ public sealed partial class ServerApiHost
             ["y"] = _config.CreatorSpawnY.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["z"] = _config.CreatorSpawnZ.ToString(System.Globalization.CultureInfo.InvariantCulture),
         });
-        UdpRelay?.AntiCheat.RegisterServerTeleport(req.PlayerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "admin_creator");
+        UdpRelay?.ExpectTeleport(req.PlayerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "admin_creator");
         Logs.WriteAudit("RemoteAPI", "open_creator", req.PlayerId, req.ResetCompleted ? "reset" : "open");
         StateChanged?.Invoke();
         await WriteJsonAsync(ctx.Response, 200, new { ok = true, playerId = req.PlayerId });

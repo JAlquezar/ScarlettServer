@@ -24,7 +24,7 @@ public sealed class Snet2ServerSession
     public required string SessionToken { get; set; }
     public required IPEndPoint EndPoint { get; set; }
     public required byte[] ClientEdPublicKey { get; init; }
-    public required Snet2SessionKeys Keys { get; init; }
+    public required Snet2PacketCipher Cipher { get; init; }
     public required Snet2Caps NegotiatedCaps { get; init; }
     public required byte[] ClientAuthHash { get; init; }
     public required byte[] ServerHelloPacket { get; init; }
@@ -43,7 +43,7 @@ public sealed class Snet2ServerSession
 
 /// <summary>
 /// SNET2 authenticated encrypted UDP server transport:
-/// 4-step handshake (Cookie anti-amp + Ed25519 + X25519 + ServerIdentity), ChaCha20-Poly1305 AEAD,
+/// 4-step handshake (Cookie anti-amp + Ed25519 + X25519 + ServerIdentity), ChaCha20-Poly1305 or AES-GCM,
 /// 256-packet anti-replay, reliable lanes, QPC clock echo, Routing Buckets, and join-burst pacing.
 /// </summary>
 public sealed partial class Snet2ServerTransport
@@ -105,6 +105,7 @@ public sealed partial class Snet2ServerTransport
                 HandleClientAuth(remote, raw, sink, nowMs, nowUtc, out dispatch);
                 return true;
             case Snet2PacketKind.EncryptedData:
+            case Snet2PacketKind.EncryptedDataAes:
                 HandleEncryptedData(remote, raw, sink, nowMs, nowUtc, out dispatch);
                 return true;
             default:
@@ -112,15 +113,16 @@ public sealed partial class Snet2ServerTransport
         }
     }
 
+    /// <summary>
+    /// What the server closes its packets with, for the sessions that agreed on it; the others stay on ChaCha20.
+    /// Each packet says which one it uses, so a change takes effect with the next one and the client follows it.
+    /// </summary>
+    public Snet2Cipher PreferredCipher { get; set; }
+
     public void SendToSession(Snet2ServerSession session, ISnet2PacketSink sink, IReadOnlyList<Snet2Tlv> tlvs, long nowMs, bool critical = false)
     {
         if (tlvs.Count == 0) return;
-        byte[] pkt = Snet2Wire.SealEncryptedPacket(
-            session.SessionId,
-            Interlocked.Increment(ref session.NextSendSeq),
-            session.Keys.S2CIv,
-            session.Keys.S2CKey,
-            tlvs);
+        byte[] pkt = session.Cipher.Seal(session.SessionId, Interlocked.Increment(ref session.NextSendSeq), tlvs, PreferredCipher);
         if (_nodes.TryConsumeEgressBudget(session.PlayerId, pkt.Length, nowMs, critical))
             sink.SendRaw(session.EndPoint, pkt);
     }
@@ -195,9 +197,7 @@ public sealed partial class Snet2ServerTransport
             return;
         }
 
-        Span<byte> nonce = stackalloc byte[12];
-        Snet2Aead.BuildNonce12(sess.Keys.C2SIv, seq, nonce);
-        if (!Snet2Aead.TryOpen(sess.Keys.C2SKey, nonce, raw[..Snet2Wire.EncryptedHeaderSize], raw[Snet2Wire.EncryptedHeaderSize..], out byte[] plain))
+        if (!sess.Cipher.TryOpen(raw, out byte[] plain))
         {
             Interlocked.Increment(ref AeadDecryptFailures);
             return;

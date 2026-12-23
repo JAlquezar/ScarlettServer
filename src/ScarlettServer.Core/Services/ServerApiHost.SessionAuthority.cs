@@ -66,6 +66,9 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
         UdpRelay.AllowLegacyText = _config.AllowLegacyTextProtocol;
         EntityAuthorityOption.TryParse(_config.EntityAuthority, out EntityAuthorityMode entities);
         UdpRelay.SetEntityAuthority(entities);
+        UdpRelay.Cipher = CipherOption.Parse(_config.Cipher);
+        UdpRelay.Batching = _config.NetBatching;
+        UdpRelay.Recording = AntiCheatOption.IsRecording(_config.AntiCheat);
     }
 
     /// <summary>Ids travel inside '|' separated messages and one length byte, and bots own a prefix.</summary>

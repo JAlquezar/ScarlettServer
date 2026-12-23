@@ -48,17 +48,17 @@ internal sealed class UdpTestServer : IAsyncDisposable
         return doc.RootElement.GetProperty("sessionToken").GetString()!;
     }
 
-    public Snet2UdpClient Client(string playerId, string token, byte[]? sessionSeed = null)
+    public Snet2UdpClient Client(string playerId, string token, byte[]? sessionSeed = null, Snet2Caps? caps = null)
     {
-        var c = new Snet2UdpClient(Config.RelayPort, playerId, token, sessionSeed ?? JoinHelper.SessionSeedOf(playerId));
+        var c = new Snet2UdpClient(Config.RelayPort, playerId, token, sessionSeed ?? JoinHelper.SessionSeedOf(playerId), caps: caps);
         _clients.Add(c);
         return c;
     }
 
     /// <summary>Joins, connects and places a player.</summary>
-    public async Task<Snet2UdpClient> EnterAsync(string playerId, string name, double x = 0, byte[]? sessionSeed = null)
+    public async Task<Snet2UdpClient> EnterAsync(string playerId, string name, double x = 0, byte[]? sessionSeed = null, Snet2Caps? caps = null)
     {
-        Snet2UdpClient c = Client(playerId, await JoinAsync(playerId, name, sessionSeed: sessionSeed), sessionSeed);
+        Snet2UdpClient c = Client(playerId, await JoinAsync(playerId, name, sessionSeed: sessionSeed), sessionSeed, caps);
         Assert.True(await c.ConnectAsync(TimeSpan.FromSeconds(3)), $"{playerId} could not connect");
         await c.SendTextAsync(Sync(playerId, x));
         await WaitUntil(() => Host.WorldSync.GetSnapshot().Entities.Any(e => e.PlayerId == playerId));
@@ -67,6 +67,15 @@ internal sealed class UdpTestServer : IAsyncDisposable
 
     public static string Sync(string playerId, double x, int health = 200, string name = "forged") =>
         FormattableString.Invariant($"SYNC:{playerId}|{x}|0|0|0|0|0|{name}|0|0|0|0|0|1|0|0|0|-1|0x0|0x0|{health}");
+
+    /// <summary>A movement as the native client sends it.</summary>
+    public static Snet2Tlv Movement(string playerId, uint sequence, double x, double y = 0, double velX = 0, uint car = 0, int health = 200) =>
+        new((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(new Snet2MovementNode(
+            playerId, sequence, x, y, 0, 0, velX, 0, 0, 1, 0, 0, 0, car != 0 ? 0 : -1, car, car != 0 ? 1UL : 0UL, 1, 0, health, 0, 0, 0f, 0f, 0, 0)));
+
+    public static bool IsMovement(Snet2Tlv t, string playerId, double x) =>
+        t.Tag == (byte)Snet2Tag.NodeMovement && Snet2NodeCodecs.TryDecodeMovement(t.Payload, out Snet2MovementNode mv)
+        && mv.PlayerId == playerId && Math.Abs(mv.X - x) < 0.01;
 
     public static async Task WaitUntil(Func<bool> condition, int timeoutMs = 3000)
     {

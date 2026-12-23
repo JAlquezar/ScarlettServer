@@ -124,7 +124,10 @@ public sealed partial class ServerApiHost
             session.LastSeenUtc = DateTimeOffset.UtcNow;
             PlayerRecord? rec = null;
             if (req is not null)
+            {
                 rec = Players.MergeLiveSync(session.PlayerId, req.Cash, req.Health, req.X, req.Y, req.Z);
+                UdpRelay?.RememberPlace(session.PlayerId, req.X, req.Y, req.Z, reported: true);
+            }
             await WriteJsonAsync(ctx.Response, 200, new
             {
                 ok = true,

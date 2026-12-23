@@ -140,13 +140,13 @@ public sealed partial class ScarlettUdpRelay
 
     private async Task HandleHitPacketAsync(UdpClient udp, PeerEntry sender, string payload, CancellationToken ct)
     {
-        if (!(_worldSync?.IsPvpAllowed ?? true)
-            || !ConsumeWindowQuota(ref sender.HitWindowStartUtc, ref sender.HitsInWindow, DateTimeOffset.UtcNow, 12))
-            return;
-
+        if (!(_worldSync?.IsPvpAllowed ?? true)) return;
         string[] parts = payload.Split('|');
-        if (parts.Length < 4 || !int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out int rawDmg))
-            return;
+        bool readable = parts.Length >= 4 && int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
+        if (readable && _recording && !BotSimulatorService.IsBotId(sender.PlayerId) && FindPeerByPlayerId(parts[1]) is { } hit)
+            Note(Recorder.OnHit(sender.PlayerId, hit.PlayerId, int.Parse(parts[3], CultureInfo.InvariantCulture), Environment.TickCount64));
+        if (!ConsumeWindowQuota(ref sender.HitWindowStartUtc, ref sender.HitsInWindow, DateTimeOffset.UtcNow, 12) || !readable) return;
+        int rawDmg = int.Parse(parts[3], CultureInfo.InvariantCulture);
 
         PeerEntry? victim = FindPeerByPlayerId(parts[1]);
         if (victim is null || ReferenceEquals(victim, sender) || victim.BucketId != sender.BucketId)

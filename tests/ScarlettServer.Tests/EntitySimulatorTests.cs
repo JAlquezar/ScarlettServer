@@ -35,6 +35,21 @@ public sealed class EntitySimulatorTests(ITestOutputHelper output)
         Assert.InRange(r.MaxAmbient, 0, 6 * (24 + 32));
     }
 
+    [Theory]
+    [InlineData(EntityAuthorityMode.Vehicles, false)]
+    [InlineData(EntityAuthorityMode.All, false)]
+    [InlineData(EntityAuthorityMode.All, true)]
+    public void WithDeliveryByTurns_EverybodyStillAgrees(EntityAuthorityMode mode, bool awful)
+    {
+        EntitySimReport r = EntitySimulator.RunRandomSession(6, 60, mode, awful ? Awful : Bad, seed: 1, batching: true);
+        output.WriteLine(r.ToString());
+        Assert.True(r.Ok, string.Join('\n', r.Problems));
+        Assert.True(r.PosesAccepted > 500, "Nothing moved");
+        Assert.True(r.Returns == 0, string.Join('\n', r.ReturnDetails));
+        Assert.InRange(r.LongestDoubleOwnerMs, 0, 2500);
+        Assert.InRange(r.LongestOwnerlessMs, 0, 1000);
+    }
+
     [Fact]
     public void TwoPlayersTogether_DoNotPassTheTrafficAround()
     {

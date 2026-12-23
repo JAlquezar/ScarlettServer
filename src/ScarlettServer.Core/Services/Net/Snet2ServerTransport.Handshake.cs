@@ -93,10 +93,11 @@ public sealed partial class Snet2ServerTransport
             return;
 
         uint sid = NewSessionId();
-        Snet2Caps caps = auth.RequestedCaps & (Snet2Caps.AllImplemented | Snet2Caps.EntityAuthority);
+        Snet2Caps caps = auth.RequestedCaps & (Snet2Caps.AllImplemented | Snet2Caps.EntityAuthority
+            | (Snet2PacketCipher.IsAesAvailable ? Snet2Caps.AesGcm : Snet2Caps.None));
         byte[] helloPkt = Snet2Wire.BuildServerHello(
             auth.Protocol, sid, caps, auth.Nonce16, srvXPub, _serverEdPub, authHash, _serverEdSeed, out byte[] fullHash);
-        Snet2SessionKeys keys = Snet2Aead.DeriveSessionKeys(shared, fullHash);
+        var cipher = new Snet2PacketCipher(Snet2Aead.DeriveSessionKeys(shared, fullHash), caps, isServer: true);
         CryptographicOperations.ZeroMemory(shared);
 
         int bucket = InitialBucket?.Invoke(grant.PlayerId) ?? _nodes.GetPlayerBucket(grant.PlayerId);
@@ -109,7 +110,7 @@ public sealed partial class Snet2ServerTransport
             ClientEdPublicKey = auth.ClientEdPub,
             ClientAuthHash = authHash,
             ServerHelloPacket = helloPkt,
-            Keys = keys,
+            Cipher = cipher,
             NegotiatedCaps = caps,
             BucketId = bucket,
             LastSeenUtc = nowUtc,

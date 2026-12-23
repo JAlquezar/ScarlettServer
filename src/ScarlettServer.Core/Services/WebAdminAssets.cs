@@ -206,7 +206,7 @@ button.accent:hover { filter:brightness(1.08); }
       api("/api/admin/logs")
     ]);
     byId("proMetrics").textContent =
-      `AC v2 checks=${ac.checks} viol=${ac.violations} | Webhooks pending=${wh.pending} ok=${wh.delivered} dead=${wh.deadLetter}`;
+      `AC ${ac.mode} checks=${ac.checks} viol=${ac.violations} | Webhooks pending=${wh.pending} ok=${wh.delivered} dead=${wh.deadLetter}`;
     const staffBox = byId("staffBox");
     clearEl(staffBox);
     const pending = (st.approvals || []).filter((a) => a.status === "pending");

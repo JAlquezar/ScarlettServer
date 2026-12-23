@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -11,21 +10,35 @@ using ScarlettServer.Services.Security;
 
 namespace ScarlettServer.Services.LoadTest;
 
-public sealed record UdpLoadOptions(int Clients = 32, int Seconds = 20, EntityAuthorityMode Entities = EntityAuthorityMode.Vehicles);
+/// <param name="Spread">False puts everybody in the same place, the worst case. True places them over the map.</param>
+public sealed record UdpLoadOptions(
+    int Clients = 32, int Seconds = 20, EntityAuthorityMode Entities = EntityAuthorityMode.Vehicles,
+    bool Spread = false, bool Batching = false, string Cipher = CipherOption.ChaCha, int StepMs = 50)
+{
+    /// <summary>Between neighbours when they are spread. With the usual scope, each one has about nine around.</summary>
+    public const double SpreadMeters = 200;
+}
 
 public sealed record UdpLoadReport(
-    int Clients, int Connected, double Seconds, string Entities, double ServerCpuPercent, double GeneratorCpuPercent, double ServerMemoryMb,
-    double DownKbpsPerClient, double UpKbpsPerClient, long Expected, long Received, double DelayP50Ms, double DelayP95Ms,
-    int Vehicles, double CopiesReadyPercent)
+    UdpLoadOptions Options, int Connected, double Seconds, double ServerCpuPercent, double GeneratorCpuPercent, double ServerMemoryMb,
+    double DownKbpsPerClient, double DownKbpsMax, double UpKbpsPerClient, double PacketsPerClientSecond, long PacketsSent, long PacketsReceived,
+    double DelayP50Ms, double DelayP95Ms, double NearGapP50Ms, double NearGapP95Ms, int SilentPairs, int Vehicles, double CopiesReadyPercent)
 {
-    public double LossPercent => Expected == 0 ? 100 : 100.0 * (Expected - Received) / Expected;
+    /// <summary>
+    /// Packets of the server that never arrived, by the gaps in their numbers. What the server decides not to repeat to
+    /// somebody far away is not a loss: that shows in the time between two movements of the near ones.
+    /// </summary>
+    public double LossPercent => PacketsSent == 0 ? 100 : 100.0 * (PacketsSent - PacketsReceived) / PacketsSent;
 
     /// <summary>Everybody in, almost nothing lost and the movements arriving in time.</summary>
-    public bool Ok => Connected == Clients && LossPercent < 2 && DelayP95Ms < 100
-        && (Entities == EntityAuthorityOption.Off || CopiesReadyPercent > 98);
+    public bool Ok => Connected == Options.Clients && LossPercent < 2 && DelayP95Ms < 100 && SilentPairs == 0
+        && (Options.Entities == EntityAuthorityMode.Off || CopiesReadyPercent > 98);
+
+    /// <summary>The budget of the load report: 60 % of a core, 30 ms, 0.5 % and 1.5 Mbps.</summary>
+    public bool WithinBudget => Ok && ServerCpuPercent < 60 && DelayP95Ms < 30 && LossPercent < 0.5 && DownKbpsPerClient <= 1500;
 
     public override string ToString() => FormattableString.Invariant(
-        $"UDP_LOAD ok={Ok} clients={Connected}/{Clients} seconds={Seconds:0} entities={Entities} serverCpu={ServerCpuPercent:0}%core generatorCpu={GeneratorCpuPercent:0}%core serverMem={ServerMemoryMb:0}MB down={DownKbpsPerClient:0}kbps up={UpKbpsPerClient:0}kbps received={Received}/{Expected} loss={LossPercent:0.00}% delayP50={DelayP50Ms:0.0}ms delayP95={DelayP95Ms:0.0}ms vehicles={Vehicles} copies={CopiesReadyPercent:0.0}%");
+        $"UDP_LOAD ok={Ok} budget={WithinBudget} clients={Connected}/{Options.Clients} layout={(Options.Spread ? "spread" : "together")} entities={EntityAuthorityOption.Format(Options.Entities)} batch={(Options.Batching ? "on" : "off")} cipher={Options.Cipher} step={Options.StepMs}ms seconds={Seconds:0} serverCpu={ServerCpuPercent:0.0}%core generatorCpu={GeneratorCpuPercent:0}%core serverMem={ServerMemoryMb:0}MB down={DownKbpsPerClient:0}kbps downMax={DownKbpsMax:0}kbps up={UpKbpsPerClient:0}kbps packets={PacketsPerClientSecond:0}/s loss={LossPercent:0.000}% delayP50={DelayP50Ms:0.0}ms delayP95={DelayP95Ms:0.0}ms nearGapP50={NearGapP50Ms:0}ms nearGapP95={NearGapP95Ms:0}ms silentPairs={SilentPairs} vehicles={Vehicles} copies={CopiesReadyPercent:0.0}%");
 }
 
 /// <summary>
@@ -34,24 +47,7 @@ public sealed record UdpLoadReport(
 /// </summary>
 public static class UdpLoadTest
 {
-    private const int StepMs = 50;
     private const int ClientsPerAddress = 8;
-
-    private sealed class Player(int index, string id, Snet2UdpClient link)
-    {
-        public readonly object Gate = new();
-        public readonly string Id = id;
-        public readonly Snet2UdpClient Link = link;
-        public readonly EntityClient Entities = new(id) { CreateDelayMs = 100 };
-        public readonly ConcurrentDictionary<uint, long> SentAt = new();
-        public readonly Dictionary<string, (uint First, uint Last, long Count)> Heard = new(StringComparer.Ordinal);
-        public readonly List<double> DelaysMs = [];
-        public readonly double Radius = 20 + index % 8 * 5;
-        public readonly double Phase = index * 0.7;
-        public uint Sequence;
-        public uint Car;
-        public bool Asked;
-    }
 
     public static async Task<UdpLoadReport> RunAsync(UdpLoadOptions options, Func<string, Process> startServer, CancellationToken ct = default)
     {
@@ -63,20 +59,21 @@ public static class UdpLoadTest
             ServerName = "Load test", InfoPort = FreePort(ProtocolType.Tcp), RelayPort = FreePort(ProtocolType.Udp), MaxPlayers = options.Clients + 4,
             EnableMasterDirectory = false, EnableLanDiscovery = false, AutoBackupEnabled = false, AutoCheckUpdates = false, OnboardingTourCompleted = true,
             RateLimitPerMinute = 100_000, EntityAuthority = EntityAuthorityOption.Format(options.Entities),
+            NetBatching = options.Batching, Cipher = options.Cipher,
         };
         ServerConfigStore.Save(config, configPath);
         using Process server = startServer(configPath);
-        var players = new List<Player>();
+        var players = new List<UdpLoadPlayer>();
         try
         {
             using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{config.InfoPort}"), Timeout = TimeSpan.FromSeconds(10) };
             await WaitForServerAsync(http, server, ct);
-            for (int i = 0; i < options.Clients; i++) players.Add(await EnterAsync(http, config.RelayPort, i, ct));
+            for (int i = 0; i < options.Clients; i++) players.Add(await EnterAsync(http, config.RelayPort, i, options, ct));
             return await MeasureAsync(players, server, options, ct);
         }
         finally
         {
-            foreach (Player p in players) p.Link.Dispose();
+            foreach (UdpLoadPlayer p in players) p.Link.Dispose();
             if (!server.HasExited) server.Kill();
             await server.WaitForExitAsync(CancellationToken.None);
             await RemoveFolderAsync(dir);
@@ -97,18 +94,21 @@ public static class UdpLoadTest
         }
     }
 
-    private static async Task<UdpLoadReport> MeasureAsync(List<Player> players, Process server, UdpLoadOptions options, CancellationToken ct)
+    private static async Task<UdpLoadReport> MeasureAsync(List<UdpLoadPlayer> players, Process server, UdpLoadOptions options, CancellationToken ct)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var clock = Stopwatch.StartNew();
         bool measuring = false;
-        Task[] loops = players.Select(p => Task.Run(() => PlayAsync(p, players, clock, () => Volatile.Read(ref measuring), options, stop.Token), ct)).ToArray();
+        Dictionary<string, UdpLoadPlayer> byId = players.ToDictionary(p => p.Id, StringComparer.Ordinal);
+        Task[] loops = players.Select(p => Task.Run(() => p.PlayAsync(byId, clock, () => Volatile.Read(ref measuring), options, stop.Token), ct)).ToArray();
         await Task.Delay(4000, ct); // everybody in, cars registered
 
         server.Refresh();
         using var self = Process.GetCurrentProcess();
         TimeSpan serverCpu = server.TotalProcessorTime, selfCpu = self.TotalProcessorTime;
-        long down = players.Sum(p => p.Link.BytesReceived), up = players.Sum(p => p.Link.BytesSent);
+        long[] down = players.Select(p => p.Link.BytesReceived).ToArray();
+        long up = players.Sum(p => p.Link.BytesSent);
+        (long Arrived, long Sent)[] packets = players.Select(p => p.Link.PacketCounters).ToArray();
         var watch = Stopwatch.StartNew();
         Volatile.Write(ref measuring, true);
         double memory = 0;
@@ -123,90 +123,35 @@ public static class UdpLoadTest
         serverCpu = server.TotalProcessorTime - serverCpu;
         self.Refresh();
         selfCpu = self.TotalProcessorTime - selfCpu;
-        down = players.Sum(p => p.Link.BytesReceived) - down;
+        double[] kbps = players.Select((p, i) => (p.Link.BytesReceived - down[i]) * 8 / 1000.0 / seconds).ToArray();
         up = players.Sum(p => p.Link.BytesSent) - up;
+        long arrived = 0, sent = 0;
+        for (int i = 0; i < players.Count; i++)
+        {
+            (long Arrived, long Sent) now = players[i].Link.PacketCounters;
+            arrived += now.Arrived - packets[i].Arrived;
+            sent += now.Sent - packets[i].Sent;
+        }
         await Task.Delay(300, ct);
         await stop.CancelAsync();
         await Task.WhenAll(loops);
 
         double[] delays = players.SelectMany(p => p.DelaysMs).Order().ToArray();
-        double At(double q) => delays.Length == 0 ? 0 : delays[Math.Min(delays.Length - 1, (int)(delays.Length * q))];
-        // Every player should have heard every other one, from the first message to the last.
-        long received = players.Sum(p => p.Heard.Values.Sum(h => h.Count));
-        long expected = players.Sum(p => p.Heard.Values.Sum(h => (long)h.Last - h.First + 1));
-        int silentPairs = players.Count * (players.Count - 1) - players.Sum(p => p.Heard.Count);
-        expected += silentPairs * (long)(seconds * 1000 / StepMs);
-        uint[] cars = players.Where(p => p.Car != 0).Select(p => p.Car).ToArray();
-        double wanted = cars.Length * (double)players.Count;
-        double ready = players.Sum(p => cars.Count(car => p.Entities.Copies.TryGetValue(car, out EntityClient.Copy? c) && c.Ready));
+        double[] gaps = players.SelectMany(p => p.NearGapsMs).Order().ToArray();
+        static double At(double[] sorted, double q) => sorted.Length == 0 ? 0 : sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * q))];
+        const double sureScope = 300; // inside of the scope of the server at any point of both circles
+        int silent = players.Sum(p => players.Count(o => o != p && p.Sees(o, sureScope) && !p.Heard.Contains(o.Id)));
+        UdpLoadPlayer[] drivers = players.Where(p => p.Car != 0).ToArray();
+        var pairs = players.SelectMany(p => drivers.Where(d => p.Sees(d, sureScope)).Select(d => (Player: p, d.Car))).ToList();
+        double ready = pairs.Count(x => x.Player.Entities.Copies.TryGetValue(x.Car, out EntityClient.Copy? c) && c.Ready);
         return new UdpLoadReport(
-            options.Clients, players.Count(p => p.Link.IsConnected), seconds, EntityAuthorityOption.Format(options.Entities),
+            options, players.Count(p => p.Link.IsConnected), seconds,
             100 * serverCpu.TotalSeconds / seconds, 100 * selfCpu.TotalSeconds / seconds, memory,
-            down * 8 / 1000.0 / seconds / players.Count, up * 8 / 1000.0 / seconds / players.Count,
-            expected, received, At(0.5), At(0.95), cars.Length, wanted == 0 ? 0 : 100 * ready / wanted);
+            kbps.Average(), kbps.Max(), up * 8 / 1000.0 / seconds / players.Count, sent / seconds / players.Count, sent, arrived,
+            At(delays, 0.5), At(delays, 0.95), At(gaps, 0.5), At(gaps, 0.95), silent, drivers.Length, pairs.Count == 0 ? 0 : 100 * ready / pairs.Count);
     }
 
-    private static async Task PlayAsync(
-        Player p, List<Player> all, Stopwatch clock, Func<bool> measuring, UdpLoadOptions options, CancellationToken ct)
-    {
-        Dictionary<string, Player> byId = all.ToDictionary(o => o.Id, StringComparer.Ordinal);
-        p.Entities.OnPermit = (_, permit) => p.Car = permit.NetId;
-        // Reading on its own: waiting for the next step would add the timer of the system to every delay.
-        Task reading = Task.Run(async () =>
-        {
-            await foreach (Snet2Tlv tlv in p.Link.Inbox.ReadAllAsync(ct))
-                lock (p.Gate) Receive(p, tlv, byId, clock, measuring());
-        }, ct);
-        long next = clock.ElapsedMilliseconds;
-        try
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                next += StepMs;
-                List<(Snet2Tlv Tlv, bool Reliable)> output;
-                lock (p.Gate) output = BuildStep(p, clock, options);
-                await p.Link.SendAsync(output, ct);
-                await Task.Delay((int)Math.Max(1, next - clock.ElapsedMilliseconds), ct);
-            }
-            await reading;
-        }
-        catch (OperationCanceledException) { /* end of the test */ }
-    }
-
-    private static void Receive(Player p, Snet2Tlv tlv, Dictionary<string, Player> byId, Stopwatch clock, bool measuring)
-    {
-        if (p.Entities.OnMessage(tlv, Environment.TickCount64) || !measuring) return;
-        if (tlv.Tag != (byte)Snet2Tag.NodeMovement || !Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv)) return;
-        if (!byId.TryGetValue(mv.PlayerId, out Player? sender) || !sender.SentAt.TryGetValue(mv.Sequence, out long sentTicks)) return;
-        p.DelaysMs.Add((clock.ElapsedTicks - sentTicks) * 1000.0 / Stopwatch.Frequency);
-        bool known = p.Heard.TryGetValue(mv.PlayerId, out var h);
-        p.Heard[mv.PlayerId] = known
-            ? (Math.Min(h.First, mv.Sequence), Math.Max(h.Last, mv.Sequence), h.Count + 1)
-            : (mv.Sequence, mv.Sequence, 1);
-    }
-
-    private static List<(Snet2Tlv Tlv, bool Reliable)> BuildStep(Player p, Stopwatch clock, UdpLoadOptions options)
-    {
-        const double turn = 0.4;
-        double angle = p.Phase + clock.Elapsed.TotalSeconds * turn;
-        double x = Math.Cos(angle) * p.Radius, y = Math.Sin(angle) * p.Radius;
-        double vx = -Math.Sin(angle) * p.Radius * turn, vy = Math.Cos(angle) * p.Radius * turn;
-        if (!p.Asked && options.Entities != EntityAuthorityMode.Off && p.Entities.Mode != EntityAuthorityMode.Off)
-        {
-            p.Asked = true;
-            p.Entities.RequestSpawn(0x1234, x, y, 5, 0);
-        }
-        if (p.Car != 0) p.Entities.SetPose(p.Car, x, y, 5, angle, vx, vy);
-        uint sequence = ++p.Sequence;
-        p.SentAt[sequence] = clock.ElapsedTicks;
-        var node = new Snet2MovementNode(p.Id, sequence, x, y, 5, angle, vx, vy, 0, 1, 0, 0, 0,
-            p.Car != 0 ? 0 : -1, p.Car, p.Car != 0 ? 0x1234UL : 0UL, 1, 0, 200, 0, 0, 0f, 0f, 0, 0);
-        List<(Snet2Tlv Tlv, bool Reliable)> output = p.Entities.Step(Environment.TickCount64);
-        output.Insert(0, (new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(node)), false));
-        return output;
-    }
-
-    private static async Task<Player> EnterAsync(HttpClient http, int relayPort, int index, CancellationToken ct)
+    private static async Task<UdpLoadPlayer> EnterAsync(HttpClient http, int relayPort, int index, UdpLoadOptions options, CancellationToken ct)
     {
         string id = $"load-{index:D3}";
         (byte[] identitySeed, byte[] identityPub) = Snet2Ed25519.GenerateKeyPair();
@@ -226,7 +171,7 @@ public static class UdpLoadTest
         var address = new IPAddress([127, 0, 1, (byte)(1 + index / ClientsPerAddress)]);
         var link = new Snet2UdpClient(relayPort, id, token, sessionSeed, address);
         if (!await link.ConnectAsync(TimeSpan.FromSeconds(10), ct)) Console.Error.WriteLine($"{id} could not connect");
-        return new Player(index, id, link);
+        return new UdpLoadPlayer(index, id, link, options);
     }
 
     private static async Task WaitForServerAsync(HttpClient http, Process server, CancellationToken ct)

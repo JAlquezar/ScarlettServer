@@ -1,19 +1,15 @@
 using System.Buffers.Binary;
 using System.Net;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 namespace ScarlettServer.Services.Net;
 
 /// <summary>
-/// Clean-room RFC 8439 ChaCha20-Poly1305 AEAD, HKDF-SHA256 session key schedule,
-/// rotating HMAC anti-amplification cookies, and 256-packet sliding anti-replay window.
+/// Clean-room RFC 8439 ChaCha20-Poly1305 AEAD and HKDF-SHA256 session key schedule.
 /// </summary>
 public static class Snet2Aead
 {
-    private static readonly BigInteger Poly1305P = (BigInteger.One << 130) - 5;
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint Rotl32(uint v, int n) => (v << n) | (v >> (32 - n));
 
@@ -78,73 +74,30 @@ public static class Snet2Aead
         CryptographicOperations.ZeroMemory(block);
     }
 
-    private static BigInteger DecodePolyScalar(ReadOnlySpan<byte> leBytes, bool addHighBit)
-    {
-        Span<byte> tmp = stackalloc byte[leBytes.Length + 1];
-        leBytes.CopyTo(tmp);
-        if (addHighBit)
-            tmp[leBytes.Length] = 1;
-        return new BigInteger(tmp, isUnsigned: true, isBigEndian: false);
-    }
-
-    private static void ComputePoly1305Tag(
-        ReadOnlySpan<byte> otKey32,
-        ReadOnlySpan<byte> aad,
-        ReadOnlySpan<byte> ciphertext,
-        Span<byte> tag16)
-    {
-        Span<byte> rClamped = stackalloc byte[16];
-        otKey32[..16].CopyTo(rClamped);
-        rClamped[3] &= 15; rClamped[7] &= 15; rClamped[11] &= 15; rClamped[15] &= 15;
-        rClamped[4] &= 252; rClamped[8] &= 252; rClamped[12] &= 252;
-
-        BigInteger r = new(rClamped, isUnsigned: true, isBigEndian: false);
-        BigInteger s = new(otKey32.Slice(16, 16), isUnsigned: true, isBigEndian: false);
-        BigInteger acc = BigInteger.Zero;
-
-        void ProcessChunked(ReadOnlySpan<byte> data)
-        {
-            int pos = 0;
-            Span<byte> padded = stackalloc byte[16];
-            while (pos < data.Length)
-            {
-                int take = Math.Min(16, data.Length - pos);
-                padded.Clear();
-                data.Slice(pos, take).CopyTo(padded);
-                acc = ((acc + DecodePolyScalar(padded, addHighBit: true)) * r) % Poly1305P;
-                pos += take;
-            }
-        }
-
-        ProcessChunked(aad);
-        ProcessChunked(ciphertext);
-
-        Span<byte> lenBlock = stackalloc byte[16];
-        BinaryPrimitives.WriteUInt64LittleEndian(lenBlock[..8], (ulong)aad.Length);
-        BinaryPrimitives.WriteUInt64LittleEndian(lenBlock[8..16], (ulong)ciphertext.Length);
-        acc = ((acc + DecodePolyScalar(lenBlock, addHighBit: true)) * r) % Poly1305P;
-
-        acc += s;
-        byte[] raw = acc.ToByteArray(isUnsigned: true, isBigEndian: false);
-        tag16.Clear();
-        raw.AsSpan(0, Math.Min(16, raw.Length)).CopyTo(tag16);
-    }
-
     public static byte[] Seal(
         ReadOnlySpan<byte> key32,
         ReadOnlySpan<byte> nonce12,
         ReadOnlySpan<byte> aad,
         ReadOnlySpan<byte> plaintext)
     {
+        byte[] sealedBody = new byte[plaintext.Length + 16];
+        plaintext.CopyTo(sealedBody);
+        SealInPlace(key32, nonce12, aad, sealedBody.AsSpan(0, plaintext.Length), sealedBody.AsSpan(plaintext.Length, 16));
+        return sealedBody;
+    }
+
+    public static void SealInPlace(
+        ReadOnlySpan<byte> key32,
+        ReadOnlySpan<byte> nonce12,
+        ReadOnlySpan<byte> aad,
+        Span<byte> body,
+        Span<byte> tag16)
+    {
         Span<byte> otKey = stackalloc byte[64];
         ChaCha20Block(key32, 0, nonce12, otKey);
-
-        byte[] outBuf = new byte[plaintext.Length + 16];
-        Span<byte> cipher = outBuf.AsSpan(0, plaintext.Length);
-        ChaCha20Xor(key32, 1, nonce12, plaintext, cipher);
-        ComputePoly1305Tag(otKey[..32], aad, cipher, outBuf.AsSpan(plaintext.Length, 16));
+        ChaCha20Xor(key32, 1, nonce12, body, body);
+        Snet2Poly1305.Tag(otKey[..32], aad, body, tag16);
         CryptographicOperations.ZeroMemory(otKey);
-        return outBuf;
     }
 
     public static bool TryOpen(
@@ -165,7 +118,7 @@ public static class Snet2Aead
         Span<byte> otKey = stackalloc byte[64];
         Span<byte> expectedTag = stackalloc byte[16];
         ChaCha20Block(key32, 0, nonce12, otKey);
-        ComputePoly1305Tag(otKey[..32], aad, cipher, expectedTag);
+        Snet2Poly1305.Tag(otKey[..32], aad, cipher, expectedTag);
         bool ok = CryptographicOperations.FixedTimeEquals(expectedTag, tag);
         CryptographicOperations.ZeroMemory(otKey);
         if (!ok)
@@ -189,7 +142,9 @@ public static class Snet2Aead
             ExpandHkdfSha256(prk, "snet2-c2s-key", transcriptHash32, 32),
             ExpandHkdfSha256(prk, "snet2-s2c-key", transcriptHash32, 32),
             ExpandHkdfSha256(prk, "snet2-c2s-iv", transcriptHash32, 4),
-            ExpandHkdfSha256(prk, "snet2-s2c-iv", transcriptHash32, 4));
+            ExpandHkdfSha256(prk, "snet2-s2c-iv", transcriptHash32, 4),
+            ExpandHkdfSha256(prk, "snet2-c2s-aes", transcriptHash32, 32),
+            ExpandHkdfSha256(prk, "snet2-s2c-aes", transcriptHash32, 32));
     }
 
     private static byte[] ExpandHkdfSha256(ReadOnlySpan<byte> prk, string label, ReadOnlySpan<byte> context, int len)
@@ -204,7 +159,8 @@ public static class Snet2Aead
     }
 }
 
-public sealed record Snet2SessionKeys(byte[] C2SKey, byte[] S2CKey, byte[] C2SIv, byte[] S2CIv);
+/// <summary>AES-GCM never shares a key with ChaCha20, so both can count packets with the same sequence.</summary>
+public sealed record Snet2SessionKeys(byte[] C2SKey, byte[] S2CKey, byte[] C2SIv, byte[] S2CIv, byte[] C2SAesKey, byte[] S2CAesKey);
 
 public sealed class Snet2CookieAuthority
 {

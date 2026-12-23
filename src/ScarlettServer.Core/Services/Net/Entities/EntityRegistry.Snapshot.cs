@@ -45,8 +45,8 @@ public sealed partial class EntityRegistry
                 if (Same(id, p.Id) || !_peers.TryGetValue(id, out Peer? viewer)) continue;
                 double meters = Distance(e, viewer);
                 uint every = meters <= FullRateMeters ? 1u : meters <= HalfRateMeters ? 2u : 4u;
-                if (hasDetails || s.Sequence % every == 0)
-                    batch.Add(id, Snet2Tag.EntitySnapshot, payload, reliable: false);
+                if (hasDetails) batch.Add(id, Snet2Tag.EntitySnapshot, payload, reliable: false);
+                else if (s.Sequence % every == 0) batch.AddPose(id, e.NetId, meters, payload);
             }
         }
         return batch;

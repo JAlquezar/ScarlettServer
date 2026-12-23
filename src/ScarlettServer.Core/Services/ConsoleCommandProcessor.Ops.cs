@@ -13,6 +13,7 @@ public static partial class ConsoleCommandProcessor
         string? configPath,
         Action? onUiRefresh)
     {
+        if (TryExecuteOption(cmd, arg1, apiHost, config, configPath, onUiRefresh)) return true;
         switch (cmd)
         {
             case "preset":
@@ -108,12 +109,6 @@ public static partial class ConsoleCommandProcessor
                 {
                     apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|stop <id>>");
                 }
-                return true;
-
-            case "anticheat":
-                long checks = apiHost.UdpRelay?.AntiCheat.TotalChecks ?? 0;
-                long viol = apiHost.UdpRelay?.AntiCheat.TotalViolations ?? 0;
-                apiHost.EmitLog("ADMIN", "cmd", $"AntiCheat v2: enabled={config.AntiCheatEnabled} checks={checks} violations={viol}");
                 return true;
 
             case "webhooks":

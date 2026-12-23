@@ -7,6 +7,8 @@ public enum Snet2PacketKind : byte
     ClientAuth = 0x03,
     ServerHello = 0x04,
     EncryptedData = 0x10,
+    /// <summary>Same header and content as <see cref="EncryptedData"/>, closed with AES-256-GCM.</summary>
+    EncryptedDataAes = 0x11,
 }
 
 [Flags]
@@ -24,6 +26,8 @@ public enum Snet2Caps : uint
     // Bit 8 was the entity registry of 2026-12-16, with other rules. Do not reuse it.
     /// <summary>Only ScarlettNet v2.29.0 and v2.29.1 announce it. Later ones answer the offer, so nothing changes while the registry is off.</summary>
     EntityAuthority = 1u << 9,
+    /// <summary>It can open and close packets with AES-256-GCM. The server chooses which cipher is used.</summary>
+    AesGcm = 1u << 10,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
         | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k,
 }

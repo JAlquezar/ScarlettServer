@@ -37,15 +37,19 @@ internal static class TestTools
     private static async Task<int> RunLoadAsync(string[] args)
     {
         var options = new UdpLoadOptions(
-            Math.Clamp(Number(args, "--load-test", 32), 2, 256), Math.Clamp(Number(args, "--seconds", 20), 3, 3600), Mode(args, EntityAuthorityMode.Vehicles));
-        UdpLoadReport report = await UdpLoadTest.RunAsync(options, StartServer);
+            Math.Clamp(Number(args, "--load-test", 32), 2, 256), Math.Clamp(Number(args, "--seconds", 20), 3, 3600), Mode(args, EntityAuthorityMode.Vehicles),
+            Spread: Text(args, "--layout") == "spread", Batching: Text(args, "--batch") == "on", Cipher: CipherOption.Normalize(Text(args, "--cipher")),
+            StepMs: Math.Clamp(Number(args, "--step", 50), 10, 1000));
+        // Another build of the server, to compare both with the same players.
+        string? otherServer = Text(args, "--server-exe");
+        UdpLoadReport report = await UdpLoadTest.RunAsync(options, config => StartServer(config, otherServer));
         Console.WriteLine(report);
         return report.Ok ? 0 : 1;
     }
 
-    private static Process StartServer(string configPath)
+    private static Process StartServer(string configPath, string? executable)
     {
-        string self = Environment.ProcessPath ?? "dotnet";
+        string self = executable ?? Environment.ProcessPath ?? "dotnet";
         var info = new ProcessStartInfo(self) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
         if (Path.GetFileNameWithoutExtension(self).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ScarlettServer.Headless.dll"));
@@ -61,6 +65,12 @@ internal static class TestTools
     {
         int i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
         return i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int value) ? value : fallback;
+    }
+
+    private static string? Text(string[] args, string name)
+    {
+        int i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
     private static EntityAuthorityMode Mode(string[] args, EntityAuthorityMode fallback)

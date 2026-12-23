@@ -62,6 +62,10 @@ public sealed class ServerConfig
     public string EntityAuthority { get; set; } = "off";
     /// <summary>The menus of the game open without stopping the world, and nothing slows it down. Off by default. See /livemenus.</summary>
     public bool LiveMenus { get; set; }
+    /// <summary>What closes the packets for the players that have both: chacha or aes. See /cipher.</summary>
+    public string Cipher { get; set; } = "chacha";
+    /// <summary>Movements leave together a few times each second, near first, instead of one datagram each. Off by default. See /netbatch.</summary>
+    public bool NetBatching { get; set; }
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
     public bool RequireInitialCharacterCreator { get; set; } = true;
@@ -85,8 +89,8 @@ public sealed class ServerConfig
     public bool AllowLegacyTextProtocol { get; set; }
     public bool EnableStaffGovernance { get; set; }
     public bool RequireApprovalForPermBans { get; set; }
-    // Temporarily off while the 2P sync pass is stabilised. Set true to re-enable.
-    public bool AntiCheatEnabled { get; set; } = false;
+    /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
+    public string AntiCheat { get; set; } = "off";
     public int AntiCheatStrikeKickThreshold { get; set; } = 5;
 
     // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery
@@ -179,12 +183,11 @@ public static class ServerConfigStore
                 if (string.IsNullOrWhiteSpace(cfg.RconBindAddress))
                     cfg.RconBindAddress = "127.0.0.1";
                 cfg.RconPort = cfg.RconPort <= 0 ? 27021 : Math.Clamp(cfg.RconPort, 1024, 65535);
-                // Forced off for the current 2P sync pass; remove this line to let the
-                // config's AntiCheatEnabled value take effect again.
-                cfg.AntiCheatEnabled = false;
+                cfg.AntiCheat = ScarlettServer.Services.AntiCheatOption.Normalize(cfg.AntiCheat);
                 cfg.AntiCheatStrikeKickThreshold = Math.Clamp(cfg.AntiCheatStrikeKickThreshold <= 0 ? 5 : cfg.AntiCheatStrikeKickThreshold, 1, 50);
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
                 cfg.EntityAuthority = ScarlettServer.Services.EntityAuthorityOption.Normalize(cfg.EntityAuthority);
+                cfg.Cipher = ScarlettServer.Services.CipherOption.Normalize(cfg.Cipher);
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
                 cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
                 cfg.VoiceProximityMeters = Math.Clamp(double.IsFinite(cfg.VoiceProximityMeters) ? cfg.VoiceProximityMeters : 35.0, 10.0, 120.0);

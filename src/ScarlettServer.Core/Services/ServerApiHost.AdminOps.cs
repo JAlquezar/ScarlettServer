@@ -185,10 +185,11 @@ public sealed partial class ServerApiHost
             await WriteJsonAsync(ctx.Response, 200, new
             {
                 ok = true,
-                enabled = _config.AntiCheatEnabled,
-                checks = UdpRelay?.AntiCheat.TotalChecks ?? 0,
-                violations = UdpRelay?.AntiCheat.TotalViolations ?? 0,
-                recent = UdpRelay?.AntiCheat.GetRecentViolations(25) ?? [],
+                enabled = AntiCheatOption.IsRecording(_config.AntiCheat),
+                mode = _config.AntiCheat,
+                checks = UdpRelay?.Recorder.Checks ?? 0,
+                violations = UdpRelay?.Recorder.Total ?? 0,
+                recent = UdpRelay?.Recorder.Recent().Select(r => new { r.Utc, r.PlayerId, Kind = r.Rule.ToString().ToLowerInvariant(), r.Value, r.Limit, r.Detail, r.Times }) ?? [],
             });
             return true;
         }

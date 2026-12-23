@@ -20,9 +20,9 @@ public sealed class Snet2UdpClient : IDisposable
 
     public uint SessionId { get { lock (_gate) return _session.SessionId; } }
 
-    public Snet2UdpClient(int relayPort, string playerId, string sessionToken, byte[] sessionSeed32, IPAddress? localAddress = null)
+    public Snet2UdpClient(int relayPort, string playerId, string sessionToken, byte[] sessionSeed32, IPAddress? localAddress = null, Snet2Caps? caps = null)
     {
-        _session = new Snet2ClientSession(playerId, sessionToken, sessionSeed32);
+        _session = new Snet2ClientSession(playerId, sessionToken, sessionSeed32) { RequestedCaps = caps ?? Snet2ClientSession.DefaultCaps };
         _udp = localAddress is null ? new UdpClient(AddressFamily.InterNetwork) : new UdpClient(new IPEndPoint(localAddress, 0));
         _udp.Client.ReceiveBufferSize = 1 << 20;
         _udp.Connect(IPAddress.Loopback, relayPort);
@@ -32,6 +32,10 @@ public sealed class Snet2UdpClient : IDisposable
     public bool IsConnected { get { lock (_gate) return _session.IsConnected; } }
     public long BytesReceived => Interlocked.Read(ref _bytesReceived);
     public long BytesSent => Interlocked.Read(ref _bytesSent);
+    /// <summary>Data packets of the server that arrived, and how many it had numbered up to the newest of them.</summary>
+    public (long Arrived, long Sent) PacketCounters { get { lock (_gate) return (_session.PacketsReceived, (long)_session.NewestReceived); } }
+    public Snet2Cipher Cipher { get { lock (_gate) return _session.Cipher; } }
+    public Snet2Caps NegotiatedCaps { get { lock (_gate) return _session.NegotiatedCaps; } }
     public long LastReceivedMs => Interlocked.Read(ref _lastReceivedMs);
     public ChannelReader<Snet2Tlv> Inbox => _inbox.Reader;
 

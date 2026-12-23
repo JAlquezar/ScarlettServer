@@ -26,6 +26,7 @@ public sealed class EntitySimulator
     private readonly ImpairedUdpTransport _net;
     private readonly Snet2ServerTransport _transport;
     private readonly Sink _sink;
+    private readonly DeliveryPacer _pacer;
     private readonly List<EntitySimPlayer> _players = [];
     private readonly Dictionary<uint, long> _doubleOwnerSince = [];
     private readonly Dictionary<uint, long> _ownerlessSince = [];
@@ -49,6 +50,7 @@ public sealed class EntitySimulator
         _net = new ImpairedUdpTransport((profile ?? new ImpairedUdpProfile(60, 40, 0.05, 0.05, 0.03)) with { Seed = seed });
         _transport = new Snet2ServerTransport(new byte[32]) { Authority = Sessions };
         _sink = new Sink(this);
+        _pacer = new DeliveryPacer(clock: () => NowMs);
         Registry = new EntityRegistry(options, generationSeed: (uint)seed);
         Registry.SetMode(mode);
         Registry.Log = line =>
@@ -61,6 +63,8 @@ public sealed class EntitySimulator
     }
 
     public int Seed { get; }
+    /// <summary>With delivery by turns, like the option of the server. A step of the simulation is a turn.</summary>
+    public bool Batching { get; init; }
     /// <summary>Longest time that a difference between server and clients took to disappear.</summary>
     public int SettleMs { get; private set; }
     public long NowMs { get; private set; } = 100_000;
@@ -109,7 +113,14 @@ public sealed class EntitySimulator
         if (!condition()) throw new TimeoutException("The simulation did not reach the expected state. " + Registry.FormatSummary());
     }
 
-    private void Send(EntityOutboundBatch batch) => EntityMessagePump.Send(_transport, _sink, batch, NowMs);
+    private void Send(EntityOutboundBatch batch) => EntityMessagePump.Send(_transport, _sink, batch, NowMs, Batching ? _pacer : null);
+
+    private void DeliverTurn()
+    {
+        _pacer.BeginTurn();
+        foreach (Snet2ServerSession s in _transport.GetAllSessions())
+            _transport.SendPacked(s, _sink, _pacer.TakeTurn(s.PlayerId, s.BucketId, 0), NowMs, critical: false);
+    }
 
     private void StepServer()
     {
@@ -120,6 +131,7 @@ public sealed class EntitySimulator
             if (_sessionOf.GetValueOrDefault(got.PlayerId) != got.SessionId)
             {
                 _sessionOf[got.PlayerId] = got.SessionId;
+                _pacer.Forget(got.PlayerId);
                 Send(Registry.ResetPeer(got.PlayerId));
             }
             foreach (Snet2Tlv tlv in got.Payloads)
@@ -129,6 +141,7 @@ public sealed class EntitySimulator
                 else if (EntityMessagePump.Handle(Registry, got.PlayerId, tlv, NowMs) is { } batch) Send(batch);
             }
         }
+        if (Batching) DeliverTurn();
         if (NowMs % 50 != 0) return;
         foreach (Snet2ServerSession gone in _transport.RemoveStaleSessions(TimeSpan.FromSeconds(60), _utc)) Send(Registry.RemovePeer(gone.PlayerId, NowMs));
         Send(Registry.Tick(NowMs));
@@ -244,9 +257,9 @@ public sealed class EntitySimulator
 
     /// <summary>Random session: driving, changing seats, cuts, leaving and coming back, and a calm end to compare.</summary>
     public static EntitySimReport RunRandomSession(
-        int players, int seconds, EntityAuthorityMode mode, ImpairedUdpProfile? profile = null, int seed = 1, double failRate = 0.02)
+        int players, int seconds, EntityAuthorityMode mode, ImpairedUdpProfile? profile = null, int seed = 1, double failRate = 0.02, bool batching = false)
     {
-        var sim = new EntitySimulator(mode, profile, seed);
+        var sim = new EntitySimulator(mode, profile, seed) { Batching = batching };
         var rng = new Random(seed);
         long started = sim.NowMs;
         for (int i = 0; i < players; i++) sim.Join($"p{i:D2}", rng.Next(-120, 120), rng.Next(-120, 120)).FailRate = failRate;

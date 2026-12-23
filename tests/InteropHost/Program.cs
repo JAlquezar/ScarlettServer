@@ -7,8 +7,22 @@ using ScarlettServer.Tests;
 string exe = args[0], dir = args[1], mode = args[2];
 bool world = args[3] == "world";
 int count = world ? int.Parse(args[4]) : 1;
-await using var srv = new UdpTestServer(c => { c.EntityAuthority = mode; c.MaxPlayers = 64; });
-if (Environment.GetEnvironmentVariable("SCARLETT_SERVER_LOG") is not null) srv.Relay.Line += Console.WriteLine;
+string[] rest = world ? args[9..] : args[5..];
+bool scripts = rest.Any(r => r.Contains("/clientscripts on", StringComparison.Ordinal));
+await using var srv = new UdpTestServer(c => { c.EntityAuthority = mode; c.MaxPlayers = 64; }, host =>
+{
+    if (!scripts) return;
+    string from = Path.Combine(AppContext.BaseDirectory, "probe"), to = Path.Combine(host.Resources.DirectoryPath, "probe");
+    Directory.CreateDirectory(to);
+    foreach (string file in Directory.GetFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+    // An error of the server side of the resource must be seen.
+    host.Log += line => { if (line.Contains("probe", StringComparison.Ordinal) && line.Contains("ERROR", StringComparison.Ordinal)) Console.WriteLine($"PROBLEM {line}"); };
+});
+if (Environment.GetEnvironmentVariable("SCARLETT_SERVER_LOG") is not null)
+{
+    srv.Relay.Line += Console.WriteLine;
+    srv.Host.Log += Console.WriteLine;
+}
 var tokens = new List<string>();
 for (int i = 0; i < count; i++)
 {
@@ -18,7 +32,6 @@ for (int i = 0; i < count; i++)
     File.WriteAllText(Path.Combine(dir, id, "scarlett_session.key"), JoinHelper.Hex(JoinHelper.SessionSeedOf(id)));
 }
 string at = $"127.0.0.1:{srv.Config.RelayPort}";
-string[] rest = world ? args[9..] : args[5..];
 string[] run = world ? [dir, at, args[5], args[6], args[7], args[8], .. tokens]
     : [Path.Combine(dir, "native0"), at, "native0", tokens[0][8..], args[4], "drive"];
 foreach (string r in rest)
@@ -30,7 +43,11 @@ foreach (string r in rest)
 }
 // The cipher that the clients should end with, after the last change.
 string cipher = rest.LastOrDefault(r => r.Contains("/cipher ", StringComparison.Ordinal))?.Split(' ')[^1] ?? "chacha";
-using var p = Process.Start(new ProcessStartInfo(exe, run) { UseShellExecute = false, Environment = { ["SCARLETT_CIPHER"] = cipher } })!;
+using var p = Process.Start(new ProcessStartInfo(exe, run) { UseShellExecute = false, Environment =
+{
+    ["SCARLETT_CIPHER"] = cipher, ["SCARLETT_API"] = $"http://localhost:{srv.Config.InfoPort}",
+    ["SCARLETT_SCRIPTS"] = !scripts ? "" : rest.Any(r => r.Contains("/clientscripts off", StringComparison.Ordinal)) ? "gap" : "on",
+} })!;
 await p.WaitForExitAsync();
 Console.WriteLine($"SERVER entities={srv.Relay.Entities.Count} exit={p.ExitCode}");
 return p.ExitCode;

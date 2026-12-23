@@ -3,7 +3,7 @@ namespace ScarlettServer.Services.Scripting;
 public sealed record EventRatePolicy(
     double MaxPerSecond = 20.0,
     int BurstCapacity = 40,
-    int MaxPayloadBytes = 16384);
+    int MaxPayloadBytes = EventRateLimiter.MaxEventBytes);
 
 public sealed record EventRateDecision(
     bool Allowed,
@@ -17,6 +17,9 @@ public sealed record EventRateDecision(
 /// </summary>
 public sealed class EventRateLimiter
 {
+    /// <summary>The biggest event of a client. The game checks the same number before sending: kMaxClientEvent in ScriptWorld.h.</summary>
+    public const int MaxEventBytes = 60 << 10;
+
     private sealed class BucketState
     {
         public double Tokens;

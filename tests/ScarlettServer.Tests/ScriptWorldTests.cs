@@ -111,11 +111,36 @@ public sealed class ScriptWorldTests
         for (int i = 0; i < 300; i++) a.Emit("ask", new MpWriter().Array(1).Map(1).Text("n").Int(i));
         await a.Quiet();
         Assert.InRange(a.Of(ScriptMessageKind.Event).Count(), 2, 80);
+        Assert.True(Said("Ana sends too much: 'ask'"), All());
+        Assert.Single(_log.ToArray(), l => l.Contains("sends too much"));  // once, not three hundred times
         b.Emit("ask", new MpWriter().Array(1).Map(1).Text("n").Int(1));
         await b.Until(() => b.Of(ScriptMessageKind.Event).Count() == 2, "the server stopped answering");
         srv.Relay.DisconnectPlayer("pa", "test");
         await Say("dropped " + a.Number);
         await b.Until(() => b.Of(ScriptMessageKind.PlayerOut).Any(m => m.Number == a.Number), "the others were not told");
+    }
+
+    [Fact]
+    public async Task Events_OfAClient_HaveASize_InEachOneAndInTotal()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 'server.lua'"), ("a/server.lua", """
+            local seen = 0
+            for _, name in ipairs({ 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9' }) do
+                RegisterNetEvent(name, function(text) seen = seen + 1 print('got', name, #text, seen) end)
+            end
+            """));
+        Run(srv, "/clientscripts on");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "Ana");
+        a.Emit("a1", new MpWriter().Array(1).Text(new string('x', 59_000)));
+        await a.Quiet(50);
+        await Say("got\ta1\t59000\t1");
+        a.Emit("a2", new MpWriter().Array(1).Text(new string('x', 62_000)));
+        await a.Until(() => Said("'a2'"), "the event over the limit was not reported");
+        // Each one is allowed, but not all of them at once.
+        for (int i = 3; i <= 9; i++) a.Emit("a" + i, new MpWriter().Array(1).Text(new string('x', 59_000)));
+        await a.Quiet(1500);
+        Assert.False(Said("got\ta2"));
+        Assert.False(Said("\t8"), All());
     }
 
     [Fact]

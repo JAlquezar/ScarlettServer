@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="..\ScarlettServer.Tests\UdpTestServer.cs" />
     <Compile Include="..\ScarlettServer.Tests\JoinHelper.cs" />
+    <None Include="probe\*.lua" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="xunit.assert" Version="2.9.2" />
     <PackageReference Include="xunit.extensibility.core" Version="2.9.2" />
     <ProjectReference Include="..\..\src\ScarlettServer.Core\ScarlettServer.Core.csproj" />

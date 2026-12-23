@@ -7,6 +7,7 @@ namespace ScarlettServer.Services.Scripting;
 public sealed partial class ScriptWorld
 {
     public const string GlobalBag = "global", PlayerBag = "player:", EntityBag = "entity:";
+    private const int ClientBytesPerSecond = 128 << 10, ClientBurstBytes = 256 << 10;
     private const int MaxEventBytes = 256 << 10, MaxClientValue = 8 << 10, MaxClientKeys = 64, MaxKeyBytes = 128;
 
     private sealed class Member
@@ -16,6 +17,19 @@ public sealed partial class ScriptWorld
         public string Name { get; set; } = "";
         public bool Listening { get; set; }
         public bool Joined { get; set; }
+        private double _bytes = ClientBurstBytes;
+        private long _bytesAt = Environment.TickCount64, _saidAt = long.MinValue / 2;
+
+        /// <summary>What it sends in total. The limiter counts by event, and there may be many events.</summary>
+        public bool Spend(int size, long now)
+        {
+            _bytes = Math.Min(ClientBurstBytes, _bytes + (now - _bytesAt) * (double)ClientBytesPerSecond / 1000);
+            _bytesAt = now;
+            if (_bytes < size) return false;
+            _bytes -= size;
+            return true;
+        }
+        public bool MaySay(long now) { if (now - _saidAt < 60_000) return false; _saidAt = now; return true; }
     }
 
     private sealed record BagValue(byte[] Data, bool Replicated);
@@ -83,7 +97,17 @@ public sealed partial class ScriptWorld
         if (!_members.TryGetValue(playerId, out Member? m)) return;
         // Counted here, so that a flood never reaches the queue of the scripts.
         string rate = message.Kind == ScriptMessageKind.ClientEvent ? message.Name : "#" + message.Kind;
-        if (!_s.Limiter.TryConsume(playerId, rate, message.Data.Length + message.Text.Length, Environment.TickCount64).Allowed) return;
+        int size = message.Data.Length + message.Text.Length;
+        long now = Environment.TickCount64;
+        lock (m)
+        {
+            if (!m.Spend(size, now) || !_s.Limiter.TryConsume(playerId, rate, size, now).Allowed)
+            {
+                // Silence would send whoever writes the resource to look for the fault somewhere else.
+                if (m.MaySay(now)) _s.Log("WARN", "scripts", $"{m.Name} sends too much: '{rate}' ({size} bytes) was discarded. Next notice in a minute.");
+                return;
+            }
+        }
         Post(() => { if (IsHere(m)) Handle(m, message); });
     }
 

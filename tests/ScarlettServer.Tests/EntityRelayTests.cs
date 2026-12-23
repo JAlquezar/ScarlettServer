@@ -133,6 +133,24 @@ public sealed class EntityRelayTests
     }
 
     [Fact]
+    public async Task Off_NothingOfTheRegistryTravels_AndAClientThatDoesNotKnowItOnlyGetsTheOffer()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient a = await srv.EnterAsync("a", "A"), b = await srv.EnterAsync("b", "B", 5);
+        async Task<List<Snet2Tlv>> Registry()
+        {
+            for (int i = 0; i < 5; i++) { await a.SendTextAsync(Sync("a", i)); await Task.Delay(60); }
+            return (await Collect(b, 600)).Where(t => t.Tag is >= (byte)Snet2Tag.EntitySpawnReq and <= (byte)Snet2Tag.EntityDamage).ToList();
+        }
+        Assert.Equal(0xFFu, (uint)Snet2Caps.AllImplemented); // the same greeting as before the registry
+        Assert.Empty(await Registry());
+        srv.Relay.SetEntityAuthority(EntityAuthorityMode.Vehicles);
+        Assert.Equal((byte)Snet2Tag.EntityRules, Assert.Single(await Registry()).Tag);
+        srv.Relay.SetEntityAuthority(EntityAuthorityMode.Off);
+        Assert.Empty(await Registry());
+    }
+
+    [Fact]
     public async Task Revive_OnlyTheDead_InTime_AndByTheLiving()
     {
         await using var srv = new UdpTestServer();

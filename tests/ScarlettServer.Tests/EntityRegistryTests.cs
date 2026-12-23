@@ -74,6 +74,35 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void Offer_IsMadeOnlyWhenTurnedOn_AndCountsOnceAnswered()
+    {
+        EntityRegistry r = New(EntityAuthorityMode.Off);
+        EntityOutboundBatch Move(string id) => r.UpdatePeer(new EntityPeerUpdate(id, 0, 1, 0, 0, -1, 0, Capable: false, Offer: true), _now);
+        static int RulesFor(EntityOutboundBatch b, string id) => b.Messages.Count(m => m.PlayerId == id && m.Tag == (byte)Snet2Tag.EntityRules);
+        Assert.True(Move("new").IsEmpty);
+        Assert.True(Move("old").IsEmpty); // a client from before the registry: it never answers
+
+        EntityOutboundBatch on = r.SetMode(EntityAuthorityMode.Vehicles);
+        Assert.Equal((1, 1), (RulesFor(on, "new"), RulesFor(on, "old")));
+        Assert.True(Move("new").IsEmpty); // offered once, the channel repeats it if it gets lost
+        EntityOutboundBatch Ask(string id, uint request) =>
+            r.HandleSpawn(id, new Snet2EntitySpawnReq { RequestId = request, Kind = Snet2EntityKind.Vehicle, Origin = Snet2EntityOrigin.Player, ModelHash = 1, X = 1 }, _now);
+        Assert.True(Ask("new", 1).IsEmpty);
+
+        Assert.True(Snet2EntityCodecs.TryDecodeEntityRules(on.Messages.First(m => m.PlayerId == "new").Payload, out Snet2EntityRules rules));
+        r.HandleState("new", [new(0, rules.Generation + 1, Snet2EntityStateKind.Ready)], _now); // answers something else
+        Assert.True(Ask("new", 2).IsEmpty);
+        r.HandleState("new", [new(0, rules.Generation, Snet2EntityStateKind.Ready)], _now);
+        Move("new");
+        Assert.Equal(Snet2SpawnPermitResult.Granted, Spawn(r, "new", 1, request: 3).Result);
+
+        EntityOutboundBatch off = r.SetMode(EntityAuthorityMode.Off);
+        Assert.Equal((1, 0), (RulesFor(off, "new"), RulesFor(off, "old")));
+        Assert.Equal(1, RulesFor(r.SetMode(EntityAuthorityMode.All), "new"));
+        Assert.Equal(Snet2SpawnPermitResult.Granted, Spawn(r, "new", 1, request: 4).Result); // known for the rest of the session
+    }
+
+    [Fact]
     public void Off_AnswersNothingAndStoresNothing()
     {
         EntityRegistry r = New(EntityAuthorityMode.Off);
@@ -317,6 +346,27 @@ public sealed class EntityRegistryTests
         EntityOutboundBatch b = Tick(r);
         Assert.Equal("B", See(r, net).Owner);
         Assert.Equal(Snet2OwnerTransferReason.OutOfRange, Assert.Single(Transfers(b, "B")).Reason);
+    }
+
+    [Fact]
+    public void LateMovement_DoesNotTakeAnybodyOutOfTheCar()
+    {
+        (EntityRegistry r, uint net) = CarOfA();
+        void Move(int seat, uint sequence) =>
+            r.UpdatePeer(new EntityPeerUpdate("B", 0, 1, 0, 0, seat, seat < 0 ? 0 : net, true, Sequence: sequence), _now);
+        string? Passenger() => See(r, net).Players.GetValueOrDefault(1);
+        Move(-1, 10);
+        Move(1, 12);
+        Assert.Equal("B", Passenger());
+        Move(-1, 11); // sent before sitting down
+        Move(-1, 12); // the same number again
+        Assert.Equal("B", Passenger());
+        Move(-1, 13);
+        Assert.Null(Passenger());
+        Move(1, 14);
+        r.ResetPeer("B"); // a new connection counts from the start
+        Move(-1, 1);
+        Assert.Null(Passenger());
     }
 
     [Fact]

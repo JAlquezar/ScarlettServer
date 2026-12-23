@@ -75,7 +75,7 @@ public sealed class UdpSessionSecurityTests
             3, nonce, cookie, xPub, Snet2Ed25519.GetPublicKey(seed), Snet2Caps.AllImplemented, seed, "p-gold", "golden-token");
 
         Assert.Equal(225, auth.Length);
-        Assert.Equal("7da78c11269eecc5fcfec8a31a66e453b687aa80fbaf35a470edc4d3c3ed75bd", Convert.ToHexString(SHA256.HashData(auth)).ToLowerInvariant());
+        Assert.Equal("b6d11d61b36f8ce057b5c229916ead1751f2e35d2064c3b5ad5d2de49d44c7ae", Convert.ToHexString(SHA256.HashData(auth)).ToLowerInvariant());
         Assert.DoesNotContain("golden-token", Encoding.Latin1.GetString(auth));
         Assert.True(Snet2Wire.TryParseClientAuth(auth, out Snet2ClientAuth? parsed));
         Assert.True(Snet2Wire.VerifyClientAuthSignature(auth, parsed));

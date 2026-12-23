@@ -113,6 +113,7 @@ public sealed class EntitySimulator
 
     private void StepServer()
     {
+        _transport.EntityTraffic = Registry.Mode != EntityAuthorityMode.Off;
         foreach (QueuedDatagram d in _net.DrainDue(ServerEndPoint, NowMs))
         {
             if (!_transport.TryHandlePacket(d.Source, d.Payload, _sink, NowMs, _utc, out Snet2InboundDispatch? got) || got is null) continue;
@@ -124,7 +125,7 @@ public sealed class EntitySimulator
             foreach (Snet2Tlv tlv in got.Payloads)
             {
                 if (tlv.Tag == (byte)Snet2Tag.NodeMovement && Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv))
-                    Send(Registry.UpdatePeer(new EntityPeerUpdate(got.PlayerId, got.BucketId, mv.X, mv.Y, mv.Z, mv.Seat, mv.VehNetId, Capable: true), NowMs));
+                    Send(Registry.UpdatePeer(new EntityPeerUpdate(got.PlayerId, got.BucketId, mv.X, mv.Y, mv.Z, mv.Seat, mv.VehNetId, Capable: false, Offer: true, Sequence: mv.Sequence), NowMs));
                 else if (EntityMessagePump.Handle(Registry, got.PlayerId, tlv, NowMs) is { } batch) Send(batch);
             }
         }

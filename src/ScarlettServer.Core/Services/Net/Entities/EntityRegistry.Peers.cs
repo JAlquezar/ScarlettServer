@@ -3,6 +3,8 @@ namespace ScarlettServer.Services.Net;
 /// <summary>Players: where they are, which seat they hold and what happens when they leave.</summary>
 public sealed partial class EntityRegistry
 {
+    private const int MaxLateMoves = 600;
+
     /// <summary>
     /// Called with every movement. The seat comes from here and not from a separate request,
     /// so a lost packet is corrected by the next one.
@@ -13,8 +15,8 @@ public sealed partial class EntityRegistry
         if (string.IsNullOrWhiteSpace(u.PlayerId) || !IsSane(u.X, u.Y, u.Z)) return batch;
         lock (_gate)
         {
-            bool known = _peers.TryGetValue(u.PlayerId, out Peer? p);
-            if (p is null) _peers[u.PlayerId] = p = new Peer { Id = u.PlayerId, Bucket = u.Bucket };
+            if (!_peers.TryGetValue(u.PlayerId, out Peer? p)) _peers[u.PlayerId] = p = new Peer { Id = u.PlayerId, Bucket = u.Bucket };
+            if (IsLate(p, u.Sequence)) return batch;
             if (p.Bucket != u.Bucket)
             {
                 LeaveSeat(p);
@@ -22,14 +24,28 @@ public sealed partial class EntityRegistry
                 p.Bucket = u.Bucket;
             }
             p.X = u.X; p.Y = u.Y; p.Z = u.Z;
-            p.Capable = u.Capable;
+            p.Offer = u.Offer;
+            p.Capable = u.Capable || p.Accepted;
             p.IsBot = u.IsBot;
             p.OtherVehicleNetId = u.VehicleNetId;
             if (_mode == EntityAuthorityMode.Off) return batch;
-            if (!known) SendRules(p, batch);
+            if (p.SentRules.Length == 0) SendRules(p, batch);
             if (p.Capable) SyncSeat(p, u.Seat, u.VehicleNetId, nowMs, batch);
         }
         return batch;
+    }
+
+    /// <summary>
+    /// A movement that was overtaken by a newer one. Without this, one from before sitting down took the player
+    /// out of the car on the server. A big jump back means that the client started counting again.
+    /// </summary>
+    private static bool IsLate(Peer p, uint sequence)
+    {
+        if (sequence == 0) return false;
+        int ahead = unchecked((int)(sequence - p.MoveSequence));
+        if (p.MoveSequence != 0 && ahead <= 0 && ahead > -MaxLateMoves) return true;
+        p.MoveSequence = sequence;
+        return false;
     }
 
     /// <summary>The player opened a new connection: everything has to be told again.</summary>
@@ -38,7 +54,9 @@ public sealed partial class EntityRegistry
         var batch = new EntityOutboundBatch();
         lock (_gate)
         {
-            if (_mode == EntityAuthorityMode.Off || !_peers.TryGetValue(playerId, out Peer? p)) return batch;
+            if (!_peers.TryGetValue(playerId, out Peer? p)) return batch;
+            p.MoveSequence = 0;
+            if (_mode == EntityAuthorityMode.Off) return batch;
             ForgetView(p);
             p.SentRules = "";
             SendRules(p, batch);

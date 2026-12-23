@@ -131,12 +131,25 @@ public sealed partial class Snet2ServerTransport
         FlushReliable(session, sink, nowMs);
     }
 
+    /// <summary>
+    /// The entity registry is on. It sends many more reliable messages, so lanes stay bounded and big packets
+    /// are split. While it is off, both work exactly as they did before the registry existed.
+    /// </summary>
+    public bool EntityTraffic { get; set; }
+
+    private Snet2ReliableChannel Lane(Snet2ServerSession session)
+    {
+        session.Lane0.Bounded = EntityTraffic;
+        return session.Lane0;
+    }
+
     public void FlushReliable(Snet2ServerSession session, ISnet2PacketSink sink, long nowMs) =>
-        SendPacked(session, sink, session.Lane0.PollOutgoingFrames(nowMs, 16), nowMs, critical: true);
+        SendPacked(session, sink, Lane(session).PollOutgoingFrames(nowMs, 16), nowMs, critical: true);
 
     /// <summary>Splits the messages so that no datagram has to be fragmented on the way.</summary>
     public void SendPacked(Snet2ServerSession session, ISnet2PacketSink sink, IReadOnlyList<Snet2Tlv> tlvs, long nowMs, bool critical)
     {
+        if (!EntityTraffic) { SendToSession(session, sink, tlvs, nowMs, critical); return; }
         foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(tlvs)) SendToSession(session, sink, packet, nowMs, critical);
     }
 
@@ -144,7 +157,7 @@ public sealed partial class Snet2ServerTransport
     {
         foreach (Snet2ServerSession sess in _byId.Values)
         {
-            List<Snet2Tlv> frames = sess.Lane0.PollOutgoingFrames(nowMs, 12);
+            List<Snet2Tlv> frames = Lane(sess).PollOutgoingFrames(nowMs, 12);
             List<(byte Tag, byte[] Payload)> drained = _nodes.DrainJoinBurstTick(sess.PlayerId);
             foreach (var item in drained)
                 frames.Add(new Snet2Tlv(item.Tag, item.Payload));
@@ -234,7 +247,7 @@ public sealed partial class Snet2ServerTransport
             }
             else if (tlv.Tag == (byte)Snet2Tag.ReliableFrame)
             {
-                var ordered = sess.Lane0.OnIncomingFrame(tlv.Payload, out Snet2Tlv ack);
+                var ordered = Lane(sess).OnIncomingFrame(tlv.Payload, out Snet2Tlv ack);
                 ackTlv = ack; // cumulative: the last one covers the whole datagram
                 foreach (var (innerTag, innerPayload) in ordered)
                     delivered.Add(new Snet2Tlv(innerTag, innerPayload));

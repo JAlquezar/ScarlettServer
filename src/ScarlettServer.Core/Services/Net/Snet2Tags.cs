@@ -22,9 +22,10 @@ public enum Snet2Caps : uint
     ClockSync = 1u << 6,
     VoiceOpus48k = 1u << 7,
     // Bit 8 was the entity registry of 2026-12-16, with other rules. Do not reuse it.
+    /// <summary>Only ScarlettNet v2.29.0 and v2.29.1 announce it. Later ones answer the offer, so nothing changes while the registry is off.</summary>
     EntityAuthority = 1u << 9,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | EntityAuthority,
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k,
 }
 
 public enum Snet2Tag : byte

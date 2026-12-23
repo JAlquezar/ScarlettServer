@@ -28,4 +28,17 @@ public sealed class Snet2ReliableWindowTests
         Assert.Equal(Enumerable.Range(0, 200).Select(i => (byte)i), got);
         Assert.Empty(tx.PollOutgoingFrames(now + 60_000));
     }
+
+    [Fact]
+    public void Unbounded_SendsUpTo64_LikeBeforeTheRegistry()
+    {
+        int Sent(bool bounded)
+        {
+            var lane = new Snet2ReliableChannel { Bounded = bounded };
+            for (int i = 0; i < 100; i++) lane.EnqueueSend(0x20, [1]);
+            return Enumerable.Range(0, 10).Sum(_ => lane.PollOutgoingFrames(1000, 16).Count);
+        }
+        Assert.Equal(64, Sent(bounded: false));
+        Assert.Equal(32, Sent(bounded: true));
+    }
 }

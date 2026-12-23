@@ -63,7 +63,8 @@ public sealed partial class EntityRegistry
     /// <summary>Tells a client the mode and its cells. Repeats nothing that has not changed.</summary>
     private void SendRules(Peer p, EntityOutboundBatch batch)
     {
-        if (!p.Capable) return;
+        // Whoever has not answered yet gets the offer once per mode, and never hears that the registry is off.
+        if (!p.Capable && (!p.Offer || _mode == EntityAuthorityMode.Off || p.SentRules.Length > 0)) return;
         Snet2EntityCell[] own = _cells.Where(kv => Same(kv.Value, p.Id))
             .OrderBy(kv => MetersToCenter(p, kv.Key.X, kv.Key.Y)).Take(Snet2EntityCodecs.MaxRulesCells)
             .Select(kv => new Snet2EntityCell((short)kv.Key.X, (short)kv.Key.Y)).OrderBy(c => c.X).ThenBy(c => c.Y).ToArray();

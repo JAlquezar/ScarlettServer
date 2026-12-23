@@ -93,7 +93,7 @@ public sealed partial class Snet2ServerTransport
             return;
 
         uint sid = NewSessionId();
-        Snet2Caps caps = auth.RequestedCaps & Snet2Caps.AllImplemented;
+        Snet2Caps caps = auth.RequestedCaps & (Snet2Caps.AllImplemented | Snet2Caps.EntityAuthority);
         byte[] helloPkt = Snet2Wire.BuildServerHello(
             auth.Protocol, sid, caps, auth.Nonce16, srvXPub, _serverEdPub, authHash, _serverEdSeed, out byte[] fullHash);
         Snet2SessionKeys keys = Snet2Aead.DeriveSessionKeys(shared, fullHash);

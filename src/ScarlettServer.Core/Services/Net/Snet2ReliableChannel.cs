@@ -14,6 +14,12 @@ public sealed class Snet2ReliableChannel
     /// </summary>
     public const uint AckWindow = 32;
 
+    /// <summary>What an unbounded lane keeps unconfirmed at most.</summary>
+    public const int MaxInflight = 64;
+
+    /// <summary>Stay within <see cref="AckWindow"/>. Needed for the traffic of the entity registry; without it the lane works as it always did.</summary>
+    public bool Bounded { get; set; } = true;
+
     /// <summary>Furthest out-of-order frame kept. Anything beyond is neither stored nor acknowledged.</summary>
     public const uint MaxReorderAhead = 256;
 
@@ -104,7 +110,7 @@ public sealed class Snet2ReliableChannel
 
             uint oldest = _inflight.Count > 0 ? _inflight.Keys.First() : 0;
             while (_pendingQueue.Count > 0 && result.Count < maxFrames
-                && (oldest == 0 || _pendingQueue.Peek().Seq - oldest < AckWindow))
+                && (Bounded ? oldest == 0 || _pendingQueue.Peek().Seq - oldest < AckWindow : _inflight.Count < MaxInflight))
             {
                 OutboundItem item = _pendingQueue.Dequeue();
                 if (oldest == 0) oldest = item.Seq;
@@ -169,7 +175,7 @@ public sealed class Snet2ReliableChannel
                 _reorderBuffer[seq] = (innerTag, innerPayload);
 
             RecordRecvSeq(seq);
-            if (_highestRecvSeq - seq >= AckWindow)
+            if (Bounded && _highestRecvSeq - seq >= AckWindow)
             {
                 // An old duplicate: the normal acknowledgement no longer reaches it, so it gets its own.
                 ackTlv = BuildAck(seq, 1u);

@@ -52,9 +52,10 @@ public sealed partial class EntityRegistry
         public required string Id { get; init; }
         public int Bucket;
         public double X, Y, Z;
-        public bool Capable, IsBot;
+        public bool Capable, Offer, Accepted, IsBot;
         public uint SeatNetId;
         public int Seat = -1;
+        public uint MoveSequence;
         public uint OtherVehicleNetId;
         public long LastDeniedMs, SilentUntilMs;
         public string SentRules = "";

@@ -51,8 +51,11 @@ public sealed record EntityRegistryOptions
 }
 
 /// <summary>What the relay knows about a player after each movement.</summary>
+/// <param name="Capable">It already said that it understands the registry.</param>
+/// <param name="Offer">It may understand it: the server tells it the mode and waits for its answer.</param>
+/// <param name="Sequence">Number of the movement, 0 when it has none. One that arrives late is ignored.</param>
 public sealed record EntityPeerUpdate(
-    string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false);
+    string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false, bool Offer = false, uint Sequence = 0);
 
 public sealed record EntityOutboundMessage(string PlayerId, byte Tag, byte[] Payload, bool Reliable);
 

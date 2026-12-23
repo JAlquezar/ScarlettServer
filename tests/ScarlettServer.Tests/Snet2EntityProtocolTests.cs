@@ -9,7 +9,7 @@ public sealed class Snet2EntityProtocolTests
     public void EntityProtocol_TagsAndCapability_AreStable()
     {
         Assert.Equal(1u << 9, (uint)Snet2Caps.EntityAuthority);
-        Assert.True(Snet2Caps.AllImplemented.HasFlag(Snet2Caps.EntityAuthority));
+        Assert.False(Snet2Caps.AllImplemented.HasFlag(Snet2Caps.EntityAuthority)); // nobody announces it any more
         Assert.Equal(0u, (uint)Snet2Caps.AllImplemented & (1u << 8)); // retired: other rules on 2026-12-16
         Assert.Equal(0x16, (byte)Snet2Tag.EntitySpawnReq);
         Assert.Equal(0x17, (byte)Snet2Tag.SpawnPermit);

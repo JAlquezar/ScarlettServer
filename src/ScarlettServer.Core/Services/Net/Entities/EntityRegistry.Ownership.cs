@@ -33,6 +33,10 @@ public sealed partial class EntityRegistry
         var batch = new EntityOutboundBatch();
         lock (_gate)
         {
+            // "Ready" for no entity in particular, with the generation: the client understood the offer.
+            if (_mode != EntityAuthorityMode.Off && _peers.TryGetValue(playerId, out Peer? asked) && asked.Offer
+                && items.Any(i => i.NetId == 0 && i.State == Snet2EntityStateKind.Ready && i.OwnerEpoch == _generation))
+                asked.Accepted = asked.Capable = true;
             if (!TryActor(playerId, out Peer p) || !p.States.TryTake(nowMs, _opt.StatesPerSecond)) return batch;
             foreach (Snet2EntityStateItem item in items)
             {

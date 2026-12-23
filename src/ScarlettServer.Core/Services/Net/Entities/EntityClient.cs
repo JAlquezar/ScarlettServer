@@ -215,6 +215,7 @@ public sealed class EntityClient(string selfId)
         _rulesSeen = true;
         Mode = r.Mode;
         Generation = r.Generation;
+        if (Mode != EntityAuthorityMode.Off) _states.Add(new Snet2EntityStateItem(0, Generation, Snet2EntityStateKind.Ready)); // accepts the offer
         ShareAmbient = r.ShareAmbient;
         OwnCells = r.OwnCells;
         if (r.CellSizeMeters > 0) CellSizeMeters = r.CellSizeMeters;

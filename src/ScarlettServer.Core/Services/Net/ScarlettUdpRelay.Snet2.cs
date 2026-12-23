@@ -31,7 +31,7 @@ public sealed partial class ScarlettUdpRelay
     private void InitSnet2(string baseDir)
     {
         string keyPath = Path.Combine(baseDir, "data", "server_identity.key");
-        _snet2 = new Snet2ServerTransport(keyPath) { Authority = _authority, InitialBucket = BaseBucketOf };
+        _snet2 = new Snet2ServerTransport(keyPath) { Authority = _authority, InitialBucket = BaseBucketOf, EntityTraffic = _entities.Mode != EntityAuthorityMode.Off };
     }
 
     private void ShutdownSnet2() => _snet2 = null;
@@ -167,7 +167,7 @@ public sealed partial class ScarlettUdpRelay
         sender.VehicleNetId = mv.VehNetId;
         RecordSnet2MovementSecurity(sender, mv);
         ObserveLife(sender, mv.Health);
-        TrackEntityPeer(sender);
+        TrackEntityPeer(sender, mv.Sequence);
         _worldSync?.UpsertEntityState(mv.PlayerId, mv.X, mv.Y, mv.Z, mv.HeadingRad, $"{mv.VehModel:x}", 0, mv.Seat, mv.VehNetId);
         _snet2?.Nodes.UpsertMovement(mv);
 

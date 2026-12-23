@@ -15,6 +15,7 @@ public sealed partial class ScarlettUdpRelay
     public void SetEntityAuthority(EntityAuthorityMode mode)
     {
         if (_entities.Mode == mode) return;
+        if (_snet2 is { } transport) transport.EntityTraffic = mode != EntityAuthorityMode.Off;
         _entities.Log ??= text => Line?.Invoke($"[entity] {text}");
         RunEntities(_ => _entities.SetMode(mode));
     }
@@ -30,15 +31,15 @@ public sealed partial class ScarlettUdpRelay
         }
     }
 
-    private void TrackEntityPeer(PeerEntry peer)
+    private void TrackEntityPeer(PeerEntry peer, uint sequence = 0)
     {
         if (!peer.HasPos || string.IsNullOrWhiteSpace(peer.PlayerId)) return;
-        bool capable = peer.IsSnet2 && _snet2 is not null
-            && _snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? sess) && sess is not null
-            && sess.NegotiatedCaps.HasFlag(Snet2Caps.EntityAuthority);
+        Snet2ServerSession? sess = null;
+        bool offer = peer.IsSnet2 && _snet2 is not null && _snet2.TryGetSessionByPlayerId(peer.PlayerId, out sess) && sess is not null;
+        bool capable = offer && sess!.NegotiatedCaps.HasFlag(Snet2Caps.EntityAuthority);
         RunEntities(now => _entities.UpdatePeer(new EntityPeerUpdate(
             peer.PlayerId, peer.BucketId, peer.X, peer.Y, peer.Z, peer.Seat, peer.VehicleNetId, capable,
-            BotSimulatorService.IsBotId(peer.PlayerId)), now));
+            BotSimulatorService.IsBotId(peer.PlayerId), offer, sequence), now));
     }
 
     private void ForgetEntityPeer(string playerId) => RunEntities(now => _entities.RemovePeer(playerId, now));

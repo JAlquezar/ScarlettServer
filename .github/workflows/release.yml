@@ -60,6 +60,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item README.md "$outDir/README.md" -Force
           Copy-Item LICENSE "$outDir/LICENSE" -Force
+          Copy-Item NOTICE.md "$outDir/NOTICE.md" -Force
+          # Only the demonstration: the other folders may have been changed by whoever runs the server.
+          New-Item -ItemType Directory -Force "$outDir/resources" | Out-Null
+          Copy-Item "resources/scarlett-demo" "$outDir/resources/scarlett-demo" -Recurse -Force
           if (Test-Path "native/ScarlettScript/out/scarlett_script.dll") { Copy-Item "native/ScarlettScript/out/scarlett_script.dll" "$outDir/scarlett_script.dll" -Force }
           if (Test-Path "locales") { Copy-Item "locales" "$outDir/locales" -Recurse -Force }
 

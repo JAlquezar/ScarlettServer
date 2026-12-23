@@ -120,6 +120,72 @@ public sealed class ScriptWorldTests
         await b.Until(() => b.Of(ScriptMessageKind.PlayerOut).Any(m => m.Number == a.Number), "the others were not told");
     }
 
+    /// <summary>The resources that travel with the server.</summary>
+    private static (string, string)[] Shipped()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "resources", "scarlett-core"))) root = Path.GetDirectoryName(root)!;
+        return Directory.GetFiles(Path.Combine(root, "resources"), "*", SearchOption.AllDirectories)
+            .Select(f => (Path.GetRelativePath(Path.Combine(root, "resources"), f), File.ReadAllText(f))).ToArray();
+    }
+
+    [Fact]
+    public async Task TheDemonstration_IsOffUntilAsked_AndDoesWhatItSays()
+    {
+        await using UdpTestServer srv = Open(Shipped());
+        Run(srv, "/clientscripts on");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "Ana"), b = await ScriptClient.EnterAsync(srv, "pb", "Bea", x: 5);
+        await a.Quiet(200);
+        Assert.DoesNotContain(a.Of(ScriptMessageKind.ResourceStart), m => m.Name == "scarlett-demo");
+        Run(srv, "/resource start scarlett-demo");
+        await a.Until(() => a.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "scarlett-demo"), "it was not announced");
+        async Task Order(ScriptClient c, string name) { c.Emit("demo:order", new MpWriter().Array(1).Text(name)); await c.Pump(); }
+        bool Chat(ScriptClient c, string text) => c.Of(ScriptMessageKind.Event).Any(m => m.Name == "chat:addMessage" && Encoding.UTF8.GetString(m.Data).Contains(text));
+
+        a.Emit("demo:ready", new MpWriter().Array(0));
+        await a.Pump();
+        await b.Until(() => Chat(b, "1 de 2 jugadores listos"), "nobody was told who is ready");
+        await Order(a, "suma");
+        await Order(b, "suma");
+        await b.Until(() => b.State("global", "demo") == "02", "the shared number");
+        await Order(a, "saludo");
+        await b.Until(() => b.Of(ScriptMessageKind.Event).Any(m => m.Name == "demo:hello"), "the greeting");
+        await Order(a, "nada");
+        await a.Until(() => Chat(a, "Escribe /demo"), "an unknown order has no answer");
+        await Order(a, "coche");
+        await a.Until(() => Chat(a, "Sube antes a un coche"), "without a car it should say so");
+
+        var mine = new EntityClient("pa") { CreateDelayMs = 30 };
+        a.Other = t => mine.OnMessage(t, Environment.TickCount64);
+        uint sequence = 0;
+        uint Driven() => mine.Copies.Values.FirstOrDefault(c => c.Origin == Snet2EntityOrigin.Player)?.NetId ?? 0;
+        a.Extra = () => [.. mine.Step(Environment.TickCount64), (Movement("pa", ++sequence, 0, car: Driven()), false)];
+        Run(srv, "/entities vehicles");
+        await a.Until(() => mine.Mode == EntityAuthorityMode.Vehicles, "the registry was not offered");
+        mine.RequestSpawn(0x1234567890ABCDEF, 0, 0, 0, 0);
+        await a.Until(() => mine.Owns(Driven()), "the player has no car");
+        await a.Quiet(400);
+        await Order(a, "coche");
+        await b.Until(() => b.Of(ScriptMessageKind.Event).Any(m => m.Name == "demo:car"), "no car for everybody");
+        Assert.Equal(2, srv.Relay.Entities.Count);
+        uint made = srv.Relay.Entities.GetAll().Single(e => e.NetId != Driven()).NetId;
+        await b.Until(() => b.State("entity:" + made, "owner") == "a3416e61", "the car does not say whose it is");
+        Run(srv, "/resource stop scarlett-demo");
+        await a.Until(() => srv.Relay.Entities.Count == 1, "the car stays without its resource");
+        lock (_log) Assert.DoesNotContain(_log, l => l.Contains("[ERROR]") || l.Contains("with errors"));
+    }
+
+    [Fact]
+    public async Task TheResourcesOfTheServer_AlsoStartInTheNewEngine()
+    {
+        await using UdpTestServer srv = Open(Shipped());
+        Run(srv, "/clientscripts on");
+        Assert.True(srv.Host.SetResourceRunning("scarlett-compat", true));
+        await Say("[script:scarlett-core] [scarlett-core] CfxLua runtime active, spawn=vector3(1124.5, -1480.2, 4.2)");
+        await Say("[script:scarlett-compat] started");
+        lock (_log) Assert.DoesNotContain(_log, l => l.Contains("[ERROR]") || l.Contains("with errors"));
+    }
+
     [Fact]
     public async Task Events_OfAClient_HaveASize_InEachOneAndInTotal()
     {
@@ -132,8 +198,7 @@ public sealed class ScriptWorldTests
         Run(srv, "/clientscripts on");
         ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "Ana");
         a.Emit("a1", new MpWriter().Array(1).Text(new string('x', 59_000)));
-        await a.Quiet(50);
-        await Say("got\ta1\t59000\t1");
+        await a.Until(() => Said("got\ta1\t59000\t1"), "an event under the limit was lost");
         a.Emit("a2", new MpWriter().Array(1).Text(new string('x', 62_000)));
         await a.Until(() => Said("'a2'"), "the event over the limit was not reported");
         // Each one is allowed, but not all of them at once.

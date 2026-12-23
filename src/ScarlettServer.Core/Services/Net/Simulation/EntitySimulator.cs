@@ -255,9 +255,45 @@ public sealed class EntitySimulator
         return left;
     }
 
+    // ---------------------------------------------------------------- a resource of the server
+
+    private const string Resource = "sim";
+    private readonly HashSet<uint> _scripted = [];
+
+    /// <summary>What a script of the server does: it creates, and from time to time it removes.</summary>
+    private void ActAsScript(Random rng, int wanted)
+    {
+        if (_scripted.Count > 0 && rng.Next(100) < 10)
+        {
+            uint gone = _scripted.ElementAt(rng.Next(_scripted.Count));
+            _scripted.Remove(gone);
+            Send(Registry.Remove(gone));
+        }
+        while (_scripted.Count < wanted)
+        {
+            Snet2EntityKind kind = Registry.Mode == EntityAuthorityMode.All && rng.Next(3) == 0 ? Snet2EntityKind.Ped : Snet2EntityKind.Vehicle;
+            (uint id, EntityOutboundBatch batch) = Registry.CreateScripted(Resource, kind, 0x5C21_0000_0000UL + (ulong)rng.Next(1, 50), rng.Next(-150, 150), rng.Next(-150, 150), 5, 0, 0, NowMs);
+            if (id == 0) return;
+            _scripted.Add(id);
+            Send(batch);
+        }
+    }
+
+    /// <summary>They only end when the script says so. When its resource stops, nobody keeps any.</summary>
+    private List<string> FindScriptProblems()
+    {
+        List<string> problems = _scripted.Where(id => !Registry.TryGet(id, out _)).Select(id => $"the entity 0x{id:x8} of the script disappeared by itself").ToList();
+        if (_scripted.Count > 0 && !Registry.GetAll().Any(e => _scripted.Contains(e.NetId) && e.Owner.Length > 0)) problems.Add("nobody took care of any entity of the script");
+        Send(Registry.RemoveAllOf(Resource));
+        Run(5000);
+        foreach (EntitySimPlayer p in _players)
+            if (p.Connected && p.Entities.Copies.Keys.Any(_scripted.Contains)) problems.Add($"{p.Id} keeps entities of a resource that stopped");
+        return problems;
+    }
+
     /// <summary>Random session: driving, changing seats, cuts, leaving and coming back, and a calm end to compare.</summary>
-    public static EntitySimReport RunRandomSession(
-        int players, int seconds, EntityAuthorityMode mode, ImpairedUdpProfile? profile = null, int seed = 1, double failRate = 0.02, bool batching = false)
+    public static EntitySimReport RunRandomSession(int players, int seconds, EntityAuthorityMode mode, ImpairedUdpProfile? profile = null, int seed = 1,
+        double failRate = 0.02, bool batching = false, int scripted = 0)
     {
         var sim = new EntitySimulator(mode, profile, seed) { Batching = batching };
         var rng = new Random(seed);
@@ -267,6 +303,7 @@ public sealed class EntitySimulator
         for (int s = 0; s < seconds; s++)
         {
             foreach (EntitySimPlayer p in sim.Players) Act(p, rng, sim.NowMs);
+            if (scripted > 0) sim.ActAsScript(rng, scripted);
             sim.Run(1000);
         }
         foreach (EntitySimPlayer p in sim.Players)
@@ -277,7 +314,8 @@ public sealed class EntitySimulator
             if (!p.Online) p.Join(sim.NowMs);
         }
         sim.Run(15_000);
-        return sim.Report(started);
+        EntitySimReport report = sim.Report(started);
+        return scripted == 0 ? report : report with { Problems = [.. report.Problems, .. sim.FindScriptProblems()] };
     }
 
     private static void Act(EntitySimPlayer p, Random rng, long nowMs)

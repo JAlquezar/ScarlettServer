@@ -26,7 +26,7 @@ internal static class TestTools
         int failed = 0;
         for (int seed = 1; seed <= seeds; seed++)
         {
-            EntitySimReport r = EntitySimulator.RunRandomSession(players, seconds, mode, network, seed);
+            EntitySimReport r = EntitySimulator.RunRandomSession(players, seconds, mode, network, seed, scripted: Math.Clamp(Number(args, "--scripted", 0), 0, 64));
             Console.WriteLine($"seed={seed} {r}");
             foreach (string line in r.Problems.Concat(r.ReturnDetails)) Console.WriteLine("  " + line);
             if (!r.Ok || r.Returns > 0) failed++;

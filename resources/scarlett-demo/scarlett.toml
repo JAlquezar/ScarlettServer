@@ -1,0 +1,11 @@
+[resource]
+id = "scarlett-demo"
+name = "Scarlett: demostracion de scripts"
+version = "1.0.0"
+author = "Scarlett"
+license = "Apache-2.0"
+description = "Prueba con jugadores lo que puede hacer un recurso: /clientscripts on, /resource start scarlett-demo y, en el chat del juego, /demo."
+auto_start = false
+client_distribute = true
+client_scripts = ["client.lua"]
+server_scripts = ["server.lua"]

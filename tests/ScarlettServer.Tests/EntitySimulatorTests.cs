@@ -36,6 +36,21 @@ public sealed class EntitySimulatorTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(EntityAuthorityMode.Vehicles, false, 1)]
+    [InlineData(EntityAuthorityMode.Traffic, false, 2)]
+    [InlineData(EntityAuthorityMode.All, false, 1)]
+    [InlineData(EntityAuthorityMode.All, true, 2)]
+    public void WithEntitiesOfAScript_TheyFollowTheSameRules_AndOnlyTheScriptEndsThem(EntityAuthorityMode mode, bool awful, int seed)
+    {
+        EntitySimReport r = EntitySimulator.RunRandomSession(6, 60, mode, awful ? Awful : Bad, seed, batching: true, scripted: 12);
+        output.WriteLine(r.ToString());
+        Assert.True(r.Ok, string.Join('\n', r.Problems));
+        Assert.True(r.Returns == 0, string.Join('\n', r.ReturnDetails));
+        Assert.InRange(r.LongestDoubleOwnerMs, 0, 2500);
+        Assert.InRange(r.LongestOwnerlessMs, 0, 1000);
+    }
+
+    [Theory]
     [InlineData(EntityAuthorityMode.Vehicles, false)]
     [InlineData(EntityAuthorityMode.All, false)]
     [InlineData(EntityAuthorityMode.All, true)]

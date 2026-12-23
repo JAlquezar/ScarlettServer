@@ -89,3 +89,24 @@ Console completion (v2.5.21):
 - 2026-12-23: The behaviour (Tab goes through the options, the usage is shown while writing) follows
   what players know from the Minecraft chat and from command shells. `ConsoleInput/*`,
   `ConsoleLineEditor` and `MainWindow.Console.cs` are an original Apache-2.0 implementation (0 NuGet).
+
+Agreed cipher, delivery by turns and anti-cheat record (v2.5.23):
+- 2026-12-23: AES-256-GCM comes from `System.Security.Cryptography.AesGcm` of .NET (NIST SP 800-38D; the test vectors
+  are the public ones of that document). No package was added.
+- 2026-12-23: Conceptual review of how other projects share out the traffic: OneSync (`citizenfx/fivem`,
+  source-available), VI-MP (GPL-3.0) and AmericasM (AGPL-3.0). Ideas considered: cells of the map, a budget of bytes
+  for each player in which whoever waits goes first, and less frequency with distance. Discarded: culling by the camera,
+  sending from several threads, delta snapshots, divided ticks and fixed maximums.
+- 2026-12-23: Conceptual review of the movement checks of VI-MP and AmericasM. Ideas considered: a list of arrivals that the
+  server itself caused, a pause when leaving a vehicle, and one record for each rule. Discarded: expelling, moving the
+  player back and the acceleration rule. The limits come from our own recorded sessions.
+- `DeliveryPacer`, `SpatialGrid`, `Snet2PacketCipher`, `AntiCheatRecorder` and the rest are an original Apache-2.0 implementation. No code,
+  text, constants or assets were copied.
+
+Resources in the client (v2.5.23):
+- 2026-12-23: Conceptual review of FiveM (`citizenfx/fivem`, source-available), VI-MP (GPL-3.0) and AmericasM (AGPL-3.0):
+  which functions a resource expects and how they behave, how the events wait their turn, how shared state is written and
+  how files are kept by digest. The names of the functions are those of FiveM, so that its resources are recognized.
+  The engine (`resource_vm.cpp`, `resource_prelude.h`), the channel (`Snet2ScriptWire`) and `ScriptWorld` are an original
+  Apache-2.0 implementation. No code, text, constants or assets were copied. `scarlett_script` still embeds CfxLua 5.4
+  and QuickJS-ng, both MIT, as described above.

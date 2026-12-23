@@ -21,6 +21,8 @@ public sealed record EntityRegistryOptions
     public int MaxEntities { get; init; } = 1024;
     public int PlayerVehiclesPerPeer { get; init; } = 6;
     public int ScriptEntitiesPerBot { get; init; } = 24;
+    public int ScriptEntities { get; init; } = 512;
+    public int ScriptEntitiesPerResource { get; init; } = 128;
     public int AmbientVehiclesPerOwner { get; init; } = 24;
     public int AmbientPedsPerOwner { get; init; } = 32;
     public int AmbientVehiclesPerCell { get; init; } = 8;

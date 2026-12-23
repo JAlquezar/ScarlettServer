@@ -28,6 +28,7 @@ public static partial class ConsoleCommandProcessor
 
         if (ConsoleCatalog.Find(cmd) is null)
         {
+            if (apiHost.TryRunScriptCommand(trimmed)) return true;
             string? meant = ConsoleCatalog.Nearest(cmd);
             apiHost.EmitLog("WARN", "cmd", $"Unknown command '/{cmd}'. {(meant is null ? "Type /help." : $"Did you mean /{meant}?")}");
             return true;

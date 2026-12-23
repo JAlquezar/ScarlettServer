@@ -95,13 +95,13 @@ public static partial class ConsoleCommandProcessor
                 }
                 else if (arg1.Equals("start", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arg2))
                 {
-                    bool ok = apiHost.Resources.SetRunning(arg2.Trim(), true);
+                    bool ok = apiHost.SetResourceRunning(arg2.Trim(), true);
                     apiHost.EmitLog(ok ? "ADMIN" : "WARN", "cmd", ok ? $"Started resource '{arg2.Trim()}'" : $"Unknown resource '{arg2.Trim()}'");
                     onUiRefresh?.Invoke();
                 }
                 else if (arg1.Equals("stop", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arg2))
                 {
-                    bool ok = apiHost.Resources.SetRunning(arg2.Trim(), false);
+                    bool ok = apiHost.SetResourceRunning(arg2.Trim(), false);
                     apiHost.EmitLog(ok ? "ADMIN" : "WARN", "cmd", ok ? $"Stopped resource '{arg2.Trim()}'" : $"Unknown resource '{arg2.Trim()}'");
                     onUiRefresh?.Invoke();
                 }

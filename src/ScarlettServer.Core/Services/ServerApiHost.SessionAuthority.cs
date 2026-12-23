@@ -62,6 +62,7 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
 
     private void ApplyRelayPolicy()
     {
+        ApplyScripts();
         if (UdpRelay is null) return;
         UdpRelay.AllowLegacyText = _config.AllowLegacyTextProtocol;
         EntityAuthorityOption.TryParse(_config.EntityAuthority, out EntityAuthorityMode entities);

@@ -1,0 +1,210 @@
+using System.Globalization;
+using System.IO;
+using System.Text;
+
+namespace ScarlettServer.Services.Scripting;
+
+/// <summary>The functions that a server script calls by name. Names and results follow FiveM, so that its resources find what they expect.</summary>
+public sealed partial class ScriptWorld
+{
+    private const int MaxKvpBytes = 16 << 20;
+    private readonly Dictionary<string, (string Value, bool Replicated)> _convars = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<long, Queue<string>> _finds = [];
+    private long _lastFind;
+
+    private void Define(string name, Function f) { _functionIds[name] = _functions.Count; _functions.Add(f); }
+
+    private void DefineAll()
+    {
+        DefinePlayers();
+        DefineResources();
+        DefineStorage();
+        DefineEntities();
+        Define("CancelEvent", (ResourceVm _, ref MpReader _) =>
+        {
+            if (_cancelled.Count > 0) { _cancelled.Pop(); _cancelled.Push(true); }
+            return Nothing;
+        });
+        Define("WasEventCanceled", (ResourceVm _, ref MpReader _) => MpWriter.One(_lastCancelled));
+        Define("GetInvokingResource", (ResourceVm _, ref MpReader _) => MpWriter.One(_invoking.Count > 0 ? _invoking.Peek() : null));
+        Define("ExecuteCommand", (ResourceVm vm, ref MpReader a) =>
+        {
+            string line = a.ReadString();
+            string name = line.TrimStart('/').Split(' ', 2)[0];
+            if (!_s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}") && (!_commands.TryGetValue(name, out Command? c) || c.Restricted)) return MpWriter.One(false);
+            return MpWriter.One(RunCommand(line, 0));
+        });
+        Define("IsPrincipalAceAllowed", (ResourceVm _, ref MpReader a) => MpWriter.One(_s.Ace.IsAllowed(a.ReadString(), a.ReadString())));
+    }
+
+    // ---------------------------------------------------------------- players
+
+    /// <summary>Scripts pass a player as a number or as its text.</summary>
+    private Member? PlayerAt(ref MpReader a)
+    {
+        ReadOnlySpan<byte> raw = a.ReadRaw();
+        if (raw is [0xC0]) return null;
+        var one = new MpReader(raw);
+        long n;
+        if ((raw[0] & 0xE0) == 0xA0 || raw[0] == 0xD9) { if (!long.TryParse(one.ReadString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) return null; }
+        else n = one.ReadInt();
+        return Numbered(n);
+    }
+
+    private IEnumerable<string> IdentifiersOf(Member m)
+    {
+        yield return "license:" + m.Id;
+        if (_s.FindPlayer(m.Id) is { } p) yield return "ip:" + p.Address;
+    }
+
+    private void DefinePlayers()
+    {
+        Define("GetPlayers", (ResourceVm _, ref MpReader _) =>
+        {
+            List<ushort> all = _members.Values.Where(m => m.Joined).Select(m => m.Number).Order().ToList();
+            var list = new MpWriter().Array(1).Array(all.Count);
+            foreach (ushort n in all) list.Text(n.ToString(CultureInfo.InvariantCulture));  // texts, as in FiveM
+            return list.ToArray();
+        });
+        Define("GetNumPlayerIndices", (ResourceVm _, ref MpReader _) => MpWriter.One((long)_members.Values.Count(m => m.Joined)));
+        Define("GetPlayerFromIndex", (ResourceVm _, ref MpReader a) =>
+            MpWriter.One(_members.Values.Where(m => m.Joined).OrderBy(m => m.Number).ElementAtOrDefault((int)a.ReadInt())?.Number.ToString(CultureInfo.InvariantCulture)));
+        Define("DoesPlayerExist", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is not null));
+        Define("GetPlayerName", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a)?.Name));
+        Define("GetPlayerPing", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.PingMs ?? 0 : 0)));
+        Define("GetPlayerEndpoint", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.Address : null));
+        Define("GetPlayerIdentifiers", (ResourceVm _, ref MpReader a) =>
+        {
+            List<string> ids = PlayerAt(ref a) is { } m ? IdentifiersOf(m).ToList() : [];
+            var list = new MpWriter().Array(1).Array(ids.Count);
+            foreach (string id in ids) list.Text(id);
+            return list.ToArray();
+        });
+        Define("GetNumPlayerIdentifiers", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? IdentifiersOf(m).Count() : 0)));
+        Define("GetPlayerIdentifier", (ResourceVm _, ref MpReader a) =>
+            MpWriter.One(PlayerAt(ref a) is { } m ? IdentifiersOf(m).ElementAtOrDefault((int)a.ReadInt()) : null));
+        Define("GetPlayerIdentifierByType", (ResourceVm _, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            string type = a.ReadString() + ":";
+            return MpWriter.One(m is null ? null : IdentifiersOf(m).FirstOrDefault(i => i.StartsWith(type, StringComparison.OrdinalIgnoreCase)));
+        });
+        Define("IsPlayerAceAllowed", (ResourceVm _, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            string ace = a.ReadString();
+            return MpWriter.One(m is not null && _s.Ace.IsPlayerAllowed(m.Id, _s.RoleOf(m.Id), ace));
+        });
+        Define("DropPlayer", (ResourceVm vm, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            string reason = a.End ? "" : a.ReadString();
+            if (m is not null) _s.Drop(m.Id, reason.Length > 0 ? reason : $"dropped by {vm.Name}");
+            return Nothing;
+        });
+        Define("GetPlayerRoutingBucket", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.Bucket ?? 0 : 0)));
+        Define("SetPlayerRoutingBucket", (ResourceVm _, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            long bucket = a.ReadInt();
+            if (m is not null && bucket is >= 0 and <= int.MaxValue) _s.SetBucket(m.Id, (int)bucket);
+            return Nothing;
+        });
+    }
+
+    // ---------------------------------------------------------------- resources and settings
+
+    private void DefineResources()
+    {
+        Define("GetNumResources", (ResourceVm _, ref MpReader _) => MpWriter.One((long)_s.ResourceNames().Count));
+        Define("GetResourceByFindIndex", (ResourceVm _, ref MpReader a) => MpWriter.One(_s.ResourceNames().ElementAtOrDefault((int)a.ReadInt())));
+        Define("GetResourceState", (ResourceVm _, ref MpReader a) =>
+        {
+            string id = a.ReadString();
+            return MpWriter.One(Find(id) is not null ? "started" : _s.FindResource(id) is not null ? "stopped" : "missing");
+        });
+        Define("GetResourceMetadata", (ResourceVm _, ref MpReader a) =>
+        {
+            string id = a.ReadString(), key = a.ReadString();
+            long index = a.End || a.NextIsNil ? 0 : a.ReadInt();
+            ParsedResourceManifest? m = Find(id)?.Manifest ?? _s.FindResource(id)?.Manifest;
+            return MpWriter.One(index == 0 ? m?.Metadata.GetValueOrDefault(key) : null);
+        });
+        Define("GetNumResourceMetadata", (ResourceVm _, ref MpReader a) =>
+        {
+            string id = a.ReadString(), key = a.ReadString();
+            return MpWriter.One((Find(id)?.Manifest ?? _s.FindResource(id)?.Manifest)?.Metadata.ContainsKey(key) == true ? 1L : 0L);
+        });
+        Define("LoadResourceFile", (ResourceVm _, ref MpReader a) =>
+        {
+            string id = a.ReadString(), file = a.ReadString();
+            string? directory = Find(id)?.Directory ?? _s.FindResource(id)?.Directory;
+            string? path = directory is null ? null : ManifestParser.SafePath(directory, file);
+            if (path is null || new FileInfo(path).Length > ScriptPackages.MaxScriptBytes) return MpWriter.OneRaw(MpWriter.Nil);
+            return new MpWriter().Array(1).TextBytes(File.ReadAllBytes(path)).ToArray();
+        });
+        foreach ((string name, bool run) in new[] { ("StartResource", true), ("EnsureResource", true), ("StopResource", false) })
+            Define(name, (ResourceVm vm, ref MpReader a) =>
+            {
+                string id = a.ReadString();
+                bool allowed = _s.Ace.IsAllowed($"resource.{vm.Name}", run ? "command.start" : "command.stop");
+                if (!allowed) _s.Log("WARN", $"script:{vm.Name}", $"{name}('{id}') needs: add_ace resource.{vm.Name} command.{(run ? "start" : "stop")} allow");
+                return MpWriter.One(allowed && _s.ControlResource(id, run));
+            });
+
+        Define("GetConvar", (ResourceVm _, ref MpReader a) =>
+        {
+            string name = a.ReadString();
+            return _convars.TryGetValue(name, out var v) ? MpWriter.One(v.Value) : MpWriter.OneRaw(a.ReadRaw());
+        });
+        Define("GetConvarInt", (ResourceVm _, ref MpReader a) =>
+        {
+            string name = a.ReadString();
+            return _convars.TryGetValue(name, out var v) && long.TryParse(v.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long n) ? MpWriter.One(n) : MpWriter.OneRaw(a.ReadRaw());
+        });
+        foreach ((string name, bool replicated) in new[] { ("SetConvar", false), ("SetConvarReplicated", true) })
+            Define(name, (ResourceVm _, ref MpReader a) =>
+            {
+                string key = a.ReadString();
+                SetConvar(key, a.ReadString(), replicated || (_convars.TryGetValue(key, out var old) && old.Replicated));
+                return Nothing;
+            });
+    }
+
+    /// <summary>Call it from the thread of the scripts.</summary>
+    public void SetConvar(string name, string value, bool replicated)
+    {
+        if (name.Length is 0 or > 128 || Encoding.UTF8.GetByteCount(value) > ushort.MaxValue) throw new ScriptCallException("the convar is too long");
+        _convars[name] = (value, replicated);
+        if (replicated) Broadcast(ConvarMessage(name, value));
+    }
+
+    // ---------------------------------------------------------------- what stays saved
+
+    private void DefineStorage()
+    {
+        Define("GetResourceKvpString", (ResourceVm vm, ref MpReader a) => MpWriter.One(_s.Kvp.GetString(vm.Name, a.ReadString())));
+        Define("GetResourceKvpInt", (ResourceVm vm, ref MpReader a) => MpWriter.One(_s.Kvp.GetInt(vm.Name, a.ReadString()) ?? 0L));
+        Define("GetResourceKvpFloat", (ResourceVm vm, ref MpReader a) => MpWriter.One(_s.Kvp.GetFloat(vm.Name, a.ReadString()) ?? 0.0));
+        Define("SetResourceKvp", (ResourceVm vm, ref MpReader a) => { SaveKvp(vm, a.ReadString(), a.ReadString()); return Nothing; });
+        Define("SetResourceKvpInt", (ResourceVm vm, ref MpReader a) => { SaveKvp(vm, a.ReadString(), a.ReadInt().ToString(CultureInfo.InvariantCulture)); return Nothing; });
+        Define("SetResourceKvpFloat", (ResourceVm vm, ref MpReader a) => { SaveKvp(vm, a.ReadString(), a.ReadNumber().ToString("R", CultureInfo.InvariantCulture)); return Nothing; });
+        Define("DeleteResourceKvp", (ResourceVm vm, ref MpReader a) => { _s.Kvp.Delete(vm.Name, a.ReadString()); return Nothing; });
+        Define("StartFindKvp", (ResourceVm vm, ref MpReader a) =>
+        {
+            if (_finds.Count >= 64) throw new ScriptCallException("too many searches left open: EndFindKvp closes them");
+            _finds[++_lastFind] = new Queue<string>(_s.Kvp.FindPrefix(vm.Name, a.ReadString()).Select(row => row.Key));
+            return MpWriter.One(_lastFind);
+        });
+        Define("FindKvp", (ResourceVm _, ref MpReader a) => MpWriter.One(_finds.TryGetValue(a.ReadInt(), out Queue<string>? q) && q.TryDequeue(out string? key) ? key : null));
+        Define("EndFindKvp", (ResourceVm _, ref MpReader a) => { _finds.Remove(a.ReadInt()); return Nothing; });
+    }
+
+    private void SaveKvp(ResourceVm vm, string key, string value)
+    {
+        if (key.Length is 0 or > 256) throw new ScriptCallException("the key is empty or too long");
+        long used = _s.Kvp.FindPrefix(vm.Name).Where(row => row.Key != key).Sum(row => (long)row.Key.Length + row.Value.Length);
+        if (used + key.Length + value.Length > MaxKvpBytes) throw new ScriptCallException($"this resource has already saved {MaxKvpBytes >> 20} MB");
+        _s.Kvp.SetString(vm.Name, key, value);
+    }
+}

@@ -79,6 +79,13 @@ public sealed class Snet2UdpClient : IDisposable
         }
     }
 
+    /// <summary>Queues a message of the script channel. It leaves with the next SendAsync of a list, also an empty one.</summary>
+    public void QueueScript(ScriptMessage message)
+    {
+        lock (_gate)
+            foreach (byte[] part in Snet2ScriptWire.Split(Snet2ScriptWire.Encode(message))) _session.Lane1.EnqueueSend((byte)Snet2Tag.ScriptPart, part);
+    }
+
     public async Task SendAsync(Snet2Tlv tlv, CancellationToken ct = default)
     {
         byte[] packet;

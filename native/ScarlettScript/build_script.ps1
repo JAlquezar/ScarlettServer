@@ -40,10 +40,29 @@ $luaSources = Get-ChildItem $luaDir -Filter *.c | Where-Object {
     $_.Name -notin @('lua.c', 'luac.c', 'onelua.c', 'ltests.c', 'liolib.c', 'loslib.c', 'loadlib.c', 'ldblib.c', 'linit.c')
 } | Select-Object -ExpandProperty FullName
 
+# The search for patterns in the string library can last for minutes without running one Lua instruction, so no hook can
+# stop it. A copy of that file tells the runtime how much it works (scarlett_spend, in resource_vm.cpp).
+$bounded = Join-Path $objDir 'lstrlib_bounded.c'
+$text = [System.IO.File]::ReadAllText((Join-Path $luaDir 'lstrlib.c')).Replace("`r`n", "`n")
+$marks = @(
+    @("typedef struct MatchState {`n", "void scarlett_spend(lua_State *L, size_t steps);`n", 'before'),
+    @("    int c = uchar(*s);`n", "    scarlett_spend(ms->L, (size_t)(ep - p) >> 2);`n", 'after'),
+    @("    int cont = 1;`n", "    scarlett_spend(ms->L, (size_t)(ms->src_end - s) >> 4);`n", 'after'),
+    @("  len = ms->capture[l].len;`n", "  scarlett_spend(ms->L, len >> 4);`n", 'after'),
+    @("  init: /* using goto's to optimize tail recursion */`n", "  scarlett_spend(ms->L, 1);`n", 'after')
+)
+foreach ($mark in $marks) {
+    if (($text.Length - $text.Replace($mark[0], '').Length) -ne $mark[0].Length) { throw "lstrlib.c is not the expected one: $($mark[0])" }
+    $new = if ($mark[2] -eq 'before') { $mark[1] + $mark[0] } else { $mark[0] + $mark[1] }
+    $text = $text.Replace($mark[0], $new)
+}
+[System.IO.File]::WriteAllText($bounded, $text, [System.Text.UTF8Encoding]::new($false))
+$luaSources = @($luaSources | Where-Object { (Split-Path $_ -Leaf) -ne 'lstrlib.c' }) + $bounded
+
 $qjsSources = @('dtoa.c', 'libregexp.c', 'libunicode.c', 'quickjs.c') | ForEach-Object { Join-Path $qjsDir $_ }
 
 try {
-    $luaFlags = '/nologo /c /TC /O2 /MT /W1 /DLUA_C99_MATHLIB /DGRIT_POWER_COMPOUND /DGRIT_POWER_INTABLE /DGRIT_POWER_TABINIT /DGRIT_POWER_SAFENAV /DGRIT_POWER_CCOMMENT /DGRIT_POWER_ANONDO /DGRIT_DEFER /DGRIT_POWER_OITER /DGRIT_COMPAT_IPAIRS /DGRIT_POWER_TCREATE /DGRIT_POWER_TTYPE /D_CRT_SECURE_NO_WARNINGS'
+    $luaFlags = "/I`"$luaDir`" " + '/nologo /c /TC /O2 /MT /W1 /DLUA_C99_MATHLIB /DGRIT_POWER_COMPOUND /DGRIT_POWER_INTABLE /DGRIT_POWER_TABINIT /DGRIT_POWER_SAFENAV /DGRIT_POWER_CCOMMENT /DGRIT_POWER_ANONDO /DGRIT_DEFER /DGRIT_POWER_OITER /DGRIT_COMPAT_IPAIRS /DGRIT_POWER_TCREATE /DGRIT_POWER_TTYPE /D_CRT_SECURE_NO_WARNINGS'
     $qjsFlags = '/nologo /c /TC /std:c11 /experimental:c11atomics /O2 /MT /W1 /DQUICKJS_NG_BUILD /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0601 /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE'
     $cppFlags = "/nologo /c /TP /std:c++17 /EHsc /O2 /MT /W3 /I`"$root`" /I`"$luaDir`" /I`"$qjsDir`" /D_CRT_SECURE_NO_WARNINGS"
 
@@ -52,7 +71,7 @@ try {
     [System.IO.File]::WriteAllText($luaArgsFile, $luaQuoted, [System.Text.UTF8Encoding]::new($false))
 
     $qjsQuoted = ($qjsSources | ForEach-Object { "`"$_`"" }) -join ' '
-    $cppSources = "`"$root\cfxlua_vm.cpp`" `"$root\quickjs_vm.cpp`" `"$root\scarlett_script.cpp`""
+    $cppSources = "`"$root\cfxlua_vm.cpp`" `"$root\quickjs_vm.cpp`" `"$root\resource_vm.cpp`" `"$root\scarlett_script.cpp`""
     $dllOut = Join-Path $outDir 'scarlett_script.dll'
 
     $batch = @"

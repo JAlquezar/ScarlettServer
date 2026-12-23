@@ -31,6 +31,8 @@ public sealed class ParsedResourceManifest
     public List<string> Exports { get; set; } = new();
     public List<string> ServerExports { get; set; } = new();
     public List<StreamAssetEntry> StreamAssets { get; set; } = new();
+    /// <summary>Every field with one text, as it was written. For GetResourceMetadata.</summary>
+    public Dictionary<string, string> Metadata { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -211,6 +213,26 @@ public static partial class ManifestParser
             }
         }
         return results;
+    }
+
+    /// <summary>What a client may download: only what the manifest declares for it, and never a script of the server.</summary>
+    public static bool IsForClient(ParsedResourceManifest m, string path)
+    {
+        string p = path.Replace('\\', '/');
+        bool shared = Has(m.SharedScripts);
+        if (Has(m.ServerScripts) && !shared) return false;
+        return shared || Has(m.ClientScripts) || Has(m.Files) || p.Equals(m.UiPage, StringComparison.OrdinalIgnoreCase)
+            || m.StreamAssets.Any(a => a.RelativePath.Equals(p, StringComparison.OrdinalIgnoreCase));
+        bool Has(List<string> list) => list.Any(x => x.Replace('\\', '/').Equals(p, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The full path of a file that is inside the folder and exists, or null.</summary>
+    public static string? SafePath(string directory, string relative)
+    {
+        if (string.IsNullOrWhiteSpace(relative) || relative.IndexOf('\0') >= 0) return null;
+        string root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        string full = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(full) ? full : null;
     }
 
     public static List<StreamAssetEntry> DiscoverStreamAssets(string resourceDir)

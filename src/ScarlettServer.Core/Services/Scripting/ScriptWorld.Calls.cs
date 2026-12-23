@@ -1,0 +1,179 @@
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Services.Scripting;
+
+/// <summary>What a machine asks for: events, exports, functions of other resources, state bags and commands.</summary>
+public sealed partial class ScriptWorld
+{
+    private delegate byte[] Function(ResourceVm vm, ref MpReader args);
+    private sealed record Call(uint Caller, uint Target, long Ticket);
+
+    private readonly Dictionary<string, int> _functionIds = new(StringComparer.Ordinal);
+    private readonly List<Function> _functions = [];
+    private readonly Dictionary<string, HashSet<uint>> _listeners = new(StringComparer.Ordinal);
+    private readonly Dictionary<long, Call> _calls = [];
+    private readonly Stack<bool> _cancelled = new();
+    private readonly Stack<string> _invoking = new();
+    private long _lastTicket;
+    private bool _lastCancelled;
+
+    private static byte[] Nothing => MpWriter.Nothing;
+
+    byte[] IResourceVmHost.OnHostCall(ResourceVm vm, HostCall call, byte[] raw)
+    {
+        var a = new MpReader(raw);
+        a.ReadArrayHeader();
+        switch (call)
+        {
+            case HostCall.Log:
+                long level = a.ReadInt();
+                _s.Log(level switch { 2 => "ERROR", 1 => "WARN", _ => "INFO" }, $"script:{vm.Name}", a.ReadString());
+                return Nothing;
+            case HostCall.Emit:
+                string name = a.ReadString();
+                return MpWriter.One(As(vm, a.ReadBytes().ToArray(), args => Emit(name, args)));
+            case HostCall.EmitNet: return EmitNet(ref a);
+            case HostCall.Listen:
+                string listened = a.ReadString();
+                if (!_listeners.TryGetValue(listened, out HashSet<uint>? who)) _listeners[listened] = who = [];
+                if (a.ReadTruth()) who.Add(vm.Instance);
+                else if (who.Remove(vm.Instance) && who.Count == 0) _listeners.Remove(listened);
+                return Nothing;
+            case HostCall.CallExport:
+                Running? target = Find(a.ReadString());
+                return Forward(vm, target, VmEntry.Export, new MpWriter().Array(3).Raw(a.ReadRaw()).Raw(a.ReadRaw()));
+            case HostCall.CallRef:
+                Running? owner = Find((uint)a.ReadInt());
+                return Forward(vm, owner, VmEntry.Ref, new MpWriter().Array(3).Raw(a.ReadRaw()).Raw(a.ReadRaw()));
+            case HostCall.Resolve: return Resolve(vm, ref a);
+            case HostCall.Hold:
+                Find((uint)a.ReadInt())?.Vm.Hold((uint)a.ReadInt(), (int)a.ReadInt());
+                return Nothing;
+            case HostCall.Find:
+                return _functionIds.TryGetValue(a.ReadString(), out int id) ? MpWriter.One((long)id) : MpWriter.OneRaw(MpWriter.Nil);
+            case HostCall.Invoke:
+                long number = a.ReadInt();
+                return number >= 0 && number < _functions.Count ? _functions[(int)number](vm, ref a) : throw new ScriptCallException("unknown function");
+            case HostCall.BagGet: return MpWriter.OneRaw(BagGet(a.ReadString(), a.ReadString()));
+            case HostCall.BagSet:
+                string bag = a.ReadString(), key = a.ReadString();
+                byte[] value = a.ReadRaw().ToArray();
+                BagSet(bag, key, value, a.ReadTruth());
+                return Nothing;
+            case HostCall.BagWatch:
+                if (a.ReadTruth()) _bagWatchers.Add(vm.Instance); else _bagWatchers.Remove(vm.Instance);
+                return Nothing;
+            case HostCall.Command:
+                RegisterCommand(vm, a.ReadString(), a.ReadTruth());
+                return Nothing;
+            default: throw new ScriptCallException("unknown call");
+        }
+    }
+
+    /// <summary>Remembers who is calling, for GetInvokingResource.</summary>
+    private T As<T>(ResourceVm vm, byte[] args, Func<byte[], T> action)
+    {
+        _invoking.Push(vm.Name);
+        try { return action(args); }
+        finally { _invoking.Pop(); }
+    }
+
+    /// <summary>Runs the handlers of a local event now. False when one of them cancelled it.</summary>
+    private bool Emit(string name, byte[] args) => Deliver(name, args, null, net: false);
+
+    /// <summary>With net, only the resources that opened the event with RegisterNetEvent get it.</summary>
+    private bool Deliver(string name, byte[] args, int? player, bool net)
+    {
+        if (!_listeners.TryGetValue(name, out HashSet<uint>? who)) return true;
+        var entry = new MpWriter().Array(4).Text(name);
+        if (player is { } source) entry.Int(source); else entry.Text("");
+        byte[] message = entry.Bool(net).TextBytes(args).ToArray();
+        _cancelled.Push(false);
+        foreach (uint instance in who.ToArray())
+            if (Find(instance) is { } r) Enter(r, VmEntry.Event, message);
+        _lastCancelled = _cancelled.Pop();
+        return !_lastCancelled;
+    }
+
+    private byte[]? Enter(Running r, VmEntry entry, byte[] args)
+    {
+        byte[]? result = r.Vm.Enter(entry, args, Now, out string error);
+        Touch(r);
+        if (result is null) _s.Log("ERROR", $"script:{r.Vm.Name}", error);
+        return result;
+    }
+
+    private byte[] Forward(ResourceVm from, Running? to, VmEntry entry, MpWriter args)
+    {
+        if (to is null) return MpWriter.One((long)CallState.Missing);
+        long ticket = ++_lastTicket;
+        _calls[ticket] = new Call(from.Instance, to.Vm.Instance, ticket);
+        byte[]? result = As(from, args.Int(ticket).ToArray(), a => to.Vm.Enter(entry, a, Now, out string error) ?? Failed(error));
+        Touch(to);
+        var r = new MpReader(result);
+        r.ReadArrayHeader();
+        if (r.ReadInt() == (long)CallState.Waiting) return new MpWriter().Array(2).Int((long)CallState.Waiting).Int(ticket).ToArray();
+        _calls.Remove(ticket);
+        return result;
+    }
+
+    private static byte[] Failed(string error) => new MpWriter().Array(2).Int((long)CallState.Failed).Text(error).ToArray();
+
+    private byte[] Resolve(ResourceVm vm, ref MpReader a)
+    {
+        long ticket = a.ReadInt();
+        // Only the machine that was called may answer.
+        if (!_calls.TryGetValue(ticket, out Call? call) || call.Target != vm.Instance) return Nothing;
+        _calls.Remove(ticket);
+        byte[] message = new MpWriter().Array(3).Int(ticket).Bool(a.ReadTruth()).Raw(a.ReadRaw()).ToArray();
+        if (Find(call.Caller) is { } caller) Enter(caller, VmEntry.Resolve, message);
+        return Nothing;
+    }
+
+    /// <summary>A machine is gone: whoever waited for it gets an error, and nothing of it is left.</summary>
+    private void ForgetMachine(Running r)
+    {
+        uint instance = r.Vm.Instance;
+        foreach ((string name, HashSet<uint> who) in _listeners.ToArray())
+            if (who.Remove(instance) && who.Count == 0) _listeners.Remove(name);
+        _bagWatchers.Remove(instance);
+        foreach (string name in _commands.Where(c => c.Value.Instance == instance).Select(c => c.Key).ToArray()) _commands.TryRemove(name, out _);
+        foreach (Call call in _calls.Values.Where(c => c.Target == instance || c.Caller == instance).ToArray())
+        {
+            _calls.Remove(call.Ticket);
+            if (call.Caller != instance && Find(call.Caller) is { } caller)
+                Enter(caller, VmEntry.Resolve, new MpWriter().Array(3).Int(call.Ticket).Bool(false).Text($"resource '{r.Vm.Name}' stopped before answering").ToArray());
+        }
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    private sealed record Command(string Name, uint Instance, bool Restricted);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Command> _commands = new(StringComparer.OrdinalIgnoreCase);
+
+    private void RegisterCommand(ResourceVm vm, string name, bool restricted)
+    {
+        if (name.Length is 0 or > 64 || name.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))) throw new ScriptCallException("a command is one word of up to 64 letters");
+        _commands[name] = new Command(name, vm.Instance, restricted);
+    }
+
+    /// <summary>From any thread.</summary>
+    public bool HasCommand(string name) => _commands.ContainsKey(name);
+
+    /// <summary>Runs a command of a script. Source 0 is the console, which may do everything.</summary>
+    public bool RunCommand(string line, int source, string playerId = "")
+    {
+        string text = line.TrimStart('/').Trim();
+        List<string> words = ServerCfgParser.TokenizeLine(text);
+        if (words.Count == 0 || !_commands.TryGetValue(words[0], out Command? c) || Find(c.Instance) is not { } r) return false;
+        if (source != 0 && c.Restricted && !_s.Ace.IsPlayerAllowed(playerId, _s.RoleOf(playerId), $"command.{c.Name}"))
+        {
+            _s.Log("WARN", $"script:{r.Vm.Name}", $"{playerId} is not allowed to use /{c.Name}");
+            return true;
+        }
+        var args = new MpWriter().Array(4).Text(c.Name).Int(source).Array(words.Count - 1);
+        foreach (string word in words.Skip(1)) args.Text(word);
+        Enter(r, VmEntry.Command, args.Text(text).ToArray());
+        return true;
+    }
+}

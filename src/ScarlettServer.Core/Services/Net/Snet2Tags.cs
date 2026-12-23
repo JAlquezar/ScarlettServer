@@ -55,4 +55,6 @@ public enum Snet2Tag : byte
     EntityState = 0x1E,
     EntityDamage = 0x1F,
     LegacyTextTunnel = 0x20,
+    ScriptHello = 0x21,
+    ScriptPart = 0x22,
 }

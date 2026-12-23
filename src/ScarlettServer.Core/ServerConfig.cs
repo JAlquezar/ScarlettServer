@@ -66,6 +66,8 @@ public sealed class ServerConfig
     public string Cipher { get; set; } = "chacha";
     /// <summary>Movements leave together a few times each second, near first, instead of one datagram each. Off by default. See /netbatch.</summary>
     public bool NetBatching { get; set; }
+    /// <summary>Resources run in the new engine, also in the game of each player. Off by default. See /clientscripts.</summary>
+    public bool ClientScripts { get; set; }
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
     public bool RequireInitialCharacterCreator { get; set; } = true;

@@ -777,4 +777,50 @@ public sealed class EntityRegistryTests
         })));
         Assert.Equal(320, r.GetAll().Select(e => e.NetId).Distinct().Count());
     }
+
+    [Fact]
+    public void ScriptEntities_WaitForAnOwner_AndOnlyTheirResourceEndsThem()
+    {
+        EntityRegistry r = New(options: new EntityRegistryOptions { ScriptEntities = 3, ScriptEntitiesPerResource = 2 });
+        var gone = new List<uint>();
+        r.Removed = gone.Add;
+        uint Make(string resource, double x = 0, ulong model = 0x1_2345_6789, Snet2EntityKind kind = Snet2EntityKind.Vehicle) => r.CreateScripted(resource, kind, model, x, 0, 0, 1, 0, _now).NetId;
+
+        uint car = Make("shop");
+        Assert.Equal(("", Snet2EntityOrigin.Script), (See(r, car).Owner, See(r, car).Origin));
+        Tick(r, 600_000);                      // nobody has been near for ten minutes: it is still there
+        Assert.Empty(gone);
+        Place(r, "a", 10);
+        Tick(r);
+        Assert.Contains("a", See(r, car).Scope);
+        Say(r, "a", car);
+        Tick(r);
+        Assert.Equal("a", See(r, car).Owner);
+        _now += 60_000;
+        Pose(r, "a", car, See(r, car).OwnerEpoch, 1, 0);
+        Place(r, "a", 5000);
+        Tick(r);
+        Assert.Equal("", See(r, car).Owner);  // whoever took care of it left, and it stays
+        Tick(r, 600_000);
+        Assert.Empty(gone);
+
+        // Limits, and places or models that make no sense.
+        Assert.Equal(0u, Make("shop", double.NaN));
+        Assert.Equal(0u, Make("shop", model: 0x1234));
+        uint second = Make("shop");
+        Assert.NotEqual(0u, second);
+        Assert.Equal(0u, Make("shop"));
+        uint other = Make("jobs");
+        Assert.NotEqual(0u, other);
+        Assert.Equal(0u, Make("more"));
+
+        r.RemoveAllOf("shop");
+        Assert.Equal([car, second], gone.Order());
+        Assert.Equal(1, r.Count);
+        r.SetMode(EntityAuthorityMode.Vehicles);
+        Assert.Contains(other, gone);
+        Assert.Equal(0u, Make("jobs", kind: Snet2EntityKind.Ped));  // people need the whole registry
+        r.SetMode(EntityAuthorityMode.Off);
+        Assert.Equal(0u, Make("jobs"));
+    }
 }

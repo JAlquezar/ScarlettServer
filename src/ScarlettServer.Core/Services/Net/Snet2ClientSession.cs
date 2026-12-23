@@ -23,6 +23,8 @@ public sealed class Snet2ClientSession(string playerId, string sessionToken, byt
     public uint SessionId { get; private set; }
     public Snet2Caps NegotiatedCaps { get; private set; }
     public Snet2ReliableChannel Lane0 { get; private set; } = new(0);
+    /// <summary>The one of the scripts. The server uses it only with clients that answered its offer.</summary>
+    public Snet2ReliableChannel Lane1 { get; private set; } = new(1);
     public bool IsConnected => _cipher is not null;
     /// <summary>What it asks for. A client older than AES-GCM does not announce it.</summary>
     public Snet2Caps RequestedCaps { get; init; } = DefaultCaps;
@@ -48,6 +50,7 @@ public sealed class Snet2ClientSession(string playerId, string sessionToken, byt
         _replay = new AntiReplayWindow256();
         _nextSendSeq = 0;
         Lane0 = new Snet2ReliableChannel(0);
+        Lane1 = new Snet2ReliableChannel(1);
     }
 
     /// <summary>Consumes one datagram. Returns delivered messages; packets to send back go to <paramref name="replies"/>.</summary>
@@ -82,7 +85,7 @@ public sealed class Snet2ClientSession(string playerId, string sessionToken, byt
     {
         var packets = new List<byte[]>();
         if (_cipher is null) return packets;
-        foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(Lane0.PollOutgoingFrames(nowMs))) packets.Add(Seal(packet));
+        foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram([.. Lane0.PollOutgoingFrames(nowMs), .. Lane1.PollOutgoingFrames(nowMs)])) packets.Add(Seal(packet));
         return packets;
     }
 
@@ -125,20 +128,25 @@ public sealed class Snet2ClientSession(string playerId, string sessionToken, byt
             Cipher = (Snet2PacketKind)raw[2] == Snet2PacketKind.EncryptedDataAes ? Snet2Cipher.AesGcm : Snet2Cipher.ChaCha20;
         }
 
-        Snet2Tlv? ack = null;
+        Snet2Tlv? ack = null, scriptAck = null;
         foreach (Snet2Tlv tlv in Snet2Wire.ParseTlvs(plain))
         {
             if (tlv.Tag == (byte)Snet2Tag.ReliableAck)
+            {
                 Lane0.OnIncomingAck(tlv.Payload, nowMs);
+                Lane1.OnIncomingAck(tlv.Payload, nowMs);
+            }
             else if (tlv.Tag == (byte)Snet2Tag.ReliableFrame)
             {
-                List<(byte Tag, byte[] Payload)> ordered = Lane0.OnIncomingFrame(tlv.Payload, out Snet2Tlv frameAck);
+                bool script = tlv.Payload.Length > 0 && tlv.Payload[0] == Snet2ScriptWire.Lane;
+                List<(byte Tag, byte[] Payload)> ordered = (script ? Lane1 : Lane0).OnIncomingFrame(tlv.Payload, out Snet2Tlv frameAck);
                 foreach (var (tag, payload) in ordered) delivered.Add(new Snet2Tlv(tag, payload));
-                ack = frameAck;
+                if (script) scriptAck = frameAck; else ack = frameAck;
             }
             else
                 delivered.Add(tlv);
         }
         if (ack is { } last) replies.Add(Seal([last]));
+        if (scriptAck is { } lastScript) replies.Add(Seal([lastScript]));
     }
 }

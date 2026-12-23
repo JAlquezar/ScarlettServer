@@ -20,6 +20,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"NetBatching -> {(config.NetBatching ? "ON" : "OFF")}");
                 return true;
 
+            case "clientscripts":
+                if (arg.Length > 0) Change(() => config.ClientScripts = IsOn(arg));
+                Report($"ClientScripts -> {(config.ClientScripts ? "ON" : "OFF")} {apiHost.FormatScripts()}");
+                return true;
+
             case "anticheat":
                 if (arg.Length > 0) Change(() => config.AntiCheat = AntiCheatOption.Normalize(arg));
                 Report($"AntiCheat -> {config.AntiCheat} {apiHost.UdpRelay?.Recorder.Format()}");

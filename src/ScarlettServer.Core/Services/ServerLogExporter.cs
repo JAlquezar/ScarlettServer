@@ -149,6 +149,7 @@ public static class ServerLogExporter
             src.LiveMenus,
             src.Cipher,
             src.NetBatching,
+            src.ClientScripts,
             src.AntiCheat,
             src.VoiceEnabled,
             src.VoiceProximityMeters,

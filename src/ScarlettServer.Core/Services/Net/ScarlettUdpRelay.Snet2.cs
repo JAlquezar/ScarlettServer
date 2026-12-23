@@ -119,6 +119,7 @@ public sealed partial class ScarlettUdpRelay
             peer.CachedExtrasSessionId = dispatch.SessionId;
             _pacer.Forget(peer.PlayerId);
             ResetEntityPeer(peer.PlayerId);
+            OfferScripts(peer);
         }
 
         foreach (Snet2Tlv tlv in dispatch.Payloads)
@@ -152,6 +153,9 @@ public sealed partial class ScarlettUdpRelay
                     break;
                 case >= Snet2Tag.EntitySpawnReq and <= Snet2Tag.EntityDamage:
                     HandleEntityMessage(peer, tlv);
+                    break;
+                case Snet2Tag.ScriptHello or Snet2Tag.ScriptPart:
+                    HandleScriptMessage(peer, tlv);
                     break;
             }
         }

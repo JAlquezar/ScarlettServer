@@ -1,0 +1,151 @@
+using System.Net;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Resources;
+using ScarlettServer.Services.Scripting;
+
+namespace ScarlettServer.Services;
+
+/// <summary>
+/// Which engine runs the resources. With ClientScripts off it is the one of always, only in the server. With it on, the new one
+/// runs them here and in the game of each player. The change happens with players inside: everything stops in one and starts in the other.
+/// </summary>
+public sealed partial class ServerApiHost
+{
+    private readonly object _engineGate = new();
+    private bool _resourcesOpen;
+    private volatile ScriptWorld? _world;
+
+    /// <summary>The new engine while it is on.</summary>
+    public ScriptWorld? ScriptWorld => _world;
+
+    private void ApplyScripts()
+    {
+        lock (_engineGate)
+        {
+            bool wanted = _resourcesOpen && _config.ClientScripts;
+            if (wanted && _world is null)
+            {
+                if (!ResourceVm.Available(out string why))
+                {
+                    EmitLog("ERROR", "scripts", $"Client scripts cannot be turned on: {why}");
+                    return;
+                }
+                Scripts.StopLoop();
+                foreach (ResourceInfo r in Resources.GetAll()) Scripts.StopResource(r.Id);
+                ScriptWorld world = OpenWorld();
+                foreach ((ParsedResourceManifest manifest, string directory) in ResourcesInOrder()) world.Post(() => world.Start(manifest, directory));
+                _world = world;
+                EmitLog("INFO", "scripts", "Client scripts on: resources run in the new engine, and the players download theirs.");
+            }
+            else if (!wanted && _world is { } old)
+            {
+                _world = null;
+                UdpRelay?.SetScripts(null);
+                if (UdpRelay is not null) UdpRelay.Entities.Removed = null;
+                old.Dispose();
+                if (_resourcesOpen) StartOldEngine();
+                EmitLog("INFO", "scripts", "Client scripts off: resources run only in the server, in the previous engine.");
+            }
+            if (_world is { } now && UdpRelay is { } relay)
+            {
+                relay.Entities.Removed = now.EntityRemoved;
+                relay.SetScripts(now);
+            }
+        }
+    }
+
+    private void StartOldEngine()
+    {
+        if (!Scripts.IsRuntimeAvailable) return;
+        Scripts.LoadAllActiveResources(Resources.DirectoryPath, id => Resources.IsRunning(id));
+        Scripts.StartLoop();
+    }
+
+    private IEnumerable<(ParsedResourceManifest, string)> ResourcesInOrder()
+    {
+        List<ParsedResourceManifest> active = Resources.GetParsedManifests().Where(m => Resources.IsRunning(m.Id)).ToList();
+        foreach (ParsedResourceManifest m in ResourceGraphResolver.ResolveStartOrder(active).StartOrder)
+            if (Resources.Find(m.Id) is { } found) yield return found;
+    }
+
+    private ScriptWorld OpenWorld()
+    {
+        var world = new ScriptWorld(new ScriptWorldServices
+        {
+            // The console does not show the category, and with many resources it matters who speaks.
+            Log = (level, source, text) => EmitLog(level, source, $"[{source}] {text}"),
+            Ace = Ace, Kvp = Kvp, Limiter = EventLimiter,
+            Send = (id, message) => UdpRelay?.SendScript(id, message) ?? false,
+            FindPlayer = id => UdpRelay?.FindPlayer(id),
+            RoleOf = Access.GetRole,
+            Drop = (id, reason) => KickPlayer(id, reason),
+            SetBucket = (id, bucket) => UdpRelay?.SetPlayerRoutingBucket(id, bucket),
+            // Outside the thread of the scripts: starting a resource waits for the engine lock.
+            ControlResource = (id, run) => { if (Resources.Find(id) is null) return false; _ = Task.Run(() => SetResourceRunning(id, run)); return true; },
+            FindResource = Resources.Find,
+            ResourceNames = () => Resources.GetAll().Select(r => r.Id).ToList(),
+            Entities = new RelayScriptEntities(() => UdpRelay),
+        });
+        foreach ((string name, (string value, bool replicated)) in _serverConvars) world.Post(() => world.SetConvar(name, value, replicated));
+        return world;
+    }
+
+    /// <summary>Starts or stops a resource in the engine that is running. False when there is no such resource.</summary>
+    public bool SetResourceRunning(string id, bool running)
+    {
+        lock (_engineGate)
+        {
+            if (!Resources.SetRunning(id, running)) return false;
+            if (!_resourcesOpen) return true;
+            if (running && Resources.Find(id) is { } found) StartResource(found.Manifest, found.Directory);
+            else if (_world is { } world) world.Post(() => world.Stop(id));
+            else Scripts.StopResource(id);
+            return true;
+        }
+    }
+
+    private void StartResource(ParsedResourceManifest manifest, string directory)
+    {
+        if (_world is { } world) world.Post(() => world.Start(manifest, directory));
+        else if (Scripts.IsRuntimeAvailable) Scripts.StartResource(manifest, directory);
+    }
+
+    /// <summary>A line of the console that is not a command of the server.</summary>
+    public bool TryRunScriptCommand(string line)
+    {
+        string name = line.TrimStart('/').Split(' ', 2)[0];
+        if (_world is not { } world || !world.HasCommand(name)) return false;
+        world.Post(() => world.RunCommand(line, 0));
+        return true;
+    }
+
+    public string FormatScripts() => _world is null ? "" : $"resources={_world.RunningCount} players={_world.ListeningCount}";
+
+    private async Task SendBlobAsync(HttpListenerContext ctx, string sha)
+    {
+        byte[]? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Read(sha) : null;
+        if (data is null)
+        {
+            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Nothing with that digest." });
+            return;
+        }
+        ctx.Response.StatusCode = 200;
+        ctx.Response.ContentType = "application/octet-stream";
+        ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        ctx.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+        ctx.Response.ContentLength64 = data.Length;
+        await ctx.Response.OutputStream.WriteAsync(data);
+        ctx.Response.Close();
+    }
+
+    /// <summary>The registry of the relay, for the scripts.</summary>
+    private sealed class RelayScriptEntities(Func<ScarlettUdpRelay?> relay) : IScriptEntities
+    {
+        public uint Create(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double headingDegrees, int bucket) =>
+            relay()?.CreateScriptEntity(resource, kind, model, x, y, z, headingDegrees * Math.PI / 180, bucket) ?? 0;
+        public bool Delete(uint netId) => relay()?.DeleteScriptEntity(netId) ?? false;
+        public void DeleteAllOf(string resource) => relay()?.DeleteScriptEntities(resource);
+        public EntityView? Find(uint netId) => relay() is { } r && r.Entities.TryGet(netId, out EntityView e) ? e : null;
+        public IReadOnlyList<EntityView> All() => relay()?.Entities.GetAll() ?? [];
+    }
+}

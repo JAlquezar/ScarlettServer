@@ -63,6 +63,7 @@ public static class ConsoleCatalog
         new("netbatch", [OnOff().Maybe()]),
         new("netstats", None),
         new("areahost", None),
+        new("clientscripts", [OnOff().Maybe()]),
         new("anticheat", [Choice("anticheat", Explained("anticheat", "off", "record")).Maybe()]),
         new("webhooks", None),
         new("staffshift",

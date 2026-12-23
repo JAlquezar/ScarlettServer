@@ -28,10 +28,11 @@ public sealed partial class ServerApiHost
     private void StartResourcesV2()
     {
         ApplyStaticServerCfgIfPresent();
-        if (Scripts.IsRuntimeAvailable)
+        lock (_engineGate)
         {
-            Scripts.LoadAllActiveResources(Resources.DirectoryPath, id => Resources.IsRunning(id));
-            Scripts.StartLoop();
+            _resourcesOpen = true;
+            if (!_config.ClientScripts || !ResourceVm.Available(out _)) StartOldEngine();
+            ApplyScripts();
         }
         Watcher.Start();
     }
@@ -39,6 +40,8 @@ public sealed partial class ServerApiHost
     private void StopResourcesV2()
     {
         Watcher.Stop();
+        _resourcesOpen = false;
+        ApplyScripts();
         Scripts.StopLoop();
         foreach (ResourceInfo r in Resources.GetAll())
             Scripts.StopResource(r.Id);
@@ -55,22 +58,24 @@ public sealed partial class ServerApiHost
             foreach (PrincipalLink l in parsed.PrincipalLinks) Ace.AddPrincipal(l.Child, l.Parent, persist: false);
             foreach (string res in parsed.EnsureResources) Resources.SetRunning(res, true);
             foreach (string res in parsed.StopResources) Resources.SetRunning(res, false);
-            foreach (var kv in parsed.Convars) Kvp.SetString("server.cfg", kv.Key, kv.Value);
+            foreach (var kv in parsed.Convars)
+            {
+                Kvp.SetString("server.cfg", kv.Key, kv.Value);
+                _serverConvars[kv.Key] = (kv.Value, parsed.Replicated.Contains(kv.Key));
+            }
         }
         catch { /* ignore invalid static server.cfg */ }
     }
+
+    private readonly Dictionary<string, (string Value, bool Replicated)> _serverConvars = new(StringComparer.OrdinalIgnoreCase);
 
     private void OnResourceFolderChanged(string folderName)
     {
         Resources.ScanAndReload();
         CoreEconomy.ReloadFromResources(Resources);
-        if (Scripts.IsRuntimeAvailable)
-        {
-            string resDir = Path.Combine(Resources.DirectoryPath, folderName);
-            ParsedResourceManifest? m = ManifestParser.LoadFromFolder(resDir);
-            if (m is not null && Resources.IsRunning(m.Id))
-                Scripts.StartResource(m, resDir);
-        }
+        string resDir = Path.Combine(Resources.DirectoryPath, folderName);
+        if (ManifestParser.LoadFromFolder(resDir) is { } m && Resources.IsRunning(m.Id))
+            StartResource(m, resDir);
         EmitLog("INFO", "resources", $"Hot-reloaded resource folder '{folderName}'.");
     }
 
@@ -140,6 +145,12 @@ public sealed partial class ServerApiHost
             return true;
         }
 
+        if (method == "GET" && path.StartsWith("/api/resources/blob/", StringComparison.Ordinal))
+        {
+            await SendBlobAsync(ctx, path["/api/resources/blob/".Length..]);
+            return true;
+        }
+
         if (method == "POST" && path == "/api/events/trigger")
         {
             await HandleClientEventTriggerAsync(ctx);
@@ -195,6 +206,18 @@ public sealed partial class ServerApiHost
             return;
         }
 
+        if (_world is { } world)
+        {
+            if (!world.Knows(session.PlayerId))
+            {
+                await WriteJsonAsync(ctx.Response, 409, new { ok = false, message = "The player is not in the game yet." });
+                return;
+            }
+            world.MessageArrived(session.PlayerId, new Net.ScriptMessage(Net.ScriptMessageKind.ClientEvent, evName.Trim()) { Data = mpPayload });
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true });
+            return;
+        }
+
         EventRateDecision decision = EventLimiter.TryConsume(session.PlayerId, evName, mpPayload.Length, Environment.TickCount64);
         if (!decision.Allowed)
         {
@@ -224,7 +247,7 @@ public sealed partial class ServerApiHost
                 version = Scripts.RuntimeVersion,
                 rateLimiterAllowed = EventLimiter.TotalAllowed,
                 rateLimiterRejected = EventLimiter.TotalRejected,
-                vms = Scripts.GetStatsSnapshot(),
+                vms = _world is { } world ? await world.Ask(world.Snapshot) : Scripts.GetStatsSnapshot(),
             });
             return true;
         }

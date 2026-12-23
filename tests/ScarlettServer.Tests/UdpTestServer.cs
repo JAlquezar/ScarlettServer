@@ -16,7 +16,7 @@ internal sealed class UdpTestServer : IAsyncDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"ss-f1-{Guid.NewGuid():N}");
     private readonly List<Snet2UdpClient> _clients = [];
 
-    public UdpTestServer(Action<ServerConfig>? configure = null)
+    public UdpTestServer(Action<ServerConfig>? configure = null, Action<ServerApiHost>? prepare = null)
     {
         Directory.CreateDirectory(_dir);
         Config = new ServerConfig
@@ -28,6 +28,7 @@ internal sealed class UdpTestServer : IAsyncDisposable
         string path = Path.Combine(_dir, "server-config.json");
         ServerConfigStore.Save(Config, path);
         Host = new ServerApiHost(path);
+        prepare?.Invoke(Host);
         Host.AttachUdpRelay(Relay);
         Host.Start(Config);
         Relay.Start(Config.RelayPort, Host.WorldSync, _dir);

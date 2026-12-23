@@ -148,6 +148,13 @@ public sealed partial class Snet2ServerTransport
     public void FlushReliable(Snet2ServerSession session, ISnet2PacketSink sink, long nowMs) =>
         SendPacked(session, sink, Lane(session).PollOutgoingFrames(nowMs, 16), nowMs, critical: true);
 
+    /// <summary>Lane 1 is only for scripts: a long message there never delays the ones of the world.</summary>
+    public void FlushScripts(Snet2ServerSession session, ISnet2PacketSink sink, long nowMs)
+    {
+        foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(session.Lane1.PollOutgoingFrames(nowMs, 16)))
+            SendToSession(session, sink, packet, nowMs, critical: true);
+    }
+
     /// <summary>Splits the messages so that no datagram has to be fragmented on the way.</summary>
     public void SendPacked(Snet2ServerSession session, ISnet2PacketSink sink, IReadOnlyList<Snet2Tlv> tlvs, long nowMs, bool critical)
     {
@@ -164,6 +171,7 @@ public sealed partial class Snet2ServerTransport
             foreach (var item in drained)
                 frames.Add(new Snet2Tlv(item.Tag, item.Payload));
             SendPacked(sess, sink, frames, nowMs, critical: true);
+            FlushScripts(sess, sink, nowMs);
         }
     }
 
@@ -226,7 +234,7 @@ public sealed partial class Snet2ServerTransport
         List<Snet2Tlv> incoming = Snet2Wire.ParseTlvs(plain);
         var delivered = new List<Snet2Tlv>(incoming.Count);
         var replyTlvs = new List<Snet2Tlv>();
-        Snet2Tlv? ackTlv = null;
+        Snet2Tlv? ackTlv = null, scriptAck = null;
         bool ponged = false;
 
         foreach (Snet2Tlv tlv in incoming)
@@ -243,12 +251,14 @@ public sealed partial class Snet2ServerTransport
             }
             else if (tlv.Tag == (byte)Snet2Tag.ReliableAck)
             {
-                sess.Lane0.OnIncomingAck(tlv.Payload, nowMs);
+                sess.Lane0.OnIncomingAck(tlv.Payload, nowMs);  // each lane only looks at its own
+                sess.Lane1.OnIncomingAck(tlv.Payload, nowMs);
             }
             else if (tlv.Tag == (byte)Snet2Tag.ReliableFrame)
             {
-                var ordered = Lane(sess).OnIncomingFrame(tlv.Payload, out Snet2Tlv ack);
-                ackTlv = ack; // cumulative: the last one covers the whole datagram
+                bool script = tlv.Payload.Length > 0 && tlv.Payload[0] == Snet2ScriptWire.Lane;
+                var ordered = (script ? sess.Lane1 : Lane(sess)).OnIncomingFrame(tlv.Payload, out Snet2Tlv ack);
+                if (script) scriptAck = ack; else ackTlv = ack; // cumulative: the last one covers the whole datagram
                 foreach (var (innerTag, innerPayload) in ordered)
                     delivered.Add(new Snet2Tlv(innerTag, innerPayload));
             }
@@ -259,6 +269,7 @@ public sealed partial class Snet2ServerTransport
         }
 
         if (ackTlv is { } lastAck) replyTlvs.Add(lastAck);
+        if (scriptAck is { } lastScriptAck) replyTlvs.Add(lastScriptAck);
         if (replyTlvs.Count > 0)
             SendToSession(sess, sink, replyTlvs, nowMs, critical: true);
 

@@ -7,6 +7,8 @@ public sealed class ParsedServerCfg
     public List<string> EnsureResources { get; } = new();
     public List<string> StopResources { get; } = new();
     public Dictionary<string, string> Convars { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The ones written with setr: the clients receive them too.</summary>
+    public HashSet<string> Replicated { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<AceRule> AceRules { get; } = new();
     public List<PrincipalLink> PrincipalLinks { get; } = new();
     public string? Hostname { get; set; }
@@ -42,6 +44,7 @@ public static class ServerCfgParser
 
                 case "set" or "sets" or "setr" when args.Count >= 3:
                     cfg.Convars[args[1]] = args[2];
+                    if (cmd == "setr") cfg.Replicated.Add(args[1]); else cfg.Replicated.Remove(args[1]);
                     break;
 
                 case "sv_hostname" when args.Count >= 2:
@@ -64,7 +67,7 @@ public static class ServerCfgParser
         return cfg;
     }
 
-    private static List<string> TokenizeLine(string line)
+    public static List<string> TokenizeLine(string line)
     {
         var args = new List<string>();
         var cur = new StringBuilder();

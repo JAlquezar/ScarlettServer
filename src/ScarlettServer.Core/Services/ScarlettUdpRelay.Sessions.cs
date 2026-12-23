@@ -67,6 +67,7 @@ public sealed partial class ScarlettUdpRelay
         _worldSync?.RemoveEntity(gone.PlayerId);
         if (string.IsNullOrWhiteSpace(gone.PlayerId)) return;
         ForgetEntityPeer(gone.PlayerId);
+        ForgetScriptPeer(gone.PlayerId);
         _pacer.Forget(gone.PlayerId);
 
         // Without this the others keep the ped standing there until their own timeout.
@@ -90,7 +91,7 @@ public sealed partial class ScarlettUdpRelay
                 bool recentlyActive = now - sess.LastSeenUtc < TimeSpan.FromSeconds(15);
                 if (authority is null || !authority.IsActive(sess.SessionToken, recentlyActive))
                     DisconnectPlayer(sess.PlayerId, "session ended");
-                else if (sess.Lane0.IsBacklogged)
+                else if (sess.Lane0.IsBacklogged || sess.Lane1.IsBacklogged)
                     DisconnectPlayer(sess.PlayerId, "not acknowledging data");
             }
         }

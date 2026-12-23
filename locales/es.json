@@ -438,6 +438,7 @@
     "str.cmd.cipher.chacha": "El de siempre, que tienen todos los clientes",
     "str.cmd.cipher.aes": "AES-GCM del sistema, con los clientes que lo tengan",
     "str.cmd.netbatch": "Agrupa los movimientos por turnos, primero los cercanos. Sin valor, muestra el estado",
+    "str.cmd.clientscripts": "Ejecuta los recursos en el motor nuevo, también en el juego de cada jugador. Sin valor, muestra el estado",
     "str.cmd.netstats": "Estado del protocolo de red",
     "str.cmd.areahost": "Quién se ocupa de cada zona",
     "str.cmd.anticheat": "Antitrampas. Sin valor, muestra el estado y lo último que anotó",

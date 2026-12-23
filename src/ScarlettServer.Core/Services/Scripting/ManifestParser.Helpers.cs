@@ -6,6 +6,7 @@ public static partial class ManifestParser
 {
     private static void AssignScalarKey(ParsedResourceManifest m, string key, string val)
     {
+        m.Metadata[key] = val.Trim();
         switch (key)
         {
             case "id": if (!string.IsNullOrWhiteSpace(val)) m.Id = val.Trim().ToLowerInvariant(); break;

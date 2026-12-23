@@ -1,0 +1,91 @@
+using System.Collections.Concurrent;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace ScarlettServer.Services.Scripting;
+
+/// <param name="Text">The list of what the client has to run and may read. Its SHA-256 is the digest of the resource.</param>
+public sealed record ScriptPackage(string Id, byte[] Text, byte[] Digest, bool HasScripts);
+
+/// <summary>
+/// What each resource sends to the clients. Everything is asked for by its SHA-256, so a client never names a path,
+/// and only what the manifest declares for the client can be asked for.
+/// </summary>
+public sealed class ScriptPackages
+{
+    public const int MaxFiles = 1024;
+    public const long MaxBytes = 64L << 20, MaxScriptBytes = 16L << 20;
+
+    private sealed record Blob(byte[]? Bytes, string? Path);
+    private readonly ConcurrentDictionary<string, Dictionary<string, Blob>> _blobs = new(StringComparer.OrdinalIgnoreCase);
+
+    public static string Sha(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+
+    /// <summary>Null when the resource has nothing for the client.</summary>
+    public ScriptPackage? Build(ParsedResourceManifest m, string directory, Action<string> warn)
+    {
+        _blobs.TryRemove(m.Id, out _);
+        if (!m.ClientDistribute) return null;
+        List<string> scripts = m.SharedScripts.Concat(m.ClientScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (string js in scripts.Where(p => !IsLua(p)).ToList()) { warn($"{js}: only Lua runs on the client"); scripts.Remove(js); }
+        if (scripts.Count == 0 && m.Files.Count == 0) return null;
+
+        var blobs = new Dictionary<string, Blob>(StringComparer.Ordinal);
+        var text = new StringBuilder("scarlett-package 1\n");
+        Line("id", m.Id);
+        Line("version", m.Version);
+        long total = 0;
+        int count = 0;
+        bool any = false;
+        foreach ((string path, bool script) in scripts.Select(p => (p, true)).Concat(m.Files.Where(f => !scripts.Contains(f, StringComparer.OrdinalIgnoreCase)).Select(p => (p, false))))
+        {
+            if (!ManifestParser.IsForClient(m, path)) { warn($"{path}: it is a server file and is not sent"); continue; }
+            if (ManifestParser.SafePath(directory, path) is not { } full) { warn($"{path}: not found"); continue; }
+            byte[] data = File.ReadAllBytes(full);
+            total += data.Length;
+            if (++count > MaxFiles || total > MaxBytes || (script && data.Length > MaxScriptBytes))
+            {
+                warn($"{path}: over the limit of {MaxFiles} files and {MaxBytes >> 20} MB for each resource, or {MaxScriptBytes >> 20} MB for each script");
+                return null;
+            }
+            string sha = Sha(data);
+            // Scripts are kept as they were when the resource started: editing the file must not leave the players that join halfway.
+            blobs[sha] = script ? new Blob(data, null) : new Blob(null, full);
+            Line(script ? "script" : "file", $"{sha} {data.Length} {path.Replace('\\', '/')}");
+            any |= script;
+        }
+        foreach (string name in m.Exports) Line("export", name);
+        foreach ((string key, string value) in m.Metadata) Line("meta", $"{key} {value}");
+
+        byte[] bytes = Encoding.UTF8.GetBytes(text.ToString());
+        blobs[Sha(bytes)] = new Blob(bytes, null);
+        _blobs[m.Id] = blobs;
+        return new ScriptPackage(m.Id, bytes, SHA256.HashData(bytes), any);
+
+        // One line for each thing: nothing written in a manifest may add another one.
+        void Line(string kind, string value) => text.Append(kind).Append(' ').Append(new string(value.Where(c => !char.IsControl(c)).ToArray())).Append('\n');
+    }
+
+    public void Forget(string resourceId) => _blobs.TryRemove(resourceId, out _);
+    public void Clear() => _blobs.Clear();
+
+    /// <summary>The content with that digest, if some running resource offers it and the file is still the same.</summary>
+    public byte[]? Read(string sha)
+    {
+        foreach (Dictionary<string, Blob> blobs in _blobs.Values)
+        {
+            if (!blobs.TryGetValue(sha, out Blob? blob)) continue;
+            if (blob.Bytes is not null) return blob.Bytes;
+            try
+            {
+                byte[] data = File.ReadAllBytes(blob.Path!);
+                if (Sha(data) == sha) return data;
+            }
+            catch (IOException) { /* being written: somebody else may have it, or the client asks again */ }
+        }
+        return null;
+    }
+
+    public static bool IsLua(string path) => path.EndsWith(".lua", StringComparison.OrdinalIgnoreCase);
+}

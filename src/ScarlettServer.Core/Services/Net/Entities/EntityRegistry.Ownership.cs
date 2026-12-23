@@ -110,7 +110,7 @@ public sealed partial class EntityRegistry
             if (!_entities.ContainsKey(e.NetId)) continue;
             if (e.Owner.Length == 0)
             {
-                if (!TryAdopt(e, nowMs, batch) && e.Players.Count == 0 && nowMs - e.OrphanSinceMs >= _opt.PlayerOrphanMs)
+                if (!TryAdopt(e, nowMs, batch) && !IsScripted(e) && e.Players.Count == 0 && nowMs - e.OrphanSinceMs >= _opt.PlayerOrphanMs)
                     DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
                 continue;
             }
@@ -206,6 +206,7 @@ public sealed partial class EntityRegistry
     private void Delete(Entity e, Snet2EntityDespawnReason reason, EntityOutboundBatch batch)
     {
         if (!_entities.Remove(e.NetId)) return;
+        Removed?.Invoke(e.NetId);
         foreach (string id in e.Scope) SendDespawn(e, id, reason, batch);
         if (e.Parent != 0 && _entities.TryGetValue(e.Parent, out Entity? parent))
         {

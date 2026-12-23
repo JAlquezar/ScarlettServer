@@ -60,24 +60,13 @@ public sealed partial class ServerApiHost
         if (method == "POST" && path == "/api/admin/resources/state")
         {
             AdminResourceStateRequest? req = JsonSerializer.Deserialize<AdminResourceStateRequest>(body, JsonOptions);
-            if (req is null || string.IsNullOrWhiteSpace(req.Id) || !Resources.SetRunning(req.Id.Trim(), req.Running))
+            if (req is null || string.IsNullOrWhiteSpace(req.Id) || !SetResourceRunning(req.Id.Trim(), req.Running))
             {
                 await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Resource not found." });
                 return true;
             }
             if (req.Running && req.Id.Equals(ScarlettCoreEconomyService.ResourceId, StringComparison.OrdinalIgnoreCase))
                 CoreEconomy.ReloadFromResources(Resources);
-            if (req.Running && Scripts.IsRuntimeAvailable)
-            {
-                ParsedResourceManifest? pm = Resources.GetParsedManifest(req.Id.Trim());
-                ResourceInfo? info = Resources.GetAll().FirstOrDefault(r => r.Id.Equals(req.Id.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (pm is not null && info is not null)
-                    Scripts.StartResource(pm, Path.Combine(Resources.DirectoryPath, info.FolderName));
-            }
-            else if (!req.Running)
-            {
-                Scripts.StopResource(req.Id.Trim());
-            }
             Logs.WriteAudit("RemoteAPI", req.Running ? "resource_start" : "resource_stop", req.Id.Trim());
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, id = req.Id.Trim(), running = req.Running });

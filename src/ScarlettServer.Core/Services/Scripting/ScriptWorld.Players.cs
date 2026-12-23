@@ -1,0 +1,190 @@
+using System.Collections.Concurrent;
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Services.Scripting;
+
+/// <summary>Players, what they send, what they receive and the state that they share.</summary>
+public sealed partial class ScriptWorld
+{
+    public const string GlobalBag = "global", PlayerBag = "player:", EntityBag = "entity:";
+    private const int MaxEventBytes = 256 << 10, MaxClientValue = 8 << 10, MaxClientKeys = 64, MaxKeyBytes = 128;
+
+    private sealed class Member
+    {
+        public required ushort Number { get; init; }
+        public required string Id { get; init; }
+        public string Name { get; set; } = "";
+        public bool Listening { get; set; }
+        public bool Joined { get; set; }
+    }
+
+    private sealed record BagValue(byte[] Data, bool Replicated);
+
+    private readonly ConcurrentDictionary<string, Member> _members = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _numberGate = new();
+    private readonly Dictionary<string, Dictionary<string, BagValue>> _bags = new(StringComparer.Ordinal);
+    private readonly HashSet<uint> _bagWatchers = [];
+    private ushort _lastNumber;
+
+    // ---------------------------------------------------------------- from the relay, in its thread
+
+    public ushort PlayerSeen(string playerId, string name)
+    {
+        Member m;
+        lock (_numberGate)
+        {
+            if (!_members.TryGetValue(playerId, out Member? known))
+            {
+                do { if (++_lastNumber == 0) _lastNumber = 1; } while (_members.Values.Any(x => x.Number == _lastNumber));
+                _members[playerId] = known = new Member { Number = _lastNumber, Id = playerId };
+            }
+            m = known;
+            m.Name = name;
+        }
+        Post(() =>
+        {
+            m.Listening = false;  // a new session knows nothing of the previous one
+            if (m.Joined || !IsHere(m)) return;
+            m.Joined = true;
+            Broadcast(PlayerMessage(m), except: m);
+            Deliver("playerJoining", MpWriter.One(""), m.Number, net: false);
+        });
+        return m.Number;
+    }
+
+    public bool Knows(string playerId) => _members.ContainsKey(playerId);
+
+    public void ChannelOpened(string playerId) => Post(() =>
+    {
+        if (!_members.TryGetValue(playerId, out Member? m)) return;
+        // First what the scripts will ask about, and the scripts at the end.
+        foreach (Member other in _members.Values.Where(x => x.Joined)) Send(m, PlayerMessage(other));
+        foreach ((string name, (string value, bool replicated)) in _convars) if (replicated) Send(m, ConvarMessage(name, value));
+        foreach ((string bag, Dictionary<string, BagValue> values) in _bags)
+            foreach ((string key, BagValue v) in values) if (v.Replicated) Send(m, BagMessage(bag, key, v.Data));
+        foreach (Running r in _running) if (r.Package is { } p) Send(m, StartMessage(p));
+        m.Listening = true;
+    });
+
+    public void PlayerGone(string playerId)
+    {
+        if (!_members.TryRemove(playerId, out Member? m)) return;
+        Post(() =>
+        {
+            if (m.Joined) Deliver("playerDropped", MpWriter.One("disconnected"), m.Number, net: false);
+            Broadcast(new ScriptMessage(ScriptMessageKind.PlayerOut, Number: m.Number));
+            DropBag(PlayerBag + m.Number);
+            _s.Limiter.RemovePlayer(playerId);
+        });
+    }
+
+    public void MessageArrived(string playerId, ScriptMessage message)
+    {
+        if (!_members.TryGetValue(playerId, out Member? m)) return;
+        // Counted here, so that a flood never reaches the queue of the scripts.
+        string rate = message.Kind == ScriptMessageKind.ClientEvent ? message.Name : "#" + message.Kind;
+        if (!_s.Limiter.TryConsume(playerId, rate, message.Data.Length + message.Text.Length, Environment.TickCount64).Allowed) return;
+        Post(() => { if (IsHere(m)) Handle(m, message); });
+    }
+
+    private bool IsHere(Member m) => _members.TryGetValue(m.Id, out Member? now) && ReferenceEquals(now, m);
+
+    private void Handle(Member m, ScriptMessage message)
+    {
+        switch (message.Kind)
+        {
+            case ScriptMessageKind.ClientEvent:
+                if (!IsList(message.Data)) return;
+                Deliver(message.Name, message.Data, m.Number, net: true);
+                break;
+            case ScriptMessageKind.ClientCommand:
+                if (!RunCommand(message.Text, m.Number, m.Id)) _s.Log("INFO", "scripts", $"{m.Name}: unknown command '{message.Text}'");
+                break;
+            case ScriptMessageKind.ClientBagSet:
+                if (MayWrite(m, message.Name) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)
+                    && (_bags.GetValueOrDefault(message.Name) is not { } bag || bag.ContainsKey(message.Key) || bag.Count < MaxClientKeys))
+                    BagSet(message.Name, message.Key, message.Data, replicated: true, from: m);
+                break;
+            case ScriptMessageKind.ResourceReport:
+                _s.Log(message.Number == 0 ? "INFO" : "WARN", $"script:{message.Name}", message.Number == 0 ? $"running in {m.Name}" : $"{m.Name}: {message.Text}");
+                break;
+        }
+    }
+
+    /// <summary>A client only writes its own bag, and the ones of the entities that it simulates.</summary>
+    private bool MayWrite(Member m, string bag) =>
+        bag == PlayerBag + m.Number
+        || (bag.StartsWith(EntityBag, StringComparison.Ordinal) && uint.TryParse(bag.AsSpan(EntityBag.Length), out uint id)
+            && _s.Entities?.Find(id) is { } e && e.Owner.Equals(m.Id, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsList(byte[] data)
+    {
+        try { var r = new MpReader(data); int n = r.ReadArrayHeader(); for (int i = 0; i < n; i++) r.ReadRaw(); return r.End; }
+        catch (FormatException) { return false; }
+    }
+    private static bool IsOneValue(byte[] data)
+    {
+        try { var r = new MpReader(data); if (r.End) return false; r.ReadRaw(); return r.End; }
+        catch (FormatException) { return false; }
+    }
+
+    // ---------------------------------------------------------------- to the clients
+
+    private static ScriptMessage StartMessage(ScriptPackage p) => new(ScriptMessageKind.ResourceStart, p.Id) { Data = p.Digest };
+    private static ScriptMessage PlayerMessage(Member m) => new(ScriptMessageKind.PlayerIn, m.Name, m.Id, Number: m.Number);
+    private static ScriptMessage ConvarMessage(string name, string value) => new(ScriptMessageKind.Convar, name, Text: value);
+    private static ScriptMessage BagMessage(string bag, string key, byte[] data) => new(ScriptMessageKind.BagSet, bag, key) { Data = data };
+
+    private void Send(Member m, ScriptMessage message) => _s.Send(m.Id, Snet2ScriptWire.Encode(message));
+
+    private void Broadcast(ScriptMessage message, Member? except = null)
+    {
+        byte[]? bytes = null;
+        foreach (Member m in _members.Values)
+            if (m.Listening && !ReferenceEquals(m, except)) _s.Send(m.Id, bytes ??= Snet2ScriptWire.Encode(message));
+    }
+
+    private byte[] EmitNet(ref MpReader a)
+    {
+        string name = a.ReadString();
+        long target = a.ReadInt();
+        byte[] args = a.ReadBytes().ToArray();
+        if (args.Length > MaxEventBytes) throw new ScriptCallException($"an event may carry up to {MaxEventBytes >> 10} KB, and this one has {args.Length >> 10}");
+        var message = new ScriptMessage(ScriptMessageKind.Event, name) { Data = args };
+        if (target == -1) Broadcast(message);
+        else if (Numbered(target) is { Listening: true } m) Send(m, message);
+        return Nothing;
+    }
+
+    private Member? Numbered(long number) => _members.Values.FirstOrDefault(m => m.Number == number);
+
+    // ---------------------------------------------------------------- state bags
+
+    private ReadOnlySpan<byte> BagGet(string bag, string key) =>
+        _bags.GetValueOrDefault(bag)?.GetValueOrDefault(key) is { } v ? v.Data : MpWriter.Nil;
+
+    /// <summary>Tells the handlers first and keeps it afterwards, so that they can still read what there was.</summary>
+    private void BagSet(string bag, string key, byte[] value, bool replicated, Member? from = null)
+    {
+        if (bag.Length is 0 or > MaxKeyBytes || key.Length is 0 or > MaxKeyBytes) throw new ScriptCallException("the name of a state is too long, or empty");
+        if (value.Length > MaxEventBytes) throw new ScriptCallException($"a state may hold up to {MaxEventBytes >> 10} KB");
+        BagValue? old = _bags.GetValueOrDefault(bag)?.GetValueOrDefault(key);
+        bool nil = value is [0xC0];
+        if (old is null ? nil : old.Data.AsSpan().SequenceEqual(value) && (old.Replicated || !replicated)) return;
+
+        if (_bagWatchers.Count > 0)
+        {
+            byte[] message = new MpWriter().Array(4).Text(bag).Text(key).Raw(value).Bool(replicated).ToArray();
+            foreach (uint instance in _bagWatchers.ToArray()) if (Find(instance) is { } r) Enter(r, VmEntry.Bag, message);
+        }
+        if (!_bags.TryGetValue(bag, out Dictionary<string, BagValue>? values)) _bags[bag] = values = new(StringComparer.Ordinal);
+        if (nil) values.Remove(key); else values[key] = new BagValue(value, replicated || (old?.Replicated ?? false));
+        if (values.Count == 0) _bags.Remove(bag);
+        if (replicated || (old?.Replicated ?? false)) Broadcast(BagMessage(bag, key, value), except: from);
+    }
+
+    private void DropBag(string bag)
+    {
+        if (_bags.Remove(bag)) Broadcast(new ScriptMessage(ScriptMessageKind.BagDrop, bag));
+    }
+}

@@ -1,0 +1,258 @@
+using System.Diagnostics;
+using System.IO;
+using ScarlettServer.Services.State;
+
+namespace ScarlettServer.Services.Scripting;
+
+/// <summary>What the scripts need from the rest of the server. The defaults make a world on its own, for tests.</summary>
+public sealed record ScriptWorldServices
+{
+    public required Action<string, string, string> Log { get; init; }
+    public required AcePermissionService Ace { get; init; }
+    public required KvpStoreService Kvp { get; init; }
+    public EventRateLimiter Limiter { get; init; } = new();
+    public Func<string, byte[], bool> Send { get; init; } = (_, _) => false;
+    public Func<string, RelayPlayer?> FindPlayer { get; init; } = _ => null;
+    public Func<string, string> RoleOf { get; init; } = _ => "";
+    public Action<string, string> Drop { get; init; } = (_, _) => { };
+    public Action<string, int> SetBucket { get; init; } = (_, _) => { };
+    /// <summary>A script asks to start or stop another resource. It happens later, not inside the call.</summary>
+    public Func<string, bool, bool> ControlResource { get; init; } = (_, _) => false;
+    public Func<string, (ParsedResourceManifest Manifest, string Directory)?> FindResource { get; init; } = _ => null;
+    public Func<IReadOnlyList<string>> ResourceNames { get; init; } = () => [];
+    public IScriptEntities? Entities { get; init; }
+    public ResourceVmLimits Limits { get; init; } = new();
+}
+
+/// <summary>
+/// The resources of the server and everything that they share. One thread runs all the scripts: whoever comes from outside
+/// leaves its work in the queue with <see cref="Post"/>.
+/// </summary>
+public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler, IDisposable
+{
+    /// <summary>Shortest time between two turns of the threads that ask for "as soon as possible".</summary>
+    private const int FrameMs = 10;
+    private const int CutsAllowed = 5, CutsWindowMs = 60_000;
+    private const uint BudgetUs = 20_000;
+
+    private sealed class Running
+    {
+        public required ResourceVm Vm { get; init; }
+        public required string Directory { get; init; }
+        public required ParsedResourceManifest Manifest { get; init; }
+        public ScriptPackage? Package { get; set; }
+        public Queue<long> Cuts { get; } = new();
+        public uint CutsSeen { get; set; }
+        public ulong NextMs { get; set; }
+    }
+
+    private readonly ScriptWorldServices _s;
+    private readonly object _gate = new();
+    private readonly Queue<Action> _jobs = new();
+    private readonly List<Running> _running = [];
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly Thread _thread;
+    private uint _lastInstance;
+    private volatile int _runningCount;
+    private bool _stopping;
+
+    public ScriptWorld(ScriptWorldServices services)
+    {
+        _s = services;
+        DefineAll();
+        _thread = new Thread(Work) { IsBackground = true, Name = "scripts" };
+        _thread.Start();
+    }
+
+    public ScriptPackages Packages { get; } = new();
+    public int RunningCount => _runningCount;
+    /// <summary>Players whose game runs scripts.</summary>
+    public int ListeningCount => _members.Values.Count(m => m.Listening);
+    private ulong Now => (ulong)_clock.ElapsedMilliseconds;
+
+    /// <summary>Leaves something to do in the thread of the scripts.</summary>
+    public void Post(Action job)
+    {
+        lock (_gate)
+        {
+            if (_stopping) return;
+            _jobs.Enqueue(job);
+            Monitor.Pulse(_gate);
+        }
+    }
+
+    /// <summary>The same, and finishes when it is done. Never call it from the thread of the scripts.</summary>
+    public Task<T> Ask<T>(Func<T> job)
+    {
+        var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_gate) if (_stopping) { done.SetCanceled(); return done.Task; }
+        Post(() => { try { done.SetResult(job()); } catch (Exception ex) { done.SetException(ex); } });
+        return done.Task;
+    }
+
+    private void Work()
+    {
+        ulong next = ulong.MaxValue;
+        while (true)
+        {
+            Action[] jobs;
+            lock (_gate)
+            {
+                while (_jobs.Count == 0 && !_stopping && Now < next)
+                    Monitor.Wait(_gate, (int)Math.Min(next - Now, 1000));
+                if (_stopping) break;
+                jobs = _jobs.ToArray();
+                _jobs.Clear();
+            }
+            foreach (Action job in jobs) Guard(job);
+            Guard(() => next = Frame());
+        }
+        foreach (Running r in _running.ToArray().Reverse()) Guard(() => Remove(r, "the server is stopping"));
+    }
+
+    private void Guard(Action job)
+    {
+        try { job(); }
+        catch (Exception ex) { _s.Log("ERROR", "scripts", $"{ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>One turn for everybody. What a turn starts runs in it too, up to a limit.</summary>
+    private ulong Frame()
+    {
+        ulong now = Now;
+        for (int round = 0; round < 32; round++)
+        {
+            bool more = false;
+            foreach (Running r in _running.ToArray())
+            {
+                if (r.NextMs > now || !_running.Contains(r)) continue;
+                r.NextMs = r.Vm.Tick(now, BudgetUs);
+                more |= r.NextMs <= now;
+                CheckCuts(r);
+            }
+            if (!more) break;
+        }
+        ulong next = _running.Count == 0 ? ulong.MaxValue : _running.Min(r => r.NextMs);
+        return next == ulong.MaxValue ? next : Math.Max(next, now + FrameMs);
+    }
+
+    /// <summary>Something entered the machine: it may have left threads ready.</summary>
+    private static void Touch(Running r) => r.NextMs = 0;
+
+    private void CheckCuts(Running r)
+    {
+        uint cuts = r.Vm.Stats().Cuts;
+        if (cuts == r.CutsSeen) return;
+        for (; r.CutsSeen != cuts; r.CutsSeen++) r.Cuts.Enqueue((long)Now);
+        while (r.Cuts.Count > 0 && (long)Now - r.Cuts.Peek() > CutsWindowMs) r.Cuts.Dequeue();
+        if (r.Cuts.Count < CutsAllowed) return;
+        Post(() =>
+        {
+            if (!_running.Contains(r)) return;
+            _s.Log("ERROR", $"script:{r.Vm.Name}", $"stopped: it blocked the server {CutsAllowed} times in a minute");
+            Remove(r, "too slow");
+            _s.ControlResource(r.Vm.Name, false);
+        });
+    }
+
+    // ---------------------------------------------------------------- resources
+
+    /// <summary>Starts a resource, or starts it again. Call it from the thread of the scripts.</summary>
+    public bool Start(ParsedResourceManifest manifest, string directory)
+    {
+        Stop(manifest.Id);
+        string id = manifest.Id;
+        void Warn(string text) => _s.Log("WARN", $"script:{id}", text);
+
+        List<string> files = manifest.SharedScripts.Concat(manifest.ServerScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (string js in files.Where(f => !ScriptPackages.IsLua(f)).ToList()) { Warn($"{js}: this engine only runs Lua"); files.Remove(js); }
+        ScriptPackage? package = Packages.Build(manifest, directory, Warn);
+        if (files.Count == 0 && package is null) return false;
+
+        // The event goes out before its scripts exist, so that somebody else can say no.
+        if (!Emit("onResourceStarting", Args(id))) { Packages.Forget(id); Warn("another resource did not let it start"); return false; }
+
+        ResourceVm vm;
+        try { vm = new ResourceVm(id, ++_lastInstance, true, _s.Limits, this); }
+        catch (InvalidOperationException ex) { Packages.Forget(id); _s.Log("ERROR", $"script:{id}", ex.Message); return false; }
+        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package };
+        _running.Add(r);
+        _runningCount = _running.Count;
+        bool ok = true;
+        foreach (string file in files)
+        {
+            if (ManifestParser.SafePath(directory, file) is not { } path) { Warn($"{file}: not found"); continue; }
+            ok &= LoadInto(r, $"{id}/{file.Replace('\\', '/')}", File.ReadAllBytes(path));
+        }
+        DeclareExports(r, manifest.ServerExports);
+        CheckCuts(r);
+        if (package is not null) Broadcast(StartMessage(package));
+        Emit("onResourceStart", Args(id));
+        Emit("onServerResourceStart", Args(id));
+        _s.Log(ok ? "INFO" : "WARN", $"script:{id}", ok ? "started" : "started with errors");
+        return true;
+    }
+
+    public void Stop(string id)
+    {
+        if (Find(id) is { } r) Remove(r, "stopped");
+    }
+
+    private void Remove(Running r, string reason)
+    {
+        string id = r.Vm.Name;
+        Emit("onResourceStop", Args(id));
+        Emit("onServerResourceStop", Args(id));
+        if (!_running.Remove(r)) return;
+        _runningCount = _running.Count;
+        ForgetMachine(r);
+        Packages.Forget(id);
+        if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));
+        _s.Entities?.DeleteAllOf(id);
+        r.Vm.Dispose();
+        _s.Log("INFO", $"script:{id}", reason);
+    }
+
+    private bool LoadInto(Running r, string name, byte[] code)
+    {
+        // Editors on Windows add a mark that Lua does not know.
+        if (code.AsSpan().StartsWith("\uFEFF"u8)) code = code[3..];
+        bool ok = r.Vm.Load("@" + name, code, Now, out string error);
+        if (!ok) _s.Log("ERROR", $"script:{r.Vm.Name}", error);
+        Touch(r);
+        return ok;
+    }
+
+    /// <summary>The exports written in the manifest are global functions of the script.</summary>
+    private void DeclareExports(Running r, IEnumerable<string> names)
+    {
+        foreach (string name in names.Where(n => n.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') && !char.IsDigit(n[0])))
+            LoadInto(r, "exports", System.Text.Encoding.ASCII.GetBytes($"exports('{name}', function(...) return {name}(...) end)"));
+    }
+
+    private Running? Find(string id) => _running.FirstOrDefault(r => r.Vm.Name.Equals(id, StringComparison.OrdinalIgnoreCase));
+    private Running? Find(uint instance) => _running.FirstOrDefault(r => r.Vm.Instance == instance);
+    private static byte[] Args(string text) => MpWriter.One(text);
+
+    public IReadOnlyList<object> Snapshot() => _running.Select(r =>
+    {
+        ResourceVmStats s = r.Vm.Stats();
+        return (object)new
+        {
+            resource = r.Vm.Name, engine = "CfxLua 2", memoryBytes = s.MemoryBytes, peakMemoryBytes = s.PeakMemoryBytes, activeThreads = s.Threads,
+            ticks = s.Ticks, watchdogTrips = s.Cuts, cpuUs = s.CpuUs, errors = s.Errors, functions = s.Functions,
+        };
+    }).ToList();
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_stopping) return;
+            _stopping = true;
+            _jobs.Clear();
+            Monitor.Pulse(_gate);
+        }
+        if (Thread.CurrentThread != _thread) _thread.Join(TimeSpan.FromSeconds(10));
+    }
+}

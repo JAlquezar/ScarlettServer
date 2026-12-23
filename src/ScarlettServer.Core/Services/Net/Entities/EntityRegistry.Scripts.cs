@@ -1,0 +1,63 @@
+namespace ScarlettServer.Services.Net;
+
+/// <summary>
+/// Entities that a script of the server creates. They are born without an owner: the first player nearby that has its copy
+/// takes care of it, and from then on they follow the same rules as the rest. Only the script, or damage, ends them.
+/// </summary>
+public sealed partial class EntityRegistry
+{
+    private const string ScriptCreator = "script:";
+
+    /// <summary>An entity is gone, for whatever reason. It is called with the registry locked: only take note.</summary>
+    public Action<uint>? Removed { get; set; }
+
+    private static bool IsScripted(Entity e) => e.Origin == Snet2EntityOrigin.Script && e.Creator.StartsWith(ScriptCreator, StringComparison.Ordinal);
+
+    /// <summary>Zero when it is not possible.</summary>
+    public (uint NetId, EntityOutboundBatch Batch) CreateScripted(
+        string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double yawRadians, int bucket, long nowMs)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate)
+        {
+            string creator = ScriptCreator + resource;
+            if (_mode == EntityAuthorityMode.Off || model <= uint.MaxValue || !IsSane(x, y, z) || !double.IsFinite(yawRadians) || _entities.Count >= _opt.MaxEntities
+                || (kind == Snet2EntityKind.Ped && _mode != EntityAuthorityMode.All)
+                || _entities.Values.Count(IsScripted) >= _opt.ScriptEntities || _entities.Values.Count(e => Same(e.Creator, creator)) >= _opt.ScriptEntitiesPerResource)
+            {
+                _counters.Denied++;
+                return (0, batch);
+            }
+            var e = new Entity
+            {
+                NetId = NextNetId(), Bucket = bucket, Kind = kind, ModelHash = model, CreatedMs = nowMs, IsTrailer = false,
+                Origin = Snet2EntityOrigin.Script, Creator = creator, OwnerSinceMs = nowMs, OrphanSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs,
+                X = x, Y = y, Z = z, Yaw = Math.IEEERemainder(yawRadians, Math.Tau), Health = kind == Snet2EntityKind.Vehicle ? 1000 : 200,
+            };
+            _entities[e.NetId] = e;
+            _counters.Granted++;
+            Log?.Invoke($"script net=0x{e.NetId:x8} by={resource} model=0x{model:x}");
+            foreach (Peer viewer in _peers.Values)
+                if (viewer.Capable && viewer.Bucket == bucket && Distance(e, viewer) <= _opt.PlayerEnterMeters && e.Scope.Add(viewer.Id))
+                    SendCreate(e, viewer.Id, batch);
+            return (e.NetId, batch);
+        }
+    }
+
+    /// <summary>A script may remove anything of the registry, also what the players brought.</summary>
+    public EntityOutboundBatch Remove(uint netId)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate) if (_entities.TryGetValue(netId, out Entity? e)) DeleteGroup(e, Snet2EntityDespawnReason.Script, batch);
+        return batch;
+    }
+
+    public EntityOutboundBatch RemoveAllOf(string resource)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate)
+            foreach (Entity e in _entities.Values.Where(e => Same(e.Creator, ScriptCreator + resource)).ToList())
+                Delete(e, Snet2EntityDespawnReason.Script, batch);
+        return batch;
+    }
+}

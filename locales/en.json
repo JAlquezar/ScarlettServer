@@ -438,6 +438,7 @@
     "str.cmd.cipher.chacha": "The usual one, that every client has",
     "str.cmd.cipher.aes": "AES-GCM of the system, with the clients that have it",
     "str.cmd.netbatch": "Groups the movements by turns, near ones first. Without a value it shows the state",
+    "str.cmd.clientscripts": "Runs the resources in the new engine, also in the game of each player. Without a value it shows the state",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

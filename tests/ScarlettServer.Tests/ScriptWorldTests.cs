@@ -1,0 +1,304 @@
+using System.IO;
+using System.Net;
+using System.Text;
+using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Scripting;
+using Xunit;
+using static ScarlettServer.Tests.UdpTestServer;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>Resources in the new engine, with the real server and players over the network.</summary>
+public sealed class ScriptWorldTests
+{
+    private readonly List<string> _log = [];
+
+    private UdpTestServer Open(params (string Path, string Content)[] files)
+    {
+        // Written before it starts, or the hot reload would start them again in the middle of a test.
+        return new UdpTestServer(prepare: host =>
+        {
+            host.Log += line => { lock (_log) _log.Add(line); };
+            foreach ((string path, string content) in files) Put(host, path, content);
+        });
+    }
+
+    private static void Put(ServerApiHost host, string path, string content)
+    {
+        string full = Path.Combine(host.Resources.DirectoryPath, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, content);
+    }
+
+    private static bool Run(UdpTestServer srv, string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config);
+    private bool Said(string text) { lock (_log) return _log.Any(l => l.Contains(text)); }
+    private string All() { lock (_log) return string.Join("\n", _log); }
+    private async Task Say(string text) { for (int i = 0; i < 300 && !Said(text); i++) await Task.Delay(15); Assert.True(Said(text), $"'{text}' was not said:\n{All()}"); }
+
+    private const string Manifest = "fx_version 'cerulean'\ngame 'gta6'\nversion '1.2.0'\nauthor 'us'\nshared_script 'shared.lua'\nclient_script 'client.lua'\nserver_scripts { 'server.lua' }\nfiles { 'data/*.json', 'server.lua' }\n";
+
+    [Fact]
+    public async Task Off_NothingReachesTheClients_AndTheOldEngineRuns()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", Manifest), ("a/shared.lua", ""), ("a/client.lua", ""), ("a/server.lua", "print('old engine', GetStateBagValue ~= nil)"));
+        Assert.False(srv.Config.ClientScripts);
+        var c = new ScriptClient(srv, await srv.EnterAsync("p", "P"));
+        await c.Quiet();
+        Assert.Empty(c.Hellos);
+        Assert.Null(srv.Host.ScriptWorld);
+        Assert.Equal(HttpStatusCode.NotFound, (await srv.Http.GetAsync("/api/resources/blob/" + new string('a', 64))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Package_HasWhatTheClientNeeds_AndNeverAServerFile()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", Manifest), ("a/shared.lua", "Config = {}"), ("a/client.lua", "print('hi')"),
+            ("a/server.lua", "SECRET = 1"), ("a/data/x.json", "{}"), ("a/notes.txt", "private"));
+        foreach (string route in new[] { "/api/resources/file/a/", "/api/resources/download/a/" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await srv.Http.GetAsync(route + "client.lua")).StatusCode);
+            foreach (string hidden in new[] { "server.lua", "notes.txt", "fxmanifest.lua", "data/../server.lua", ".\\server.lua", "SERVER.LUA" })
+                Assert.Equal(HttpStatusCode.NotFound, (await srv.Http.GetAsync(route + Uri.EscapeDataString(hidden))).StatusCode);
+        }
+
+        Assert.True(Run(srv, "/clientscripts on"));
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "a"), "the resource was not announced");
+        Dictionary<string, string> files = await c.DownloadAsync(c.Of(ScriptMessageKind.ResourceStart).First(m => m.Name == "a").Data);
+        Assert.Equal(["*", "client.lua", "data/x.json", "shared.lua"], files.Keys.Order(StringComparer.Ordinal));
+        string[] lines = files["*"].Split('\n');
+        Assert.Equal(["scarlett-package 1", "id a", "version 1.2.0"], lines[..3]);
+        Assert.StartsWith("script ", lines[3]);
+        Assert.EndsWith(" shared.lua", lines[3]);
+        Assert.EndsWith(" client.lua", lines[4]);
+        Assert.Contains("meta author us", lines);
+        Assert.DoesNotContain("SECRET", string.Concat(files.Values));
+        Assert.True(Said("server.lua: it is a server file"), All());
+
+        // A file that changed is not what was announced any more: better nothing than something else.
+        string sha = lines.First(l => l.EndsWith("data/x.json")).Split(' ')[1];
+        Put(srv.Host, "a/data/x.json", "{\"evil\":1}");
+        Assert.Equal(HttpStatusCode.NotFound, (await srv.Http.GetAsync("/api/resources/blob/" + sha)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Events_GoBothWays_AndTheServerSaysWhoSentThem()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 'server.lua'"), ("a/server.lua", """
+            RegisterNetEvent("ask", function(what) TriggerClientEvent("answer", source, GetPlayerName(source), what.n * 2, GetPlayerIdentifierByType(source, "license")) end)
+            AddEventHandler("closed", function() print("must not happen") end)
+            RegisterNetEvent("all", function() TriggerClientEvent("everybody", -1, ("x"):rep(5000)) end)
+            AddEventHandler("playerJoining", function() print("joining " .. GetPlayerName(source)) end)
+            AddEventHandler("playerDropped", function(why) print("dropped " .. source .. " " .. why) end)
+            """));
+        Run(srv, "/clientscripts on");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "Ana"), b = await ScriptClient.EnterAsync(srv, "pb", "Bea", x: 5);
+        Assert.NotEqual(a.Number, b.Number);
+        await Say("joining Bea");
+        a.Emit("closed", new MpWriter().Array(0));
+        a.Emit("ask", new MpWriter().Array(1).Map(1).Text("n").Int(21));
+        await a.Until(() => a.Of(ScriptMessageKind.Event).Any(), "no answer");
+        Assert.Equal(ScriptClient.Show(new MpWriter().Array(3).Text("Ana").Int(42).Text("license:pa").ToArray()), ScriptClient.Show(a.Of(ScriptMessageKind.Event).Single().Data));
+        b.Emit("all", new MpWriter().Array(0));
+        await b.Pump();
+        await a.Until(() => a.Of(ScriptMessageKind.Event).Any(m => m.Name == "everybody" && m.Data.Length > 5000), "the long event did not arrive");
+        await b.Until(() => b.Of(ScriptMessageKind.Event).Count() == 1, "it did not reach everybody");
+        Assert.False(Said("must not happen"));
+
+        // Rubbish and floods change nothing for the others.
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientEvent, "ask") { Data = [0xDD, 0xFF, 0xFF] });
+        for (int i = 0; i < 300; i++) a.Emit("ask", new MpWriter().Array(1).Map(1).Text("n").Int(i));
+        await a.Quiet();
+        Assert.InRange(a.Of(ScriptMessageKind.Event).Count(), 2, 80);
+        b.Emit("ask", new MpWriter().Array(1).Map(1).Text("n").Int(1));
+        await b.Until(() => b.Of(ScriptMessageKind.Event).Count() == 2, "the server stopped answering");
+        srv.Relay.DisconnectPlayer("pa", "test");
+        await Say("dropped " + a.Number);
+        await b.Until(() => b.Of(ScriptMessageKind.PlayerOut).Any(m => m.Number == a.Number), "the others were not told");
+    }
+
+    [Fact]
+    public async Task State_IsShared_AndAClientOnlyWritesItsOwn()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 'server.lua'"), ("a/server.lua", """
+            GlobalState.round = 3
+            GlobalState:set("secret", 1, false)
+            AddStateBagChangeHandler("job", "", function(bag, key, value) print("job", bag, value, Player(1).state.job) end)
+            """));
+        Run(srv, "/clientscripts on");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "A"), b = await ScriptClient.EnterAsync(srv, "pb", "B", x: 5);
+        await a.Until(() => a.State("global", "round") == "03", "the state did not arrive");
+        Assert.Null(a.State("global", "secret"));
+        string mine = "player:" + a.Number;
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientBagSet, mine, "job") { Data = [0xA3, (byte)'c', (byte)'o', (byte)'p'] });
+        await a.Pump();
+        await b.Until(() => b.State(mine, "job") == "a3636f70", "the others did not get it");
+        await Say("job\t" + mine + "\tcop\tnil");
+        foreach (string other in new[] { "global", "player:" + b.Number, "entity:3758096385", "x" })
+            a.Send(new ScriptMessage(ScriptMessageKind.ClientBagSet, other, "round") { Data = [0x09] });
+        for (int i = 0; i < 39; i++) a.Send(new ScriptMessage(ScriptMessageKind.ClientBagSet, mine, "big" + i) { Data = [0xC5, 0x23, 0x28, .. new byte[9000]] });
+        await a.Quiet();
+        await b.Quiet(50);
+        Assert.Equal("03", b.State("global", "round"));
+        Assert.DoesNotContain(b.Of(ScriptMessageKind.BagSet), m => m.Name != "global" && m.Key != "job");
+        srv.Relay.DisconnectPlayer("pa", "test");
+        await b.Until(() => b.Of(ScriptMessageKind.BagDrop).Any(m => m.Name == mine), "the state of somebody who left stays");
+    }
+
+    [Fact]
+    public async Task Commands_FromTheConsoleAndThePlayers_WithPermission()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 'server.lua'"), ("a/server.lua", """
+            RegisterCommand("roll", function(source, args, raw) print("roll", source, args[1], #args, raw) end)
+            RegisterCommand("nuke", function(source) print("nuke", source) end, true)
+            """));
+        Run(srv, "/clientscripts on");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "A");
+        await Say("script:a] started");
+        Assert.True(Run(srv, "/roll 6 'two words'"));
+        await Say("roll\t0\t6\t2\troll 6 'two words'");
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "roll 9"));
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "nuke"));
+        await a.Quiet();
+        await Say($"roll\t{a.Number}\t9");
+        Assert.False(Said("nuke\t"));
+        srv.Host.Ace.AddAce("identifier.pa", "command.nuke", true, persist: false);
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "/nuke"));
+        await a.Quiet(100);
+        await Say("nuke\t" + a.Number);
+        Run(srv, "/nothing");
+        await Say("Unknown command '/nothing'");
+    }
+
+    [Fact]
+    public async Task Resources_StartAndStop_WithEverybodyInside()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", Manifest), ("a/shared.lua", ""), ("a/client.lua", "x = 1"), ("a/server.lua", "exports('n', function() return 5 end) RegisterCommand('gone', function() end)"),
+            ("b/fxmanifest.lua", "dependency 'a'\nserver_script 's.lua'\nserver_export 'Declared'"), ("b/s.lua", """
+                function Declared() return 7 end
+                AddEventHandler("onResourceStop", function(name) print("stopping " .. name .. " " .. GetResourceState(name)) end)
+                RegisterCommand("try", function() print("try", pcall(function() return exports.a:n() end)) print("mine", exports.b:Declared()) end)
+                """));
+        ScriptClient c = new(srv, await srv.EnterAsync("p", "P"));
+        Run(srv, "/clientscripts on");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "a"), "a player who was already inside hears nothing");
+        Assert.Single(c.Of(ScriptMessageKind.ResourceStart), m => m.Name == "a");
+        await Say("script:b] started");
+        Run(srv, "/try");
+        await Say("try\ttrue\t5");
+        await Say("mine\t7");
+        Run(srv, "/resource stop a");
+        await Say("stopping a started");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStop).Any(m => m.Name == "a"), "the client goes on with it");
+        Assert.False(srv.Host.ScriptWorld!.HasCommand("gone"));
+        Run(srv, "/try");
+        await Say("there is no export 'n' in resource 'a'");
+
+        c.Got.Clear();
+        Put(srv.Host, "a/client.lua", "x = 2");
+        Run(srv, "/resource start a");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Any(), "it does not start again");
+        Assert.Equal("x = 2", (await c.DownloadAsync(c.Of(ScriptMessageKind.ResourceStart).Last().Data))["client.lua"]);
+
+        // Off: the client is told, and the previous engine takes over.
+        Run(srv, "/clientscripts off");
+        await c.Until(() => !c.Hellos[^1].On, "the client does not know that it is off");
+        Assert.Null(srv.Host.ScriptWorld);
+        c.Got.Clear();
+        c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "try"));
+        await c.Quiet();
+        Assert.Empty(c.Got);
+        // And on again, with a new generation: nothing from before is mixed in.
+        Run(srv, "/clientscripts on");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "a"), "it does not come back");
+        Assert.Equal(3, c.Hellos.Select(h => h.Generation).Distinct().Count());
+        Assert.Equal(ScriptMessageKind.Begin, c.Got[0].Kind);
+    }
+
+    [Fact]
+    public async Task OldClient_StaysInTheGame_AndIsStillAPlayer()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 's.lua'"), ("a/s.lua", "RegisterCommand('who', function() TriggerClientEvent('x', -1) print('who', #GetPlayers(), GetPlayerName(1), GetEntityCoords(GetPlayerPed(1)).x) end)"));
+        Run(srv, "/clientscripts on");
+        ScriptClient old = await ScriptClient.EnterAsync(srv, "old", "Old", answers: false, x: 12);
+        await Say("script:a] started");
+        Run(srv, "/who");
+        await Say("who\t1\tOld\t12.0");
+        await old.Quiet();
+        Assert.Empty(old.Got);
+        Assert.Single(old.Hellos);
+        Assert.True(srv.Relay.Snet2Transport!.TryGetSessionByPlayerId("old", out _));
+    }
+
+    [Fact]
+    public async Task Convars_Kvp_AndSlowResources()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 's.lua'"), ("a/s.lua", """
+            SetConvarReplicated("shown", "1") SetConvar("hidden", "2")
+            print("convars", GetConvar("shown", "x"), GetConvarInt("hidden", 0), GetConvar("other", "default"))
+            SetResourceKvp("k:1", "v") SetResourceKvpInt("k:2", 5)
+            local find, found = StartFindKvp("k:"), {}
+            while true do local key = FindKvp(find) if not key then break end found[#found + 1] = key end
+            EndFindKvp(find)
+            print("kvp", GetResourceKvpString("k:1"), GetResourceKvpInt("k:2"), table.concat(found, ","), GetResourceKvpString("no"))
+            print("file", LoadResourceFile("a", "s.lua") ~= nil, LoadResourceFile("a", "../../server-config.json"), LoadResourceFile("a", "C:/Windows/win.ini"))
+            """),
+            ("slow/fxmanifest.lua", "server_script 's.lua'"), ("slow/s.lua", "CreateThread(function() while true do pcall(function() while true do end end) Wait(0) end end) for i = 1, 6 do CreateThread(function() while true do end end) end"));
+        Run(srv, "/clientscripts on");
+        await Say("convars\t1\t2\tdefault");
+        await Say("kvp\tv\t5\tk:1,k:2\tnil");
+        await Say("file\ttrue\tnil\tnil");
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        await c.Until(() => c.Of(ScriptMessageKind.Convar).Any(m => m.Name == "shown"), "the replicated one did not arrive");
+        Assert.DoesNotContain(c.Of(ScriptMessageKind.Convar), m => m.Name == "hidden");
+        await Say("stopped: it blocked the server 5 times in a minute");
+        for (int i = 0; i < 100 && srv.Host.Resources.IsRunning("slow"); i++) await Task.Delay(20);
+        Assert.False(srv.Host.Resources.IsRunning("slow"));
+    }
+
+    [Fact]
+    public async Task ScriptVehicle_ReachesThePlayer_WhoTakesCareOfIt_AndLeavesWithItsResource()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 's.lua'"), ("a/s.lua", """
+            RegisterCommand("make", function()
+                car = CreateVehicle(0x1234567890ABCDEF, vector3(3.0, 0.0, 0.0), 90.0)
+                Entity(car).state.plate = "HI"
+                print("made", DoesEntityExist(car), GetEntityCoords(car).x, GetEntityHeading(car), GetEntityType(car), NetworkGetEntityOwner(car), #GetAllVehicles())
+            end)
+            RegisterCommand("who", function() print("owner", NetworkGetEntityOwner(car), Entity(car).state.plate) end)
+            AddEventHandler("entityRemoved", function(id) print("removed", id == car, Entity(car).state.plate) end)
+            RegisterCommand("bad", function() print("bad", pcall(CreateVehicle, GetHashKey("adder"), 0.0, 0.0, 0.0, 0.0)) end)
+            """));
+        Run(srv, "/clientscripts on");
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        await Say("[script:a] started");
+        Run(srv, "/make");
+        await Say("made\tfalse");  // the registry is off
+        Run(srv, "/entities vehicles");
+        Run(srv, "/bad");
+        await Say("a model of this game is a number of 64 bits");
+        Run(srv, "/make");
+        await Say("made\ttrue\t3.0\t90.0\t2\t-1\t1");
+        uint car = srv.Relay.Entities.GetAll().Single().NetId;
+
+        var mine = new EntityClient("p") { CreateDelayMs = 30 };
+        c.Other = t => mine.OnMessage(t, Environment.TickCount64);
+        c.Extra = () => mine.Step(Environment.TickCount64);
+        await c.Until(() => mine.Owns(car), "nobody takes care of the car");
+        Assert.Equal((0x1234567890ABCDEFUL, Snet2EntityOrigin.Script), (mine.Copies[car].ModelHash, mine.Copies[car].Origin));
+        Run(srv, "/who");
+        await Say($"owner\t{c.Number}\tHI");
+        Assert.Equal("a24849", c.State("entity:" + car, "plate"));
+        // Who simulates it may write its state.
+        c.Send(new ScriptMessage(ScriptMessageKind.ClientBagSet, "entity:" + car, "plate") { Data = [0xA2, (byte)'O', (byte)'K'] });
+        await c.Quiet(100);
+        Run(srv, "/who");
+        await Say($"owner\t{c.Number}\tOK");
+
+        Run(srv, "/resource stop a");
+        await c.Until(() => !mine.Copies.ContainsKey(car), "the car stays without its resource");
+        await c.Until(() => c.Of(ScriptMessageKind.BagDrop).Any(m => m.Name == "entity:" + car), "and so does its state");
+        Assert.Equal(0, srv.Relay.Entities.Count);
+    }
+}

@@ -155,6 +155,16 @@ public sealed class ResourcePackService
         return ResolveSafeFile(resDir, relativeFile);
     }
 
+    /// <summary>Folder and manifest of a resource, whether it is running or not.</summary>
+    public (ParsedResourceManifest Manifest, string Directory)? Find(string resourceId)
+    {
+        lock (_gate)
+        {
+            ResourceInfo? r = _resources.FirstOrDefault(x => x.Id.Equals(resourceId, StringComparison.OrdinalIgnoreCase));
+            return r is not null && _parsed.TryGetValue(r.Id, out ParsedResourceManifest? m) ? (m, Path.Combine(_resourcesDir, r.FolderName)) : null;
+        }
+    }
+
     public bool SetRunning(string resourceId, bool running)
     {
         lock (_gate)
@@ -205,20 +215,15 @@ public sealed class ResourcePackService
         if (res is null || !res.ClientDistribute)
             return null;
 
+        if (GetParsedManifest(res.Id) is not { } manifest || !ManifestParser.IsForClient(manifest, relativeFile))
+            return null;
+
         string resDir = Path.Combine(_resourcesDir, res.FolderName);
         return ResolveSafeFile(resDir, relativeFile);
     }
 
     private static string? ResolveSafeFile(string baseDir, string relativePath)
     {
-        if (string.IsNullOrWhiteSpace(relativePath))
-            return null;
-
-        string fullBase = Path.GetFullPath(baseDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        string fullTarget = Path.GetFullPath(Path.Combine(fullBase, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        if (!fullTarget.StartsWith(fullBase, StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        return File.Exists(fullTarget) ? fullTarget : null;
+        return ManifestParser.SafePath(baseDir, relativePath);
     }
 }

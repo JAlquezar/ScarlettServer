@@ -112,6 +112,7 @@ public sealed partial class EntityRegistry
             if (mode == _mode) return batch;
             _mode = mode;
             _generation++;
+            if (Removed is { } removed) foreach (uint id in _entities.Keys) removed(id);
             _entities.Clear();
             _cells.Clear();
             foreach (Peer p in _peers.Values)

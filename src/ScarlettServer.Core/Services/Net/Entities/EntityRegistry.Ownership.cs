@@ -85,6 +85,12 @@ public sealed partial class EntityRegistry
     {
         Entity? parent = _entities.GetValueOrDefault(e.Parent);
         if (parent is not null) Detach(e, nowMs);
+        // A test bot removes its cars on purpose. Handing them over would leave a duplicate in the player's game for good.
+        if (_peers.TryGetValue(e.Owner, out Peer? owner) && owner.IsBot && Same(e.Creator, e.Owner) && e.Players.Values.All(id => Same(id, e.Owner)))
+        {
+            DeleteGroup(e, Snet2EntityDespawnReason.Destroyed, batch);
+            return;
+        }
         double reach = e.IsAmbient ? _opt.InheritMeters : _opt.PlayerEnterMeters;
         if (FindCandidate(e, reach, e.Owner, nowMs) is { } next)
             SetOwner(e, next.Id, Snet2OwnerTransferReason.OutOfRange, nowMs, batch);

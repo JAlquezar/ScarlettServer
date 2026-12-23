@@ -3,56 +3,111 @@ namespace ScarlettServer.Services;
 public readonly record struct TrailPoint(double X, double Y, double Z, double Yaw, double Pitch, double Roll);
 
 /// <summary>
-/// The path that a player has just driven. A bot that follows it always has road under its wheels,
-/// although the server knows nothing about the map.
+/// The path that a player has just covered. A bot that follows it always has ground under its feet or road under
+/// its wheels, although the server knows nothing about the map. Safe to read while somebody else adds points.
 /// </summary>
-public sealed class BotTrail
+/// <param name="jumpMeters">A longer step than this is not a path: the player was moved somewhere else.</param>
+public sealed class BotTrail(double jumpMeters = 60)
 {
     private const double MinStep = 0.4;
-    private const double JumpMeters = 60;
     private const double KeepMeters = 600;
+    private readonly object _gate = new();
     private readonly List<(double Arc, TrailPoint P)> _points = [];
 
-    public double Length => _points.Count == 0 ? 0 : _points[^1].Arc;
-    public double Start => _points.Count == 0 ? 0 : _points[0].Arc;
+    public double Length { get { lock (_gate) return _points.Count == 0 ? 0 : _points[^1].Arc; } }
+    public double Start { get { lock (_gate) return _points.Count == 0 ? 0 : _points[0].Arc; } }
 
     /// <summary>Returns false when the player jumped somewhere else: the path starts again.</summary>
     public bool Add(TrailPoint p)
     {
-        if (_points.Count == 0) { _points.Add((0, p)); return false; }
-        (double arc, TrailPoint last) = _points[^1];
-        double d = Math.Sqrt((p.X - last.X) * (p.X - last.X) + (p.Y - last.Y) * (p.Y - last.Y) + (p.Z - last.Z) * (p.Z - last.Z));
-        if (d > JumpMeters)
+        lock (_gate)
         {
-            _points.Clear();
-            _points.Add((0, p));
-            return false;
+            if (_points.Count == 0) { _points.Add((0, p)); return false; }
+            (double arc, TrailPoint last) = _points[^1];
+            double d = Distance(p, last);
+            if (d > jumpMeters)
+            {
+                _points.Clear();
+                _points.Add((0, p));
+                return false;
+            }
+            if (d < MinStep) return true;
+            _points.Add((arc + d, p));
+            int old = _points.FindIndex(q => q.Arc >= arc + d - KeepMeters);
+            if (old > 200) _points.RemoveRange(0, old);
+            return true;
         }
-        if (d < MinStep) return true;
-        _points.Add((arc + d, p));
-        int old = _points.FindIndex(q => q.Arc >= Length - KeepMeters);
-        if (old > 200) _points.RemoveRange(0, old);
-        return true;
+    }
+
+    /// <summary>Whether this point continues the path instead of starting another one.</summary>
+    public bool Reaches(TrailPoint p)
+    {
+        lock (_gate) return _points.Count == 0 || Distance(p, _points[^1].P) <= jumpMeters;
+    }
+
+    /// <summary>Forgets the last meters that the player undid by going back. They would make the path fold over itself.</summary>
+    public void Unwind(TrailPoint p, double maxMeters)
+    {
+        lock (_gate)
+        {
+            double end = _points.Count == 0 ? 0 : _points[^1].Arc;
+            while (_points.Count > 1 && end - _points[^2].Arc < maxMeters)
+            {
+                TrailPoint a = _points[^2].P, b = _points[^1].P;
+                if ((p.X - b.X) * (b.X - a.X) + (p.Y - b.Y) * (b.Y - a.Y) >= 0) return;
+                _points.RemoveAt(_points.Count - 1);
+            }
+        }
     }
 
     public TrailPoint At(double arc)
     {
-        if (_points.Count == 0) return default;
-        if (arc <= _points[0].Arc) return _points[0].P;
-        if (arc >= _points[^1].Arc) return _points[^1].P;
-        int lo = 0, hi = _points.Count - 1;
-        while (hi - lo > 1)
+        lock (_gate)
         {
-            int mid = (lo + hi) / 2;
-            if (_points[mid].Arc <= arc) lo = mid; else hi = mid;
+            if (_points.Count == 0) return default;
+            if (arc <= _points[0].Arc) return _points[0].P;
+            if (arc >= _points[^1].Arc) return _points[^1].P;
+            int lo = 0, hi = _points.Count - 1;
+            while (hi - lo > 1)
+            {
+                int mid = (lo + hi) / 2;
+                if (_points[mid].Arc <= arc) lo = mid; else hi = mid;
+            }
+            (double a0, TrailPoint a) = _points[lo];
+            (double b0, TrailPoint b) = _points[hi];
+            double t = (arc - a0) / Math.Max(1e-6, b0 - a0);
+            return new TrailPoint(
+                a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t,
+                Turn(a.Yaw, b.Yaw, t, Math.PI * 2), Turn(a.Pitch, b.Pitch, t, 360), Turn(a.Roll, b.Roll, t, 360));
         }
-        (double a0, TrailPoint a) = _points[lo];
-        (double b0, TrailPoint b) = _points[hi];
-        double t = (arc - a0) / Math.Max(1e-6, b0 - a0);
-        return new TrailPoint(
-            a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t,
-            Turn(a.Yaw, b.Yaw, t, Math.PI * 2), Turn(a.Pitch, b.Pitch, t, 360), Turn(a.Roll, b.Roll, t, 360));
     }
+
+    /// <summary>Direction of travel at a point, as a unit vector on the ground, and the slope in degrees.</summary>
+    public (double X, double Y, double SlopeDeg) Direction(double arc, double reachMeters)
+    {
+        TrailPoint a = At(arc - reachMeters), b = At(arc + reachMeters);
+        double dx = b.X - a.X, dy = b.Y - a.Y, flat = Math.Sqrt(dx * dx + dy * dy);
+        if (flat < 0.05) return (-Math.Sin(b.Yaw), Math.Cos(b.Yaw), 0);
+        return (dx / flat, dy / flat, Math.Clamp(Math.Atan2(b.Z - a.Z, flat) * 180 / Math.PI, -35, 35));
+    }
+
+    public (double Arc, double Meters) Nearest(double x, double y)
+    {
+        lock (_gate)
+        {
+            double best = double.MaxValue, at = 0;
+            foreach ((double arc, TrailPoint p) in _points)
+            {
+                double d = (p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y);
+                // Where the road crosses itself, the latest pass counts.
+                if (d <= best) (best, at) = (d, arc);
+            }
+            return (at, best == double.MaxValue ? double.MaxValue : Math.Sqrt(best));
+        }
+    }
+
+    private static double Distance(TrailPoint a, TrailPoint b) =>
+        Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
 
     private static double Turn(double from, double to, double t, double full)
     {

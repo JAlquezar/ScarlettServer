@@ -2,100 +2,123 @@ using System.Globalization;
 
 namespace ScarlettServer.Services;
 
-/// <summary>Movement of the bots without the entity registry.</summary>
+/// <summary>What each bot does at every step, and the movement of the ones on foot.</summary>
 public sealed partial class BotSimulatorService
 {
-    private static string BuildNextTickPacket(
-        BotWorker w,
-        ServerApiHost apiHost,
-        ref double angle,
-        ref long nextDuelShotMs,
-        long tick)
+    private const double FollowGapMeters = 2.5;
+    private const int DuelShotEveryMs = 2600;
+
+    private readonly record struct BotPose(TrailPoint At, double Vx, double Vy, int Seat, uint NetId, ulong Model);
+
+    /// <summary>The player that the bots accompany, as the bots see it.</summary>
+    private readonly record struct Target(string Id, TrailPoint At, EntitySyncState? State)
+    {
+        public bool InCar => State is { VehicleNetId: > 0, Seat: >= 0 };
+        public bool Drives => State is { VehicleNetId: > 0, Seat: 0 };
+        public double MetersTo(TrailPoint p) => Math.Sqrt((At.X - p.X) * (At.X - p.X) + (At.Y - p.Y) * (At.Y - p.Y));
+    }
+
+    /// <summary>Roads that a bot can use without knowing the map.</summary>
+    public PlayerRoads Roads { get; } = new();
+
+    private string BuildTickPacket(BotWorker w, ServerApiHost apiHost, long nowMs, double dt)
     {
         (double ax, double ay, double az, string targetId, EntitySyncState? human) = ResolveAnchor(apiHost);
         w.FollowingPlayerId = targetId;
-
-        double radius = w.Behavior is BotBehavior.DriveVehicle or BotBehavior.PickupDriver
-            ? Math.Max(12.0, w.OrbitRadius)
-            : w.OrbitRadius;
-
-        double x = ax, y = ay, z = az, hdg = 0, vx = 0, vy = 0;
-        int seat = -1;
-        uint vehNetId = 0;
-        string vehHex = "0x0";
-        long nowMs = Environment.TickCount64;
-
-        if (w.Behavior == BotBehavior.RidePlayerVehicle && human is { VehicleNetId: > 0 } && !string.IsNullOrWhiteSpace(human.VehicleModel))
+        w.RegistryOn = w.Driver.Active || apiHost.UdpRelay is { } relay && relay.Entities.Mode != Net.EntityAuthorityMode.Off;
+        var who = new Target(targetId, PoseOf(apiHost, human) ?? new TrailPoint(ax, ay, az, human?.Heading ?? 0, 0, 0), human);
+        BotPose p = w.Behavior switch
         {
-            seat = w.SeatPreference;
-            vehNetId = human.VehicleNetId;
-            vehHex = RageHashHelper.ResolveVehicleHex(human.VehicleModel);
-            hdg = human.Heading;
-        }
-        else if (w.Behavior == BotBehavior.PickupDriver)
-        {
-            vehHex = RageHashHelper.ResolveVehicleHex(w.VehicleId);
-            vehNetId = w.OwnVehicleNetId;
-            seat = 0;
-            bool humanBoarded = human is not null && human.VehicleNetId == vehNetId;
-            if (humanBoarded)
-            {
-                angle = (angle + Math.Max(0.014, w.AngularStep)) % (Math.PI * 2.0);
-                double cruiseR = Math.Max(26.0, radius);
-                x = ax + Math.Cos(angle) * cruiseR;
-                y = ay + Math.Sin(angle) * cruiseR;
-                vx = -Math.Sin(angle) * 14.0;
-                vy = Math.Cos(angle) * 14.0;
-                hdg = Math.Atan2(-vx, vy);
-                if (hdg < 0) hdg += Math.PI * 2.0;
-            }
-            else
-            {
-                x = ax + Math.Max(7.0, w.OrbitRadius + 2.0);
-                y = ay + (w.SlotIndex - 1) * 4.0;
-                hdg = Math.PI * 0.5;
-            }
-        }
-        else
-        {
-            angle = (angle + w.AngularStep) % (Math.PI * 2.0);
-            x = ax + Math.Cos(angle) * radius;
-            y = ay + Math.Sin(angle) * radius;
-            double speedMul = w.Behavior == BotBehavior.DriveVehicle ? 16.0 : 3.2;
-            vx = -Math.Sin(angle) * speedMul;
-            vy = Math.Cos(angle) * speedMul;
-            hdg = Math.Atan2(-vx, vy);
-            if (hdg < 0) hdg += Math.PI * 2.0;
-            if (w.Behavior == BotBehavior.DriveVehicle)
-            {
-                seat = 0;
-                vehHex = RageHashHelper.ResolveVehicleHex(w.VehicleId);
-                vehNetId = w.OwnVehicleNetId;
-            }
-        }
-
-        if (w.Behavior == BotBehavior.CombatDuel && !w.IsDowned && human is not null && nowMs >= nextDuelShotMs)
-        {
-            nextDuelShotMs = nowMs + 2600;
-            w.ShootUntilTickMs = nowMs + 420;
-            w.PendingControlPacket ??= $"HIT:{w.BotId}|{human.PlayerId}|{RageHashHelper.ResolveWeaponHex(w.WeaponId)}|10";
-        }
-
-        w.ActiveSeat = seat;
-        w.ActiveVehNetId = vehNetId;
-        w.LastCoordsSummary = string.Format(CultureInfo.InvariantCulture, "{0:0.0}, {1:0.0}, {2:0.0}", x, y, z);
-
-        int hp = w.IsDowned ? 0 : 200;
-        bool shooting = !w.IsDowned && nowMs <= w.ShootUntilTickMs;
+            BotBehavior.Convoy => StepConvoy(w, who, nowMs, dt),
+            BotBehavior.Handoff => StepHandoff(w, who, nowMs, dt),
+            BotBehavior.Mirror => StepMirror(w, who, nowMs, dt),
+            BotBehavior.Medic or BotBehavior.Patient => StepRescue(w, who, nowMs, dt),
+            BotBehavior.PickupDriver => StepPickup(w, who, apiHost, nowMs, dt),
+            BotBehavior.DriveVehicle => StepDrive(w, who, apiHost, nowMs, dt),
+            BotBehavior.RidePlayerVehicle => StepRide(w, who, dt),
+            _ => StepOrbit(w, who, dt),
+        };
+        if (w.Behavior == BotBehavior.CombatDuel) Duel(w, human, nowMs);
+        w.LastAt = p.At;
+        w.ActiveSeat = p.Seat;
+        w.ActiveVehNetId = p.NetId;
+        w.LastCoordsSummary = string.Format(CultureInfo.InvariantCulture, "{0:0.0}, {1:0.0}, {2:0.0}", p.At.X, p.At.Y, p.At.Z);
+        double heading = p.At.Yaw % (Math.PI * 2);
         return RageHashHelper.BuildSyncV3Packet(
-            w.BotId, x, y, z, hdg, vehHex, w.ModelHashHex, w.Name,
-            tick * 50, vx, vy, seat, vehNetId,
-            RageHashHelper.ResolveWeaponHex(w.WeaponId), hp, shooting, 50);
+            w.BotId, p.At.X, p.At.Y, p.At.Z, heading < 0 ? heading + Math.PI * 2 : heading, $"0x{p.Model:X}", w.ModelHashHex, w.Name,
+            nowMs - w.StartedMs, p.Vx, p.Vy, p.Seat, p.NetId, RageHashHelper.ResolveWeaponHex(w.WeaponId), w.IsDowned ? 0 : 200,
+            !w.IsDowned && nowMs <= w.ShootUntilTickMs, 50);
     }
 
+    private static void Duel(BotWorker w, EntitySyncState? human, long nowMs)
+    {
+        if (w.IsDowned || human is null || nowMs < w.NextDuelShotMs) return;
+        w.NextDuelShotMs = nowMs + DuelShotEveryMs;
+        w.ShootUntilTickMs = nowMs + 420;
+        w.PendingControlPacket ??= $"HIT:{w.BotId}|{human.PlayerId}|{RageHashHelper.ResolveWeaponHex(w.WeaponId)}|10";
+    }
+
+    // ---- On foot
+
+    private static BotPose OnFoot(BotWorker w) => new(w.Walker.At, w.Walker.Vx, w.Walker.Vy, -1, 0, 0);
+
+    private static BotPose WalkTo(BotWorker w, TrailPoint to, double dt, double maxSpeed = BotWalker.RunSpeed, bool keepGoing = false)
+    {
+        if (w.IsDowned && w.Walker.Placed) w.Walker.Stand();
+        else w.Walker.Step(to, maxSpeed, dt, keepGoing);
+        return OnFoot(w);
+    }
+
+    private static TrailPoint Beside(TrailPoint p, double angle, double meters) =>
+        p with { X = p.X + Math.Cos(angle) * meters, Y = p.Y + Math.Sin(angle) * meters };
+
+    private static TrailPoint LookingAt(TrailPoint p, TrailPoint what) => p with { Yaw = Math.Atan2(p.X - what.X, what.Y - p.Y) };
+
+    /// <summary>Walks behind the player, over the ground that the player has walked. It does not chase cars.</summary>
+    private static BotPose FollowOnFoot(BotWorker w, Target who, double dt)
+    {
+        TrailPoint beside = Beside(who.At, w.SlotIndex * 0.6, FollowGapMeters);
+        if (who.InCar)
+        {
+            if (w.Walker.Placed) w.Walker.Stand(); else w.Walker.Place(LookingAt(beside, who.At));
+            return OnFoot(w);
+        }
+        w.Path.Add(who.At);
+        double gap = FollowGapMeters + w.SlotIndex % 4 * 1.2;
+        TrailPoint to = w.Path.Length - w.Path.Start >= gap ? w.Path.At(w.Path.Length - gap) : beside;
+        return WalkTo(w, LookingAt(to, who.At), dt);
+    }
+
+    private static BotPose StepOrbit(BotWorker w, Target who, double dt)
+    {
+        if (!who.InCar || !w.Walker.Placed) w.Center = who.At;
+        double radius = w.OrbitRadius, x = w.Walker.At.X - w.Center.X, y = w.Walker.At.Y - w.Center.Y;
+        bool placed = w.Walker.Placed;
+        double angle = placed ? Math.Atan2(y, x) + Math.Min(0.8, 2.2 / radius) : (w.SlotIndex - 1) * Math.PI * 0.45;
+        bool away = placed && Math.Abs(Math.Sqrt(x * x + y * y) - radius) > 2.5;
+        double speed = away ? BotWalker.RunSpeed : Math.Clamp(w.AngularStep * 20 * radius, 1, 3);
+        return WalkTo(w, Beside(w.Center, angle, radius), dt, speed, keepGoing: true);
+    }
+
+    private static BotPose StepRide(BotWorker w, Target who, double dt)
+    {
+        if (!who.InCar || string.IsNullOrWhiteSpace(who.State!.VehicleModel)) return FollowOnFoot(w, who, dt);
+        w.Walker.Place(Beside(who.At, who.At.Yaw, 2)); // where it gets out
+        ulong model = RageHashHelper.TryParseVehicleModel(who.State.VehicleModel, out ulong known) ? known : RageHashHelper.JoaatLower(who.State.VehicleModel);
+        return new BotPose(who.At, 0, 0, w.SeatPreference, who.State.VehicleNetId, model);
+    }
+
+    private static BotPose StepRescue(BotWorker w, Target who, long nowMs, double dt)
+    {
+        if (w.Behavior == BotBehavior.Medic) w.PendingControlPacket ??= w.Driver.Rescue.StepMedic(nowMs);
+        else w.IsDowned = w.Driver.Rescue.StepPatient(w.IsDowned, nowMs);
+        return FollowOnFoot(w, who, dt);
+    }
+
+    // ---- Who they follow
+
     private static EntitySyncState? FindTargetHuman(ServerApiHost apiHost) =>
-        apiHost.WorldSync.GetSnapshot().Entities.FirstOrDefault(
-            e => !e.PlayerId.StartsWith("scarlett-bot-", StringComparison.OrdinalIgnoreCase));
+        apiHost.WorldSync.GetSnapshot().Entities.FirstOrDefault(e => !IsBotId(e.PlayerId));
 
     private static (double X, double Y, double Z, string TargetId, EntitySyncState? Human) ResolveAnchor(ServerApiHost apiHost)
     {

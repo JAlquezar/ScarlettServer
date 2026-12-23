@@ -27,12 +27,31 @@ public sealed partial class BotSimulatorService : IDisposable
         public required int SeatPreference { get; init; }
         public required CancellationTokenSource Cts { get; init; }
         public required BotEntityDriver Driver { get; init; }
+        /// <summary>Where the player has driven, for the ones that go behind.</summary>
         public BotTrail Trail { get; } = new();
         public TrailFollower Follower { get; } = new();
+        /// <summary>Where the player has walked.</summary>
+        public BotTrail Path { get; } = new(25);
+        public BotWalker Walker { get; } = new();
+        public RoadDriver Drive { get; } = new();
+        /// <summary>
+        /// Asked to the server itself. The bot learns it one message later, and a car of the previous system
+        /// during that time would be seen as a duplicate.
+        /// </summary>
+        public bool RegistryOn { get; set; }
+        /// <summary>The car already has a place. False while it waits for one.</summary>
+        public bool Settled { get; set; }
+        /// <summary>It already had to change place once: the next time it waits for the player to stop.</summary>
+        public bool Moved { get; set; }
+        public bool Told { get; set; }
+        public TrailPoint StillAt { get; set; }
+        public long StillSinceMs { get; set; }
+        public TrailPoint LastAt { get; set; }
+        public long StartedMs { get; } = Environment.TickCount64;
+        public long NextDuelShotMs { get; set; } = Environment.TickCount64 + 2200;
         public ulong RegisteredModel { get; set; }
         public long PhaseSinceMs { get; set; }
         public TrailPoint Center { get; set; }
-        public double Angle { get; set; }
 
         public string ModelHashHex { get; set; } = "0x0";
         public int MorphIndex { get; set; }
@@ -249,9 +268,6 @@ public sealed partial class BotSimulatorService : IDisposable
         using var link = new Snet2UdpClient(relayPort, w.BotId, token, seed);
         apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' ({w.BotId}, {w.Behavior}) -> UDP :{relayPort}");
 
-        double angle = (w.SlotIndex - 1) * (Math.PI * 0.45);
-        long tick = 0;
-        long nextDuelShotMs = Environment.TickCount64 + 2200;
         long lastStepMs = Environment.TickCount64;
 
         while (!ct.IsCancellationRequested)
@@ -271,14 +287,11 @@ public sealed partial class BotSimulatorService : IDisposable
 
                 long nowMs = Environment.TickCount64;
                 w.Driver.Read(link, nowMs);
-                string pkt = UsesRegistry(w)
-                    ? BuildRegistryTickPacket(w, apiHost, nowMs, Math.Clamp((nowMs - lastStepMs) / 1000.0, 0.01, 0.25), tick)
-                    : BuildNextTickPacket(w, apiHost, ref angle, ref nextDuelShotMs, tick);
+                string pkt = BuildTickPacket(w, apiHost, nowMs, Math.Clamp((nowMs - lastStepMs) / 1000.0, 0.01, 0.25));
                 lastStepMs = nowMs;
                 await link.SendTextAsync(pkt, ct);
                 await link.SendAsync(w.Driver.Entities.Step(nowMs), ct);
                 Interlocked.Increment(ref w.PacketsSent);
-                tick++;
 
                 await Task.Delay(50, ct);
             }

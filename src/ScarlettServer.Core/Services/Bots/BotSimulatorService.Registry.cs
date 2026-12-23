@@ -1,97 +1,56 @@
-using System.Globalization;
 using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
-/// <summary>Movement of the bots that use registered vehicles, and of the convoy in both systems.</summary>
+/// <summary>Movement of the bots that drive, with the entity registry on or off. They only use roads that a player has driven.</summary>
 public sealed partial class BotSimulatorService
 {
     private const double ConvoyGapMeters = 11;
     private const double ParkBehindMeters = 12;
-    private const double CircleRadius = 18;
-    private const double CircleSpeed = 8;
+    /// <summary>Free road that a bot leaves before its end, where the car of the player usually is.</summary>
+    private const double RoadEndMeters = 10;
+    private const double RoadNearMeters = 40;
+    private const double PatrolMeters = 60;
+    private const double PatrolSpeed = 10;
+    private const double RideSpeed = 11;
+    private const double LeftBehindMeters = 90;
+    private const int SettledMs = 1500;
     private const int GetOutAfterMs = 2500;
     private const int NextHandoffMs = 30_000;
-
-    private readonly record struct BotPose(TrailPoint At, double Vx, double Vy, int Seat, uint NetId, ulong Model);
-
-    private static bool UsesRegistry(BotWorker w) =>
-        w.Behavior is BotBehavior.Convoy or BotBehavior.Handoff or BotBehavior.Mirror or BotBehavior.Medic or BotBehavior.Patient
-        || (w.Driver.Active && w.Behavior is BotBehavior.DriveVehicle or BotBehavior.PickupDriver);
-
-    private string BuildRegistryTickPacket(BotWorker w, ServerApiHost apiHost, long nowMs, double dt, long tick)
-    {
-        (double ax, double ay, double az, string targetId, EntitySyncState? human) = ResolveAnchor(apiHost);
-        w.FollowingPlayerId = targetId;
-        TrailPoint anchor = PoseOf(apiHost, human) ?? new TrailPoint(ax, ay, az, human?.Heading ?? 0, 0, 0);
-        bool humanDrives = human is { VehicleNetId: > 0, Seat: 0 };
-        BotPose p = w.Behavior switch
-        {
-            BotBehavior.Convoy => StepConvoy(w, anchor, humanDrives, human, nowMs, dt),
-            BotBehavior.Handoff => StepHandoff(w, anchor, humanDrives, human, nowMs),
-            BotBehavior.Mirror => StepMirror(w, anchor, nowMs),
-            BotBehavior.Medic or BotBehavior.Patient => StepRescue(w, anchor, nowMs),
-            BotBehavior.PickupDriver => StepPickup(w, anchor, human, nowMs, dt),
-            _ => StepCircle(w, anchor, human, nowMs, dt),
-        };
-        w.ActiveSeat = p.Seat;
-        w.ActiveVehNetId = p.NetId;
-        w.LastCoordsSummary = string.Format(CultureInfo.InvariantCulture, "{0:0.0}, {1:0.0}, {2:0.0}", p.At.X, p.At.Y, p.At.Z);
-        double heading = p.At.Yaw < 0 ? p.At.Yaw + Math.PI * 2 : p.At.Yaw;
-        return RageHashHelper.BuildSyncV3Packet(
-            w.BotId, p.At.X, p.At.Y, p.At.Z, heading, $"0x{p.Model:X}", w.ModelHashHex, w.Name, tick * 50, p.Vx, p.Vy, p.Seat, p.NetId,
-            RageHashHelper.ResolveWeaponHex(w.WeaponId), w.IsDowned ? 0 : 200, false, 50);
-    }
 
     /// <summary>The registered vehicle knows its slope. The player alone does not.</summary>
     private static TrailPoint? PoseOf(ServerApiHost apiHost, EntitySyncState? human) =>
         human is { VehicleNetId: > 0 } && apiHost.UdpRelay is { } relay && relay.Entities.TryGet(human.VehicleNetId, out EntityView car)
             ? new TrailPoint(car.X, car.Y, car.Z, car.Yaw, car.Pitch, car.Roll) : null;
 
+    /// <summary>The convoy uses the player's model, which surely exists. The others use a different one: two equal cars look like a duplicate.</summary>
     private static ulong ModelFor(BotWorker w, EntitySyncState? human)
     {
         if (RageHashHelper.TryParseVehicleModel(w.VehicleId, out ulong chosen)) return chosen;
-        if (w.RegisteredModel == 0)
-            w.RegisteredModel = RageHashHelper.TryParseVehicleModel(human?.VehicleModel, out ulong same)
-                ? same : RageHashHelper.KnownVehicleModels[w.SlotIndex % RageHashHelper.KnownVehicleModels.Count];
-        return w.RegisteredModel;
+        if (w.RegisteredModel != 0) return w.RegisteredModel;
+        IReadOnlyList<ulong> known = RageHashHelper.KnownVehicleModels;
+        bool parsed = RageHashHelper.TryParseVehicleModel(human?.VehicleModel, out ulong same);
+        ulong other = known[w.SlotIndex % known.Count];
+        if (parsed && other == same) other = known[(w.SlotIndex + 1) % known.Count];
+        return w.RegisteredModel = parsed && w.Behavior == BotBehavior.Convoy ? same : other;
     }
 
-    private static BotPose OnFoot(BotWorker w, TrailPoint near, double side)
-    {
-        double angle = near.Yaw + w.SlotIndex * 0.6;
-        return new BotPose(near with { X = near.X + Math.Cos(angle) * side, Y = near.Y + Math.Sin(angle) * side }, 0, 0, -1, 0, 0);
-    }
+    private static uint CarOf(BotWorker w) => w.RegistryOn ? w.Driver.Car : w.OwnVehicleNetId;
 
-    private static BotPose InCar(BotWorker w, TrailPoint at, double speed, ulong model)
+    private static BotPose InCar(BotWorker w, TrailPoint at, double vx, double vy, ulong model)
     {
-        double vx = -Math.Sin(at.Yaw) * speed, vy = Math.Cos(at.Yaw) * speed;
         w.Driver.Place(at, vx, vy);
-        return new BotPose(at, vx, vy, 0, w.Driver.Active ? w.Driver.Car : w.OwnVehicleNetId, model);
+        w.Walker.Place(Beside(at, at.Yaw + Math.PI, 1.9)); // it gets out through the driver's door
+        return new BotPose(at, vx, vy, 0, CarOf(w), model);
     }
 
     /// <summary>With the registry on, a car exists only once the server has granted it.</summary>
     private static bool HasCar(BotWorker w, ulong model, TrailPoint at, long nowMs)
     {
-        if (!w.Driver.Active || w.Driver.OwnsCar) return true;
-        w.Driver.EnsureCar(model, at, nowMs);
+        if (!w.RegistryOn || w.Driver.OwnsCar) return true;
+        // The server grants it only where it already knows that the bot is.
+        if (Math.Abs(w.LastAt.X - at.X) + Math.Abs(w.LastAt.Y - at.Y) < 10) w.Driver.EnsureCar(model, at, nowMs);
         return false;
-    }
-
-    private BotPose StepConvoy(BotWorker w, TrailPoint human, bool humanDrives, EntitySyncState? state, long nowMs, double dt)
-    {
-        if (humanDrives && !w.Trail.Add(human))
-        {
-            w.Follower.Restart();
-            LeaveCar(w);
-        }
-        int place = 1 + _workers.Values.Count(o => o.Behavior == BotBehavior.Convoy && o.SlotIndex < w.SlotIndex);
-        double gap = ConvoyGapMeters * place;
-        // Until the player has covered some ground there is no known road to put a car on.
-        if (w.Trail.Length - w.Trail.Start < ConvoyGapMeters * place + 4) return OnFoot(w, human, 3);
-        ulong model = ModelFor(w, state);
-        TrailPoint at = w.Follower.Step(w.Trail, gap, dt);
-        return HasCar(w, model, at, nowMs) ? InCar(w, at, w.Follower.Speed, model) : new BotPose(at, 0, 0, -1, 0, 0);
     }
 
     private static void LeaveCar(BotWorker w)
@@ -100,81 +59,170 @@ public sealed partial class BotSimulatorService
         w.Driver.ForgetCar();
     }
 
-    private static BotPose StepHandoff(BotWorker w, TrailPoint human, bool humanDrives, EntitySyncState? state, long nowMs)
+    private BotPose StepConvoy(BotWorker w, Target who, long nowMs, double dt)
     {
-        w.Trail.Add(human);
+        if (who.Drives && !w.Trail.Add(who.At))
+        {
+            w.Follower.Restart();
+            LeaveCar(w);
+        }
+        int place = 1 + _workers.Values.Count(o => o.Behavior == BotBehavior.Convoy && o.SlotIndex < w.SlotIndex);
+        // Until the player has covered some ground there is no known road to put a car on.
+        if (w.Trail.Length - w.Trail.Start < ConvoyGapMeters * place + 4) return FollowOnFoot(w, who, dt);
+        ulong model = ModelFor(w, who.State);
+        TrailPoint at = w.Follower.Step(w.Trail, ConvoyGapMeters * place, dt);
+        if (!HasCar(w, model, at, nowMs)) return new BotPose(at, 0, 0, -1, 0, 0);
+        (double x, double y, _) = w.Trail.Direction(w.Follower.Arc, 0.8);
+        return InCar(w, at, x * w.Follower.Speed, y * w.Follower.Speed, model);
+    }
+
+    /// <summary>Repeats the traffic. It goes on foot next to the player and, when the player drives, in its own car behind.</summary>
+    private BotPose StepMirror(BotWorker w, Target who, long nowMs, double dt)
+    {
+        w.Driver.Mirror.Step(who.At.X, who.At.Y, who.State?.VehicleNetId ?? 0, nowMs);
+        return StepConvoy(w, who, nowMs, dt);
+    }
+
+    private BotPose StepHandoff(BotWorker w, Target who, long nowMs, double dt)
+    {
+        w.Trail.Add(who.At);
         if (w.Driver.Car == 0)
         {
             bool room = w.Trail.Length - w.Trail.Start > ParkBehindMeters + 2;
-            if (humanDrives || !room || nowMs < w.PhaseSinceMs) return OnFoot(w, human, 3);
-            w.Center = w.Trail.At(w.Trail.Length - ParkBehindMeters);
-            w.Driver.EnsureCar(ModelFor(w, state), w.Center, nowMs);
+            if (who.Drives || !room || nowMs < w.PhaseSinceMs) return FollowOnFoot(w, who, dt);
+            if (!w.Settled)
+            {
+                BotTrail? road = RoadNear(who, out double arc);
+                w.Center = road is null ? w.Trail.At(w.Trail.Length - ParkBehindMeters) : PointOf(road, SpotOn(road, arc), 1);
+                w.Settled = true;
+            }
             w.PhaseSinceMs = 0;
+            HasCar(w, ModelFor(w, who.State), w.Center, nowMs);
             return new BotPose(w.Center, 0, 0, -1, 0, 0);
         }
         if (w.PhaseSinceMs == 0) w.PhaseSinceMs = nowMs;
-        double far = Math.Sqrt((human.X - w.Center.X) * (human.X - w.Center.X) + (human.Y - w.Center.Y) * (human.Y - w.Center.Y));
-        if (!w.Driver.OwnsCar || far > 80)
+        if (!w.Driver.OwnsCar || who.MetersTo(w.Center) > 80)
         {
             // Somebody drives it, or the player went away: another one later.
             w.Driver.ForgetCar();
+            w.Settled = false;
             w.PhaseSinceMs = nowMs + NextHandoffMs;
-            return OnFoot(w, human, 3);
+            return FollowOnFoot(w, who, dt);
         }
-        return nowMs - w.PhaseSinceMs < GetOutAfterMs ? InCar(w, w.Center, 0, ModelFor(w, state)) : OnFoot(w, w.Center, 2.6);
+        return nowMs - w.PhaseSinceMs < GetOutAfterMs
+            ? InCar(w, w.Center, 0, 0, ModelFor(w, who.State))
+            : WalkTo(w, LookingAt(Beside(w.Center, w.Center.Yaw + Math.PI, 3.2), w.Center), dt, 1.6);
     }
 
-    private static BotPose StepMirror(BotWorker w, TrailPoint human, long nowMs)
+    // ---- Roads
+
+    private BotTrail? RoadNear(Target who, out double arc)
     {
-        w.Driver.Mirror.Step(human.X, human.Y, nowMs);
-        return OnFoot(w, human, 3);
+        BotTrail? road = Roads.Of(who.Id);
+        (arc, double meters) = road?.Nearest(who.At.X, who.At.Y) ?? (0, double.MaxValue);
+        return meters <= RoadNearMeters ? road : null;
     }
 
-    private static BotPose StepRescue(BotWorker w, TrailPoint human, long nowMs)
+    /// <summary>A free place on the road close to the player: behind if there is room, otherwise ahead.</summary>
+    private static double SpotOn(BotTrail road, double near)
     {
-        if (w.Behavior == BotBehavior.Medic) w.PendingControlPacket ??= w.Driver.Rescue.StepMedic(nowMs);
-        else w.IsDowned = w.Driver.Rescue.StepPatient(w.IsDowned, nowMs);
-        // On the ground it stays where it fell.
-        if (!w.IsDowned) w.Center = human;
-        return OnFoot(w, w.Center, 2.5);
+        double low = road.Start + 2, high = road.Length - RoadEndMeters;
+        double behind = Math.Min(near - 7, high);
+        return behind >= low ? behind : Math.Clamp(near + 7, low, high);
     }
 
-    private static BotPose StepCircle(BotWorker w, TrailPoint human, EntitySyncState? state, long nowMs, double dt)
+    private static TrailPoint PointOf(BotTrail road, double arc, int facing)
     {
-        ulong model = ModelFor(w, state);
-        double radius = Math.Max(12, w.OrbitRadius);
-        if (!w.Driver.OwnsCar || Math.Abs(human.X - w.Center.X) + Math.Abs(human.Y - w.Center.Y) > 60) w.Center = human;
-        return Circle(w, model, radius, nowMs, dt);
+        (double x, double y, double slope) = road.Direction(arc, 1.5);
+        return road.At(arc) with { Yaw = Math.Atan2(-x * facing, y * facing), Pitch = slope * facing, Roll = 0 };
     }
 
-    private static BotPose Circle(BotWorker w, ulong model, double radius, long nowMs, double dt)
+    /// <summary>
+    /// Puts the car on a road near the player. Without a known road it waits parked, because driving blindly sends the
+    /// car through walls. Returns false while there is no place for it yet.
+    /// </summary>
+    private bool TakePlace(BotWorker w, Target who, bool boarded, ServerApiHost apiHost, long nowMs)
     {
-        bool has = w.Driver.OwnsCar;
-        if (has) w.Angle = (w.Angle + CircleSpeed / radius * dt) % (Math.PI * 2);
-        double angle = w.Angle + (w.SlotIndex - 1) * Math.PI * 0.45;
-        var at = new TrailPoint(w.Center.X + Math.Cos(angle) * radius, w.Center.Y + Math.Sin(angle) * radius, w.Center.Z, angle, 0, 0);
-        return HasCar(w, model, at, nowMs) ? InCar(w, at, CircleSpeed, model) : new BotPose(at, 0, 0, -1, 0, 0);
-    }
-
-    private static BotPose StepPickup(BotWorker w, TrailPoint human, EntitySyncState? state, long nowMs, double dt)
-    {
-        ulong model = ModelFor(w, state);
-        bool boarded = w.Driver.Car != 0 && state?.VehicleNetId == w.Driver.Car;
-        if (!boarded) w.Trail.Add(human);
-        if (w.Driver.Car == 0)
+        if (who.MetersTo(w.StillAt) > 2) (w.StillAt, w.StillSinceMs) = (who.At, nowMs);
+        BotTrail? road = RoadNear(who, out double near);
+        TrailPoint car = w.Drive.Road is null ? w.Center : w.Drive.Pose();
+        if (w.Settled && !boarded && (who.MetersTo(car) > LeftBehindMeters || (w.Drive.Road is null && road is not null)))
         {
-            w.Center = w.Trail.Length - w.Trail.Start > 8 ? w.Trail.At(w.Trail.Length - 7) : human with { X = human.X + 6 };
-            w.PhaseSinceMs = 0;
+            // The player is on another road now. A car that jumps there would be seen flying: this one goes, another one comes.
+            LeaveCar(w);
+            w.Drive.Forget();
+            (w.Settled, w.Moved) = (false, true);
         }
-        if (!boarded || !w.Driver.OwnsCar)
-            return HasCar(w, model, w.Center, nowMs) ? InCar(w, w.Center, 0, model) : new BotPose(w.Center, 0, 0, -1, 0, 0);
-        if (w.PhaseSinceMs == 0)
+        if (w.Settled) return true;
+        if (w.Moved && nowMs - w.StillSinceMs < SettledMs) return false;
+        if (road is not null)
         {
-            // The circle starts exactly where the car is parked and in the direction it faces.
-            w.PhaseSinceMs = nowMs;
-            w.Angle = w.Center.Yaw - (w.SlotIndex - 1) * Math.PI * 0.45;
-            w.Center = w.Center with { X = w.Center.X - Math.Cos(w.Center.Yaw) * CircleRadius, Y = w.Center.Y - Math.Sin(w.Center.Yaw) * CircleRadius };
+            double arc = SpotOn(road, near), low = road.Start + 2, high = road.Length - RoadEndMeters;
+            if (w.Behavior == BotBehavior.DriveVehicle) (low, high) = PatrolOf(w, road, near);
+            w.Drive.Begin(road, w.Behavior == BotBehavior.DriveVehicle ? Math.Clamp(arc, low, high) : arc, high - arc >= arc - low ? 1 : -1);
         }
-        return Circle(w, model, CircleRadius, nowMs, dt);
+        else
+        {
+            w.Center = Beside(who.At, who.At.Yaw, 6 + 3.5 * (w.SlotIndex - 1));
+            if (!w.Told) apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' knows no road here, so it waits parked. Drive about 50 m with any car and it will use that road.");
+            w.Told = true;
+        }
+        return w.Settled = true;
+    }
+
+    /// <summary>Each bot patrols a stretch of its own, so they never meet head on.</summary>
+    private (double Low, double High) PatrolOf(BotWorker w, BotTrail road, double near)
+    {
+        double low = Math.Max(road.Start + 2, near - PatrolMeters), high = Math.Min(road.Length - RoadEndMeters, near + PatrolMeters);
+        int bots = 0, index = 0;
+        foreach (BotWorker o in _workers.Values)
+        {
+            if (o.Behavior != BotBehavior.DriveVehicle) continue;
+            bots++;
+            if (o.SlotIndex < w.SlotIndex) index++;
+        }
+        double each = (high - low) / Math.Max(1, bots);
+        double from = low + each * index, to = from + each - (bots > 1 ? 8 : 0);
+        return to > from ? (from, to) : (from, from);
+    }
+
+    private BotPose StepDrive(BotWorker w, Target who, ServerApiHost apiHost, long nowMs, double dt)
+    {
+        if (!TakePlace(w, who, boarded: false, apiHost, nowMs)) return FollowOnFoot(w, who, dt);
+        if (w.Drive.Road is { } road)
+        {
+            (double near, _) = road.Nearest(who.At.X, who.At.Y);
+            (double low, double high) = PatrolOf(w, road, near);
+            w.Drive.Step(low, high, PatrolSpeed, InTheWay(w, who), nowMs, dt);
+        }
+        return Drive(w, who, nowMs);
+    }
+
+    private BotPose StepPickup(BotWorker w, Target who, ServerApiHost apiHost, long nowMs, double dt)
+    {
+        bool boarded = CarOf(w) != 0 && who.State?.VehicleNetId == CarOf(w);
+        if (!TakePlace(w, who, boarded, apiHost, nowMs)) return FollowOnFoot(w, who, dt);
+        // Nobody inside: it brakes and waits where it is, and goes on from there.
+        if (w.Drive.Road is { } road) w.Drive.Step(road.Start + 2, road.Length - RoadEndMeters, RideSpeed, hold: !boarded, nowMs, dt);
+        return Drive(w, who, nowMs);
+    }
+
+    private static BotPose Drive(BotWorker w, Target who, long nowMs)
+    {
+        ulong model = ModelFor(w, who.State);
+        TrailPoint at = w.Drive.Road is null ? w.Center : w.Drive.Pose();
+        if (!HasCar(w, model, at, nowMs)) return new BotPose(at, 0, 0, -1, 0, 0);
+        (double vx, double vy) = w.Drive.Velocity();
+        return InCar(w, at, vx, vy, model);
+    }
+
+    /// <summary>The player stands on the road in front of the car.</summary>
+    private static bool InTheWay(BotWorker w, Target who)
+    {
+        if (who.InCar || w.Drive.Road is not { } road) return false;
+        TrailPoint car = w.Drive.Pose();
+        (double x, double y, _) = road.Direction(w.Drive.Arc, 1.5);
+        double dx = who.At.X - car.X, dy = who.At.Y - car.Y, ahead = (dx * x + dy * y) * w.Drive.Heading, aside = Math.Abs(dx * y - dy * x);
+        return ahead is > 0 and < 11 && aside < 3;
     }
 }

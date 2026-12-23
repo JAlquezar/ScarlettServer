@@ -118,7 +118,7 @@ public sealed partial class ServerApiHost : IDisposable
         Logs = new ServerLogService(BaseDirectory);
         Commands = new AdminCommandQueue();
         World = new WorldCatalogService(dataDir);
-        WorldSync = new WorldSyncService();
+        WorldSync = new WorldSyncService { Moved = Bot.Roads.Note };
         Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath));
         SaveTemplate = new ServerSaveTemplateService(dataDir);
         InitPlatformServices(dataDir);

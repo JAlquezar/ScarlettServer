@@ -4,7 +4,7 @@ namespace ScarlettServer.Services;
 
 /// <summary>
 /// Repeats next to the player what the player's own game registers. One person alone can then compare an original
-/// with the copy that everybody else would see: cars, pedestrians, police and trailers.
+/// with the copy that everybody else would see: cars, pedestrians, police and trailers. The cars of people are left out.
 /// </summary>
 internal sealed class BotMirror(EntityClient entities)
 {
@@ -17,8 +17,10 @@ internal sealed class BotMirror(EntityClient entities)
 
     public int Count => _twins.Count;
 
-    public void Step(double x, double y, long nowMs)
+    /// <param name="ownCar">The car where the player is. It is never repeated: it would look like a duplicate.</param>
+    public void Step(double x, double y, uint ownCar, long nowMs)
     {
+        if (ownCar != 0 && _twins.Remove(ownCar, out uint ownTwin)) entities.Report(ownTwin, Snet2EntityStateKind.Gone);
         foreach ((uint source, uint twin) in _twins.ToList())
         {
             if (!entities.Copies.ContainsKey(twin)) { _twins.Remove(source); continue; }
@@ -31,7 +33,7 @@ internal sealed class BotMirror(EntityClient entities)
         }
         if (nowMs < _nextStartMs || _twins.Count + _asked.Count >= MaxCopies) return;
         EntityClient.Copy? next = entities.Copies.Values
-            .Where(c => c.Ready && !entities.IsMine(c) && c.Origin != Snet2EntityOrigin.Script && !c.Owner.StartsWith("scarlett-bot", StringComparison.OrdinalIgnoreCase)
+            .Where(c => c.Ready && !entities.IsMine(c) && c.Origin == Snet2EntityOrigin.Ambient && c.NetId != ownCar && !c.Owner.StartsWith("scarlett-bot", StringComparison.OrdinalIgnoreCase)
                 && !_twins.ContainsKey(c.NetId) && !_asked.ContainsValue(c.NetId))
             .OrderBy(c => (c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y)).FirstOrDefault();
         if (next is null) return;

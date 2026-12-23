@@ -7,7 +7,7 @@ using static ScarlettServer.Tests.UdpTestServer;
 namespace ScarlettServer.Tests;
 
 /// <summary>Bots that let one person test registered vehicles alone.</summary>
-public sealed class EntityBotTests(ITestOutputHelper output)
+public sealed partial class EntityBotTests(ITestOutputHelper output)
 {
     /// <summary>A person with a game: reads, moves and answers over real UDP.</summary>
     private sealed class Person(string id, Snet2UdpClient link)
@@ -161,8 +161,11 @@ public sealed class EntityBotTests(ITestOutputHelper output)
             Assert.Equal(0xC5DFEB180225A12A, twin.ModelHash);
             Assert.InRange(twin.X - original.X, 4, 5);
             Assert.InRange(original.Y - twin.Y, -0.5, 5);
+            uint left = twin.NetId;
             me.Entities.Report(source, Snet2EntityStateKind.Gone);
-            await me.Run(() => !me.Entities.Copies.Values.Any(c => c.Owner == "scarlett-bot-1" && c.Kind == Snet2EntityKind.Vehicle), 5000);
+            await me.Run(() => !me.Entities.Copies.ContainsKey(left), 5000);
+            await me.For(1000);
+            Assert.False(srv.Relay.Entities.TryGet(left, out _)); // before, it became mine and stayed there for good
         }
     }
 
@@ -223,9 +226,12 @@ public sealed class EntityBotTests(ITestOutputHelper output)
         (UdpTestServer srv, Person me) = await Enter("vehicles");
         await using (srv)
         {
-            ConsoleCommandProcessor.TryExecute("/bot drive", srv.Host, srv.Config);
             await me.GetACar();
-            await me.Run(() => CarOf(me, "scarlett-bot-1") is not null, 8000);
+            me.Speed = 15;
+            await me.For(8000); // bots only drive where somebody has driven
+            me.Speed = 0;
+            ConsoleCommandProcessor.TryExecute("/bot drive", srv.Host, srv.Config);
+            await me.Run(() => CarOf(me, "scarlett-bot-1") is { Moving: true }, 8000);
             uint car = me.Car, botCar = CarOf(me, "scarlett-bot-1")!.NetId;
 
             ConsoleCommandProcessor.TryExecute("/netcut 6", srv.Host, srv.Config);

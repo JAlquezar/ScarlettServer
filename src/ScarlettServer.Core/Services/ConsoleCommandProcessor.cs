@@ -291,9 +291,14 @@ public static partial class ConsoleCommandProcessor
             "patient" => BotBehavior.Patient,
             _ => BotBehavior.FootOrbit,
         };
-        if (behavior is BotBehavior.Handoff or BotBehavior.Mirror && !EntitiesOn(config))
+        if (behavior == BotBehavior.Handoff && RegistryMode(config) == Net.EntityAuthorityMode.Off)
         {
-            apiHost.EmitLog("WARN", "cmd", $"/bot {mode} needs the entity registry. Turn it on first: /entities vehicles (or traffic, or all).");
+            apiHost.EmitLog("WARN", "cmd", "/bot handoff needs the entity registry. Turn it on first: /entities vehicles (or traffic, or all).");
+            return;
+        }
+        if (behavior == BotBehavior.Mirror && RegistryMode(config) < Net.EntityAuthorityMode.Traffic)
+        {
+            apiHost.EmitLog("WARN", "cmd", "/bot mirror repeats the traffic, so the registry must carry it. Turn it on first: /entities traffic (or all).");
             return;
         }
         apiHost.Bot.SpawnBot(apiHost, config, new BotSpawnRequest(null, behavior, veh, behavior == BotBehavior.CombatDuel ? "WEAPON_RIFLE_CARBINE" : "none", behavior == BotBehavior.DriveVehicle ? 16.0 : 4.2, 0.022));

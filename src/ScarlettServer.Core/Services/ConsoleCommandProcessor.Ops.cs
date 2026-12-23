@@ -222,8 +222,8 @@ public static partial class ConsoleCommandProcessor
             s.Username.Equals(query, StringComparison.OrdinalIgnoreCase)
             || s.PlayerId.Equals(query, StringComparison.OrdinalIgnoreCase));
 
-    private static bool EntitiesOn(ServerConfig config) =>
-        EntityAuthorityOption.TryParse(config.EntityAuthority, out Net.EntityAuthorityMode mode) && mode != Net.EntityAuthorityMode.Off;
+    private static Net.EntityAuthorityMode RegistryMode(ServerConfig config) =>
+        EntityAuthorityOption.TryParse(config.EntityAuthority, out Net.EntityAuthorityMode mode) ? mode : Net.EntityAuthorityMode.Off;
 
     private static void HandleEntitiesCommand(
         string arg, ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)

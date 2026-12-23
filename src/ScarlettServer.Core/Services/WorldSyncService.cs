@@ -183,7 +183,7 @@ public sealed class WorldSyncService
             return;
 
         string id = playerId.Trim();
-        _entities[id] = new EntitySyncState(
+        EntitySyncState state = _entities[id] = new EntitySyncState(
             id,
             Math.Round(x, 2),
             Math.Round(y, 2),
@@ -194,7 +194,11 @@ public sealed class WorldSyncService
             DateTimeOffset.UtcNow,
             seat,
             vehicleNetId);
+        Moved?.Invoke(state);
     }
+
+    /// <summary>Called with every position that arrives, on the thread that received it.</summary>
+    public Action<EntitySyncState>? Moved { get; set; }
 
     public static (int Seat, uint VehicleNetId) ParseSeatAndNetId(string[] parts)
     {

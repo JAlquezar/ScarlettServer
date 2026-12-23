@@ -5,7 +5,7 @@ namespace ScarlettServer.Services;
 /// <summary>What a bot does with registered vehicles. It uses the same messages as a player.</summary>
 internal sealed class BotEntityDriver
 {
-    private const int AskAgainMs = 2500;
+    private const int AskAgainMs = 800;
     private readonly Action<string> _log;
     private uint _sessionId;
     private long _nextAskMs;
@@ -70,7 +70,12 @@ internal sealed class BotEntityDriver
     {
         if (Mirror.OnPermit(req, permit)) return;
         _waiting = false;
-        if (permit.Result == Snet2SpawnPermitResult.Granted) Car = permit.NetId;
+        if (permit.Result == Snet2SpawnPermitResult.Granted)
+        {
+            // A late answer to an earlier request: one car is enough.
+            if (Car != 0 && Car != permit.NetId) Entities.Report(permit.NetId, Snet2EntityStateKind.Gone);
+            else Car = permit.NetId;
+        }
         else _log($"Vehicle refused: {permit.Result}");
     }
 }

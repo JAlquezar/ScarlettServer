@@ -10,16 +10,16 @@ public sealed record LiveOptions
     public double AimReachMeters { get; init; } = 600;
     public double NpcReachMeters { get; init; } = 200;
     public int ActsPerSecond { get; init; } = 40;
-    public int EventsPerSecond { get; init; } = 20;
+    public int EventsPerSecond { get; init; } = 60;
     public int NpcActsPerSecond { get; init; } = 250;
     public int NpcHitsPerSecond { get; init; } = 20;
     public int VehicleActsPerSecond { get; init; } = 80;
     public int MaxNpcHit { get; init; } = 80;
     /// <summary>All the characters of one player together against one victim.</summary>
     public int NpcDamagePerSecond { get; init; } = 160;
-    /// <summary>Two players that see the same explosion both tell it.</summary>
+    /// <summary>Two players that see the same explosion both tell it. Later than this it is another one.</summary>
     public double SameBlastMeters { get; init; } = 3;
-    public int SameBlastMs { get; init; } = 1500;
+    public int SameBlastMs { get; init; } = 700;
     public int BrokenObjects { get; init; } = 256;
     public double BrokenShowMeters { get; init; } = 120;
     public double BrokenForgetMeters { get; init; } = 220;
@@ -98,6 +98,8 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
             p.LastSeq = 0;
             p.Vehicles.Clear();
             p.Broken.Clear();
+            // It may count again from the beginning, and its first news would seem old.
+            foreach ((uint netId, Car car) in _cars.ToList()) if (car.Owner == id) _cars[netId] = car with { Owner = "" };
         }
     }
 

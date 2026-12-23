@@ -110,3 +110,10 @@ Resources in the client (v2.5.23):
   The engine (`resource_vm.cpp`, `resource_prelude.h`), the channel (`Snet2ScriptWire`) and `ScriptWorld` are an original
   Apache-2.0 implementation. No code, text, constants or assets were copied. `scarlett_script` still embeds CfxLua 5.4
   and QuickJS-ng, both MIT, as described above.
+
+Full synchronization (v2.5.24):
+- 2026-12-23: Conceptual review of FiveM (`citizenfx/fivem`, source-available), VI-MP (GPL-3.0) and AmericasM (AGPL-3.0).
+  Ideas considered: the damage goes to the owner of the victim and the server may refuse it, counters instead of notices for
+  what may be lost, and a list of what is worth synchronizing. Discarded: the network nodes of the game. The police of a
+  wanted player belonging to its own game, in any cell, is our own rule. `LiveHub`, `Snet2LiveWire` and `BotDouble` are an
+  original Apache-2.0 implementation. No code, text, constants or assets were copied.

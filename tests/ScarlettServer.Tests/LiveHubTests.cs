@@ -96,6 +96,8 @@ public sealed class LiveHubTests
         Assert.Equal(["B"], Say("A", Snet2Tag.NpcAct, npc));       // C has not created it yet
         Assert.Equal(["B", "C"], Say("A", Snet2Tag.VehicleAct, state));
         Assert.Empty(Say("A", Snet2Tag.VehicleAct, state));        // the same number again
+        _hub.Listen("A");
+        Assert.Equal(["B", "C"], Say("A", Snet2Tag.VehicleAct, state));  // it came back, and counts from the beginning
         Assert.Empty(Say("A", Snet2Tag.VehicleAct, Snet2LiveWire.Encode(new LiveVehicleAct { NetId = ped, Seq = 9 })));
     }
 

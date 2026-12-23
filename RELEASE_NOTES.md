@@ -1,45 +1,31 @@
-# Scarlett Server v2.5.23
+# Scarlett Server v2.5.24
 
-Funciona con Scarlett Launcher v2.5.20 y posteriores. Las opciones nuevas necesitan el launcher v2.5.27; un jugador con uno anterior sigue entrando y juega como hasta ahora.
+Funciona con Scarlett Launcher v2.5.20 y posteriores. Lo nuevo necesita el launcher v2.5.28 en cada jugador; uno con una versión anterior sigue entrando y juega como hasta ahora.
 
-**Todo lo nuevo viene apagado.** Se enciende y se apaga desde la consola, con gente dentro, y se guarda en la configuración. Sin valor, cada comando muestra el estado.
+## Sincronización total: `/fullsync on|off`
 
-## Seguridad: actualiza si usas recursos con parte de servidor
+**Viene apagada.** Se enciende y se apaga desde la consola, con gente dentro, y se guarda en la configuración. Con ella encendida, todos ven lo mismo:
 
-- El servidor ya solo entrega a los jugadores los archivos que un recurso declara para el cliente.
+- **Jugadores:** saltar, trepar, escaleras de mano, caer, nadar, bucear, paracaídas, cubrirse, agacharse, recargar, pelear cuerpo a cuerpo, asomarse por la ventanilla y disparar, tocar el claxon, usar escenarios del juego y mirar a un sitio.
+- **Policía y otros personajes:** a quién apuntan, cuándo disparan y qué golpes dan. Pueden herir a un jugador de otro PC. La policía de cada jugador buscado le sigue a cualquier zona.
+- **Mundo:** explosiones, fuego, granadas y cohetes en el aire, y farolas, vallas y otros objetos rotos.
+- **Vehículos:** puertas, ventanillas, intermitentes, luces, techo, suciedad, depósito, fuego y coche destrozado. Quien llega más tarde recibe el estado actual.
 
-## Scripts en el juego: `/clientscripts on|off`
+La policía, los peatones y el tráfico necesitan `/entities all`; los vehículos, `/entities vehicles` o más. El resto funciona siempre.
 
-- **Un recurso puede tener parte de cliente.** El jugador no instala nada: al entrar descarga los scripts, comprueba su huella y los ejecuta en una caja cerrada, sin acceso a su disco, a sus programas ni a la red.
-- Eventos de red, `exports`, hilos, comandos, convars, KVP y state bags, con los nombres de FiveM.
-- Un recurso puede crear vehículos y personajes que ven todos. Hace falta `/entities vehicles` o más, y desaparecen al parar el recurso.
-- Un recurso que se bloquea se para solo, sin parar el juego ni el servidor.
-- **`scarlett-demo`** viene incluido para probarlo: `/clientscripts on`, `/resource start scarlett-demo` y, en el chat del juego, `/demo`.
-- Hoy sirve para escribir recursos propios. Casi ningún recurso de FiveM funciona todavía en el cliente sin cambios: falta la interfaz web y parte de las funciones del juego.
+El daño lo decide una sola partida, la de quien ataca, y el servidor comprueba distancia, dueño y límites en el que causan los personajes.
 
-## Más jugadores juntos: `/netbatch on|off` y `/cipher chacha|aes`
+**No se sincronizan todavía:** la forma exacta de las abolladuras, las armas en el suelo y los gestos por animación.
 
-- `/netbatch on` agrupa los envíos y actualiza con menos frecuencia a los jugadores lejanos.
-- `/cipher aes` cambia al cifrado AES-GCM. Se negocia con cada jugador sin desconectarlo. Ahorra CPU cuando el reparto está apagado; con él encendido no se nota.
-- Medido con clientes simulados en un i7-14700K, con `/netbatch on`:
+## Probar sin compañía: `/bot double [metros]`
 
-| Jugadores | CPU de un núcleo, antes | Ahora | Retraso p95, antes | Ahora |
-|---|---|---|---|---|
-| 64 juntos | 99 % | 26 % | 390 ms | 21 ms |
-| 128 repartidos | 40 % | 30 % | 50 ms | 19 ms |
-
-- Con todo apagado, 64 jugadores juntos siguen saturando el servidor.
-
-## Anti-cheat que solo observa: `/anticheat off|record`
-
-- Escribe en el registro velocidades, teletransportes, cadencias y daños que no parecen posibles. **No expulsa, no corrige y no sanciona.** Sirve para medir falsos positivos antes de decidir nada.
+- Un bot que repite lo que haces, a unos metros: es tu personaje visto como lo verían los demás. Para las peleas, `/bot double 1.3`.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 376 de 376 |
-| Cliente nativo y servidor reales, sin el juego | Sí, con pérdida y retardo, también cambiando las opciones con todos dentro |
-| Carga con clientes simulados, en un solo PC | Sí |
+| Tests automáticos | Sí, 394 de 394 |
+| Cliente nativo y servidor reales, sin el juego | Sí, con pérdida y retardo, también encendiendo y apagando la opción con todos dentro |
 | Lo nuevo de esta versión en partida | Pendiente |

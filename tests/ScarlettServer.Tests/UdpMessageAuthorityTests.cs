@@ -61,7 +61,7 @@ public sealed class UdpMessageAuthorityTests
         Snet2UdpClient mallory = await srv.EnterAsync("mallory", "Mallory");
         await Collect(victim, 50);
         await mallory.SendAsync(Node(Movement("victim", 3) with { DisplayName = "[Server]", BucketId = 9 }));
-        await mallory.SendAsync(new Snet2Tlv((byte)Snet2Tag.NodeAppearance, Snet2NodeCodecs.EncodeAppearance(new Snet2AppearanceNode("victim", 1, [5]))));
+        await mallory.SendAsync(new Snet2Tlv((byte)Snet2Tag.NodeAppearance, Snet2NodeCodecs.EncodeAppearance(new Snet2AppearanceNode("victim", 1, [5]) { Worn = [7, 8] })));
         await mallory.SendAsync(new Snet2Tlv((byte)Snet2Tag.VoiceOpusFrame, Snet2NodeCodecs.EncodeVoiceFrame(new Snet2VoiceFrame("victim", 1, 0, 1, [1, 2, 3]))));
 
         List<Snet2Tlv> got = await Collect(victim);
@@ -70,6 +70,7 @@ public sealed class UdpMessageAuthorityTests
         Assert.Equal(("mallory", "Mallory", 0), (mv.PlayerId, mv.DisplayName, mv.BucketId));
         Assert.True(Snet2NodeCodecs.TryDecodeAppearance(Assert.Single(got, t => t.Tag == (byte)Snet2Tag.NodeAppearance).Payload, out Snet2AppearanceNode ap));
         Assert.Equal("mallory", ap.PlayerId);
+        Assert.Equal([7UL, 8UL], ap.Worn);
         Assert.True(Snet2NodeCodecs.TryDecodeVoiceFrame(Assert.Single(got, t => t.Tag == (byte)Snet2Tag.VoiceOpusFrame).Payload, out Snet2VoiceFrame vf));
         Assert.Equal("mallory", vf.SenderId);
     }

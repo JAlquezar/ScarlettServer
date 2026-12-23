@@ -72,5 +72,20 @@ public sealed class LiveWireTests
         Assert.False(Snet2LiveWire.TryDecode((byte[])[0, 1, 0, 0, 0, 0], out LiveHello _));
     }
 
+    [Fact]
+    public void AppearanceTellsWhatTheCharacterWears()
+    {
+        var node = new Snet2AppearanceNode("p1", 0x1122334455667788, [0xAABBCCDD]) { Worn = [0x00000002B54C9127] };
+        byte[] with = Snet2NodeCodecs.EncodeAppearance(node), old = Snet2NodeCodecs.EncodeAppearance(node with { Worn = [] });
+        Assert.Equal("027031887766554433221101ddccbbaa0127914cb502000000", Hex(with));
+        Assert.Equal("027031887766554433221101ddccbbaa", Hex(old));
+        Assert.True(Snet2NodeCodecs.TryDecodeAppearance(with, out Snet2AppearanceNode read));
+        Assert.Equal((node.PlayerId, node.PedModel, node.OutfitItems[0], node.Worn[0]), (read.PlayerId, read.PedModel, read.OutfitItems[0], Assert.Single(read.Worn)));
+        Assert.True(Snet2NodeCodecs.TryDecodeAppearance(old, out read));
+        Assert.Empty(read.Worn);
+        for (int n = 0; n < with.Length; n++) Assert.Equal(n == old.Length, Snet2NodeCodecs.TryDecodeAppearance(with.AsSpan(0, n), out Snet2AppearanceNode _));
+        Assert.Equal(1 + 2 + 8 + 1 + 4 + 1 + 64 * 8, Snet2NodeCodecs.EncodeAppearance(node with { Worn = new ulong[90] }).Length);
+    }
+
     private static string Hex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
 }

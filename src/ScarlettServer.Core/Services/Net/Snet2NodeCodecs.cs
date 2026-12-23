@@ -170,12 +170,16 @@ public static class Snet2NodeCodecs
         return true;
     }
 
+    /// <summary>As many pieces as a character of the game can wear.</summary>
+    public const int MaxWorn = 64;
+
     public static byte[] EncodeAppearance(Snet2AppearanceNode n)
     {
         byte[] pid = Encoding.UTF8.GetBytes(n.PlayerId);
         int pidLen = Math.Min(64, pid.Length);
         int count = Math.Min(32, n.OutfitItems.Length);
-        byte[] b = new byte[1 + pidLen + 8 + 1 + count * 4];
+        int worn = Math.Min(MaxWorn, n.Worn.Length);
+        byte[] b = new byte[1 + pidLen + 8 + 1 + count * 4 + (worn > 0 ? 1 + worn * 8 : 0)];
         int p = 0;
         b[p++] = (byte)pidLen; pid.AsSpan(0, pidLen).CopyTo(b.AsSpan(p)); p += pidLen;
         BinaryPrimitives.WriteUInt64LittleEndian(b.AsSpan(p, 8), n.PedModel); p += 8;
@@ -185,6 +189,9 @@ public static class Snet2NodeCodecs
             BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(p, 4), n.OutfitItems[i]);
             p += 4;
         }
+        // Older versions stop reading before this.
+        if (worn > 0) b[p++] = (byte)worn;
+        for (int i = 0; i < worn; i++, p += 8) BinaryPrimitives.WriteUInt64LittleEndian(b.AsSpan(p, 8), n.Worn[i]);
         return b;
     }
 
@@ -205,7 +212,15 @@ public static class Snet2NodeCodecs
             items[i] = BinaryPrimitives.ReadUInt32LittleEndian(b.Slice(p, 4));
             p += 4;
         }
-        node = new Snet2AppearanceNode(pid, pedModel, items);
+        ulong[] worn = [];
+        if (b.Length > p)
+        {
+            int many = b[p++];
+            if (many > MaxWorn || b.Length < p + many * 8) return false;
+            worn = new ulong[many];
+            for (int i = 0; i < many; i++, p += 8) worn[i] = BinaryPrimitives.ReadUInt64LittleEndian(b.Slice(p, 8));
+        }
+        node = new Snet2AppearanceNode(pid, pedModel, items) { Worn = worn };
         return true;
     }
 

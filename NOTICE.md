@@ -117,3 +117,7 @@ Full synchronization (v2.5.24):
   what may be lost, and a list of what is worth synchronizing. Discarded: the network nodes of the game. The police of a
   wanted player belonging to its own game, in any cell, is our own rule. `LiveHub`, `Snet2LiveWire` and `BotDouble` are an
   original Apache-2.0 implementation. No code, text, constants or assets were copied.
+
+Clothes piece by piece (v2.5.25):
+- 2026-12-23: Conceptual review of VI-MP 0.3.8 (GPL-3.0, commit `d612a6c3`). Idea considered: telling what the character really
+  wears, each piece with its variant. The format is an extension of our own message. No code, text or constants were copied.

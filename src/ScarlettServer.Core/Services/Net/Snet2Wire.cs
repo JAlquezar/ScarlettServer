@@ -56,7 +56,11 @@ public sealed record Snet2VehicleDamageNode(
 public sealed record Snet2AppearanceNode(
     string PlayerId,
     ulong PedModel,
-    uint[] OutfitItems);
+    uint[] OutfitItems)
+{
+    /// <summary>What the character wears, piece by piece: the piece in the low half and its variant in the high one. Empty from older clients.</summary>
+    public ulong[] Worn { get; init; } = [];
+}
 
 public sealed record Snet2BucketAssign(
     int BucketId,

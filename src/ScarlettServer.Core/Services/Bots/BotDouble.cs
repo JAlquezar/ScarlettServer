@@ -58,6 +58,9 @@ internal sealed class BotDouble(string botId, EntityClient entities)
             case Snet2Tag.NodeMovement when Body && Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv) && IsOriginal(mv.PlayerId):
                 (Last, LastMs) = (mv, nowMs);
                 break;
+            case Snet2Tag.NodeAppearance when Body && Snet2NodeCodecs.TryDecodeAppearance(tlv.Payload, out Snet2AppearanceNode look) && IsOriginal(look.PlayerId):
+                Say(Snet2Tag.NodeAppearance, Snet2NodeCodecs.EncodeAppearance(look with { PlayerId = botId }), reliable: true);
+                break;
             case Snet2Tag.LegacyTextTunnel when Body:
                 RepeatShot(Encoding.UTF8.GetString(tlv.Payload));
                 break;

@@ -40,6 +40,6 @@ Funciona con Scarlett Launcher v2.5.20 y posteriores. Las opciones nuevas necesi
 |---|---|
 | Compilado | Sí |
 | Tests automáticos | Sí, 376 de 376 |
-| Cliente real y servidor real, sin el juego | Sí, con pérdida y retardo, también cambiando las opciones con todos dentro |
-| Carga con clientes reales en un solo PC | Sí |
+| Cliente nativo y servidor reales, sin el juego | Sí, con pérdida y retardo, también cambiando las opciones con todos dentro |
+| Carga con clientes simulados, en un solo PC | Sí |
 | Lo nuevo de esta versión en partida | Pendiente |

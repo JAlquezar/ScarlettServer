@@ -84,3 +84,8 @@ Entity registry (F2 / v2.5.17):
   separate budgets for traffic. The registry, the wire format, the simulator, the bots
   and the limits are an original Apache-2.0 implementation. The limits come from our own
   measurements. No code, text, constants or assets were copied.
+
+Console completion (v2.5.21):
+- 2026-12-23: The behaviour (Tab goes through the options, the usage is shown while writing) follows
+  what players know from the Minecraft chat and from command shells. `ConsoleInput/*`,
+  `ConsoleLineEditor` and `MainWindow.Console.cs` are an original Apache-2.0 implementation (0 NuGet).

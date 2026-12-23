@@ -69,12 +69,15 @@ public static class Program
 
         try
         {
-            host.Start(opts.WithBot, Console.WriteLine);
-            Console.WriteLine($"[headless] ScarlettServer v{ServerApiHost.CurrentServerVersion} ready on {host.ApiHost.BoundPrefix} ({host.Config.Visibility}, {host.Config.TransportMode}, storage={host.ApiHost.Storage.BackendName})");
+            ConsoleLineEditor? editor = CreateEditor(host);
+            Action<string> print = editor is null ? Console.WriteLine : editor.Print;
+            host.Start(opts.WithBot, print);
+            I18n.Apply(host.Config.Language);
+            print($"[headless] ScarlettServer v{ServerApiHost.CurrentServerVersion} ready on {host.ApiHost.BoundPrefix} ({host.Config.Visibility}, {host.Config.TransportMode}, storage={host.ApiHost.Storage.BackendName})");
 
             if (!Console.IsInputRedirected)
             {
-                _ = Task.Run(() => RunConsoleInputLoop(host, stopSignal));
+                _ = Task.Run(() => RunConsoleInputLoop(host, stopSignal, editor));
             }
 
             stopSignal.Wait();
@@ -104,12 +107,43 @@ public static class Program
         }
     }
 
-    private static void RunConsoleInputLoop(HeadlessServerHost host, ManualResetEventSlim gate)
+    /// <summary>Completion needs a real terminal. Without one, the lines are read as they come.</summary>
+    private static ConsoleLineEditor? CreateEditor(HeadlessServerHost host)
     {
+        if (Console.IsInputRedirected || Console.IsOutputRedirected || TerminalWidth() < 40) return null;
+        return new ConsoleLineEditor(ConsoleSources.From(host.ApiHost), TerminalWidth, WriteInColor);
+    }
+
+    private static int TerminalWidth()
+    {
+        try { return Console.WindowWidth; }
+        catch (IOException) { return 0; }
+        catch (PlatformNotSupportedException) { return 0; }
+    }
+
+    private static void WriteInColor(string text, ConsoleColor? color)
+    {
+        if (color is { } c) Console.ForegroundColor = c;
+        Console.Write(text);
+        if (color is not null) Console.ResetColor();
+    }
+
+    private static string? ReadLine(ConsoleLineEditor? editor)
+    {
+        if (editor is null) return Console.ReadLine();
+        while (true)
+        {
+            if (editor.Press(Console.ReadKey(intercept: true)) is { } line) return line;
+        }
+    }
+
+    private static void RunConsoleInputLoop(HeadlessServerHost host, ManualResetEventSlim gate, ConsoleLineEditor? editor)
+    {
+        editor?.Start();
         while (!gate.IsSet)
         {
             string? line;
-            try { line = Console.ReadLine(); }
+            try { line = ReadLine(editor); }
             catch { break; }
             if (line is null) break;
 

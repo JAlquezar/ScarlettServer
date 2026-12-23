@@ -128,69 +128,6 @@ public partial class MainWindow
         _apiHost.ExecuteAdminAction(rec.PlayerId, "clear_vehicles");
     }
 
-    private readonly List<string> _cmdHistory = [];
-    private int _cmdHistoryIndex = -1;
-
-    private void OnHostChatKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            SendChatFromBox(TxtHostChat);
-            return;
-        }
-        if (e.Key == Key.Up && _cmdHistory.Count > 0)
-        {
-            e.Handled = true;
-            _cmdHistoryIndex = _cmdHistoryIndex < 0 ? _cmdHistory.Count - 1 : Math.Max(0, _cmdHistoryIndex - 1);
-            TxtHostChat.Text = _cmdHistory[_cmdHistoryIndex];
-            TxtHostChat.CaretIndex = TxtHostChat.Text.Length;
-        }
-        else if (e.Key == Key.Down && _cmdHistory.Count > 0)
-        {
-            e.Handled = true;
-            if (_cmdHistoryIndex < 0 || _cmdHistoryIndex >= _cmdHistory.Count - 1)
-            {
-                _cmdHistoryIndex = -1;
-                TxtHostChat.Clear();
-            }
-            else
-            {
-                _cmdHistoryIndex++;
-                TxtHostChat.Text = _cmdHistory[_cmdHistoryIndex];
-                TxtHostChat.CaretIndex = TxtHostChat.Text.Length;
-            }
-        }
-    }
-
-    private void OnSendHostChat(object sender, RoutedEventArgs e) => SendChatFromBox(TxtHostChat);
-
-    private void SendChatFromBox(TextBox? box)
-    {
-        if (box is null) return;
-        string text = box.Text.Trim();
-        if (string.IsNullOrWhiteSpace(text)) return;
-
-        _cmdHistory.Add(text);
-        if (_cmdHistory.Count > 40) _cmdHistory.RemoveAt(0);
-        _cmdHistoryIndex = -1;
-        box.Clear();
-
-        if (ConsoleCommandProcessor.TryExecute(text, _apiHost, _config, _configPath, () =>
-        {
-            PopulateSyncFields();
-            RefreshBotsView();
-            RefreshPlayersList();
-            RefreshUiState();
-            RebuildConsoleText();
-        }))
-        {
-            return;
-        }
-
-        _apiHost.SendHostChat("[Server]", text);
-    }
-
     private void OnPullLiveCoords(object sender, RoutedEventArgs e)
     {
         PlayerRecord? rec = RequireSelectedPlayer();

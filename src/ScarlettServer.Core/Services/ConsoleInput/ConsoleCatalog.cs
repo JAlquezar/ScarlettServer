@@ -1,0 +1,114 @@
+using static ScarlettServer.Services.ConsoleArg;
+
+namespace ScarlettServer.Services;
+
+/// <summary>A command and the ways of writing it. Its help is <c>str.cmd.(name)</c> in the language files.</summary>
+public sealed record ConsoleCommand(string Name, params ConsoleArg[][] Forms)
+{
+    /// <summary>Only in the console of the server without a window.</summary>
+    public bool TerminalOnly { get; init; }
+    public string HelpKey => "str.cmd." + Name;
+
+    public IEnumerable<string> Usages(ConsoleSources sources) =>
+        Forms.Select(f => string.Join(' ', f.Select(a => a.Label(sources)).Prepend("/" + Name)));
+}
+
+/// <summary>
+/// The commands of the server console, for the completion, for /help and for the interpreter: it runs nothing that is not here,
+/// so a new command cannot be left without its help.
+/// </summary>
+public static class ConsoleCatalog
+{
+    private static readonly ConsoleArg Density = Number("density", 0, 1.5,
+        new ConsoleOption("off"), new ConsoleOption("low", Note: "0.4"), new ConsoleOption("normal", Note: "1.0"));
+
+    private static readonly ConsoleArg[] None = [];
+
+    public static IReadOnlyList<ConsoleCommand> Commands { get; } =
+    [
+        new("help", [From("command", _ => Commands!.Where(c => !c.TerminalOnly).Select(c => new ConsoleOption(c.Name, c.HelpKey))).Maybe()]),
+        new("announce", [Rest("message")]),
+        new("weather", [Choice("weather", WorldSyncService.ValidWeathers)]),
+        new("time", [Number("hour", 0, 23), Number("minute", 0, 59).Maybe()]),
+        new("mode", [Choice("mode", WorldSyncService.ValidGameModes)]),
+        new("preset", [Choice("preset", WorldPresetService.Presets.Select(p => new ConsoleOption(p.Id, Note: p.Name)).ToArray())]),
+        new("ff", [OnOff()]),
+        new("traffic", [Density]),
+        new("peds", [Density]),
+        new("cops", [OnOff()]),
+        new("sharedtraffic", [OnOff()]),
+        new("entities", [Choice("entities", Explained("entities", "off", "vehicles", "traffic", "all")).Maybe()]),
+        new("bot",
+            [Choice("bot", Explained("bot", "foot", "drive", "passenger", "pickup", "convoy", "handoff", "mirror", "combat", "medic", "patient")),
+                From("vehicle", _ => RageHashHelper.KnownVehicleModels.Select(m => new ConsoleOption($"0x{m:X16}"))).Maybe()],
+            [Literal("squad", "str.cmd.bot.squad")],
+            [Literal("clear", "str.cmd.bot.clear")]),
+        new("kick", [Player(), Rest("reason").Maybe()]),
+        new("warn", [Player(), Rest("reason").Maybe()]),
+        new("mute", [Player()]),
+        new("unmute", [Player()]),
+        new("tp", [Player(), Word("x"), Word("y"), Word("z")]),
+        new("bring", [Player()]),
+        new("bucket", [Player(), Number("bucket", 0, int.MaxValue)]),
+        new("creator", [OnOff()], [Player()]),
+        new("resetkey", [From("player", s => s.KnownPlayers())]),
+        new("voice", [OnOff()]),
+        new("resource",
+            [Literal("reload", "str.cmd.resource.reload").Maybe()],
+            [Literal("start", "str.cmd.resource.start"), From("resource", s => s.Resources(false))],
+            [Literal("stop", "str.cmd.resource.stop"), From("resource", s => s.Resources(true))]),
+        new("netcut", [Number("seconds", 1, ScarlettUdpRelay.MaxNetCutSeconds).Maybe()]),
+        new("netstats", None),
+        new("areahost", None),
+        new("anticheat", None),
+        new("webhooks", None),
+        new("staffshift",
+            [Player().Maybe(), Word("role").Maybe(), Number("minutes", 1, 1440).Maybe()],
+            [Literal("end", "str.cmd.staffshift.end"), From("player", s => s.Shifts())]),
+        new("approve", [From("approval", s => s.Approvals()), From("decision", _ => [new ConsoleOption("reject", "str.cmd.approve.reject")]).Maybe()]),
+        new("kvp", [Word("resource"), Rest("keyvalue")]),
+        new("statebag", [Word("bag"), Rest("keyvalue")]),
+        new("clear", None),
+        new("stop", None) { TerminalOnly = true },
+    ];
+
+    public static ConsoleCommand? Find(string name) => Commands.FirstOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The command that somebody meant when writing this, if there is one.</summary>
+    public static string? Nearest(string typed) =>
+        Matching(typed, Commands.Where(c => !c.TerminalOnly).Select(c => new ConsoleOption(c.Name))).FirstOrDefault()?.Value;
+
+    /// <summary>Those that start like the text. Without any, those that contain it, and then those that a slip would explain.</summary>
+    internal static List<ConsoleOption> Matching(string typed, IEnumerable<ConsoleOption> options)
+    {
+        List<ConsoleOption> all = options.DistinctBy(o => o.Value, StringComparer.OrdinalIgnoreCase).ToList();
+        if (typed.Length == 0) return all;
+        List<ConsoleOption> found = all.Where(o => o.Value.StartsWith(typed, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (found.Count == 0 && typed.Length > 1) found = all.Where(o => o.Value.Contains(typed, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (found.Count > 0 || typed.Length < 3) return found;
+        int slips = typed.Length < 6 ? 1 : 2;
+        return all.Select(o => (Option: o, Slips: Slips(typed.ToLowerInvariant(), o.Value.ToLowerInvariant())))
+            .Where(o => o.Slips <= slips).OrderBy(o => o.Slips).Select(o => o.Option).ToList();
+    }
+
+    /// <summary>Letters to add, remove, change or swap with the next one to go from one word to the other.</summary>
+    internal static int Slips(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= a.Length; i++)
+        {
+            for (int j = 1; j <= b.Length; j++)
+            {
+                int same = a[i - 1] == b[j - 1] ? 0 : 1;
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + same);
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + 1);
+            }
+        }
+        return d[a.Length, b.Length];
+    }
+
+    private static ConsoleOption[] Explained(string command, params string[] words) =>
+        words.Select(w => new ConsoleOption(w, $"str.cmd.{command}.{w}")).ToArray();
+}

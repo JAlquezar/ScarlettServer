@@ -26,10 +26,17 @@ public static partial class ConsoleCommandProcessor
         string arg1 = tokens.Length >= 2 ? tokens[1] : "";
         string arg2 = tokens.Length >= 3 ? tokens[2] : "";
 
+        if (ConsoleCatalog.Find(cmd) is null)
+        {
+            string? meant = ConsoleCatalog.Nearest(cmd);
+            apiHost.EmitLog("WARN", "cmd", $"Unknown command '/{cmd}'. {(meant is null ? "Type /help." : $"Did you mean /{meant}?")}");
+            return true;
+        }
+
         switch (cmd)
         {
             case "help":
-                apiHost.EmitLog("ADMIN", "cmd", "Commands: /announce <msg> | /weather <...> | /time <h> [m] | /mode <...> | /ff <on|off> | /preset <freeroam|rp-starter|sandbox> | /traffic | /peds | /cops | /sharedtraffic | /entities <off|vehicles|traffic|all> | /netcut <seconds> | /areahost | /netstats | /bucket | /voice | /mute | /warn | /tp | /bring | /kick | /resetkey <playerId> | /resource | /anticheat | /webhooks | /staffshift | /approve | /kvp | /statebag | /bot <foot|drive|passenger|pickup|combat|convoy|handoff|mirror|medic|patient|squad|clear> | /clear");
+                Help(arg1, apiHost);
                 return true;
 
             case "clear":
@@ -220,9 +227,32 @@ public static partial class ConsoleCommandProcessor
             default:
                 if (TryExecuteExtended(cmd, arg1, arg2, apiHost, config, configPath, onUiRefresh))
                     return true;
-                apiHost.EmitLog("WARN", "cmd", $"Unknown command '/{cmd}'. Type /help.");
+                apiHost.EmitLog("WARN", "cmd", $"'/{cmd}' does not work here.");
                 return true;
         }
+    }
+
+    private static void Help(string about, ServerApiHost apiHost)
+    {
+        ConsoleSources sources = ConsoleSources.From(apiHost);
+        if (ConsoleCatalog.Find(about.TrimStart('/')) is { } one)
+        {
+            foreach (string usage in one.Usages(sources)) apiHost.EmitLog("ADMIN", "cmd", usage);
+            apiHost.EmitLog("ADMIN", "cmd", I18n.T(one.HelpKey));
+            return;
+        }
+        const int lineLength = 120;
+        string line = "";
+        foreach (string usage in ConsoleCatalog.Commands.Where(c => !c.TerminalOnly).SelectMany(c => c.Usages(sources)))
+        {
+            if (line.Length > 0 && line.Length + usage.Length > lineLength)
+            {
+                apiHost.EmitLog("ADMIN", "cmd", line);
+                line = "";
+            }
+            line += line.Length == 0 ? usage : "   " + usage;
+        }
+        apiHost.EmitLog("ADMIN", "cmd", line);
     }
 
     private static void ApplyAndBroadcastWorld(ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)

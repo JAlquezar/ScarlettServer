@@ -1228,10 +1228,55 @@
                         <ColumnDefinition Width="8"/>
                         <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
-                      <TextBox x:Name="TxtHostChat" ToolTip="{DynamicResource str.srv.host_chat_tip}" KeyDown="OnHostChatKeyDown"/>
+                      <TextBox x:Name="TxtHostChat" ToolTip="{DynamicResource str.srv.host_chat_tip}" FontFamily="Cascadia Code, Consolas"
+                               PreviewKeyDown="OnHostChatKeyDown" TextChanged="OnHostChatChanged" SelectionChanged="OnHostChatCaretMoved"
+                               LostKeyboardFocus="OnHostChatLostFocus"/>
+                      <Popup x:Name="ConsoleSuggestions" PlacementTarget="{Binding ElementName=TxtHostChat}" Placement="Top"
+                             VerticalOffset="-4" AllowsTransparency="True" StaysOpen="True" Focusable="False">
+                        <Border Background="{StaticResource Panel2}" BorderBrush="{StaticResource StrokeBright}" BorderThickness="1" CornerRadius="6" Padding="4">
+                          <ListBox x:Name="ConsoleSuggestionList" MaxHeight="264" MinWidth="320" MaxWidth="760" Background="Transparent" BorderThickness="0"
+                                   Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                   PreviewMouseLeftButtonDown="OnConsoleSuggestionClick">
+                            <ListBox.ItemContainerStyle>
+                              <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Template">
+                                  <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                      <Border x:Name="Row" Background="Transparent" CornerRadius="4" Padding="8,3">
+                                        <ContentPresenter/>
+                                      </Border>
+                                      <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                          <Setter TargetName="Row" Property="Background" Value="{StaticResource Stroke}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                          <Setter TargetName="Row" Property="Background" Value="{StaticResource ScarletTint}"/>
+                                        </Trigger>
+                                      </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                  </Setter.Value>
+                                </Setter>
+                              </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                              <DataTemplate>
+                                <DockPanel>
+                                  <TextBlock Text="{Binding Value}" MinWidth="130" FontFamily="Cascadia Code, Consolas" FontSize="12.5" Foreground="{StaticResource Text}"/>
+                                  <TextBlock Text="{Binding Help}" Margin="14,0,0,0" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                              </DataTemplate>
+                            </ListBox.ItemTemplate>
+                          </ListBox>
+                        </Border>
+                      </Popup>
                       <Button Grid.Column="2" Content="{DynamicResource str.srv.host_chat_send}" Style="{StaticResource BtnAccent}" Click="OnSendHostChat"/>
                     </Grid>
-                    <TextBlock Text="{DynamicResource str.srv.console_slash_hint}" FontFamily="Cascadia Code, Consolas" FontSize="11" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                    <Grid Margin="2,6,0,0" MinHeight="32">
+                      <TextBlock x:Name="TxtConsoleHint" Text="{DynamicResource str.srv.console_slash_hint}" FontSize="11.5" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="TxtConsoleUsage" FontFamily="Cascadia Code, Consolas" FontSize="11.5" TextWrapping="Wrap" Visibility="Collapsed"/>
+                    </Grid>
                   </StackPanel>
                 </Grid>
               </Border>

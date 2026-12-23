@@ -28,7 +28,9 @@ foreach (string r in rest)
     if (wait == 0) ConsoleCommandProcessor.TryExecute(cmd, srv.Host, srv.Config);
     else _ = Task.Run(async () => { await Task.Delay(wait * 1000); ConsoleCommandProcessor.TryExecute(cmd, srv.Host, srv.Config); Console.WriteLine($"SERVER {wait}s {cmd}"); });
 }
-using var p = Process.Start(new ProcessStartInfo(exe, run) { UseShellExecute = false })!;
+// The cipher that the clients should end with, after the last change.
+string cipher = rest.LastOrDefault(r => r.Contains("/cipher ", StringComparison.Ordinal))?.Split(' ')[^1] ?? "chacha";
+using var p = Process.Start(new ProcessStartInfo(exe, run) { UseShellExecute = false, Environment = { ["SCARLETT_CIPHER"] = cipher } })!;
 await p.WaitForExitAsync();
 Console.WriteLine($"SERVER entities={srv.Relay.Entities.Count} exit={p.ExitCode}");
 return p.ExitCode;

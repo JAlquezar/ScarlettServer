@@ -38,6 +38,7 @@ public static class ConsoleCatalog
         new("cops", [OnOff()]),
         new("sharedtraffic", [OnOff()]),
         new("entities", [Choice("entities", Explained("entities", "off", "vehicles", "traffic", "all")).Maybe()]),
+        new("livemenus", [OnOff().Maybe()]),
         new("bot",
             [Choice("bot", Explained("bot", "foot", "drive", "passenger", "pickup", "convoy", "handoff", "mirror", "combat", "medic", "patient")),
                 From("vehicle", _ => RageHashHelper.KnownVehicleModels.Select(m => new ConsoleOption($"0x{m:X16}"))).Maybe()],

@@ -28,6 +28,7 @@ public sealed class ConsoleInputTests
     [InlineData("/weather cl", "clear,clouds")]
     [InlineData("/weather CL", "clear,clouds")]
     [InlineData("/entities ", "off,vehicles,traffic,all")]
+    [InlineData("/livemenus ", "on,off")]
     [InlineData("/bot c", "convoy,combat,clear")]
     [InlineData("/bot squad ", "")]
     [InlineData("/traffic ", "off,low,normal")]

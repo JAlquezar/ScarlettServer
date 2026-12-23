@@ -97,6 +97,31 @@ public sealed class EntityRelayTests
         finally { File.Delete(path); }
     }
 
+    [Fact]
+    public async Task LiveMenus_AreOffUntilTheConsoleSaysSo_AndReachThePlayersInside()
+    {
+        await using var srv = new UdpTestServer();
+        string path = Path.Combine(Path.GetTempPath(), $"ss-menus-{Guid.NewGuid():N}.json");
+        try
+        {
+            Assert.DoesNotContain("liveMenus", srv.Host.WorldSync.SerializeCompactState());
+            var a = new Driver("a", await srv.EnterAsync("a", "A"));
+            Assert.True(ConsoleCommandProcessor.TryExecute("/livemenus on", srv.Host, srv.Config, path));
+            Assert.Contains("\"liveMenus\":true", srv.Host.WorldSync.SerializeCompactState());  // the same key that ScarlettNet.cpp reads
+            Assert.True(srv.Host.WorldSync.GetSnapshot().LiveMenus);                         // and the HTTP state says the same
+            Assert.True(ServerConfigStore.Load(path).LiveMenus);
+            await a.PumpFor(300);                                                              // CollectText leaves the environment out
+            Assert.Contains(a.Seen.Select(Text), t => t.StartsWith("WORLD:") && t.Contains("\"liveMenus\":true"));
+
+            Assert.True(ConsoleCommandProcessor.TryExecute("/livemenus", srv.Host, srv.Config, path));
+            Assert.True(srv.Config.LiveMenus);                                                 // asking does not change it
+            Assert.True(ConsoleCommandProcessor.TryExecute("/livemenus off", srv.Host, srv.Config, path));
+            Assert.False(ServerConfigStore.Load(path).LiveMenus);
+            Assert.DoesNotContain("liveMenus", srv.Host.WorldSync.SerializeCompactState());
+        }
+        finally { File.Delete(path); }
+    }
+
     [Theory]
     [InlineData("off", "off")]
     [InlineData("TRAFFIC", "traffic")]

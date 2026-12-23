@@ -47,6 +47,16 @@ public static partial class ConsoleCommandProcessor
                 HandleEntitiesCommand(arg1, apiHost, config, configPath, onUiRefresh);
                 return true;
 
+            case "livemenus":
+                if (arg1.Length > 0)
+                {
+                    config.LiveMenus = arg1.Equals("on", StringComparison.OrdinalIgnoreCase);
+                    ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                    apiHost.Logs.WriteAudit("Console", "livemenus", "*", config.LiveMenus ? "on" : "off");
+                }
+                apiHost.EmitLog("ADMIN", "cmd", $"LiveMenus -> {(config.LiveMenus ? "ON" : "OFF")}");
+                return true;
+
             case "netcut":
                 int seconds = int.TryParse(arg1, NumberStyles.Integer, CultureInfo.InvariantCulture, out int asked)
                     ? Math.Clamp(asked, 1, ScarlettUdpRelay.MaxNetCutSeconds) : 20;

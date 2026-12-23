@@ -432,6 +432,7 @@
     "str.cmd.resource.reload": "Reads the folder again",
     "str.cmd.resource.start": "Starts a resource",
     "str.cmd.resource.stop": "Stops a resource",
+    "str.cmd.livemenus": "Opening the menu of the game does not stop the world, and nothing slows it down. Without a value it shows the state",
     "str.cmd.netcut": "Simulates that the network goes down for some seconds",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",

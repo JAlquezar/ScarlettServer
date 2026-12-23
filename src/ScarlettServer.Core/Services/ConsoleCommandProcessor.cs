@@ -264,6 +264,7 @@ public static partial class ConsoleCommandProcessor
         apiHost.WorldSync.SetRules(config.GameMode, config.FriendlyFire, config.ScopeRadiusMeters);
         apiHost.WorldSync.SetPopulation(config.TrafficDensity, config.PedDensity, config.RandomCopsEnabled, config.SharedAmbientSync);
         apiHost.WorldSync.SetVoice(config.VoiceEnabled, config.VoiceProximityMeters);
+        apiHost.WorldSync.LiveMenus = config.LiveMenus;
         apiHost.UdpRelay?.BroadcastRaw($"WORLD:{apiHost.WorldSync.SerializeCompactState()}");
         onUiRefresh?.Invoke();
     }

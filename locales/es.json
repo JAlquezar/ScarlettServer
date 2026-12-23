@@ -432,6 +432,7 @@
     "str.cmd.resource.reload": "Vuelve a leer la carpeta",
     "str.cmd.resource.start": "Inicia un recurso",
     "str.cmd.resource.stop": "Detiene un recurso",
+    "str.cmd.livemenus": "Abrir el menú del juego no detiene el mundo, y nada lo ralentiza. Sin valor, muestra el estado",
     "str.cmd.netcut": "Simula un corte de red durante unos segundos",
     "str.cmd.netstats": "Estado del protocolo de red",
     "str.cmd.areahost": "Quién se ocupa de cada zona",

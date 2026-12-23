@@ -60,6 +60,8 @@ public sealed class ServerConfig
     public bool SharedAmbientSync { get; set; } = true;
     /// <summary>Entity registry: off, vehicles, traffic or all. Off by default. See /entities.</summary>
     public string EntityAuthority { get; set; } = "off";
+    /// <summary>The menus of the game open without stopping the world, and nothing slows it down. Off by default. See /livemenus.</summary>
+    public bool LiveMenus { get; set; }
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
     public bool RequireInitialCharacterCreator { get; set; } = true;

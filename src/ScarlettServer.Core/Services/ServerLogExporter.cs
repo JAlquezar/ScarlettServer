@@ -145,6 +145,8 @@ public static class ServerLogExporter
             src.PedDensity,
             src.RandomCopsEnabled,
             src.SharedAmbientSync,
+            src.EntityAuthority,
+            src.LiveMenus,
             src.VoiceEnabled,
             src.VoiceProximityMeters,
             src.RconEnabled,

@@ -30,7 +30,8 @@ public sealed record WorldStateSnapshot(
     bool RandomCops = true,
     bool SharedAmbient = true,
     bool VoiceEnabled = true,
-    double VoiceProximityMeters = 35.0);
+    double VoiceProximityMeters = 35.0,
+    bool LiveMenus = false);
 
 public sealed record PlayerScore(string Player, int Kills, int Deaths);
 
@@ -49,6 +50,7 @@ public sealed class WorldSyncService
     private static readonly JsonSerializerOptions CompactJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
     private readonly ConcurrentDictionary<string, EntitySyncState> _entities = new(StringComparer.OrdinalIgnoreCase);
@@ -68,6 +70,7 @@ public sealed class WorldSyncService
     private bool _sharedAmbient = true;
     private bool _voiceEnabled = true;
     private double _voiceProximityMeters = 35.0;
+    private bool _liveMenus;
     private long _tickCount;
     private DateTimeOffset _lastClockTickUtc = DateTimeOffset.UtcNow;
 
@@ -80,6 +83,11 @@ public sealed class WorldSyncService
     public bool SharedAmbient { get { lock (_clockGate) return _sharedAmbient; } }
     public bool VoiceEnabled { get { lock (_clockGate) return _voiceEnabled; } }
     public double VoiceProximityMeters { get { lock (_clockGate) return _voiceProximityMeters; } }
+    public bool LiveMenus
+    {
+        get { lock (_clockGate) return _liveMenus; }
+        set { lock (_clockGate) { _liveMenus = value; _tickCount++; } }
+    }
     public bool IsPvpAllowed { get { lock (_clockGate) return _friendlyFire || string.Equals(_gameMode, "deathmatch", StringComparison.OrdinalIgnoreCase); } }
 
     public void SetRules(string? gameMode, bool friendlyFire, double scopeRadiusMeters)
@@ -254,7 +262,8 @@ public sealed class WorldSyncService
                 _randomCops,
                 _sharedAmbient,
                 _voiceEnabled,
-                _voiceProximityMeters);
+                _voiceProximityMeters,
+                _liveMenus);
         }
     }
 
@@ -278,6 +287,7 @@ public sealed class WorldSyncService
             sharedAmbient = snap.SharedAmbient,
             voiceEnabled = snap.VoiceEnabled,
             voiceRange = snap.VoiceProximityMeters,
+            liveMenus = snap.LiveMenus ? true : (bool?)null,  // left out while it is off
         }, CompactJson);
     }
 

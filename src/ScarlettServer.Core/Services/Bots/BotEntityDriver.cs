@@ -22,11 +22,15 @@ internal sealed class BotEntityDriver
         };
         Mirror = new BotMirror(Entities);
         Rescue = new BotRescue(botId, name, log);
+        Double = new BotDouble(botId, Entities) { TwinOf = source => source == Repeated ? Car : Mirror.TwinOf(source) };
     }
 
     public EntityClient Entities { get; }
     public BotMirror Mirror { get; }
     public BotRescue Rescue { get; }
+    public BotDouble Double { get; }
+    /// <summary>The car of the player, when the car of this bot is its double.</summary>
+    public uint Repeated { get; set; }
     public bool Active => Entities.Mode != EntityAuthorityMode.Off;
     public uint Car { get; private set; }
     public bool OwnsCar => Car != 0 && Entities.Owns(Car);
@@ -37,11 +41,13 @@ internal sealed class BotEntityDriver
         {
             _sessionId = link.SessionId;
             Entities.OnNewSession(nowMs);
+            Double.OnNewSession();
         }
         while (link.Inbox.TryRead(out Snet2Tlv tlv))
         {
             Entities.OnMessage(tlv, nowMs);
             Rescue.OnMessage(tlv, nowMs);
+            Double.OnMessage(tlv, nowMs);
         }
         if (Car != 0 && !Entities.Copies.ContainsKey(Car)) Car = 0;
     }

@@ -5,7 +5,7 @@ namespace ScarlettServer.Services.Net;
 
 public static partial class Snet2EntityCodecs
 {
-    private ref struct Reader
+    internal ref struct Reader
     {
         private readonly ReadOnlySpan<byte> _data;
         private int _pos;

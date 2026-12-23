@@ -309,6 +309,15 @@ public static partial class ConsoleCommandProcessor
             return;
         }
 
+        if (mode == "double")
+        {
+            double meters = double.TryParse(vehicleOrName, NumberStyles.Float, CultureInfo.InvariantCulture, out double asked) ? Math.Clamp(asked, 1, 20) : BotDouble.DefaultMeters;
+            if (!config.FullSync) apiHost.EmitLog("WARN", "cmd", "/bot double only moves and shoots like you while the full synchronization is off. For the rest: /fullsync on.");
+            apiHost.Bot.SpawnBot(apiHost, config, new BotSpawnRequest(null, BotBehavior.Double, OrbitRadius: meters));
+            onUiRefresh?.Invoke();
+            return;
+        }
+
         string veh = string.IsNullOrWhiteSpace(vehicleOrName) ? "banshee" : vehicleOrName.Trim();
         BotBehavior behavior = mode switch
         {

@@ -68,6 +68,7 @@ public sealed partial class ScarlettUdpRelay
         if (string.IsNullOrWhiteSpace(gone.PlayerId)) return;
         ForgetEntityPeer(gone.PlayerId);
         ForgetScriptPeer(gone.PlayerId);
+        ForgetLivePeer(gone.PlayerId);
         _pacer.Forget(gone.PlayerId);
 
         // Without this the others keep the ped standing there until their own timeout.

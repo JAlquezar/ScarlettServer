@@ -39,7 +39,8 @@ public sealed partial class ScarlettUdpRelay
         bool capable = offer && sess!.NegotiatedCaps.HasFlag(Snet2Caps.EntityAuthority);
         RunEntities(now => _entities.UpdatePeer(new EntityPeerUpdate(
             peer.PlayerId, peer.BucketId, peer.X, peer.Y, peer.Z, peer.Seat, peer.VehicleNetId, capable,
-            BotSimulatorService.IsBotId(peer.PlayerId), offer, sequence), now));
+            BotSimulatorService.IsBotId(peer.PlayerId), offer, sequence, peer.WantedLevel), now));
+        TrackLivePeer(peer);
     }
 
     private void ForgetEntityPeer(string playerId) => RunEntities(now => _entities.RemovePeer(playerId, now));

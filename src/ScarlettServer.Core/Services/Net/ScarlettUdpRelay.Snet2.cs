@@ -120,6 +120,7 @@ public sealed partial class ScarlettUdpRelay
             _pacer.Forget(peer.PlayerId);
             ResetEntityPeer(peer.PlayerId);
             OfferScripts(peer);
+            OfferLive(peer);
         }
 
         foreach (Snet2Tlv tlv in dispatch.Payloads)
@@ -157,6 +158,9 @@ public sealed partial class ScarlettUdpRelay
                 case Snet2Tag.ScriptHello or Snet2Tag.ScriptPart:
                     HandleScriptMessage(peer, tlv);
                     break;
+                case >= Snet2Tag.LiveHello and <= Snet2Tag.VehicleAct:
+                    HandleLiveMessage(peer, tlv);
+                    break;
             }
         }
     }
@@ -170,6 +174,7 @@ public sealed partial class ScarlettUdpRelay
         sender.HasPos = true;
         sender.Seat = mv.Seat;
         sender.VehicleNetId = mv.VehNetId;
+        sender.WantedLevel = mv.WantedLevel;
         RecordSnet2MovementSecurity(sender, mv);
         ObserveLife(sender, mv.Health);
         TrackEntityPeer(sender, mv.Sequence);
@@ -309,6 +314,7 @@ public sealed partial class ScarlettUdpRelay
             catch (OperationCanceledException) { break; }
             if (_udp is null || _snet2 is null) continue;
             PumpEntities();
+            PumpLive();
             _snet2?.PumpMaintenance(new UdpSnet2Sink(_udp, this), Environment.TickCount64);
         }
     }

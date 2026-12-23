@@ -223,10 +223,10 @@ public static partial class Snet2EntityCodecs
         for (int i = 0; i < 8; i++) w.U8(i < zones.Length ? zones[i] : (byte)0);
     }
 
-    private static int QuantMm(double m) =>
+    internal static int QuantMm(double m) =>
         double.IsFinite(m) ? (int)Math.Clamp(Math.Round(m * 1000.0), -2_000_000_000.0, 2_000_000_000.0) : 0;
 
-    private static short QuantCms(double mps) =>
+    internal static short QuantCms(double mps) =>
         double.IsFinite(mps) ? (short)Math.Clamp(Math.Round(mps * 100.0), -32767.0, 32767.0) : (short)0;
 
     private static short QuantCdeg(double deg) =>
@@ -235,7 +235,7 @@ public static partial class Snet2EntityCodecs
     private static short QuantSteer(float v) =>
         float.IsFinite(v) ? (short)Math.Clamp(MathF.Round(v * 32767f), -32767f, 32767f) : (short)0;
 
-    private static ushort QuantHeading(double rad)
+    internal static ushort QuantHeading(double rad)
     {
         if (!double.IsFinite(rad)) return 0;
         double twoPi = Math.PI * 2.0;
@@ -244,7 +244,7 @@ public static partial class Snet2EntityCodecs
         return (ushort)Math.Clamp((int)Math.Round(m * (65536.0 / twoPi)), 0, 65535);
     }
 
-    private sealed class Writer
+    internal sealed class Writer
     {
         private readonly List<byte> _b = new();
 

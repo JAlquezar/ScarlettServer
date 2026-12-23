@@ -114,4 +114,29 @@ public sealed partial class EntityRegistry
             .Where(e => e.Kind == Snet2EntityKind.Ped && e.IsAmbient && e.Parent == 0 && nowMs - e.UnseatedSinceMs >= _opt.UnseatedPedMs).ToList())
             Delete(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
     }
+
+    /// <summary>For the messages that travel beside the registry. False when that player does not simulate the entity.</summary>
+    public bool TryGetAudience(uint netId, string ownerId, out EntityAudience audience)
+    {
+        lock (_gate)
+        {
+            audience = null!;
+            if (!_entities.TryGetValue(netId, out Entity? e) || !Same(e.Owner, ownerId)) return false;
+            audience = AudienceOf(e);
+            return true;
+        }
+    }
+
+    public bool TryGetAudience(uint netId, out EntityAudience audience)
+    {
+        lock (_gate)
+        {
+            bool there = _entities.TryGetValue(netId, out Entity? e);
+            audience = there ? AudienceOf(e!) : null!;
+            return there;
+        }
+    }
+
+    private static EntityAudience AudienceOf(Entity e) =>
+        new(e.Kind, e.Bucket, e.X, e.Y, e.Z, e.Owner, e.Ready.Where(id => !Same(id, e.Owner)).ToArray());
 }

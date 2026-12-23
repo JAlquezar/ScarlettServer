@@ -68,6 +68,8 @@ public sealed class ServerConfig
     public bool NetBatching { get; set; }
     /// <summary>Resources run in the new engine, also in the game of each player. Off by default. See /clientscripts.</summary>
     public bool ClientScripts { get; set; }
+    /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. Off by default. See /fullsync.</summary>
+    public bool FullSync { get; set; }
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
     public bool RequireInitialCharacterCreator { get; set; } = true;

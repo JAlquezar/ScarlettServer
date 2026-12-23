@@ -28,6 +28,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public double Z { get; set; }
         public int Seat { get; set; } = -1;
         public uint VehicleNetId { get; set; }
+        public int WantedLevel { get; set; }
         public int BucketId { get; set; }
         public bool IsSnet2 { get; set; }
         public uint CachedExtrasSessionId { get; set; }

@@ -150,6 +150,7 @@ public static class ServerLogExporter
             src.Cipher,
             src.NetBatching,
             src.ClientScripts,
+            src.FullSync,
             src.AntiCheat,
             src.VoiceEnabled,
             src.VoiceProximityMeters,

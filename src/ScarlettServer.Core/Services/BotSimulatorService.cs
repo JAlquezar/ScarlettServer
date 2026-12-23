@@ -64,6 +64,8 @@ public sealed partial class BotSimulatorService : IDisposable
         public long ShootUntilTickMs { get; set; }
         public long PacketsSent;
         public string? PendingControlPacket { get; set; }
+        /// <summary>The movement of the double, which is the one of the player and has more in it than the usual text.</summary>
+        public Snet2Tlv? Exact { get; set; }
     }
 
     private readonly ConcurrentDictionary<string, BotWorker> _workers = new(StringComparer.OrdinalIgnoreCase);
@@ -145,7 +147,7 @@ public sealed partial class BotSimulatorService : IDisposable
                 Behavior = req.Behavior,
                 VehicleId = string.IsNullOrWhiteSpace(req.VehicleId) ? "banshee" : req.VehicleId.Trim(),
                 WeaponId = weaponId,
-                OrbitRadius = Math.Clamp(req.OrbitRadius, 2.0, 45.0),
+                OrbitRadius = Math.Clamp(req.OrbitRadius, req.Behavior == BotBehavior.Double ? 1.0 : 2.0, 45.0),
                 AngularStep = Math.Clamp(req.AngularStep, 0.005, 0.08),
                 ModelHashHex = string.IsNullOrWhiteSpace(req.ModelHashHex) ? "0x0" : req.ModelHashHex.Trim(),
                 SeatPreference = Math.Clamp(req.SeatPreference, 1, 3),
@@ -289,8 +291,10 @@ public sealed partial class BotSimulatorService : IDisposable
                 w.Driver.Read(link, nowMs);
                 string pkt = BuildTickPacket(w, apiHost, nowMs, Math.Clamp((nowMs - lastStepMs) / 1000.0, 0.01, 0.25));
                 lastStepMs = nowMs;
-                await link.SendTextAsync(pkt, ct);
+                if (w.Exact is { } exact) await link.SendAsync(exact, ct);
+                else await link.SendTextAsync(pkt, ct);
                 await link.SendAsync(w.Driver.Entities.Step(nowMs), ct);
+                await link.SendAsync(w.Driver.Double.Step(), ct);
                 Interlocked.Increment(ref w.PacketsSent);
 
                 await Task.Delay(50, ct);

@@ -1,0 +1,194 @@
+using Xunit;
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>Who may say each thing of the full synchronization, and who hears it.</summary>
+public sealed class LiveHubTests
+{
+    private readonly EntityRegistry _registry = new();
+    private readonly LiveHub _hub;
+    private long _now = 100_000;
+
+    public LiveHubTests()
+    {
+        _registry.SetMode(EntityAuthorityMode.All);
+        _registry.AcceptPursuit = true;
+        _hub = new LiveHub(_registry);
+    }
+
+    private void Enter(string id, double x, int bucket = 0, int wanted = 0, bool listens = true)
+    {
+        _registry.UpdatePeer(new EntityPeerUpdate(id, bucket, x, 0, 0, -1, 0, Capable: true, IsBot: false, Wanted: wanted), _now);
+        _hub.UpdatePeer(id, bucket, x, 0, 0);
+        if (listens) _hub.Listen(id);
+    }
+
+    private Snet2SpawnPermit Spawn(string id, double x, Snet2EntityKind kind, uint request, Snet2EntityOrigin origin = Snet2EntityOrigin.Player, Snet2SpawnFlags flags = 0)
+    {
+        EntityOutboundBatch b = _registry.HandleSpawn(id, new Snet2EntitySpawnReq { RequestId = request, Kind = kind, Origin = origin, Flags = (ushort)flags, ModelHash = 0x77, X = x, Health = 200 }, _now);
+        Assert.True(Snet2EntityCodecs.TryDecodeSpawnPermit(b.Messages.Single(m => m.Tag == (byte)Snet2Tag.SpawnPermit).Payload, out Snet2SpawnPermit permit));
+        return permit;
+    }
+
+    /// <summary>Something of A that the others have already created.</summary>
+    private uint Shared(Snet2EntityKind kind, uint request, params string[] viewers)
+    {
+        bool ped = kind == Snet2EntityKind.Ped;
+        if (ped) Enter("A", 0, wanted: 1);  // the police of a player is accepted without holding the cell
+        uint net = Spawn("A", 0, kind, request, ped ? Snet2EntityOrigin.Ambient : Snet2EntityOrigin.Player, ped ? Snet2SpawnFlags.Pursuit : 0).NetId;
+        Assert.NotEqual(0u, net);
+        _registry.Tick(_now += 500);
+        Assert.True(_registry.TryGet(net, out EntityView e));
+        foreach (string id in viewers) _registry.HandleState(id, [new Snet2EntityStateItem(net, e.OwnerEpoch, Snet2EntityStateKind.Ready)], _now);
+        return net;
+    }
+
+    private List<string> Say(string from, Snet2Tag tag, byte[] payload)
+    {
+        EntityOutboundBatch b = _hub.Handle(from, new Snet2Tlv((byte)tag, payload), _now);
+        Assert.All(b.Messages, m => Assert.Equal((byte)tag, m.Tag));
+        return b.Messages.Select(m => m.PlayerId).Order().ToList();
+    }
+
+    private List<string> Act(string from, uint seq, LiveMove move = LiveMove.Normal, double x = 0) => Say(from, Snet2Tag.PlayerAct, Snet2LiveWire.Encode(new LivePlayerAct { Seq = seq, Move = move, X = x }));
+
+    [Fact]
+    public void AnActReachesWhoeverIsNear_WithTheNameOfItsAuthor()
+    {
+        Enter("A", 0); Enter("B", 20); Enter("Far", 900); Enter("Other", 5, bucket: 3); Enter("Old", 8, listens: false);
+        EntityOutboundBatch b = _hub.Handle("A", new Snet2Tlv((byte)Snet2Tag.PlayerAct, Snet2LiveWire.Encode(new LivePlayerAct { Player = "B", Seq = 1, Jumps = 1 })), _now);
+        EntityOutboundMessage m = Assert.Single(b.Messages);
+        Assert.True(Snet2LiveWire.TryDecode(m.Payload, out LivePlayerAct act));
+        Assert.Equal(("B", "A", (byte)1), (m.PlayerId, act.Player, act.Jumps));
+        Assert.Empty(Act("Old", 1));      // it never said that it understands this
+    }
+
+    [Fact]
+    public void AnActThatIsOldOrFarFromItsPlayerIsRefused()
+    {
+        Enter("A", 0); Enter("B", 20);
+        Assert.Single(Act("A", uint.MaxValue));
+        Assert.Empty(Act("A", uint.MaxValue));
+        Assert.Single(Act("A", 1));       // the number starts again
+        Assert.Empty(Act("A", uint.MaxValue - 3));
+        Assert.Empty(Act("A", 2, LiveMove.Climb, x: 100));
+        Assert.Single(Act("A", 3, LiveMove.Climb, x: 10));
+    }
+
+    [Fact]
+    public void NobodyCanFloodTheOthers()
+    {
+        Enter("A", 0); Enter("B", 20);
+        Assert.Equal(40, Enumerable.Range(1, 200).Count(i => Act("A", (uint)i).Count == 1));
+        _now += 1000;
+        Assert.Single(Act("A", 500));
+    }
+
+    [Fact]
+    public void OnlyTheOwnerSpeaksForACharacterOrAVehicle()
+    {
+        Enter("A", 0); Enter("B", 20); Enter("C", 30);
+        uint ped = Shared(Snet2EntityKind.Ped, 1, "B"), car = Shared(Snet2EntityKind.Vehicle, 2, "B", "C");
+        byte[] npc = Snet2LiveWire.Encode(new LiveNpcAct { NetId = ped, Seq = 1, Flags = LiveNpcFlags.Aiming }), state = Snet2LiveWire.Encode(new LiveVehicleAct { NetId = car, Seq = 1 });
+        Assert.Empty(Say("B", Snet2Tag.NpcAct, npc));
+        Assert.Empty(Say("B", Snet2Tag.VehicleAct, state));
+        Assert.Equal(["B"], Say("A", Snet2Tag.NpcAct, npc));       // C has not created it yet
+        Assert.Equal(["B", "C"], Say("A", Snet2Tag.VehicleAct, state));
+        Assert.Empty(Say("A", Snet2Tag.VehicleAct, state));        // the same number again
+        Assert.Empty(Say("A", Snet2Tag.VehicleAct, Snet2LiveWire.Encode(new LiveVehicleAct { NetId = ped, Seq = 9 })));
+    }
+
+    [Fact]
+    public void WhoeverArrivesLaterIsToldHowEachVehicleIs()
+    {
+        Enter("A", 0);
+        uint car = Shared(Snet2EntityKind.Vehicle, 1);
+        Say("A", Snet2Tag.VehicleAct, Snet2LiveWire.Encode(new LiveVehicleAct { NetId = car, Seq = 1, Flags = LiveVehicleFlags.Wreck }));
+        Enter("B", 20);
+        Assert.True(_hub.Tick(_now += 600).IsEmpty);               // it has no copy yet
+        _registry.Tick(_now += 500);
+        Assert.True(_registry.TryGet(car, out EntityView e));
+        _registry.HandleState("B", [new Snet2EntityStateItem(car, e.OwnerEpoch, Snet2EntityStateKind.Ready)], _now);
+        EntityOutboundMessage m = Assert.Single(_hub.Tick(_now += 600).Messages);
+        Assert.True(Snet2LiveWire.TryDecode(m.Payload, out LiveVehicleAct told));
+        Assert.Equal(("B", LiveVehicleFlags.Wreck), (m.PlayerId, told.Flags));
+        Assert.True(_hub.Tick(_now += 600).IsEmpty);               // once
+        _registry.SetMode(EntityAuthorityMode.Off);                // nothing is registered any more
+        _hub.Tick(_now += 600);
+        Assert.Equal("vehicles=1/0", _hub.Format().Split(' ')[4]);            // and it is forgotten with the vehicle
+    }
+
+    [Fact]
+    public void TheCharactersOfOneGameHurtAnotherPlayer_WithinReason()
+    {
+        Enter("A", 0); Enter("B", 20); Enter("C", 900);
+        uint ped = Shared(Snet2EntityKind.Ped, 1, "B");
+        List<string> Hit(string from, string victim, ushort amount) => Say(from, Snet2Tag.NpcHit, Snet2LiveWire.Encode(new LiveNpcHit(ped, victim, 50, amount)));
+        Assert.Equal(["B"], Hit("A", "B", 25));
+        Assert.Empty(Hit("B", "A", 25));                            // it is not the character of B
+        Assert.Empty(Hit("A", "A", 25));
+        Assert.Empty(Hit("A", "C", 25));                            // too far from the character
+        Assert.Empty(Hit("A", "nobody", 25));
+        _now += 1000;
+        EntityOutboundBatch big = _hub.Handle("A", new Snet2Tlv((byte)Snet2Tag.NpcHit, Snet2LiveWire.Encode(new LiveNpcHit(ped, "B", 50, 5000))), _now);
+        Assert.True(Snet2LiveWire.TryDecode(Assert.Single(big.Messages).Payload, out LiveNpcHit hit));
+        Assert.Equal(80, hit.Amount);
+        Assert.Equal(["B"], Hit("A", "B", 80));
+        Assert.Empty(Hit("A", "B", 1));                             // all of them together have a limit too
+    }
+
+    [Fact]
+    public void AnExplosionThatTwoPlayersSeeIsToldOnce()
+    {
+        Enter("A", 0); Enter("B", 20); Enter("C", 30);
+        List<string> Blast(string from, double x, uint type = 5) => Say(from, Snet2Tag.WorldEvent, Snet2LiveWire.Encode(new LiveWorldEvent { Id = 1, Kind = LiveEventKind.Blast, What = type, X = x }));
+        Assert.Equal(["B", "C"], Blast("A", 10));
+        Assert.Empty(Blast("B", 11));
+        Assert.Equal(["A", "C"], Blast("B", 18));                   // another place
+        Assert.Equal(["B", "C"], Blast("A", 10));                   // its author may cause two
+        _now += 2000;
+        Assert.Equal(["A", "C"], Blast("B", 11));
+        Assert.Empty(Blast("A", 3000));                             // it cannot happen that far away
+    }
+
+    [Fact]
+    public void ABrokenObjectIsRememberedForWhoeverComes()
+    {
+        Enter("A", 0); Enter("B", 20);
+        byte[] post = Snet2LiveWire.Encode(new LiveWorldEvent { Id = 1, Kind = LiveEventKind.ObjectBroken, Model = 0x99, X = 5 });
+        Assert.Equal(["B"], Say("A", Snet2Tag.WorldEvent, post));
+        Assert.Empty(Say("B", Snet2Tag.WorldEvent, post));          // the same one
+        Enter("C", 30);
+        Assert.Equal("C", Assert.Single(_hub.Tick(_now += 600).Messages).PlayerId);
+        Assert.True(_hub.Tick(_now += 600).IsEmpty);
+        Enter("B", 600, listens: false);                            // far away the game puts it back
+        _hub.Tick(_now += 600);
+        Enter("B", 20, listens: false);
+        Assert.Equal("B", Assert.Single(_hub.Tick(_now += 600).Messages).PlayerId);
+        Assert.True(_hub.Tick(_now += 700_000).IsEmpty);
+        Assert.Contains("broken=0", _hub.Format());
+    }
+
+    [Fact]
+    public void ThePoliceOfAWantedPlayerIsAcceptedEverywhere()
+    {
+        Enter("Host", 0);
+        _registry.Tick(_now += 3000);
+        Enter("A", 20);
+        _registry.Tick(_now += 500);
+        Snet2SpawnPermitResult Cop(uint request, Snet2SpawnFlags flags, double x = 30) => Spawn("A", x, Snet2EntityKind.Ped, request, Snet2EntityOrigin.Ambient, flags).Result;
+        Assert.Equal(Snet2SpawnPermitResult.NotSpawner, Cop(1, 0));                       // the cell belongs to Host
+        Assert.Equal(Snet2SpawnPermitResult.NotSpawner, Cop(2, Snet2SpawnFlags.Pursuit)); // nobody is after A
+        Enter("A", 20, wanted: 2);
+        Assert.Equal(Snet2SpawnPermitResult.Granted, Cop(3, Snet2SpawnFlags.Pursuit));
+        Assert.Equal(Snet2SpawnPermitResult.Granted, Cop(4, Snet2SpawnFlags.Pursuit | Snet2SpawnFlags.Seated));
+        Assert.NotEqual(Snet2SpawnPermitResult.Granted, Cop(5, Snet2SpawnFlags.Pursuit, x: 900));
+        _now += 2000;
+        var more = Enumerable.Range(10, 60).Select(i => { _now += 200; return Cop((uint)i, Snet2SpawnFlags.Pursuit); }).ToList();
+        Assert.Contains(Snet2SpawnPermitResult.Quota, more);
+        Assert.InRange(more.Count(r => r == Snet2SpawnPermitResult.Granted), 1, 18);
+        _registry.AcceptPursuit = false;
+        Assert.Equal(Snet2SpawnPermitResult.NotSpawner, Cop(99, Snet2SpawnFlags.Pursuit));
+    }
+}

@@ -25,6 +25,8 @@ public sealed record EntityRegistryOptions
     public int ScriptEntitiesPerResource { get; init; } = 128;
     public int AmbientVehiclesPerOwner { get; init; } = 24;
     public int AmbientPedsPerOwner { get; init; } = 32;
+    public int PursuitVehiclesPerOwner { get; init; } = 10;
+    public int PursuitPedsPerOwner { get; init; } = 20;
     public int AmbientVehiclesPerCell { get; init; } = 8;
     public int AmbientPedsPerCell { get; init; } = 10;
     public int AmbientVehiclesPerViewer { get; init; } = 32;
@@ -57,7 +59,7 @@ public sealed record EntityRegistryOptions
 /// <param name="Offer">It may understand it: the server tells it the mode and waits for its answer.</param>
 /// <param name="Sequence">Number of the movement, 0 when it has none. One that arrives late is ignored.</param>
 public sealed record EntityPeerUpdate(
-    string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false, bool Offer = false, uint Sequence = 0);
+    string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false, bool Offer = false, uint Sequence = 0, int Wanted = 0);
 
 /// <param name="PoseOf">Entity of a pose that the next one makes useless. Zero for what nobody repeats.</param>
 /// <param name="Meters">From that entity to the player that receives it.</param>
@@ -81,6 +83,9 @@ public sealed record EntityView(
     string Owner, uint OwnerEpoch, uint Sequence, double X, double Y, double Z, int Health,
     uint ParentNetId, IReadOnlyDictionary<int, string> Players, IReadOnlyList<Snet2SeatOccupant> PedSeats,
     IReadOnlyCollection<string> Scope, IReadOnlyCollection<string> Ready, bool IsTrailer, double Yaw, double Pitch, double Roll);
+
+/// <param name="Viewers">Who already created its copy, without the owner.</param>
+public sealed record EntityAudience(Snet2EntityKind Kind, int Bucket, double X, double Y, double Z, string Owner, string[] Viewers);
 
 public sealed record EntityRegistryCounters
 {

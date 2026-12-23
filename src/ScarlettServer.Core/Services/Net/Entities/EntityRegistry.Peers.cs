@@ -27,6 +27,7 @@ public sealed partial class EntityRegistry
             p.Offer = u.Offer;
             p.Capable = u.Capable || p.Accepted;
             p.IsBot = u.IsBot;
+            p.Wanted = u.Wanted;
             p.OtherVehicleNetId = u.VehicleNetId;
             if (_mode == EntityAuthorityMode.Off) return batch;
             if (p.SentRules.Length == 0) SendRules(p, batch);

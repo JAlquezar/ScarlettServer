@@ -25,6 +25,7 @@ public sealed partial class BotSimulatorService
     {
         (double ax, double ay, double az, string targetId, EntitySyncState? human) = ResolveAnchor(apiHost);
         w.FollowingPlayerId = targetId;
+        w.Driver.Double.Original = human?.PlayerId ?? "";
         w.RegistryOn = w.Driver.Active || apiHost.UdpRelay is { } relay && relay.Entities.Mode != Net.EntityAuthorityMode.Off;
         var who = new Target(targetId, PoseOf(apiHost, human) ?? new TrailPoint(ax, ay, az, human?.Heading ?? 0, 0, 0), human);
         BotPose p = w.Behavior switch
@@ -32,6 +33,7 @@ public sealed partial class BotSimulatorService
             BotBehavior.Convoy => StepConvoy(w, who, nowMs, dt),
             BotBehavior.Handoff => StepHandoff(w, who, nowMs, dt),
             BotBehavior.Mirror => StepMirror(w, who, nowMs, dt),
+            BotBehavior.Double => StepDouble(w, who, nowMs, dt),
             BotBehavior.Medic or BotBehavior.Patient => StepRescue(w, who, nowMs, dt),
             BotBehavior.PickupDriver => StepPickup(w, who, apiHost, nowMs, dt),
             BotBehavior.DriveVehicle => StepDrive(w, who, apiHost, nowMs, dt),

@@ -16,6 +16,7 @@ internal sealed class BotMirror(EntityClient entities)
     private long _nextStartMs;
 
     public int Count => _twins.Count;
+    public uint TwinOf(uint source) => _twins.GetValueOrDefault(source);
 
     /// <param name="ownCar">The car where the player is. It is never repeated: it would look like a duplicate.</param>
     public void Step(double x, double y, uint ownCar, long nowMs)
@@ -58,10 +59,15 @@ internal sealed class BotMirror(EntityClient entities)
     {
         (double x, double y) = Beside(from);
         entities.SetPose(to.NetId, x, y, from.Z, from.Yaw, from.VelX, from.VelY);
-        (to.Pitch, to.Roll, to.VelZ, to.Steer, to.StateFlags, to.Scenario) = (from.Pitch, from.Roll, from.VelZ, from.Steer, from.StateFlags, from.Scenario);
-        to.Health = from.Health;
+        SameState(from, to);
         to.LinkedNetId = _twins.GetValueOrDefault(from.LinkedNetId);
         to.PedSeats = from.PedSeats.Where(s => _twins.ContainsKey(s.EntityNetId))
             .Select(s => s with { EntityNetId = _twins[s.EntityNetId] }).ToArray();
+    }
+
+    public static void SameState(EntityClient.Copy from, EntityClient.Copy to)
+    {
+        (to.Pitch, to.Roll, to.VelZ, to.Steer, to.StateFlags, to.Scenario) = (from.Pitch, from.Roll, from.VelZ, from.Steer, from.StateFlags, from.Scenario);
+        to.Health = from.Health;
     }
 }

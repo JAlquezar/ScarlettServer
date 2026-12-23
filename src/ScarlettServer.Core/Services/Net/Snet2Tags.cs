@@ -57,4 +57,10 @@ public enum Snet2Tag : byte
     LegacyTextTunnel = 0x20,
     ScriptHello = 0x21,
     ScriptPart = 0x22,
+    LiveHello = 0x23,
+    PlayerAct = 0x24,
+    WorldEvent = 0x25,
+    NpcAct = 0x26,
+    NpcHit = 0x27,
+    VehicleAct = 0x28,
 }

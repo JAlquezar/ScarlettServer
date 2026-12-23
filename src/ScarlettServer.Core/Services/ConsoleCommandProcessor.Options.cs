@@ -25,6 +25,13 @@ public static partial class ConsoleCommandProcessor
                 Report($"ClientScripts -> {(config.ClientScripts ? "ON" : "OFF")} {apiHost.FormatScripts()}");
                 return true;
 
+            case "fullsync":
+                if (arg.Length > 0) Change(() => config.FullSync = IsOn(arg));
+                Report($"FullSync -> {(config.FullSync ? "ON" : "OFF")} {apiHost.UdpRelay?.FormatLive()}");
+                // Characters and vehicles are the ones of the registry: without it only the players are covered.
+                if (config.FullSync && !config.EntityAuthority.Equals("all", StringComparison.OrdinalIgnoreCase)) Report("FullSync: police, NPCs and vehicles also need /entities all");
+                return true;
+
             case "anticheat":
                 if (arg.Length > 0) Change(() => config.AntiCheat = AntiCheatOption.Normalize(arg));
                 Report($"AntiCheat -> {config.AntiCheat} {apiHost.UdpRelay?.Recorder.Format()}");

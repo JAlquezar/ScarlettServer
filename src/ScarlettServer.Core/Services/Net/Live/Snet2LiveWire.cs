@@ -1,0 +1,238 @@
+namespace ScarlettServer.Services.Net;
+
+/// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
+public readonly record struct LiveHello(bool On, uint Generation, byte Version = Snet2LiveWire.Version);
+
+/// <summary>What the body of a player does. Only one at a time.</summary>
+public enum LiveMove : byte { Normal, Jump, Climb, Ladder, Fall, Ragdoll, Swim, Dive, FreeFall, Parachute, Cover }
+
+[Flags]
+public enum LivePlayerFlags : ushort { None = 0, Crouch = 1, Reload = 2, DriveBy = 4, Strike = 8, Horn = 16, Firing = 32 }
+
+public sealed record LivePlayerAct
+{
+    /// <summary>Written by the server.</summary>
+    public string Player { get; init; } = "";
+    public uint Seq { get; init; }
+    public LiveMove Move { get; init; }
+    public LivePlayerFlags Flags { get; init; }
+    /// <summary>Each one adds one: a lost message does not lose the action.</summary>
+    public byte Jumps { get; init; }
+    public byte Climbs { get; init; }
+    public byte Reloads { get; init; }
+    public byte Strikes { get; init; }
+    public double X { get; init; }
+    public double Y { get; init; }
+    public double Z { get; init; }
+    public double Heading { get; init; }
+    public uint Strike { get; init; }
+    public string TargetPlayer { get; init; } = "";
+    public uint TargetNet { get; init; }
+    public uint Scenario { get; init; }
+    public double AimX { get; init; }
+    public double AimY { get; init; }
+    public double AimZ { get; init; }
+}
+
+public enum LiveEventKind : byte { Blast = 1, Thrown = 2, ObjectBroken = 3 }
+
+public sealed record LiveWorldEvent
+{
+    public string Player { get; init; } = "";
+    public uint Id { get; init; }
+    public LiveEventKind Kind { get; init; }
+    /// <summary>Type of the explosion, or weapon.</summary>
+    public uint What { get; init; }
+    public ulong Model { get; init; }
+    public double X { get; init; }
+    public double Y { get; init; }
+    public double Z { get; init; }
+    public double VelX { get; init; }
+    public double VelY { get; init; }
+    public double VelZ { get; init; }
+}
+
+[Flags]
+public enum LiveNpcFlags : ushort { None = 0, Aiming = 1, Firing = 2, Strike = 4, Reload = 8, Cover = 16 }
+
+public sealed record LiveNpcAct
+{
+    public uint NetId { get; init; }
+    public uint Seq { get; init; }
+    public LiveNpcFlags Flags { get; init; }
+    public byte Shots { get; init; }
+    public byte Strikes { get; init; }
+    public uint Weapon { get; init; }
+    public uint Strike { get; init; }
+    public string TargetPlayer { get; init; } = "";
+    public uint TargetNet { get; init; }
+    public double AimX { get; init; }
+    public double AimY { get; init; }
+    public double AimZ { get; init; }
+}
+
+/// <summary>A character that the sender simulates hurt another player.</summary>
+public readonly record struct LiveNpcHit(uint NetId, string Victim, uint Weapon, ushort Amount);
+
+[Flags]
+public enum LiveVehicleFlags : uint
+{
+    None = 0, Left = 1, Right = 2, Lights = 4, HighBeam = 8, SirenAudio = 32, RoofDown = 64, Fire = 128, Wreck = 256,
+}
+
+public sealed record LiveVehicleAct
+{
+    public const int DoorCount = 6;
+
+    public uint NetId { get; init; }
+    public uint Seq { get; init; }
+    public LiveVehicleFlags Flags { get; init; }
+    /// <summary>How open each one is, 0 to 255.</summary>
+    public byte[] Doors { get; init; } = new byte[DoorCount];
+    /// <summary>One bit for each window that is gone.</summary>
+    public ushort Windows { get; init; }
+    public byte Dirt { get; init; }
+    public byte Tank { get; init; } = 255;
+}
+
+/// <summary>Messages of the full synchronization. Same layout as LiveWire.h in the client; both sides share test vectors.</summary>
+public static class Snet2LiveWire
+{
+    public const byte Version = 1;
+
+    public static bool IsLive(byte tag) => tag is >= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.VehicleAct;
+
+    public static byte[] Encode(LiveHello m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.U8(m.Version); w.U8(m.On ? (byte)1 : (byte)0); w.U32(m.Generation);
+        return w.ToArray();
+    }
+
+    public static byte[] Encode(LivePlayerAct m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.PeerId(m.Player); w.U32(m.Seq); w.U8((byte)m.Move); w.U16((ushort)m.Flags);
+        w.U8(m.Jumps); w.U8(m.Climbs); w.U8(m.Reloads); w.U8(m.Strikes);
+        Place(w, m.X, m.Y, m.Z); w.U16(Snet2EntityCodecs.QuantHeading(m.Heading));
+        w.U32(m.Strike); w.PeerId(m.TargetPlayer); w.U32(m.TargetNet); w.U32(m.Scenario);
+        Place(w, m.AimX, m.AimY, m.AimZ);
+        return w.ToArray();
+    }
+
+    public static byte[] Encode(LiveWorldEvent m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.PeerId(m.Player); w.U32(m.Id); w.U8((byte)m.Kind); w.U32(m.What); w.U64(m.Model);
+        Place(w, m.X, m.Y, m.Z);
+        w.I16(Snet2EntityCodecs.QuantCms(m.VelX)); w.I16(Snet2EntityCodecs.QuantCms(m.VelY)); w.I16(Snet2EntityCodecs.QuantCms(m.VelZ));
+        return w.ToArray();
+    }
+
+    public static byte[] Encode(LiveNpcAct m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.U32(m.NetId); w.U32(m.Seq); w.U16((ushort)m.Flags); w.U8(m.Shots); w.U8(m.Strikes); w.U32(m.Weapon); w.U32(m.Strike);
+        w.PeerId(m.TargetPlayer); w.U32(m.TargetNet);
+        Place(w, m.AimX, m.AimY, m.AimZ);
+        return w.ToArray();
+    }
+
+    public static byte[] Encode(LiveNpcHit m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.U32(m.NetId); w.PeerId(m.Victim); w.U32(m.Weapon); w.U16(m.Amount);
+        return w.ToArray();
+    }
+
+    public static byte[] Encode(LiveVehicleAct m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.U32(m.NetId); w.U32(m.Seq); w.U32((uint)m.Flags);
+        for (int i = 0; i < LiveVehicleAct.DoorCount; i++) w.U8(i < m.Doors.Length ? m.Doors[i] : (byte)0);
+        w.U16(m.Windows); w.U8(m.Dirt); w.U8(m.Tank);
+        return w.ToArray();
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LiveHello m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.U8(out byte version) & r.U8(out byte on) & r.U32(out uint generation) && version != 0;
+        m = new LiveHello(on == 1, generation, version);
+        return ok;
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LivePlayerAct m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.PeerId(out string player) & r.U32(out uint seq) & r.U8(out byte move) & r.U16(out ushort flags)
+            & r.U8(out byte jumps) & r.U8(out byte climbs) & r.U8(out byte reloads) & r.U8(out byte strikes)
+            & Place(ref r, out double x, out double y, out double z) & r.U16(out ushort heading)
+            & r.U32(out uint strike) & r.PeerId(out string target) & r.U32(out uint targetNet) & r.U32(out uint scenario)
+            & Place(ref r, out double ax, out double ay, out double az) && move <= (byte)LiveMove.Cover;
+        m = new LivePlayerAct
+        {
+            Player = player, Seq = seq, Move = (LiveMove)move, Flags = (LivePlayerFlags)flags, Jumps = jumps, Climbs = climbs, Reloads = reloads,
+            Strikes = strikes, X = x, Y = y, Z = z, Heading = heading * (Math.Tau / 65536.0), Strike = strike, TargetPlayer = target,
+            TargetNet = targetNet, Scenario = scenario, AimX = ax, AimY = ay, AimZ = az,
+        };
+        return ok;
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LiveWorldEvent m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.PeerId(out string player) & r.U32(out uint id) & r.U8(out byte kind) & r.U32(out uint what) & r.U64(out ulong model)
+            & Place(ref r, out double x, out double y, out double z) & r.I16(out short vx) & r.I16(out short vy) & r.I16(out short vz)
+            && kind is >= (byte)LiveEventKind.Blast and <= (byte)LiveEventKind.ObjectBroken;
+        m = new LiveWorldEvent
+        {
+            Player = player, Id = id, Kind = (LiveEventKind)kind, What = what, Model = model, X = x, Y = y, Z = z,
+            VelX = vx * 0.01, VelY = vy * 0.01, VelZ = vz * 0.01,
+        };
+        return ok;
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LiveNpcAct m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.U32(out uint netId) & r.U32(out uint seq) & r.U16(out ushort flags) & r.U8(out byte shots) & r.U8(out byte strikes)
+            & r.U32(out uint weapon) & r.U32(out uint strike) & r.PeerId(out string target) & r.U32(out uint targetNet)
+            & Place(ref r, out double ax, out double ay, out double az);
+        m = new LiveNpcAct
+        {
+            NetId = netId, Seq = seq, Flags = (LiveNpcFlags)flags, Shots = shots, Strikes = strikes, Weapon = weapon, Strike = strike,
+            TargetPlayer = target, TargetNet = targetNet, AimX = ax, AimY = ay, AimZ = az,
+        };
+        return ok;
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LiveNpcHit m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.U32(out uint netId) & r.PeerId(out string victim) & r.U32(out uint weapon) & r.U16(out ushort amount);
+        m = new LiveNpcHit(netId, victim, weapon, amount);
+        return ok;
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LiveVehicleAct m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.U32(out uint netId) & r.U32(out uint seq) & r.U32(out uint flags) & r.Bytes(LiveVehicleAct.DoorCount, out byte[] doors)
+            & r.U16(out ushort windows) & r.U8(out byte dirt) & r.U8(out byte tank);
+        m = new LiveVehicleAct { NetId = netId, Seq = seq, Flags = (LiveVehicleFlags)flags, Doors = doors, Windows = windows, Dirt = dirt, Tank = tank };
+        return ok;
+    }
+
+    private static void Place(Snet2EntityCodecs.Writer w, double x, double y, double z)
+    {
+        w.I32(Snet2EntityCodecs.QuantMm(x)); w.I32(Snet2EntityCodecs.QuantMm(y)); w.I32(Snet2EntityCodecs.QuantMm(z));
+    }
+
+    private static bool Place(ref Snet2EntityCodecs.Reader r, out double x, out double y, out double z)
+    {
+        bool ok = r.I32(out int a) & r.I32(out int b) & r.I32(out int c);
+        x = a * 0.001; y = b * 0.001; z = c * 0.001;
+        return ok;
+    }
+}

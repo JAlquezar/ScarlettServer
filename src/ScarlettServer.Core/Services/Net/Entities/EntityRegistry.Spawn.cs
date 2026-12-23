@@ -83,6 +83,7 @@ public sealed partial class EntityRegistry
         bool onlyInAll = flags.HasFlag(Snet2SpawnFlags.Trailer)
             || (req.Kind == Snet2EntityKind.Ped && !flags.HasFlag(Snet2SpawnFlags.Seated));
         if (!p.CanSimulate || _mode < (onlyInAll ? EntityAuthorityMode.All : EntityAuthorityMode.Traffic)) return Snet2SpawnPermitResult.NotSpawner;
+        if (flags.HasFlag(Snet2SpawnFlags.Pursuit)) return JudgePursuit(p, req);
         (int, int, int) cell = CellOf(p.Bucket, req.X, req.Y);
         if (!_cells.TryGetValue(cell, out string? holder) || !Same(holder, p.Id)) return Snet2SpawnPermitResult.NotSpawner;
 
@@ -90,12 +91,22 @@ public sealed partial class EntityRegistry
         int owned = 0, here = 0;
         foreach (Entity e in _entities.Values)
         {
-            if (!e.IsAmbient || e.Kind != req.Kind) continue;
+            if (!e.IsAmbient || e.IsPursuit || e.Kind != req.Kind) continue;
             if (Same(e.Owner, p.Id)) owned++;
             if (CellOf(e.Bucket, e.X, e.Y) == cell) here++;
         }
         return owned >= (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner)
             || here >= (vehicle ? _opt.AmbientVehiclesPerCell : _opt.AmbientPedsPerCell)
+            ? Snet2SpawnPermitResult.Quota : Snet2SpawnPermitResult.Granted;
+    }
+
+    /// <summary>The police of a player exists only in the game of that player, wherever the chase goes.</summary>
+    private Snet2SpawnPermitResult JudgePursuit(Peer p, Snet2EntitySpawnReq req)
+    {
+        if (!AcceptPursuit || p.Wanted <= 0) return Snet2SpawnPermitResult.NotSpawner;
+        if (Distance(req.X, req.Y, req.Z, p.X, p.Y, p.Z) > _opt.AmbientEnterMeters) return Snet2SpawnPermitResult.Scope;
+        int owned = _entities.Values.Count(e => e.IsPursuit && e.Kind == req.Kind && Same(e.Owner, p.Id));
+        return owned >= (req.Kind == Snet2EntityKind.Vehicle ? _opt.PursuitVehiclesPerOwner : _opt.PursuitPedsPerOwner)
             ? Snet2SpawnPermitResult.Quota : Snet2SpawnPermitResult.Granted;
     }
 
@@ -105,6 +116,7 @@ public sealed partial class EntityRegistry
         {
             NetId = NextNetId(), Bucket = p.Bucket, Kind = req.Kind, ModelHash = req.ModelHash, CreatedMs = nowMs,
             IsTrailer = ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Trailer),
+            IsPursuit = req.Origin == Snet2EntityOrigin.Ambient && ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Pursuit),
             Origin = req.Origin, Creator = p.Id, Owner = p.Id, OwnerSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs,
             X = req.X, Y = req.Y, Z = req.Z, Yaw = req.HeadingRad, Health = req.Health, Metadata = req.Metadata,
         };

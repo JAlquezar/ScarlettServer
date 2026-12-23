@@ -1,0 +1,207 @@
+namespace ScarlettServer.Services.Net;
+
+/// <summary>Limits of the full synchronization. Distances in meters, times in milliseconds.</summary>
+public sealed record LiveOptions
+{
+    public double ScopeMeters { get; init; } = 350;
+    /// <summary>How far from its author an event may happen: a rocket flies far.</summary>
+    public double EventReachMeters { get; init; } = 400;
+    public double AnchorReachMeters { get; init; } = 40;
+    public double AimReachMeters { get; init; } = 600;
+    public double NpcReachMeters { get; init; } = 200;
+    public int ActsPerSecond { get; init; } = 40;
+    public int EventsPerSecond { get; init; } = 20;
+    public int NpcActsPerSecond { get; init; } = 250;
+    public int NpcHitsPerSecond { get; init; } = 20;
+    public int VehicleActsPerSecond { get; init; } = 80;
+    public int MaxNpcHit { get; init; } = 80;
+    /// <summary>All the characters of one player together against one victim.</summary>
+    public int NpcDamagePerSecond { get; init; } = 160;
+    /// <summary>Two players that see the same explosion both tell it.</summary>
+    public double SameBlastMeters { get; init; } = 3;
+    public int SameBlastMs { get; init; } = 1500;
+    public int BrokenObjects { get; init; } = 256;
+    public double BrokenShowMeters { get; init; } = 120;
+    public double BrokenForgetMeters { get; init; } = 220;
+    public int BrokenKeepMs { get; init; } = 600_000;
+}
+
+/// <summary>
+/// What players do, the fights of the characters, the extra state of vehicles and what happens in the world.
+/// It checks who may say each thing and decides who hears it. It never touches the network: it returns the messages.
+/// </summary>
+public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? options = null)
+{
+    private sealed class Peer
+    {
+        public required string Id { get; init; }
+        public int Bucket;
+        public double X, Y, Z;
+        public bool HasPos, Listens;
+        public uint LastSeq;
+        public Window Acts, Events, NpcActs, NpcHits, VehicleActs;
+        public readonly Dictionary<string, Window> Hurt = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Which version of each vehicle it was told.</summary>
+        public readonly Dictionary<uint, int> Vehicles = [];
+        public readonly HashSet<int> Broken = [];
+    }
+
+    private struct Window
+    {
+        private long _startMs;
+        private int _used;
+
+        public bool TryTake(long nowMs, int perSecond, int amount = 1)
+        {
+            if (nowMs - _startMs >= 1000) { _startMs = nowMs; _used = 0; }
+            if (_used + amount > perSecond) return false;
+            _used += amount;
+            return true;
+        }
+    }
+
+    private sealed record Car(int Version, uint Seq, string Owner, byte[] Payload);
+    private sealed record Blast(string Player, int Bucket, uint What, double X, double Y, double Z, long AtMs);
+    private sealed record Broken(int Number, int Bucket, ulong Model, double X, double Y, double Z, long AtMs, byte[] Payload);
+
+    private readonly LiveOptions _opt = options ?? new LiveOptions();
+    private readonly object _gate = new();
+    private readonly Dictionary<string, Peer> _peers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<uint, Car> _cars = [];
+    private readonly List<Blast> _blasts = [];
+    private readonly List<Broken> _broken = [];
+    private int _versions, _numbers;
+    private long _nextTickMs;
+    private long _acts, _events, _npcActs, _npcHits, _vehicleActs, _refused;
+
+    public double? ScopeOverride { get; set; }
+    private double Scope => ScopeOverride ?? _opt.ScopeMeters;
+
+    public void UpdatePeer(string id, int bucket, double x, double y, double z)
+    {
+        lock (_gate)
+        {
+            if (!_peers.TryGetValue(id, out Peer? p)) _peers[id] = p = new Peer { Id = id };
+            if (p.Bucket != bucket) { p.Broken.Clear(); p.Vehicles.Clear(); }
+            p.Bucket = bucket; p.X = x; p.Y = y; p.Z = z;
+            p.HasPos = true;
+        }
+    }
+
+    /// <summary>The client understands these messages. It knows nothing yet.</summary>
+    public void Listen(string id)
+    {
+        lock (_gate)
+        {
+            if (!_peers.TryGetValue(id, out Peer? p)) _peers[id] = p = new Peer { Id = id };
+            p.Listens = true;
+            p.LastSeq = 0;
+            p.Vehicles.Clear();
+            p.Broken.Clear();
+        }
+    }
+
+    public void RemovePeer(string id) { lock (_gate) _peers.Remove(id); }
+
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _peers.Clear(); _cars.Clear(); _blasts.Clear(); _broken.Clear();
+        }
+    }
+
+    public bool Listens(string id) { lock (_gate) return _peers.TryGetValue(id, out Peer? p) && p.Listens; }
+
+    public string Format()
+    {
+        lock (_gate)
+            return $"players={_peers.Values.Count(p => p.Listens)} acts={_acts} npcs={_npcActs} npcHits={_npcHits} vehicles={_vehicleActs}/{_cars.Count} events={_events} broken={_broken.Count} refused={_refused}";
+    }
+
+    public EntityOutboundBatch Handle(string playerId, Snet2Tlv tlv, long nowMs)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate)
+        {
+            if (!_peers.TryGetValue(playerId, out Peer? p) || !p.Listens || !p.HasPos) return batch;
+            bool taken = (Snet2Tag)tlv.Tag switch
+            {
+                Snet2Tag.PlayerAct => p.Acts.TryTake(nowMs, _opt.ActsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LivePlayerAct act) && OnAct(p, act, batch),
+                Snet2Tag.WorldEvent => p.Events.TryTake(nowMs, _opt.EventsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveWorldEvent e) && OnEvent(p, e, nowMs, batch),
+                Snet2Tag.NpcAct => p.NpcActs.TryTake(nowMs, _opt.NpcActsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveNpcAct npc) && OnNpc(p, npc, batch),
+                Snet2Tag.NpcHit => p.NpcHits.TryTake(nowMs, _opt.NpcHitsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveNpcHit hit) && OnNpcHit(p, hit, nowMs, batch),
+                Snet2Tag.VehicleAct => p.VehicleActs.TryTake(nowMs, _opt.VehicleActsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveVehicleAct car) && OnVehicle(p, car, batch),
+                _ => false,
+            };
+            if (!taken) _refused++;
+        }
+        return batch;
+    }
+
+    private bool OnAct(Peer p, LivePlayerAct m, EntityOutboundBatch batch)
+    {
+        // Wraps around. An older one arrives when the network changes their order.
+        if (p.LastSeq != 0 && unchecked((int)(m.Seq - p.LastSeq)) <= 0) return false;
+        if (m.Move != LiveMove.Normal && Distance(p, m.X, m.Y, m.Z) > _opt.AnchorReachMeters) return false;
+        if (Distance(p, m.AimX, m.AimY, m.AimZ) > _opt.AimReachMeters) m = m with { AimX = 0, AimY = 0, AimZ = 0, Flags = m.Flags & ~LivePlayerFlags.DriveBy };
+        p.LastSeq = m.Seq;
+        _acts++;
+        byte[] wire = Snet2LiveWire.Encode(m with { Player = p.Id });
+        foreach (Peer v in ViewersOf(p, p.X, p.Y, p.Z)) batch.Add(v.Id, Snet2Tag.PlayerAct, wire, reliable: false);
+        return true;
+    }
+
+    private bool OnNpc(Peer p, LiveNpcAct m, EntityOutboundBatch batch)
+    {
+        if (!entities.TryGetAudience(m.NetId, p.Id, out EntityAudience who) || who.Kind != Snet2EntityKind.Ped) return false;
+        _npcActs++;
+        byte[] wire = Snet2LiveWire.Encode(m);
+        foreach (string id in who.Viewers) if (Hears(id, who.Bucket)) batch.Add(id, Snet2Tag.NpcAct, wire, reliable: false);
+        return true;
+    }
+
+    private bool OnNpcHit(Peer p, LiveNpcHit m, long nowMs, EntityOutboundBatch batch)
+    {
+        if (!entities.TryGetAudience(m.NetId, p.Id, out EntityAudience who) || who.Kind != Snet2EntityKind.Ped) return false;
+        if (!Hears(m.Victim, who.Bucket) || !_peers.TryGetValue(m.Victim, out Peer? victim) || ReferenceEquals(victim, p)
+            || Distance(victim, who.X, who.Y, who.Z) > _opt.NpcReachMeters) return false;
+        int amount = Math.Clamp((int)m.Amount, 1, _opt.MaxNpcHit);
+        Window spent = p.Hurt.GetValueOrDefault(victim.Id);
+        bool allowed = spent.TryTake(nowMs, _opt.NpcDamagePerSecond, amount);
+        p.Hurt[victim.Id] = spent;
+        if (!allowed) return false;
+        _npcHits++;
+        batch.Add(victim.Id, Snet2Tag.NpcHit, Snet2LiveWire.Encode(m with { Victim = victim.Id, Amount = (ushort)amount }), reliable: true);
+        return true;
+    }
+
+    private bool OnVehicle(Peer p, LiveVehicleAct m, EntityOutboundBatch batch)
+    {
+        if (!entities.TryGetAudience(m.NetId, p.Id, out EntityAudience who) || who.Kind != Snet2EntityKind.Vehicle) return false;
+        if (_cars.TryGetValue(m.NetId, out Car? before) && before.Owner == p.Id && unchecked((int)(m.Seq - before.Seq)) <= 0) return false;
+        var car = new Car(++_versions, m.Seq, p.Id, Snet2LiveWire.Encode(m));
+        _cars[m.NetId] = car;
+        _vehicleActs++;
+        foreach (string id in who.Viewers) if (Hears(id, who.Bucket)) Tell(_peers[id], m.NetId, car, batch);
+        return true;
+    }
+
+    private static void Tell(Peer viewer, uint netId, Car car, EntityOutboundBatch batch)
+    {
+        viewer.Vehicles[netId] = car.Version;
+        batch.Add(viewer.Id, Snet2Tag.VehicleAct, car.Payload, reliable: true);
+    }
+
+    private bool Hears(string id, int bucket) => _peers.TryGetValue(id, out Peer? p) && p.Listens && p.HasPos && p.Bucket == bucket;
+
+    private IEnumerable<Peer> ViewersOf(Peer author, double x, double y, double z) =>
+        _peers.Values.Where(v => v.Listens && v.HasPos && !ReferenceEquals(v, author) && v.Bucket == author.Bucket
+            && (Scope <= 0 || Distance(v, x, y, z) <= Scope));
+
+    private static double Distance(Peer p, double x, double y, double z)
+    {
+        double dx = p.X - x, dy = p.Y - y, dz = p.Z - z;
+        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
+    }
+}

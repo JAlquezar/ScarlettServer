@@ -18,6 +18,7 @@ public sealed partial class EntityRegistry
         public required Snet2EntityKind Kind { get; init; }
         public required ulong ModelHash { get; init; }
         public required bool IsTrailer { get; init; }
+        public bool IsPursuit { get; init; }
         public required long CreatedMs { get; init; }
         public Snet2EntityOrigin Origin;
         public string Creator = "";
@@ -55,6 +56,7 @@ public sealed partial class EntityRegistry
         public bool Capable, Offer, Accepted, IsBot;
         public uint SeatNetId;
         public int Seat = -1;
+        public int Wanted;
         public uint MoveSequence;
         public uint OtherVehicleNetId;
         public long LastDeniedMs, SilentUntilMs;
@@ -98,6 +100,8 @@ public sealed partial class EntityRegistry
     public Action<string>? Log { get; set; }
     /// <summary>With PvP off nobody can damage a vehicle that carries another player.</summary>
     public bool PvpAllowed { get; set; } = true;
+    /// <summary>Lets the game of a wanted player register its police outside its cells.</summary>
+    public bool AcceptPursuit { get; set; }
     public EntityAuthorityMode Mode { get { lock (_gate) return _mode; } }
     public uint Generation { get { lock (_gate) return _generation; } }
     public EntityRegistryCounters Counters { get { lock (_gate) return _counters with { }; } }

@@ -88,6 +88,8 @@ public enum Snet2SpawnFlags : ushort
     Trailer = 1,
     /// <summary>A pedestrian that travels inside a registered vehicle.</summary>
     Seated = 2,
+    /// <summary>Police after this player: it is registered wherever it appears, also in a cell that belongs to somebody else.</summary>
+    Pursuit = 4,
 }
 
 public readonly record struct Snet2EntityCell(short X, short Y);

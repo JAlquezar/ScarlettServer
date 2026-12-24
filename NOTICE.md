@@ -127,3 +127,8 @@ Dents, pushed objects and crashes (v2.5.26):
   body of a vehicle, and letting whoever is about to hit an empty vehicle have it a moment before. The messages, the limits,
   what the server keeps and its checks are our own. `LiveShape`, `LiveHub.Shapes` and `FullSyncParts` are an original Apache-2.0
   implementation. No code, text, constants or assets were copied.
+
+Traffic quotas and blows (v2.5.27):
+- 2026-12-24: Conceptual review of VI-MP 0.3.9-beta.1 (GPL-3.0). Idea considered: a blow travels with the animations of whoever gave
+  it. The limits of the traffic, giving the place of what is far to what is near, and never handing a vehicle back to whoever gave
+  it up come from the logs of our own sessions. No code, text, constants or assets were copied.

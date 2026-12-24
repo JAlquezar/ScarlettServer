@@ -95,10 +95,12 @@ public sealed partial class EntityRegistry
             DeleteGroup(e, Snet2EntityDespawnReason.Destroyed, batch);
             return;
         }
+        if (e.IsAmbient) e.GivenUpBy.Add(e.Owner);
         double reach = e.IsAmbient ? _opt.InheritMeters : _opt.PlayerEnterMeters;
-        if (FindCandidate(e, reach, e.Owner, nowMs) is { } next)
+        if (FindCandidate(e, reach, e.Owner, nowMs, evenIfGivenUp: false) is { } next)
             SetOwner(e, next.Id, Snet2OwnerTransferReason.OutOfRange, nowMs, batch);
-        else if (e.IsAmbient)
+        // With somebody else inside it waits without an owner: that player takes it as soon as their game has it.
+        else if (e.IsAmbient && e.Players.Values.All(id => Same(id, e.Owner)))
         {
             foreach (uint id in e.Children.ToList()) if (_entities.TryGetValue(id, out Entity? child)) Detach(child, nowMs);
             Delete(e, Snet2EntityDespawnReason.Destroyed, batch);
@@ -149,14 +151,19 @@ public sealed partial class EntityRegistry
     /// <summary>
     /// The nearest client that already has the entity. Whoever travels inside goes first. Whoever went silent a moment ago is skipped, except when the entity has nobody at all: with nothing of its
     /// own it cannot send the pose that would clear it, and if it is still silent nothing is lost.
+    /// Whoever gave it up before is the last choice, so that it does not vanish in front of them.
     /// </summary>
-    private Peer? FindCandidate(Entity e, double reachMeters, string exceptId, long nowMs) =>
+    /// <param name="evenIfGivenUp">False when its owner has just given it up too: two games that do not want it would pass it on without end.</param>
+    private Peer? FindCandidate(Entity e, double reachMeters, string exceptId, long nowMs, bool evenIfGivenUp = true) =>
         _peers.Values
-            .Where(p => p.CanSimulate && p.Bucket == e.Bucket && (p.SilentUntilMs <= nowMs || e.Owner.Length == 0) && e.Ready.Contains(p.Id) && !Same(p.Id, exceptId))
+            .Where(p => p.CanSimulate && p.Bucket == e.Bucket && (p.SilentUntilMs <= nowMs || e.Owner.Length == 0) && e.Ready.Contains(p.Id) && !Same(p.Id, exceptId)
+                && (evenIfGivenUp || !GaveUp(e, p)))
             .Select(p => (Peer: p, Meters: p.SeatNetId == e.NetId ? 0 : Distance(e, p)))
             .Where(c => c.Meters <= reachMeters)
-            .OrderBy(c => c.Peer.SilentUntilMs > nowMs).ThenBy(c => c.Meters).ThenBy(c => c.Peer.Id, StringComparer.Ordinal)
+            .OrderBy(c => c.Peer.SilentUntilMs > nowMs).ThenBy(c => GaveUp(e, c.Peer)).ThenBy(c => c.Meters).ThenBy(c => c.Peer.Id, StringComparer.Ordinal)
             .Select(c => c.Peer).FirstOrDefault();
+
+    private static bool GaveUp(Entity e, Peer p) => e.IsAmbient && p.SeatNetId != e.NetId && e.GivenUpBy.Contains(p.Id);
 
     private bool TryAdopt(Entity e, long nowMs, EntityOutboundBatch batch)
     {

@@ -9,7 +9,7 @@ public sealed class LiveWireTests
     private static readonly LivePlayerAct Act = new()
     {
         Player = "p1", Seq = 9, Move = LiveMove.Climb, Flags = LivePlayerFlags.Reload | LivePlayerFlags.Horn, Jumps = 1, Climbs = 2, Reloads = 3, Strikes = 255,
-        X = 1.5, Y = -2.25, Z = 30, Heading = Math.PI, Strike = 0xAABBCCDD, TargetPlayer = "p2", TargetNet = 0xE0000001, Scenario = 5, AimX = 10, AimY = 20, AimZ = -1,
+        X = 1.5, Y = -2.25, Z = 30, Heading = Math.PI, Strike = 0xAABBCCDD, StrikeSet = 0x01020304, TargetPlayer = "p2", TargetNet = 0xE0000001, Scenario = 5, AimX = 10, AimY = 20, AimZ = -1,
         Wet = 200, Ride = 0xE0000003, RideX = 0.5, RideY = -1.25, RideZ = 1, RideTurn = Math.PI / 2,
     };
 
@@ -20,7 +20,7 @@ public sealed class LiveWireTests
 
     private static readonly LiveNpcAct Npc = new()
     {
-        NetId = 0xE0000002, Seq = 4, Flags = LiveNpcFlags.Aiming | LiveNpcFlags.Firing, Shots = 6, Strikes = 1, Weapon = 50, Strike = 77, TargetPlayer = "p2", AimX = 4, AimY = 5, AimZ = 6,
+        NetId = 0xE0000002, Seq = 4, Flags = LiveNpcFlags.Aiming | LiveNpcFlags.Firing, Shots = 6, Strikes = 1, Weapon = 50, Strike = 77, StrikeSet = 78, TargetPlayer = "p2", AimX = 4, AimY = 5, AimZ = 6,
     };
 
     private static readonly LiveVehicleAct Car = new()
@@ -39,10 +39,10 @@ public sealed class LiveWireTests
     [Fact]
     public void BothSidesWriteTheSameBytes()
     {
-        Assert.Equal("02010700000003000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.Blows))));
-        Assert.Equal("02703109000000021200010203ffdc05000036f7ffff307500000080ddccbbaa027032010000e00500000010270000204e000018fcffffc8030000e0320083ff64000040", Hex(Snet2LiveWire.Encode(Act)));
+        Assert.Equal("03010700000003000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.Blows))));
+        Assert.Equal("02703109000000021200010203ffdc05000036f7ffff307500000080ddccbbaa04030201027032010000e00500000010270000204e000018fcffffc8030000e0320083ff64000040", Hex(Snet2LiveWire.Encode(Act)));
         Assert.Equal("0270310300000002c80000008877665544332211e8030000d0070000b80b000096006aff1900", Hex(Snet2LiveWire.Encode(Event)));
-        Assert.Equal("020000e00400000003000601320000004d00000002703200000000a00f00008813000070170000", Hex(Snet2LiveWire.Encode(Npc)));
+        Assert.Equal("020000e00400000003000601320000004d0000004e00000002703200000000a00f00008813000070170000", Hex(Snet2LiveWire.Encode(Npc)));
         Assert.Equal("020000e0027032320000001900", Hex(Snet2LiveWire.Encode(Hit)));
         Assert.Equal("030000e00800000001010000ff000000008001080cc8", Hex(Snet2LiveWire.Encode(Car)));
         Assert.Equal("030000e0090000000001" + Hex(Bent), Hex(Snet2LiveWire.Encode(Assert.Single(LiveShape.Split(0xE0000003, 9, Bent)))));

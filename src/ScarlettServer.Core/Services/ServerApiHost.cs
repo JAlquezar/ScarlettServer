@@ -37,7 +37,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.5.26",
+    string ServerVersion = "2.5.27",
     int ProtocolVersion = ServerApiHost.CurrentProtocolVersion,
     bool RequireRulesAcceptance = false);
 
@@ -82,7 +82,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.5.26";
+    public const string CurrentServerVersion = "2.5.27";
     public const int CurrentProtocolVersion = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

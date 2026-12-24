@@ -449,6 +449,7 @@
     "str.cmd.fullsync.rooms": "Jugadores dentro de edificios",
     "str.cmd.fullsync.crashes": "Quien choca con un coche simula el choque",
     "str.cmd.fullsync.glass": "Cristales rotos en los coches de otros",
+    "str.cmd.fullsync.running": "Quien corre recupera el retraso poco a poco",
     "str.cmd.netstats": "Estado del protocolo de red",
     "str.cmd.areahost": "Quién se ocupa de cada zona",
     "str.cmd.anticheat": "Antitrampas. Sin valor, muestra el estado y lo último que anotó",

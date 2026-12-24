@@ -163,8 +163,8 @@ public sealed class EntityRegistryTests
         Assert.Equal(Snet2SpawnPermitResult.Model, Spawn(r, "A", 0, request: 3, model: 0).Result);
         Assert.Equal(Snet2SpawnPermitResult.NotSpawner, Spawn(r, "A", 0, request: 4, kind: Snet2EntityKind.Ped).Result);
         Assert.Equal(Snet2SpawnPermitResult.NotSpawner, Spawn(r, "A", 0, request: 5, origin: Snet2EntityOrigin.Script).Result);
-        for (uint i = 6; i <= 12; i++) Spawn(r, "A", 26, request: i);
-        Assert.Equal(Snet2SpawnPermitResult.RateLimit, Spawn(r, "A", 0, request: 13).Result);
+        for (uint i = 6; i <= 24; i++) Spawn(r, "A", 26, request: i);
+        Assert.Equal(Snet2SpawnPermitResult.RateLimit, Spawn(r, "A", 0, request: 25).Result);
         Assert.Equal(0, r.Count);
     }
 
@@ -595,6 +595,30 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void Traffic_WithAFullQuota_WhatIsFarGivesItsPlaceToWhatIsNear()
+    {
+        EntityRegistry r = New(options: new EntityRegistryOptions { SpawnsPerSecond = 1000, AmbientVehiclesPerCell = 3, AmbientVehiclesPerOwner = 4 });
+        Place(r, "A", 10, 80);
+        Tick(r);
+        uint request = 0;
+        Snet2SpawnPermit Ask(double x) => Spawn(r, "A", x, 80, Snet2EntityOrigin.Ambient, request: ++request);
+        uint[] ids = new[] { 150.0, 155, 158, 300 }.Select(x => Ask(x).NetId).ToArray();
+        Assert.All(ids, id => Assert.NotEqual(0u, id));
+        // Not much closer than the farthest one: nothing changes.
+        Assert.Equal(Snet2SpawnPermitResult.Quota, Ask(290).Result);
+        // Its cell is full: one of the same cell leaves, although there is another one farther away.
+        Assert.Equal(Snet2SpawnPermitResult.Granted, Ask(20).Result);
+        Assert.Equal([ids[0], ids[1], ids[3]], r.GetAll().Where(e => e.X > 100).Select(e => e.NetId));
+        // With somebody else beside them they are not far for everybody.
+        Place(r, "B", 150, 80);
+        Assert.Equal(Snet2SpawnPermitResult.Quota, Ask(25).Result);
+        // Nor when somebody has them in sight, although the new one is much closer.
+        Place(r, "B", 230, 80);
+        Assert.Equal(Snet2SpawnPermitResult.Quota, Ask(25).Result);
+        Assert.Equal(4, r.Count);
+    }
+
+    [Fact]
     public void Traffic_EachPlayerSeesTheNearestOnes()
     {
         EntityRegistry r = New(options: new EntityRegistryOptions
@@ -635,6 +659,51 @@ public sealed class EntityRegistryTests
         Assert.Equal("B", See(r, net).Owner);
         Assert.Equal([net], Despawned(Say(r, "B", net, Snet2EntityStateKind.Gone), "B"));
         Assert.Equal(0, r.Count);
+    }
+
+    [Fact]
+    public void Traffic_IsNeverHandedBackToWhoeverGaveItUp()
+    {
+        (EntityRegistry r, uint net) = TrafficOfA();
+        Say(r, "A", net, Snet2EntityStateKind.Gone);
+        Assert.Equal("B", See(r, net).Owner);
+        // A sees it again as something of B, and its game makes a copy.
+        for (int i = 0; i < 24; i++) { _now += 250; Pose(r, "B", net, 2, (uint)i + 1, 50); r.Tick(_now); }
+        Say(r, "A", net);
+        Assert.Contains("A", See(r, net).Ready);
+        Say(r, "B", net, Snet2EntityStateKind.Gone, epoch: 2);
+        Assert.Equal(0, r.Count);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Traffic_DoesNotVanishInFrontOfWhoeverGaveItUpBefore(bool inside)
+    {
+        (EntityRegistry r, uint net) = TrafficOfA();
+        Say(r, "A", net, Snet2EntityStateKind.Gone);
+        for (int i = 0; i < 24; i++) { _now += 250; Pose(r, "B", net, 2, (uint)i + 1, 50); r.Tick(_now); }
+        Say(r, "A", net);
+        if (inside) Place(r, "A", 50, seat: 1, veh: net);
+        // Its owner did not give it up: they left the game.
+        r.RemovePeer("B", _now);
+        Tick(r);
+        Assert.Equal("A", See(r, net).Owner);
+    }
+
+    [Fact]
+    public void Traffic_WithAPassenger_IsNotDeletedWhenItsOwnerGivesItUp()
+    {
+        (EntityRegistry r, uint net) = TrafficOfA();
+        Say(r, "B", net, Snet2EntityStateKind.Gone);
+        Place(r, "B", 50, seat: 1, veh: net);
+        Say(r, "A", net, Snet2EntityStateKind.Gone);
+        Assert.Equal("", See(r, net).Owner);
+        // Its game has it again, and from then on it is the one in charge.
+        for (int i = 0; i < 24; i++) { _now += 250; r.Tick(_now); }
+        Say(r, "B", net);
+        Tick(r);
+        Assert.Equal("B", See(r, net).Owner);
     }
 
     [Fact]

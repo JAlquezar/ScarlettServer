@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128 }
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -30,6 +30,8 @@ public sealed record LivePlayerAct
     public double Z { get; init; }
     public double Heading { get; init; }
     public uint Strike { get; init; }
+    /// <summary>The animations of the blow. 0 until the game of whoever gives it chose them.</summary>
+    public uint StrikeSet { get; init; }
     public string TargetPlayer { get; init; } = "";
     public uint TargetNet { get; init; }
     public uint Scenario { get; init; }
@@ -76,6 +78,7 @@ public sealed record LiveNpcAct
     public byte Strikes { get; init; }
     public uint Weapon { get; init; }
     public uint Strike { get; init; }
+    public uint StrikeSet { get; init; }
     public string TargetPlayer { get; init; } = "";
     public uint TargetNet { get; init; }
     public double AimX { get; init; }
@@ -110,7 +113,7 @@ public sealed record LiveVehicleAct
 /// <summary>Messages of the full synchronization. Same layout as LiveWire.h in the client; both sides share test vectors.</summary>
 public static partial class Snet2LiveWire
 {
-    public const byte Version = 2;
+    public const byte Version = 3;
 
     public static bool IsLive(byte tag) => tag is >= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove;
 
@@ -127,7 +130,7 @@ public static partial class Snet2LiveWire
         w.PeerId(m.Player); w.U32(m.Seq); w.U8((byte)m.Move); w.U16((ushort)m.Flags);
         w.U8(m.Jumps); w.U8(m.Climbs); w.U8(m.Reloads); w.U8(m.Strikes);
         Place(w, m.X, m.Y, m.Z); w.U16(Snet2EntityCodecs.QuantHeading(m.Heading));
-        w.U32(m.Strike); w.PeerId(m.TargetPlayer); w.U32(m.TargetNet); w.U32(m.Scenario);
+        w.U32(m.Strike); w.U32(m.StrikeSet); w.PeerId(m.TargetPlayer); w.U32(m.TargetNet); w.U32(m.Scenario);
         Place(w, m.AimX, m.AimY, m.AimZ);
         w.U8(m.Wet); w.U32(m.Ride);
         if (m.Ride != 0)
@@ -150,7 +153,7 @@ public static partial class Snet2LiveWire
     public static byte[] Encode(LiveNpcAct m)
     {
         var w = new Snet2EntityCodecs.Writer();
-        w.U32(m.NetId); w.U32(m.Seq); w.U16((ushort)m.Flags); w.U8(m.Shots); w.U8(m.Strikes); w.U32(m.Weapon); w.U32(m.Strike);
+        w.U32(m.NetId); w.U32(m.Seq); w.U16((ushort)m.Flags); w.U8(m.Shots); w.U8(m.Strikes); w.U32(m.Weapon); w.U32(m.Strike); w.U32(m.StrikeSet);
         w.PeerId(m.TargetPlayer); w.U32(m.TargetNet);
         Place(w, m.AimX, m.AimY, m.AimZ);
         return w.ToArray();
@@ -188,7 +191,7 @@ public static partial class Snet2LiveWire
         bool ok = r.PeerId(out string player) & r.U32(out uint seq) & r.U8(out byte move) & r.U16(out ushort flags)
             & r.U8(out byte jumps) & r.U8(out byte climbs) & r.U8(out byte reloads) & r.U8(out byte strikes)
             & Place(ref r, out double x, out double y, out double z) & r.U16(out ushort heading)
-            & r.U32(out uint strike) & r.PeerId(out string target) & r.U32(out uint targetNet) & r.U32(out uint scenario)
+            & r.U32(out uint strike) & r.U32(out uint set) & r.PeerId(out string target) & r.U32(out uint targetNet) & r.U32(out uint scenario)
             & Place(ref r, out double ax, out double ay, out double az) & r.U8(out byte wet) & r.U32(out uint ride) && move <= (byte)LiveMove.Cover;
         short rx = 0, ry = 0, rz = 0;
         ushort turn = 0;
@@ -196,7 +199,7 @@ public static partial class Snet2LiveWire
         m = new LivePlayerAct
         {
             Player = player, Seq = seq, Move = (LiveMove)move, Flags = (LivePlayerFlags)flags, Jumps = jumps, Climbs = climbs, Reloads = reloads,
-            Strikes = strikes, X = x, Y = y, Z = z, Heading = heading * (Math.Tau / 65536.0), Strike = strike, TargetPlayer = target,
+            Strikes = strikes, X = x, Y = y, Z = z, Heading = heading * (Math.Tau / 65536.0), Strike = strike, StrikeSet = set, TargetPlayer = target,
             TargetNet = targetNet, Scenario = scenario, AimX = ax, AimY = ay, AimZ = az, Wet = wet, Ride = ride,
             RideX = rx * 0.01, RideY = ry * 0.01, RideZ = rz * 0.01, RideTurn = turn * (Math.Tau / 65536.0),
         };
@@ -221,11 +224,11 @@ public static partial class Snet2LiveWire
     {
         var r = new Snet2EntityCodecs.Reader(b);
         bool ok = r.U32(out uint netId) & r.U32(out uint seq) & r.U16(out ushort flags) & r.U8(out byte shots) & r.U8(out byte strikes)
-            & r.U32(out uint weapon) & r.U32(out uint strike) & r.PeerId(out string target) & r.U32(out uint targetNet)
+            & r.U32(out uint weapon) & r.U32(out uint strike) & r.U32(out uint set) & r.PeerId(out string target) & r.U32(out uint targetNet)
             & Place(ref r, out double ax, out double ay, out double az);
         m = new LiveNpcAct
         {
-            NetId = netId, Seq = seq, Flags = (LiveNpcFlags)flags, Shots = shots, Strikes = strikes, Weapon = weapon, Strike = strike,
+            NetId = netId, Seq = seq, Flags = (LiveNpcFlags)flags, Shots = shots, Strikes = strikes, Weapon = weapon, Strike = strike, StrikeSet = set,
             TargetPlayer = target, TargetNet = targetNet, AimX = ax, AimY = ay, AimZ = az,
         };
         return ok;

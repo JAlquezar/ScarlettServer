@@ -449,6 +449,7 @@
     "str.cmd.fullsync.rooms": "Players inside buildings",
     "str.cmd.fullsync.crashes": "Whoever hits a car simulates the crash",
     "str.cmd.fullsync.glass": "Windows broken in the cars of others",
+    "str.cmd.fullsync.running": "Players that run catch up little by little",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

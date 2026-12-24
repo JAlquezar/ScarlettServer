@@ -55,7 +55,7 @@ public sealed partial class EntityRegistry
         return req.Origin switch
         {
             Snet2EntityOrigin.Player => JudgePlayerVehicle(p, req, batch),
-            Snet2EntityOrigin.Ambient => JudgeAmbient(p, req),
+            Snet2EntityOrigin.Ambient => JudgeAmbient(p, req, batch),
             // Only the server's own bots, to test. A client cannot choose this origin.
             Snet2EntityOrigin.Script when p.IsBot => _entities.Values.Count(e => Same(e.Creator, p.Id)) < _opt.ScriptEntitiesPerBot
                 ? Snet2SpawnPermitResult.Granted : Snet2SpawnPermitResult.Quota,
@@ -77,7 +77,7 @@ public sealed partial class EntityRegistry
         return Snet2SpawnPermitResult.Granted;
     }
 
-    private Snet2SpawnPermitResult JudgeAmbient(Peer p, Snet2EntitySpawnReq req)
+    private Snet2SpawnPermitResult JudgeAmbient(Peer p, Snet2EntitySpawnReq req, EntityOutboundBatch batch)
     {
         var flags = (Snet2SpawnFlags)req.Flags;
         bool onlyInAll = flags.HasFlag(Snet2SpawnFlags.Trailer)
@@ -95,9 +95,30 @@ public sealed partial class EntityRegistry
             if (Same(e.Owner, p.Id)) owned++;
             if (CellOf(e.Bucket, e.X, e.Y) == cell) here++;
         }
-        return owned >= (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner)
-            || here >= (vehicle ? _opt.AmbientVehiclesPerCell : _opt.AmbientPedsPerCell)
-            ? Snet2SpawnPermitResult.Quota : Snet2SpawnPermitResult.Granted;
+        bool cellFull = here >= (vehicle ? _opt.AmbientVehiclesPerCell : _opt.AmbientPedsPerCell);
+        if (!cellFull && owned < (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner)) return Snet2SpawnPermitResult.Granted;
+        if (FarthestAmbient(p, req, cellFull ? cell : null) is not { } far) return Snet2SpawnPermitResult.Quota;
+        DeleteGroup(far, Snet2EntityDespawnReason.AmbientNoScope, batch);
+        return Snet2SpawnPermitResult.Granted;
+    }
+
+    /// <summary>
+    /// What went away keeps its place in the quota until it is very far, and then the street around the players would have to wait
+    /// for it. The one that everybody is farthest from gives its place to one that is clearly closer. Never one that somebody has near.
+    /// </summary>
+    private Entity? FarthestAmbient(Peer p, Snet2EntitySpawnReq req, (int, int, int)? cell)
+    {
+        double limit = Math.Max(_opt.AmbientUnseenMeters, Nearest(req.X, req.Y, req.Z) + _opt.AmbientReplaceMeters);
+        return _entities.Values
+            .Where(e => e.IsAmbient && !e.IsPursuit && e.Kind == req.Kind && e.Parent == 0 && e.Players.Count == 0 && Same(e.Owner, p.Id)
+                && (cell is null || CellOf(e.Bucket, e.X, e.Y) == cell))
+            .Select(e => (Entity: e, Meters: Nearest(e.X, e.Y, e.Z)))
+            .Where(c => c.Meters > limit)
+            .OrderByDescending(c => c.Meters).ThenBy(c => c.Entity.NetId)
+            .Select(c => c.Entity).FirstOrDefault();
+
+        double Nearest(double x, double y, double z) =>
+            _peers.Values.Where(o => o.Capable && o.Bucket == p.Bucket).Min(o => Distance(x, y, z, o.X, o.Y, o.Z));
     }
 
     /// <summary>The police of a player exists only in the game of that player, wherever the chase goes.</summary>

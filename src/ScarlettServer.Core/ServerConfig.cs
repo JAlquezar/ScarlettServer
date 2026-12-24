@@ -211,10 +211,12 @@ public static class ServerConfigStore
                 return cfg;
             }
         }
-        catch
+        catch (JsonException)
         {
-            // Fall back to fresh defaults if config file is corrupt.
+            // Fresh defaults. The next save writes over it, so the damaged one is kept to recover the name, the id and the password.
+            try { File.Copy(target, target + ".bad", overwrite: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the defaults still work */ }
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException) { /* defaults */ }
 
         return new ServerConfig();
     }
@@ -226,8 +228,21 @@ public static class ServerConfigStore
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        File.WriteAllText(target, JsonSerializer.Serialize(config, JsonOptions));
+        lock (SaveGate)
+        {
+            string json = JsonSerializer.Serialize(config, JsonOptions), tmp = target + ".tmp";
+            File.WriteAllText(tmp, json);
+            try { File.Move(tmp, target, overwrite: true); }
+            catch (IOException)
+            {
+                // A single file mounted in a container cannot be replaced, only written.
+                File.WriteAllText(target, json);
+                File.Delete(tmp);
+            }
+        }
     }
+
+    private static readonly object SaveGate = new();
 
     public static string GenerateRoomCode()
     {

@@ -72,7 +72,7 @@ public static partial class ConsoleCommandProcessor
                     int min = int.TryParse(arg2, out int m) ? m : 0;
                     config.GameHour = Math.Clamp(hour, 0, 23);
                     config.GameMinute = Math.Clamp(min, 0, 59);
-                    ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
+                    ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh, setClock: true);
                     apiHost.EmitLog("ADMIN", "cmd", $"Clock -> {config.GameHour:00}:{config.GameMinute:00}");
                 }
                 return true;
@@ -256,12 +256,15 @@ public static partial class ConsoleCommandProcessor
         apiHost.EmitLog("ADMIN", "cmd", line);
     }
 
-    private static void ApplyAndBroadcastWorld(ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)
+    /// <summary>The hour of the options is the one of the start. Only /time moves the clock that is running.</summary>
+    private static void ApplyAndBroadcastWorld(ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh, bool setClock = false)
     {
         if (!string.IsNullOrWhiteSpace(configPath))
             ServerConfigStore.Save(config, configPath);
         apiHost.UpdateConfig(config);
-        apiHost.WorldSync.SetEnvironment(config.Weather, config.GameHour, config.GameMinute, config.TimeScale);
+        WorldStateSnapshot running = apiHost.WorldSync.GetSnapshot();
+        apiHost.WorldSync.SetEnvironment(config.Weather, setClock ? config.GameHour : running.GameHour,
+            setClock ? config.GameMinute : running.GameMinute, config.TimeScale);
         apiHost.WorldSync.SetRules(config.GameMode, config.FriendlyFire, config.ScopeRadiusMeters);
         apiHost.WorldSync.SetPopulation(config.TrafficDensity, config.PedDensity, config.RandomCopsEnabled, config.SharedAmbientSync);
         apiHost.WorldSync.SetVoice(config.VoiceEnabled, config.VoiceProximityMeters);

@@ -158,7 +158,7 @@ public partial class MainWindow
         _cmdHistoryIndex = -1;
         box.Clear();
 
-        if (ConsoleCommandProcessor.TryExecute(text, _apiHost, _config, _configPath, () =>
+        if (ConsoleCommandProcessor.TryExecute(text, _apiHost, _config, _configPath ?? ServerConfigStore.DefaultPath, () =>
         {
             PopulateSyncFields();
             RefreshBotsView();

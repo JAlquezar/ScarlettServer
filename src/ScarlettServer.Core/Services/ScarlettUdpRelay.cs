@@ -98,11 +98,14 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null); } catch { /* Windows only */ }
         }
         _cts = new CancellationTokenSource();
-        _ = ReceiveLoopAsync(_udp, _cts.Token);
-        _ = CleanupAndBroadcastLoopAsync(_cts.Token);
-        _ = AreaHostLoopAsync(_cts.Token);
-        _ = MaintenancePumpSnet2Async(_cts.Token);
-        _ = DeliveryLoopAsync(_cts.Token);
+        // Never on the thread that calls. In the panel it is the one of the window, and every repaint stopped the network of all the players.
+        UdpClient udp = _udp;
+        CancellationToken ct = _cts.Token;
+        _ = Task.Run(() => ReceiveLoopAsync(udp, ct));
+        _ = Task.Run(() => CleanupAndBroadcastLoopAsync(ct));
+        _ = Task.Run(() => AreaHostLoopAsync(ct));
+        _ = Task.Run(() => MaintenancePumpSnet2Async(ct));
+        _ = Task.Run(() => DeliveryLoopAsync(ct));
         Line?.Invoke($"[udp-relay] Scarlett SNET2+UDP activo en 0.0.0.0:{port}");
     }
 
@@ -111,7 +114,16 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _cts?.Cancel();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
-        _udp = null; _cts?.Dispose(); _cts = null; _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();
+        _udp = null; _cts?.Dispose(); _cts = null;
+        // Who does not come back after a restart would keep the traffic around it, and the car it was driving.
+        foreach (PeerEntry gone in _peers.Values)
+        {
+            if (string.IsNullOrWhiteSpace(gone.PlayerId)) continue;
+            ForgetEntityPeer(gone.PlayerId);
+            ForgetScriptPeer(gone.PlayerId);
+            ForgetLivePeer(gone.PlayerId);
+        }
+        _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)
@@ -201,16 +213,20 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             try { await Task.Delay(TimeSpan.FromSeconds(5), ct); }
             catch (OperationCanceledException) { break; }
 
-            PruneStalePeers();
-            SweepSessions();
-            _worldSync?.AdvanceClockIfDue();
-
-            if (_worldSync is not null && _udp is not null && !_peers.IsEmpty)
+            try
             {
-                byte[] stateBytes = Encoding.UTF8.GetBytes($"WORLD:{_worldSync.SerializeCompactState()}");
-                foreach (var kv in _peers)
-                    await DeliverPeerDatagramAsync(_udp, kv.Value, stateBytes, ct);
+                PruneStalePeers();
+                SweepSessions();
+                _worldSync?.AdvanceClockIfDue();
+
+                if (_worldSync is not null && _udp is { } udp && !_peers.IsEmpty)
+                {
+                    byte[] stateBytes = Encoding.UTF8.GetBytes($"WORLD:{_worldSync.SerializeCompactState()}");
+                    foreach (var kv in _peers)
+                        await DeliverPeerDatagramAsync(udp, kv.Value, stateBytes, ct);
+                }
             }
+            catch (Exception ex) { LogLoopError(ex, ct); }
         }
     }
 

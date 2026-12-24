@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -37,7 +38,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.5.27",
+    string ServerVersion = "2.5.28",
     int ProtocolVersion = ServerApiHost.CurrentProtocolVersion,
     bool RequireRulesAcceptance = false);
 
@@ -82,7 +83,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.5.27";
+    public const string CurrentServerVersion = "2.5.28";
     public const int CurrentProtocolVersion = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -188,10 +189,11 @@ public sealed partial class ServerApiHost : IDisposable
         }
 
         _cts = new CancellationTokenSource();
-        _ = AcceptLoopAsync(_cts.Token);
-        _ = HeartbeatLoopAsync(_cts.Token);
-        _ = AutoBackupLoopAsync(_cts.Token);
-        _ = AutoAnnounceLoopAsync(_cts.Token);
+        CancellationToken ct = _cts.Token; // as in the relay: never on the thread of the window
+        _ = Task.Run(() => AcceptLoopAsync(ct));
+        _ = Task.Run(() => HeartbeatLoopAsync(ct));
+        _ = Task.Run(() => AutoBackupLoopAsync(ct));
+        _ = Task.Run(() => AutoAnnounceLoopAsync(ct));
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
         StateChanged?.Invoke();
@@ -249,9 +251,9 @@ public sealed partial class ServerApiHost : IDisposable
             Players.GiveItem(playerId, payload.GetValueOrDefault("itemId") ?? item, item, qty);
         }
         else if (type == "teleport"
-            && double.TryParse(payload.GetValueOrDefault("x"), out double x)
-            && double.TryParse(payload.GetValueOrDefault("y"), out double y)
-            && double.TryParse(payload.GetValueOrDefault("z"), out double z))
+            && double.TryParse(payload.GetValueOrDefault("x"), NumberStyles.Float, CultureInfo.InvariantCulture, out double x)
+            && double.TryParse(payload.GetValueOrDefault("y"), NumberStyles.Float, CultureInfo.InvariantCulture, out double y)
+            && double.TryParse(payload.GetValueOrDefault("z"), NumberStyles.Float, CultureInfo.InvariantCulture, out double z))
         {
             Players.SetPosition(playerId, x, y, z);
         }

@@ -127,8 +127,8 @@ public static partial class ServerUpdater
                     renamed.Add((target, backup));
                 }
 
+                created.Add(target); // before: a copy that fails halfway leaves a file to undo too
                 File.Copy(sourceFile, target, overwrite: true);
-                created.Add(target);
             }
         }
         catch (Exception ex)

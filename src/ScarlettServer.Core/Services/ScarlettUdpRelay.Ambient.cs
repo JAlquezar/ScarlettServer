@@ -48,48 +48,54 @@ public sealed partial class ScarlettUdpRelay
             try { await Task.Delay(TimeSpan.FromMilliseconds(500), ct); }
             catch (OperationCanceledException) { break; }
 
-            if (_udp is null || _peers.IsEmpty)
+            if (_udp is not { } udp || _peers.IsEmpty)
                 continue;
 
-            DateTimeOffset now = DateTimeOffset.UtcNow;
-            var samples = new List<AreaPeerSample>(_peers.Count);
-            foreach (var kv in _peers)
-            {
-                PeerEntry p = kv.Value;
-                if (p.HasPos && !string.IsNullOrWhiteSpace(p.PlayerId))
-                    samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId, p.BucketId));
-            }
+            try { await AreaHostTurnAsync(udp, ct); }
+            catch (Exception ex) { LogLoopError(ex, ct); }
+        }
+    }
 
-            IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
-            int curEpoch = _areaHost.CurrentEpoch;
-            if (curEpoch != _lastLoggedAreaHostEpoch)
-            {
-                _lastLoggedAreaHostEpoch = curEpoch;
-                Line?.Invoke($"[areahost] {_areaHost.FormatSummary()}");
-            }
-            if ((now - _lastSyncStatsLogUtc).TotalSeconds >= 30.0 && _peers.Count >= 2)
-            {
-                _lastSyncStatsLogUtc = now;
-                Line?.Invoke(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"[sync-stats] ambV={Interlocked.Read(ref _ambVehForwarded)} ambP={Interlocked.Read(ref _ambPedForwarded)} ambDrop={Interlocked.Read(ref _ambQuotaDropped)} vehDmg={Interlocked.Read(ref _vehDmgForwarded)} | {FormatSnet2Stats()}"));
-            }
-            if (_worldSync is { SharedAmbient: false } || assignments.Count == 0 || ReplacedByRegistry("AMB_PED"))
+    private async Task AreaHostTurnAsync(UdpClient udp, CancellationToken ct)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        var samples = new List<AreaPeerSample>(_peers.Count);
+        foreach (var kv in _peers)
+        {
+            PeerEntry p = kv.Value;
+            if (p.HasPos && !string.IsNullOrWhiteSpace(p.PlayerId))
+                samples.Add(new AreaPeerSample(p.PlayerId, p.X, p.Y, p.Z, p.LastSeenUtc, p.Seat, p.VehicleNetId, p.BucketId));
+        }
+
+        IReadOnlyDictionary<string, AreaHostAssignment> assignments = _areaHost.Evaluate(samples, now);
+        int curEpoch = _areaHost.CurrentEpoch;
+        if (curEpoch != _lastLoggedAreaHostEpoch)
+        {
+            _lastLoggedAreaHostEpoch = curEpoch;
+            Line?.Invoke($"[areahost] {_areaHost.FormatSummary()}");
+        }
+        if ((now - _lastSyncStatsLogUtc).TotalSeconds >= 30.0 && _peers.Count >= 2)
+        {
+            _lastSyncStatsLogUtc = now;
+            Line?.Invoke(string.Create(
+                CultureInfo.InvariantCulture,
+                $"[sync-stats] ambV={Interlocked.Read(ref _ambVehForwarded)} ambP={Interlocked.Read(ref _ambPedForwarded)} ambDrop={Interlocked.Read(ref _ambQuotaDropped)} vehDmg={Interlocked.Read(ref _vehDmgForwarded)} | {FormatSnet2Stats()}"));
+        }
+        if (_worldSync is { SharedAmbient: false } || assignments.Count == 0 || ReplacedByRegistry("AMB_PED"))
+            return;
+
+        foreach (var kv in _peers)
+        {
+            PeerEntry p = kv.Value;
+            if (string.IsNullOrWhiteSpace(p.PlayerId))
+                continue;
+            if (!assignments.TryGetValue(p.PlayerId, out AreaHostAssignment? a))
                 continue;
 
-            foreach (var kv in _peers)
-            {
-                PeerEntry p = kv.Value;
-                if (string.IsNullOrWhiteSpace(p.PlayerId))
-                    continue;
-                if (!assignments.TryGetValue(p.PlayerId, out AreaHostAssignment? a))
-                    continue;
-
-                string msg = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}");
-                await DeliverPeerDatagramAsync(_udp, p, Encoding.UTF8.GetBytes(msg), ct);
-            }
+            string msg = string.Create(
+                CultureInfo.InvariantCulture,
+                $"AREAHOST:{(a.IsHost ? 1 : 0)}|{a.HostPlayerId}|{a.FollowerCount}|{a.Epoch}");
+            await DeliverPeerDatagramAsync(udp, p, Encoding.UTF8.GetBytes(msg), ct);
         }
     }
 

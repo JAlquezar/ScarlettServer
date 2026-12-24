@@ -67,12 +67,14 @@ public static class ServerBackupService
                     foreach (string file in Directory.EnumerateFiles(dataDir, "*", SearchOption.AllDirectories))
                     {
                         string rel = Path.GetRelativePath(dataDir, file).Replace('\\', '/');
-                        archive.CreateEntryFromFile(file, $"data/{rel}", CompressionLevel.Fastest);
+                        // The database makes this one again when it opens, and keeps parts of it locked.
+                        if (rel.EndsWith("-shm", StringComparison.Ordinal)) continue;
+                        AddOpenFile(archive, file, $"data/{rel}");
                     }
                 }
 
                 if (File.Exists(cfgFile))
-                    archive.CreateEntryFromFile(cfgFile, "server-config.json", CompressionLevel.Fastest);
+                    AddOpenFile(archive, cfgFile, "server-config.json");
 
                 ZipArchiveEntry metaEntry = archive.CreateEntry(MetaEntryName, CompressionLevel.Fastest);
                 using var writer = new StreamWriter(metaEntry.Open(), new UTF8Encoding(false));
@@ -90,6 +92,16 @@ public static class ServerBackupService
         EnforceRetention(backupsDir, retentionCount);
         var fi = new FileInfo(zipPath);
         return new ServerBackupEntry(zipPath, fi.Name, fi.LastWriteTime, fi.Length, cleanNote);
+    }
+
+    /// <summary>Also what the server has open for writing: the database is open from the start, and one refusal lost the whole backup.</summary>
+    private static void AddOpenFile(ZipArchive archive, string file, string name)
+    {
+        using var source = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        ZipArchiveEntry entry = archive.CreateEntry(name, CompressionLevel.Fastest);
+        entry.LastWriteTime = File.GetLastWriteTime(file);
+        using Stream target = entry.Open();
+        source.CopyTo(target);
     }
 
     public static IReadOnlyList<ServerBackupEntry> ListBackups(string baseDir)

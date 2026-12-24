@@ -8,6 +8,21 @@ namespace ScarlettServer;
 
 public partial class MainWindow
 {
+    private int _consoleQueued;
+
+    /// <summary>Lines come in bursts, and each one painted the whole text again. One time for all of those of a moment is enough.</summary>
+    private void QueueConsoleRebuild()
+    {
+        if (Interlocked.Exchange(ref _consoleQueued, 1) != 0) return;
+        Dispatcher.BeginInvoke(async () =>
+        {
+            await Task.Delay(250);
+            Volatile.Write(ref _consoleQueued, 0);
+            if (TabConsole.IsChecked == true) RebuildConsoleText();
+            else RefreshRecentEvents();
+        });
+    }
+
     private void RebuildConsoleText()
     {
         RefreshRecentEvents();

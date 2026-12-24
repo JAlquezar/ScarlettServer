@@ -39,7 +39,7 @@ public partial class MainWindow : Window
         InitChromeHelpers();
         I18n.LanguageChanged += OnLanguageChanged;
 
-        _apiHost.Log += _ => Dispatcher.BeginInvoke(RebuildConsoleText);
+        _apiHost.Log += _ => QueueConsoleRebuild();
         _apiHost.StateChanged += () => Dispatcher.BeginInvoke(() =>
         {
             RefreshUiState();

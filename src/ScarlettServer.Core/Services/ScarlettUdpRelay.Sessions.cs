@@ -160,6 +160,12 @@ public sealed partial class ScarlettUdpRelay
         await SendCachedOutfitsToPeerAsync(udp, remote, ct);
     }
 
+    /// <summary>One failure in a loop must not end it without a word. While stopping, it is only the socket that closes.</summary>
+    private void LogLoopError(Exception ex, CancellationToken ct)
+    {
+        if (!ct.IsCancellationRequested) LogHandlerError(ex);
+    }
+
     private void LogHandlerError(Exception ex)
     {
         long now = Environment.TickCount64;

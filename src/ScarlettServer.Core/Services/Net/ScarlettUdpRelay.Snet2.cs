@@ -312,10 +312,14 @@ public sealed partial class ScarlettUdpRelay
         {
             try { await Task.Delay(50, ct); }
             catch (OperationCanceledException) { break; }
-            if (_udp is null || _snet2 is null) continue;
-            PumpEntities();
-            PumpLive();
-            _snet2?.PumpMaintenance(new UdpSnet2Sink(_udp, this), Environment.TickCount64);
+            if (_udp is not { } udp || _snet2 is null) continue;
+            try
+            {
+                PumpEntities();
+                PumpLive();
+                _snet2?.PumpMaintenance(new UdpSnet2Sink(udp, this), Environment.TickCount64);
+            }
+            catch (Exception ex) { LogLoopError(ex, ct); }
         }
     }
 }

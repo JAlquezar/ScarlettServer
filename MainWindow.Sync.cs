@@ -110,7 +110,7 @@ public partial class MainWindow
             bool nextState = !res.Running;
             btnToggle.Click += (_, _) =>
             {
-                _apiHost.Resources.SetRunning(resId, nextState);
+                _apiHost.SetResourceRunning(resId, nextState);
                 AppendLog($"[resources] {resId} -> {(nextState ? "started" : "stopped")}");
                 RefreshResourcesList();
             };

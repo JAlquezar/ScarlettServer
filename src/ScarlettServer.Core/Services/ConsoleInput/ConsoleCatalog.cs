@@ -1,3 +1,4 @@
+using ScarlettServer.Services.Net;
 using static ScarlettServer.Services.ConsoleArg;
 
 namespace ScarlettServer.Services;
@@ -65,7 +66,7 @@ public static class ConsoleCatalog
         new("netstats", None),
         new("areahost", None),
         new("clientscripts", [OnOff().Maybe()]),
-        new("fullsync", [OnOff().Maybe()]),
+        new("fullsync", [OnOff().Maybe()], [Choice("fullsyncpart", Explained("fullsync", [.. FullSyncParts.Names])), OnOff()]),
         new("anticheat", [Choice("anticheat", Explained("anticheat", "off", "record")).Maybe()]),
         new("webhooks", None),
         new("staffshift",

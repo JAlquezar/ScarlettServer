@@ -15,9 +15,11 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     private const int HurtPoints = 5;
 
     private sealed class CarNews { public required LiveVehicleAct Act; public readonly Dictionary<uint, uint> Told = []; }
+    private sealed class ShapeNews { public LiveShapeBuilder? Coming; public byte[]? Whole; public readonly HashSet<uint> Told = []; }
 
     private readonly List<(Snet2Tlv Tlv, bool Reliable)> _out = [];
     private readonly Dictionary<uint, CarNews> _cars = [];
+    private readonly Dictionary<uint, ShapeNews> _shapes = [];
     private readonly Dictionary<uint, uint> _seqs = [];
     private double _x = DefaultMeters, _y;
     private uint _acts;
@@ -40,6 +42,7 @@ internal sealed class BotDouble(string botId, EntityClient entities)
         On = false;
         _acts = (uint)Random.Shared.Next(1, int.MaxValue);
         foreach (CarNews car in _cars.Values) car.Told.Clear();
+        foreach (ShapeNews shape in _shapes.Values) shape.Told.Clear();
     }
 
     /// <summary>To the right of where the player looks now. It stays there, so the double does not swing around the player.</summary>
@@ -78,6 +81,9 @@ internal sealed class BotDouble(string botId, EntityClient entities)
                 if (_cars.TryGetValue(car.NetId, out CarNews? known)) { known.Act = car; known.Told.Clear(); }
                 else _cars[car.NetId] = new CarNews { Act = car };
                 break;
+            case Snet2Tag.VehicleShape when Snet2LiveWire.TryDecode(tlv.Payload, out LiveVehicleShape piece) && !entities.Owns(piece.NetId):
+                Join(piece);
+                break;
         }
     }
 
@@ -100,6 +106,7 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     public List<(Snet2Tlv Tlv, bool Reliable)> Step()
     {
         foreach (uint gone in _cars.Keys.Where(id => !entities.Copies.ContainsKey(id)).ToList()) _cars.Remove(gone);
+        foreach (uint gone in _shapes.Keys.Where(id => !entities.Copies.ContainsKey(id)).ToList()) _shapes.Remove(gone);
         if (On)
         {
             foreach ((uint source, CarNews news) in _cars)
@@ -108,6 +115,12 @@ internal sealed class BotDouble(string botId, EntityClient entities)
                 if (twin == 0 || !entities.Owns(twin) || news.Told.ContainsKey(twin)) continue;
                 news.Told[twin] = news.Act.Seq;
                 Say(Snet2Tag.VehicleAct, Snet2LiveWire.Encode(news.Act with { NetId = twin, Seq = Next(twin) }), reliable: true);
+            }
+            foreach ((uint source, ShapeNews news) in _shapes)
+            {
+                uint twin = TwinOf(source);
+                if (news.Whole is null || twin == 0 || !entities.Owns(twin) || !news.Told.Add(twin)) continue;
+                foreach (LiveVehicleShape piece in LiveShape.Split(twin, Next(twin), news.Whole)) Say(Snet2Tag.VehicleShape, Snet2LiveWire.Encode(piece), reliable: true);
             }
         }
         var ready = new List<(Snet2Tlv, bool)>(_out);
@@ -119,6 +132,15 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     private void Say(Snet2Tag tag, byte[] payload, bool reliable) => _out.Add((new Snet2Tlv((byte)tag, payload), reliable));
     private uint Next(uint netId) => _seqs[netId] = _seqs.GetValueOrDefault(netId) + 1;
 
+    private void Join(LiveVehicleShape piece)
+    {
+        if (!_shapes.TryGetValue(piece.NetId, out ShapeNews? news)) _shapes[piece.NetId] = news = new ShapeNews();
+        if (news.Coming is null || news.Coming.Version != piece.Version) news.Coming = new LiveShapeBuilder(piece.Version, piece.Parts);
+        if (news.Coming.Add(piece) is not { } whole) return;
+        news.Whole = whole;
+        news.Told.Clear();
+    }
+
     private void Repeat(LivePlayerAct m)
     {
         bool aims = m.AimX != 0 || m.AimY != 0;
@@ -127,7 +149,7 @@ internal sealed class BotDouble(string botId, EntityClient entities)
         Say(Snet2Tag.PlayerAct, Snet2LiveWire.Encode(m with
         {
             Player = "", Seq = ++_acts, X = m.X + _x, Y = m.Y + _y, AimX = aims ? m.AimX + _x : 0, AimY = aims ? m.AimY + _y : 0,
-            TargetPlayer = strikes ? Original : "", TargetNet = 0,
+            TargetPlayer = strikes ? Original : "", TargetNet = 0, Ride = 0,
         }), reliable: false);
     }
 

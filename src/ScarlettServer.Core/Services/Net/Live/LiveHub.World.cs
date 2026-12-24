@@ -54,6 +54,8 @@ public sealed partial class LiveHub
                 foreach (string id in who.Viewers)
                     if (Hears(id, who.Bucket) && _peers[id].Vehicles.GetValueOrDefault(netId) != car.Version) Tell(_peers[id], netId, car, batch);
             }
+            ShowShapes(batch);
+            ShowMoved(nowMs, batch);
             _broken.RemoveAll(b => nowMs - b.AtMs > _opt.BrokenKeepMs);
             foreach (Broken b in _broken) ShowBroken(b, batch);
         }

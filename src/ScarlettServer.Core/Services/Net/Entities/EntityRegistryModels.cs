@@ -12,6 +12,7 @@ public sealed record EntityRegistryOptions
     public double SpawnReachMeters { get; init; } = 25;
     public double SeatReachMeters { get; init; } = 15;
     public double InteractReachMeters { get; init; } = 8;
+    public double ImpactReachMeters { get; init; } = 45;
     public double DamageReachMeters { get; init; } = 250;
     /// <summary>How far another client may be to inherit an entity that its owner's game removed.</summary>
     public double InheritMeters { get; init; } = 120;
@@ -41,6 +42,7 @@ public sealed record EntityRegistryOptions
     public double AudienceMeters { get; init; } = 450;
 
     public int TransferCooldownMs { get; init; } = 2000;
+    public int ImpactCooldownMs { get; init; } = 800;
     public int OwnerSilentMs { get; init; } = 4000;
     public int AmbientAbandonedMs { get; init; } = 10_000;
     public int PlayerOrphanMs { get; init; } = 90_000;

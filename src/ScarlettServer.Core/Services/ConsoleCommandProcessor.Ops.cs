@@ -13,7 +13,7 @@ public static partial class ConsoleCommandProcessor
         string? configPath,
         Action? onUiRefresh)
     {
-        if (TryExecuteOption(cmd, arg1, apiHost, config, configPath, onUiRefresh)) return true;
+        if (TryExecuteOption(cmd, arg1, arg2, apiHost, config, configPath, onUiRefresh)) return true;
         switch (cmd)
         {
             case "preset":

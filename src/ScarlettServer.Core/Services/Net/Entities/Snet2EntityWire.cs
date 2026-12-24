@@ -36,6 +36,8 @@ public enum Snet2OwnerClaimReason : byte
     DriverSeat = 1,
     Interaction = 2,
     Script = 3,
+    /// <summary>A car that is about to hit it: whoever drives simulates the crash.</summary>
+    Impact = 4,
 }
 
 public enum Snet2OwnerTransferReason : byte

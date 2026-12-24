@@ -70,6 +70,8 @@ public sealed class ServerConfig
     public bool ClientScripts { get; set; }
     /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. Off by default. See /fullsync.</summary>
     public bool FullSync { get; set; }
+    /// <summary>Parts of the full synchronization that are switched off, separated by commas. See /fullsync.</summary>
+    public string FullSyncWithout { get; set; } = "";
     public bool VoiceEnabled { get; set; } = true;
     public double VoiceProximityMeters { get; set; } = 35.0;
     public bool RequireInitialCharacterCreator { get; set; } = true;

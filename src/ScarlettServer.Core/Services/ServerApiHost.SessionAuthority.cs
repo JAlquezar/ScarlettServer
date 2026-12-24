@@ -69,7 +69,7 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
         UdpRelay.SetEntityAuthority(entities);
         UdpRelay.Cipher = CipherOption.Parse(_config.Cipher);
         UdpRelay.Batching = _config.NetBatching;
-        UdpRelay.SetFullSync(_config.FullSync);
+        UdpRelay.SetFullSync(_config.FullSync, FullSyncParts.Off(_config.FullSyncWithout));
         UdpRelay.Recording = AntiCheatOption.IsRecording(_config.AntiCheat);
     }
 

@@ -63,4 +63,6 @@ public enum Snet2Tag : byte
     NpcAct = 0x26,
     NpcHit = 0x27,
     VehicleAct = 0x28,
+    VehicleShape = 0x29,
+    ObjectMove = 0x2A,
 }

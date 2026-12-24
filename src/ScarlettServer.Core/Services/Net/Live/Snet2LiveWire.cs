@@ -1,13 +1,17 @@
 namespace ScarlettServer.Services.Net;
 
+/// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
+[Flags]
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128 }
+
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
-public readonly record struct LiveHello(bool On, uint Generation, byte Version = Snet2LiveWire.Version);
+public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
 
 /// <summary>What the body of a player does. Only one at a time.</summary>
 public enum LiveMove : byte { Normal, Jump, Climb, Ladder, Fall, Ragdoll, Swim, Dive, FreeFall, Parachute, Cover }
 
 [Flags]
-public enum LivePlayerFlags : ushort { None = 0, Crouch = 1, Reload = 2, DriveBy = 4, Strike = 8, Horn = 16, Firing = 32 }
+public enum LivePlayerFlags : ushort { None = 0, Crouch = 1, Reload = 2, DriveBy = 4, Strike = 8, Horn = 16, Firing = 32, Burning = 64, Bloody = 128, Torch = 256, Indoors = 512 }
 
 public sealed record LivePlayerAct
 {
@@ -32,6 +36,14 @@ public sealed record LivePlayerAct
     public double AimX { get; init; }
     public double AimY { get; init; }
     public double AimZ { get; init; }
+    /// <summary>How wet, 0 to 255.</summary>
+    public byte Wet { get; init; }
+    /// <summary>The vehicle it stands on, and where on it: to the right, forward, up, and turned.</summary>
+    public uint Ride { get; init; }
+    public double RideX { get; init; }
+    public double RideY { get; init; }
+    public double RideZ { get; init; }
+    public double RideTurn { get; init; }
 }
 
 public enum LiveEventKind : byte { Blast = 1, Thrown = 2, ObjectBroken = 3 }
@@ -77,7 +89,7 @@ public readonly record struct LiveNpcHit(uint NetId, string Victim, uint Weapon,
 [Flags]
 public enum LiveVehicleFlags : uint
 {
-    None = 0, Left = 1, Right = 2, Lights = 4, HighBeam = 8, SirenAudio = 32, RoofDown = 64, Fire = 128, Wreck = 256,
+    None = 0, Left = 1, Right = 2, Lights = 4, HighBeam = 8, SirenAudio = 32, RoofDown = 64, Fire = 128, Wreck = 256, Alarm = 512,
 }
 
 public sealed record LiveVehicleAct
@@ -96,16 +108,16 @@ public sealed record LiveVehicleAct
 }
 
 /// <summary>Messages of the full synchronization. Same layout as LiveWire.h in the client; both sides share test vectors.</summary>
-public static class Snet2LiveWire
+public static partial class Snet2LiveWire
 {
-    public const byte Version = 1;
+    public const byte Version = 2;
 
-    public static bool IsLive(byte tag) => tag is >= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.VehicleAct;
+    public static bool IsLive(byte tag) => tag is >= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove;
 
     public static byte[] Encode(LiveHello m)
     {
         var w = new Snet2EntityCodecs.Writer();
-        w.U8(m.Version); w.U8(m.On ? (byte)1 : (byte)0); w.U32(m.Generation);
+        w.U8(m.Version); w.U8(m.On ? (byte)1 : (byte)0); w.U32(m.Generation); w.U32((uint)m.Off);
         return w.ToArray();
     }
 
@@ -117,6 +129,12 @@ public static class Snet2LiveWire
         Place(w, m.X, m.Y, m.Z); w.U16(Snet2EntityCodecs.QuantHeading(m.Heading));
         w.U32(m.Strike); w.PeerId(m.TargetPlayer); w.U32(m.TargetNet); w.U32(m.Scenario);
         Place(w, m.AimX, m.AimY, m.AimZ);
+        w.U8(m.Wet); w.U32(m.Ride);
+        if (m.Ride != 0)
+        {
+            w.I16(Snet2EntityCodecs.QuantCms(m.RideX)); w.I16(Snet2EntityCodecs.QuantCms(m.RideY)); w.I16(Snet2EntityCodecs.QuantCms(m.RideZ));
+            w.U16(Snet2EntityCodecs.QuantHeading(m.RideTurn));
+        }
         return w.ToArray();
     }
 
@@ -158,7 +176,9 @@ public static class Snet2LiveWire
     {
         var r = new Snet2EntityCodecs.Reader(b);
         bool ok = r.U8(out byte version) & r.U8(out byte on) & r.U32(out uint generation) && version != 0;
-        m = new LiveHello(on == 1, generation, version);
+        uint off = 0;
+        ok = ok && (version < 2 || r.U32(out off));
+        m = new LiveHello(on == 1, generation, (LiveParts)off, version);
         return ok;
     }
 
@@ -169,12 +189,16 @@ public static class Snet2LiveWire
             & r.U8(out byte jumps) & r.U8(out byte climbs) & r.U8(out byte reloads) & r.U8(out byte strikes)
             & Place(ref r, out double x, out double y, out double z) & r.U16(out ushort heading)
             & r.U32(out uint strike) & r.PeerId(out string target) & r.U32(out uint targetNet) & r.U32(out uint scenario)
-            & Place(ref r, out double ax, out double ay, out double az) && move <= (byte)LiveMove.Cover;
+            & Place(ref r, out double ax, out double ay, out double az) & r.U8(out byte wet) & r.U32(out uint ride) && move <= (byte)LiveMove.Cover;
+        short rx = 0, ry = 0, rz = 0;
+        ushort turn = 0;
+        if (ok && ride != 0) ok = r.I16(out rx) & r.I16(out ry) & r.I16(out rz) & r.U16(out turn);
         m = new LivePlayerAct
         {
             Player = player, Seq = seq, Move = (LiveMove)move, Flags = (LivePlayerFlags)flags, Jumps = jumps, Climbs = climbs, Reloads = reloads,
             Strikes = strikes, X = x, Y = y, Z = z, Heading = heading * (Math.Tau / 65536.0), Strike = strike, TargetPlayer = target,
-            TargetNet = targetNet, Scenario = scenario, AimX = ax, AimY = ay, AimZ = az,
+            TargetNet = targetNet, Scenario = scenario, AimX = ax, AimY = ay, AimZ = az, Wet = wet, Ride = ride,
+            RideX = rx * 0.01, RideY = ry * 0.01, RideZ = rz * 0.01, RideTurn = turn * (Math.Tau / 65536.0),
         };
         return ok;
     }

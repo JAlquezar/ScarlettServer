@@ -24,6 +24,15 @@ public sealed record LiveOptions
     public double BrokenShowMeters { get; init; } = 120;
     public double BrokenForgetMeters { get; init; } = 220;
     public int BrokenKeepMs { get; init; } = 600_000;
+    /// <summary>Pieces of shapes of vehicles: a crash among several cars is a few of them.</summary>
+    public int ShapePartsPerSecond { get; init; } = 60;
+    public int ObjectMovesPerSecond { get; init; } = 120;
+    /// <summary>How far from its author a pushed object may be, and how far from its place.</summary>
+    public double PushReachMeters { get; init; } = 80;
+    public double PushedAwayMeters { get; init; } = 400;
+    /// <summary>While somebody moves an object, nobody else says where it is.</summary>
+    public int PushTurnMs { get; init; } = 700;
+    public double RideReachMeters { get; init; } = 40;
 }
 
 /// <summary>
@@ -39,11 +48,20 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         public double X, Y, Z;
         public bool HasPos, Listens;
         public uint LastSeq;
-        public Window Acts, Events, NpcActs, NpcHits, VehicleActs;
+        public Window Acts, Events, NpcActs, NpcHits, VehicleActs, ShapeParts, ObjectMoves;
         public readonly Dictionary<string, Window> Hurt = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Which version of each vehicle it was told.</summary>
         public readonly Dictionary<uint, int> Vehicles = [];
         public readonly HashSet<int> Broken = [];
+        /// <summary>The same for their shapes and for the pushed objects, and the shapes of its own that are still arriving.</summary>
+        public readonly Dictionary<uint, int> Shapes = [];
+        public readonly Dictionary<int, int> Moved = [];
+        public readonly Dictionary<uint, LiveShapeBuilder> Building = [];
+
+        public void ForgetAll()
+        {
+            Vehicles.Clear(); Broken.Clear(); Shapes.Clear(); Moved.Clear(); Building.Clear();
+        }
     }
 
     private struct Window
@@ -82,7 +100,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         lock (_gate)
         {
             if (!_peers.TryGetValue(id, out Peer? p)) _peers[id] = p = new Peer { Id = id };
-            if (p.Bucket != bucket) { p.Broken.Clear(); p.Vehicles.Clear(); }
+            if (p.Bucket != bucket) p.ForgetAll();
             p.Bucket = bucket; p.X = x; p.Y = y; p.Z = z;
             p.HasPos = true;
         }
@@ -96,10 +114,10 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
             if (!_peers.TryGetValue(id, out Peer? p)) _peers[id] = p = new Peer { Id = id };
             p.Listens = true;
             p.LastSeq = 0;
-            p.Vehicles.Clear();
-            p.Broken.Clear();
+            p.ForgetAll();
             // It may count again from the beginning, and its first news would seem old.
             foreach ((uint netId, Car car) in _cars.ToList()) if (car.Owner == id) _cars[netId] = car with { Owner = "" };
+            foreach ((uint netId, Shape shape) in _shapes.ToList()) if (shape.Owner == id) _shapes[netId] = shape with { Owner = "" };
         }
     }
 
@@ -109,7 +127,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
     {
         lock (_gate)
         {
-            _peers.Clear(); _cars.Clear(); _blasts.Clear(); _broken.Clear();
+            _peers.Clear(); _cars.Clear(); _blasts.Clear(); _broken.Clear(); _shapes.Clear(); _moved.Clear();
         }
     }
 
@@ -118,7 +136,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
     public string Format()
     {
         lock (_gate)
-            return $"players={_peers.Values.Count(p => p.Listens)} acts={_acts} npcs={_npcActs} npcHits={_npcHits} vehicles={_vehicleActs}/{_cars.Count} events={_events} broken={_broken.Count} refused={_refused}";
+            return $"players={_peers.Values.Count(p => p.Listens)} acts={_acts} npcs={_npcActs} npcHits={_npcHits} vehicles={_vehicleActs}/{_cars.Count} events={_events} broken={_broken.Count} shapes={_shapesTold}/{_shapes.Count} moved={_objectMoves}/{_moved.Count} refused={_refused}";
     }
 
     public EntityOutboundBatch Handle(string playerId, Snet2Tlv tlv, long nowMs)
@@ -134,6 +152,8 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
                 Snet2Tag.NpcAct => p.NpcActs.TryTake(nowMs, _opt.NpcActsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveNpcAct npc) && OnNpc(p, npc, batch),
                 Snet2Tag.NpcHit => p.NpcHits.TryTake(nowMs, _opt.NpcHitsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveNpcHit hit) && OnNpcHit(p, hit, nowMs, batch),
                 Snet2Tag.VehicleAct => p.VehicleActs.TryTake(nowMs, _opt.VehicleActsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveVehicleAct car) && OnVehicle(p, car, batch),
+                Snet2Tag.VehicleShape => p.ShapeParts.TryTake(nowMs, _opt.ShapePartsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveVehicleShape piece) && OnShape(p, piece, batch),
+                Snet2Tag.ObjectMove => p.ObjectMoves.TryTake(nowMs, _opt.ObjectMovesPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveObjectMove push) && OnObject(p, push, nowMs, batch),
                 _ => false,
             };
             if (!taken) _refused++;
@@ -147,6 +167,8 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         if (p.LastSeq != 0 && unchecked((int)(m.Seq - p.LastSeq)) <= 0) return false;
         if (m.Move != LiveMove.Normal && Distance(p, m.X, m.Y, m.Z) > _opt.AnchorReachMeters) return false;
         if (Distance(p, m.AimX, m.AimY, m.AimZ) > _opt.AimReachMeters) m = m with { AimX = 0, AimY = 0, AimZ = 0, Flags = m.Flags & ~LivePlayerFlags.DriveBy };
+        if (m.Ride != 0 && (!entities.TryGetAudience(m.Ride, out EntityAudience under) || under.Kind != Snet2EntityKind.Vehicle || under.Bucket != p.Bucket
+            || Distance(p, under.X, under.Y, under.Z) > _opt.RideReachMeters)) m = m with { Ride = 0 };
         p.LastSeq = m.Seq;
         _acts++;
         byte[] wire = Snet2LiveWire.Encode(m with { Player = p.Id });

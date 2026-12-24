@@ -1,3 +1,4 @@
+using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Security;
 
 namespace ScarlettServer.Services;
@@ -6,7 +7,7 @@ namespace ScarlettServer.Services;
 public static partial class ConsoleCommandProcessor
 {
     private static bool TryExecuteOption(
-        string cmd, string arg, ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)
+        string cmd, string arg, string value, ServerApiHost apiHost, ServerConfig config, string? configPath, Action? onUiRefresh)
     {
         switch (cmd)
         {
@@ -26,7 +27,9 @@ public static partial class ConsoleCommandProcessor
                 return true;
 
             case "fullsync":
-                if (arg.Length > 0) Change(() => config.FullSync = IsOn(arg));
+                if (value.Length > 0 && FullSyncParts.Names.Contains(arg, StringComparer.OrdinalIgnoreCase))
+                    Change(() => config.FullSyncWithout = FullSyncParts.With(config.FullSyncWithout, arg, IsOn(value)));
+                else if (arg.Length > 0) Change(() => config.FullSync = IsOn(arg));
                 Report($"FullSync -> {(config.FullSync ? "ON" : "OFF")} {apiHost.UdpRelay?.FormatLive()}");
                 // Characters and vehicles are the ones of the registry: without it only the players are covered.
                 if (config.FullSync && !config.EntityAuthority.Equals("all", StringComparison.OrdinalIgnoreCase)) Report("FullSync: police, NPCs and vehicles also need /entities all");

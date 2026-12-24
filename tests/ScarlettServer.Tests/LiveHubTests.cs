@@ -121,6 +121,109 @@ public sealed class LiveHubTests
         Assert.Equal("vehicles=1/0", _hub.Format().Split(' ')[4]);            // and it is forgotten with the vehicle
     }
 
+    private static byte[] Bent(int points)
+    {
+        byte[] b = new byte[6 + points * 6 + (points > 0 ? 2 : 0)];
+        (b[0], b[1], b[2]) = ((byte)points, (byte)(points >> 8), (byte)(points > 0 ? 1 : 0));
+        return b;
+    }
+
+    /// <summary>Sends the whole shape and gives who heard all of it.</summary>
+    private List<string> Dent(string from, uint net, uint version, byte[] shape)
+    {
+        List<string> heard = [];
+        foreach (LiveVehicleShape piece in LiveShape.Split(net, version, shape)) heard.AddRange(Say(from, Snet2Tag.VehicleShape, Snet2LiveWire.Encode(piece)));
+        return heard;
+    }
+
+    [Fact]
+    public void TheDentsOfAVehicleComeFromItsOwner_WholeAndForLateArrivalsToo()
+    {
+        Enter("A", 0); Enter("B", 20);
+        uint car = Shared(Snet2EntityKind.Vehicle, 1, "B");
+        Assert.Empty(Dent("B", car, 1, Bent(3)));
+        LiveVehicleShape[] pieces = LiveShape.Split(car, 1, Bent(200)).ToArray();
+        Assert.Equal(2, pieces.Length);
+        Assert.Empty(Say("A", Snet2Tag.VehicleShape, Snet2LiveWire.Encode(pieces[1])));    // half of a car is no car
+        Assert.Equal(["B", "B"], Say("A", Snet2Tag.VehicleShape, Snet2LiveWire.Encode(pieces[0])));
+        Assert.Empty(Dent("A", car, 1, Bent(3)));                    // the same number again
+        Assert.Empty(Dent("A", car, 2, [9, 0, 1, 0, 0, 0, 1]));      // it is not a shape
+        Assert.Equal(["B"], Dent("A", car, 3, Bent(0)));             // repaired
+
+        Enter("C", 30);
+        _registry.Tick(_now += 500);
+        Assert.True(_registry.TryGet(car, out EntityView e));
+        Assert.DoesNotContain(_hub.Tick(_now += 600).Messages, m => m.Tag == (byte)Snet2Tag.VehicleShape);
+        _registry.HandleState("C", [new Snet2EntityStateItem(car, e.OwnerEpoch, Snet2EntityStateKind.Ready)], _now);
+        EntityOutboundMessage told = Assert.Single(_hub.Tick(_now += 600).Messages);
+        Assert.Equal(("C", (byte)Snet2Tag.VehicleShape, true), (told.PlayerId, told.Tag, told.Reliable));
+        Assert.True(_hub.Tick(_now += 600).IsEmpty);
+        Assert.Contains("shapes=2/1", _hub.Format());
+        _registry.SetMode(EntityAuthorityMode.Off);
+        _hub.Tick(_now += 600);
+        Assert.Contains("shapes=2/0", _hub.Format());
+    }
+
+    [Fact]
+    public void AnObjectHasOneHandAtATime_AndStaysWhereItWasLeft()
+    {
+        Enter("A", 0); Enter("B", 10);
+        List<string> Push(string from, uint seq, double x, bool rest = false) =>
+            Say(from, Snet2Tag.ObjectMove, Snet2LiveWire.Encode(new LiveObjectMove { Seq = seq, Rest = rest, Model = 0x99, HomeX = 5, X = x }));
+        Assert.Equal(["B"], Push("A", 1, 5.2));
+        Assert.Empty(Push("A", 1, 5.3));
+        Assert.Empty(Push("B", 1, 5.1));                             // A is moving it
+        Assert.Equal(["B"], Push("A", 2, 6, rest: true));
+        Assert.Equal(["A"], Push("B", 2, 6.4));                      // now it is the turn of B
+        Assert.Empty(Push("A", 3, 200));                             // nobody pushes that far
+        Enter("C", 30);
+        Assert.True(_hub.Tick(_now += 500).IsEmpty);                 // it is still moving
+        var late = _hub.Tick(_now += 600).Messages.Select(m => { Assert.True(Snet2LiveWire.TryDecode(m.Payload, out LiveObjectMove o)); return (m.PlayerId, o.X, o.Rest); }).Order().ToList();
+        Assert.Equal([("A", 6.4, true), ("C", 6.4, true)], late);    // the last message of B never arrived
+        Assert.True(_hub.Tick(_now += 600).IsEmpty);
+    }
+
+    [Fact]
+    public void OnlyAVehicleThatIsNearCanCarryAPlayer()
+    {
+        Enter("A", 0); Enter("B", 20);
+        uint car = Shared(Snet2EntityKind.Vehicle, 1, "B");
+        uint Ride(string from, uint seq, uint on)
+        {
+            EntityOutboundBatch b = _hub.Handle(from, new Snet2Tlv((byte)Snet2Tag.PlayerAct, Snet2LiveWire.Encode(new LivePlayerAct { Seq = seq, Ride = on, RideZ = 1 })), _now);
+            Assert.True(Snet2LiveWire.TryDecode(Assert.Single(b.Messages).Payload, out LivePlayerAct act));
+            return act.Ride;
+        }
+        Assert.Equal(car, Ride("A", 1, car));
+        Assert.Equal(0u, Ride("A", 2, 0xE0009999));
+        Enter("A", 300);
+        Assert.Equal(0u, Ride("A", 3, car));
+    }
+
+    [Fact]
+    public void WhoeverIsAboutToHitACarTakesIt_ButOnlyFromTheWheel()
+    {
+        Enter("A", 0); Enter("B", 20);
+        uint car = Shared(Snet2EntityKind.Vehicle, 1, "B");
+        _now += 3000;
+        bool Take(string id) { _registry.HandleClaim(id, new Snet2OwnerClaimReq { NetId = car, RequestId = 1, Reason = Snet2OwnerClaimReason.Impact }, _now); _registry.TryGet(car, out EntityView e); return e.Owner == id; }
+        Assert.False(Take("B"));                                     // on foot
+        uint own = Spawn("B", 20, Snet2EntityKind.Vehicle, 5).NetId;
+        _registry.UpdatePeer(new EntityPeerUpdate("B", 0, 20, 0, 0, 0, own, Capable: true, IsBot: false, Wanted: 0), _now);
+        Assert.True(Take("B"));
+        Assert.False(Take("A"));
+    }
+
+    [Fact]
+    public void ThePartsAreSwitchedByName()
+    {
+        Assert.Equal(LiveParts.Dents | LiveParts.Rooms, FullSyncParts.Off("rooms, Dents,nothing"));
+        Assert.Equal("dents,rooms", FullSyncParts.With("rooms", "dents", on: false));
+        Assert.Equal("rooms", FullSyncParts.With("dents,rooms", "DENTS", on: true));
+        Assert.Equal(LiveParts.None, FullSyncParts.Off(null));
+        Assert.Equal(8, FullSyncParts.Names.Count);
+    }
+
     [Fact]
     public void TheCharactersOfOneGameHurtAnotherPlayer_WithinReason()
     {

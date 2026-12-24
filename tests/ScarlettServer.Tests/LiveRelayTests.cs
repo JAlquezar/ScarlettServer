@@ -93,6 +93,13 @@ public sealed class LiveRelayTests
             await old.For(200);
             Assert.Empty(old.Acts("a"));  // a client that does not answer keeps receiving only what it understands
 
+            // Only one part of it, with everybody inside.
+            Assert.True(ConsoleCommandProcessor.TryExecute("/fullsync dents off", srv.Host, srv.Config, path));
+            await Task.WhenAll(a.Until(() => a.Offer is { On: true, Off: LiveParts.Dents }), b.Until(() => b.Offer is { On: true, Off: LiveParts.Dents }));
+            Assert.Equal("dents", ServerConfigStore.Load(path).FullSyncWithout);
+            Assert.True(ConsoleCommandProcessor.TryExecute("/fullsync dents on", srv.Host, srv.Config, path));
+            await a.Until(() => a.Offer is { On: true, Off: LiveParts.None });
+
             Assert.True(ConsoleCommandProcessor.TryExecute("/fullsync off", srv.Host, srv.Config, path));
             Assert.False(ServerConfigStore.Load(path).FullSync);
             await Task.WhenAll(a.Until(() => a.Offer is { On: false }), b.Until(() => b.Offer is { On: false }));

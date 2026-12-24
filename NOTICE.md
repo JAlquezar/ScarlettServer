@@ -121,3 +121,9 @@ Full synchronization (v2.5.24):
 Clothes piece by piece (v2.5.25):
 - 2026-12-23: Conceptual review of VI-MP 0.3.8 (GPL-3.0, commit `d612a6c3`). Idea considered: telling what the character really
   wears, each piece with its variant. The format is an extension of our own message. No code, text or constants were copied.
+
+Dents, pushed objects and crashes (v2.5.26):
+- 2026-12-24: Second conceptual review of VI-MP 0.3.8 (GPL-3.0, commit `d612a6c3`). Ideas considered: sharing the shape of the
+  body of a vehicle, and letting whoever is about to hit an empty vehicle have it a moment before. The messages, the limits,
+  what the server keeps and its checks are our own. `LiveShape`, `LiveHub.Shapes` and `FullSyncParts` are an original Apache-2.0
+  implementation. No code, text, constants or assets were copied.

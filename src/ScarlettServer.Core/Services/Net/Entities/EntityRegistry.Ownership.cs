@@ -15,9 +15,12 @@ public sealed partial class EntityRegistry
             if (Same(e.Owner, p.Id)) return batch;
 
             bool wheelTaken = e.HasDriver || e.PedSeats.ContainsKey(0);
-            double reach = claim.Reason == Snet2OwnerClaimReason.DriverSeat ? _opt.SeatReachMeters : _opt.InteractReachMeters;
-            bool wait = claim.Reason != Snet2OwnerClaimReason.DriverSeat && nowMs - e.OwnerSinceMs < _opt.TransferCooldownMs;
+            bool impact = claim.Reason == Snet2OwnerClaimReason.Impact;
+            double reach = claim.Reason == Snet2OwnerClaimReason.DriverSeat ? _opt.SeatReachMeters : impact ? _opt.ImpactReachMeters : _opt.InteractReachMeters;
+            bool wait = claim.Reason != Snet2OwnerClaimReason.DriverSeat && nowMs - e.OwnerSinceMs < (impact ? _opt.ImpactCooldownMs : _opt.TransferCooldownMs);
+            // Whoever is about to hit it with a car simulates the crash. A driver of the game goes along with the car.
             bool allowed = claim.Reason is Snet2OwnerClaimReason.DriverSeat ? !e.HasDriver
+                : impact ? p.SeatNetId != 0 && p.Seat == 0 && p.SeatNetId != e.NetId && e.Players.Count == 0 && !wait
                 : claim.Reason is Snet2OwnerClaimReason.Interaction && !wheelTaken && e.Players.Count == 0 && !wait;
             if (allowed && e.Kind == Snet2EntityKind.Vehicle && e.Ready.Contains(p.Id) && Distance(e, p) <= reach)
                 SetOwner(e, p.Id, Snet2OwnerTransferReason.Claim, nowMs, batch);

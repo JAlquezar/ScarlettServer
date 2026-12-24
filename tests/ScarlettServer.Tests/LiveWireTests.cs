@@ -10,6 +10,7 @@ public sealed class LiveWireTests
     {
         Player = "p1", Seq = 9, Move = LiveMove.Climb, Flags = LivePlayerFlags.Reload | LivePlayerFlags.Horn, Jumps = 1, Climbs = 2, Reloads = 3, Strikes = 255,
         X = 1.5, Y = -2.25, Z = 30, Heading = Math.PI, Strike = 0xAABBCCDD, TargetPlayer = "p2", TargetNet = 0xE0000001, Scenario = 5, AimX = 10, AimY = 20, AimZ = -1,
+        Wet = 200, Ride = 0xE0000003, RideX = 0.5, RideY = -1.25, RideZ = 1, RideTurn = Math.PI / 2,
     };
 
     private static readonly LiveWorldEvent Event = new()
@@ -28,23 +29,36 @@ public sealed class LiveWireTests
     };
 
     private static readonly LiveNpcHit Hit = new(0xE0000002, "p2", 50, 25);
+    /// <summary>One point, one group and one lost part.</summary>
+    private static readonly byte[] Bent = Convert.FromHexString("010001000100" + "0a00f6ff2c01" + "0100" + "44332211");
+    private static readonly LiveObjectMove Push = new()
+    {
+        Player = "p1", Seq = 6, Rest = true, Model = 0x1122334455667788, HomeX = 1, HomeY = 2, HomeZ = 3, X = 1.5, Y = 2.5, Z = 3.5, Pitch = 10, Roll = -20, Yaw = 90,
+    };
 
     [Fact]
     public void BothSidesWriteTheSameBytes()
     {
-        Assert.Equal("010107000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7))));
-        Assert.Equal("02703109000000021200010203ffdc05000036f7ffff307500000080ddccbbaa027032010000e00500000010270000204e000018fcffff", Hex(Snet2LiveWire.Encode(Act)));
+        Assert.Equal("02010700000003000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.Blows))));
+        Assert.Equal("02703109000000021200010203ffdc05000036f7ffff307500000080ddccbbaa027032010000e00500000010270000204e000018fcffffc8030000e0320083ff64000040", Hex(Snet2LiveWire.Encode(Act)));
         Assert.Equal("0270310300000002c80000008877665544332211e8030000d0070000b80b000096006aff1900", Hex(Snet2LiveWire.Encode(Event)));
         Assert.Equal("020000e00400000003000601320000004d00000002703200000000a00f00008813000070170000", Hex(Snet2LiveWire.Encode(Npc)));
         Assert.Equal("020000e0027032320000001900", Hex(Snet2LiveWire.Encode(Hit)));
         Assert.Equal("030000e00800000001010000ff000000008001080cc8", Hex(Snet2LiveWire.Encode(Car)));
+        Assert.Equal("030000e0090000000001" + Hex(Bent), Hex(Snet2LiveWire.Encode(Assert.Single(LiveShape.Split(0xE0000003, 9, Bent)))));
+        Assert.Equal("02703106000000018877665544332211e8030000d0070000b80b0000dc050000c4090000ac0d0000e80330f82823", Hex(Snet2LiveWire.Encode(Push)));
     }
 
     [Fact]
     public void WhatIsWrittenIsReadBack()
     {
         Assert.True(Snet2LiveWire.TryDecode(Snet2LiveWire.Encode(Act), out LivePlayerAct act));
-        Assert.Equal(Act with { Heading = act.Heading }, act);
+        Assert.Equal(Act with { Heading = act.Heading, RideTurn = act.RideTurn }, act);
+        Assert.Equal(Math.PI / 2, act.RideTurn, 3);
+        Assert.True(Snet2LiveWire.TryDecode(Snet2LiveWire.Encode(Act with { Ride = 0 }), out act));
+        Assert.Equal((0u, 0.0), (act.Ride, act.RideY));
+        Assert.True(Snet2LiveWire.TryDecode(Snet2LiveWire.Encode(Push), out LiveObjectMove push));
+        Assert.Equal(Push, push);
         Assert.Equal(Math.PI, act.Heading, 3);
         Assert.True(Snet2LiveWire.TryDecode(Snet2LiveWire.Encode(Event), out LiveWorldEvent e));
         Assert.Equal(Event, e);
@@ -65,11 +79,44 @@ public sealed class LiveWireTests
         for (int n = 0; n < e.Length; n++) Assert.False(Snet2LiveWire.TryDecode(e.AsSpan(0, n), out LiveWorldEvent _));
         for (int n = 0; n < car.Length; n++) Assert.False(Snet2LiveWire.TryDecode(car.AsSpan(0, n), out LiveVehicleAct _));
         for (int n = 0; n < npc.Length; n++) Assert.False(Snet2LiveWire.TryDecode(npc.AsSpan(0, n), out LiveNpcAct _));
+        byte[] move = Snet2LiveWire.Encode(Push);
+        for (int n = 0; n < move.Length; n++) Assert.False(Snet2LiveWire.TryDecode(move.AsSpan(0, n), out LiveObjectMove _));
         act[7] = 99;  // a movement that does not exist
         e[7] = 0;
         Assert.False(Snet2LiveWire.TryDecode(act, out LivePlayerAct _));
         Assert.False(Snet2LiveWire.TryDecode(e, out LiveWorldEvent _));
         Assert.False(Snet2LiveWire.TryDecode((byte[])[0, 1, 0, 0, 0, 0], out LiveHello _));
+        Assert.True(Snet2LiveWire.TryDecode((byte[])[1, 1, 7, 0, 0, 0], out LiveHello old));   // a client of before
+        Assert.Equal(1, old.Version);
+        Assert.False(Snet2LiveWire.TryDecode((byte[])[2, 1, 7, 0, 0, 0], out LiveHello _));
+    }
+
+    [Fact]
+    public void TheShapeOfAVehicleIsJoinedAndCheckedAsAWhole()
+    {
+        byte[] big = new byte[6 + 400 * 6 + 5 * 2];
+        (big[0], big[1], big[2]) = (400 & 255, 400 >> 8, 5);
+        for (int i = 6; i < 6 + 400 * 6; i++) big[i] = (byte)i;
+        for (int i = 0; i < 5; i++) big[6 + 400 * 6 + i * 2] = (byte)(i * 3);
+        Assert.True(LiveShape.IsValid(big));
+        List<LiveVehicleShape> pieces = LiveShape.Split(1, 7, big).ToList();
+        Assert.Equal(3, pieces.Count);
+        var joined = new LiveShapeBuilder(7, pieces.Count);
+        Assert.Null(joined.Add(pieces[2]));
+        Assert.Null(joined.Add(pieces[0]));
+        Assert.Null(joined.Add(pieces[0]));
+        Assert.Equal(big, joined.Add(pieces[1]));
+        Assert.True(LiveShape.IsValid(new byte[6]));                   // repaired
+        Assert.True(LiveShape.IsValid(Bent));
+        Assert.False(LiveShape.IsValid(big.AsSpan(0, big.Length - 1)));
+        Assert.False(LiveShape.IsValid((byte[])[1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0]));   // points that belong to nobody
+        Assert.False(LiveShape.IsValid([255, 255, 1, 0, 0, 0]));
+        big[^4] = 1;                                                   // the groups are not in order
+        Assert.False(LiveShape.IsValid(big));
+        byte[] wire = Snet2LiveWire.Encode(pieces[0]);
+        Assert.False(Snet2LiveWire.TryDecode(wire.AsSpan(0, 10), out LiveVehicleShape _));
+        wire[8] = 3;                                                   // piece 3 of 3
+        Assert.False(Snet2LiveWire.TryDecode(wire, out LiveVehicleShape _));
     }
 
     [Fact]

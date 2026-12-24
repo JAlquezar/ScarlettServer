@@ -10,14 +10,17 @@ public sealed partial class ScarlettUdpRelay
     private uint _liveGeneration = (uint)Random.Shared.Next(1, int.MaxValue);
 
     public bool FullSync => _live is not null;
-    public string FormatLive() => _live?.Format() ?? "";
+    public LiveParts FullSyncOff { get; private set; }
+    public string FormatLive() => _live is not { } hub ? "" : FullSyncOff == LiveParts.None ? hub.Format() : $"without={FullSyncOff} {hub.Format()}";
 
     /// <summary>Takes effect at once, also with players inside.</summary>
-    public void SetFullSync(bool on)
+    /// <param name="off">Parts that stay switched off.</param>
+    public void SetFullSync(bool on, LiveParts off = LiveParts.None)
     {
         lock (_liveGate)
         {
-            if (on == (_live is not null)) return;
+            if (on == (_live is not null) && (!on || off == FullSyncOff)) return;
+            FullSyncOff = off;
             _live = on ? new LiveHub(_entities) : null;
             _liveGeneration++;
             _entities.AcceptPursuit = on;
@@ -34,7 +37,7 @@ public sealed partial class ScarlettUdpRelay
             _live?.RemovePeer(peer.PlayerId);
             if (_snet2 is null || _udp is null || !_snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? sess) || sess is null) return;
             _snet2.SendReliableToSession(sess, new UdpSnet2Sink(_udp, this), (byte)Snet2Tag.LiveHello,
-                Snet2LiveWire.Encode(new LiveHello(_live is not null, _liveGeneration)), Environment.TickCount64);
+                Snet2LiveWire.Encode(new LiveHello(_live is not null, _liveGeneration, FullSyncOff)), Environment.TickCount64);
         }
     }
 

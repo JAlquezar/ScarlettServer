@@ -184,6 +184,20 @@ public sealed class LiveHubTests
     }
 
     [Fact]
+    public void WhoeverCountsAgainFromTheBeginning_CanStillPushWhatItPushedBefore()
+    {
+        Enter("A", 0); Enter("B", 10);
+        List<string> Push(uint seq, double x, double homeZ = 0) =>
+            Say("A", Snet2Tag.ObjectMove, Snet2LiveWire.Encode(new LiveObjectMove { Seq = seq, Rest = true, Model = 0x99, HomeX = 5, HomeZ = homeZ, X = x, Z = homeZ }));
+        Assert.Equal(["B"], Push(500_000, 6));
+        Assert.Empty(Push(9, 7));
+        _hub.Listen("A");                                            // its computer was started again
+        Assert.Equal(["B"], Push(9, 7));
+        Assert.Equal(["B"], Push(10, 5, homeZ: 0.5));                // the box on top of it is another one
+        Assert.Contains("moved=3/2", _hub.Format());
+    }
+
+    [Fact]
     public void OnlyAVehicleThatIsNearCanCarryAPlayer()
     {
         Enter("A", 0); Enter("B", 20);

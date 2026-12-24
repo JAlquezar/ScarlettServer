@@ -25,7 +25,7 @@ public sealed record LiveOptions
     public double BrokenForgetMeters { get; init; } = 220;
     public int BrokenKeepMs { get; init; } = 600_000;
     /// <summary>Pieces of shapes of vehicles: a crash among several cars is a few of them.</summary>
-    public int ShapePartsPerSecond { get; init; } = 60;
+    public int ShapePartsPerSecond { get; init; } = 120;
     public int ObjectMovesPerSecond { get; init; } = 120;
     /// <summary>How far from its author a pushed object may be, and how far from its place.</summary>
     public double PushReachMeters { get; init; } = 80;
@@ -118,6 +118,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
             // It may count again from the beginning, and its first news would seem old.
             foreach ((uint netId, Car car) in _cars.ToList()) if (car.Owner == id) _cars[netId] = car with { Owner = "" };
             foreach ((uint netId, Shape shape) in _shapes.ToList()) if (shape.Owner == id) _shapes[netId] = shape with { Owner = "" };
+            foreach (Moved o in _moved) if (o.Author == id) o.Author = "";
         }
     }
 

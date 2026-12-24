@@ -712,6 +712,24 @@ public sealed class EntityRegistryTests
     }
 
     [Fact]
+    public void NpcDriver_IsOnlyTakenByWhoeverIsBesideIt()
+    {
+        (EntityRegistry r, uint car) = TrafficOfA(EntityAuthorityMode.Traffic);
+        uint ped = Spawn(r, "A", 50, origin: Snet2EntityOrigin.Ambient, kind: Snet2EntityKind.Ped, request: 2, flags: Snet2SpawnFlags.Seated).NetId;
+        Pose(r, "A", car, 1, 1, 50, seats: [new Snet2SeatOccupant { Seat = 0, OccupantKind = 1, EntityNetId = ped }]);
+        uint own = Spawn(r, "B", 20, request: 7).NetId;
+        Tick(r, 3000);
+        bool Take(double x)
+        {
+            Place(r, "B", x, seat: 0, veh: own);
+            r.HandleClaim("B", new Snet2OwnerClaimReq { NetId = car, RequestId = 1, Reason = Snet2OwnerClaimReason.Impact }, _now);
+            return See(r, car).Owner == "B";
+        }
+        Assert.False(Take(20));
+        Assert.True(Take(42));
+    }
+
+    [Fact]
     public void NpcDriver_LosesTheSeatToAPlayer()
     {
         (EntityRegistry r, uint car) = TrafficOfA(EntityAuthorityMode.Traffic);

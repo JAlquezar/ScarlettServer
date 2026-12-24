@@ -16,9 +16,10 @@ public sealed partial class EntityRegistry
 
             bool wheelTaken = e.HasDriver || e.PedSeats.ContainsKey(0);
             bool impact = claim.Reason == Snet2OwnerClaimReason.Impact;
-            double reach = claim.Reason == Snet2OwnerClaimReason.DriverSeat ? _opt.SeatReachMeters : impact ? _opt.ImpactReachMeters : _opt.InteractReachMeters;
+            double reach = claim.Reason == Snet2OwnerClaimReason.DriverSeat ? _opt.SeatReachMeters : impact && !wheelTaken ? _opt.ImpactReachMeters : impact ? _opt.SeatReachMeters : _opt.InteractReachMeters;
             bool wait = claim.Reason != Snet2OwnerClaimReason.DriverSeat && nowMs - e.OwnerSinceMs < (impact ? _opt.ImpactCooldownMs : _opt.TransferCooldownMs);
-            // Whoever is about to hit it with a car simulates the crash. A driver of the game goes along with the car.
+            // Whoever is about to hit it with a car simulates the crash. With a driver of the game inside, only whoever is already
+            // beside it: that driver does not go on driving in another game.
             bool allowed = claim.Reason is Snet2OwnerClaimReason.DriverSeat ? !e.HasDriver
                 : impact ? p.SeatNetId != 0 && p.Seat == 0 && p.SeatNetId != e.NetId && e.Players.Count == 0 && !wait
                 : claim.Reason is Snet2OwnerClaimReason.Interaction && !wheelTaken && e.Players.Count == 0 && !wait;

@@ -69,7 +69,9 @@ public sealed partial class LiveHub
     private bool OnObject(Peer p, LiveObjectMove m, long nowMs, EntityOutboundBatch batch)
     {
         if (Distance(p, m.X, m.Y, m.Z) > _opt.PushReachMeters || Meters(m.HomeX, m.HomeY, m.HomeZ, m.X, m.Y, m.Z) > _opt.PushedAwayMeters) return false;
-        Moved? one = _moved.Find(o => o.Bucket == p.Bucket && o.Last.Model == m.Model && Meters(o.Last.HomeX, o.Last.HomeY, o.Last.HomeZ, m.HomeX, m.HomeY, m.HomeZ) < 0.5);
+        // The same as in the game: two boxes of a pile are half a metre apart.
+        double Away(Moved o) => Meters(o.Last.HomeX, o.Last.HomeY, o.Last.HomeZ, m.HomeX, m.HomeY, m.HomeZ);
+        Moved? one = _moved.Where(o => o.Bucket == p.Bucket && o.Last.Model == m.Model && Away(o) < 0.25).MinBy(Away);
         if (one is null)
         {
             if (_moved.Count >= _opt.BrokenObjects) _moved.RemoveAt(0);

@@ -2,6 +2,8 @@
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
+**Website:** https://scarlett.jalquezar.com · **Community and support:** [Discord](https://discord.gg/QuKAtzvj3Q)
+
 - **Zero external NuGet dependencies** across `ScarlettServer.Core` (`.NET 8`), `ScarlettServer.Headless` (Linux `x64`/`arm64`, Windows `x64`, macOS `arm64`/`x64`), and optional Windows WPF Desktop UI.
 - **Zero dependency on Menyoo or external mods** in core mode: uses `ScarlettUdpRelay` (async UDP peer relay built in C#), `PlayerDatabase`, `ModerationService`, `ServerModsService`, and `AdminCommandQueue`.
 - **Does a dedicated 2nd PC need GTA 6 installed?** **No.** A dedicated server PC does **not** need the ~121 GB game files or a high-end GPU. It only needs Windows 10/11 + **.NET 8 Desktop Runtime** (or a self-contained build) and open TCP/UDP ports (or a virtual LAN such as Tailscale / ZeroTier).

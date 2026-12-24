@@ -79,6 +79,8 @@ public enum Snet2EntityDamageKind : byte
     Engine = 3,
     Tyre = 4,
     Window = 5,
+    /// <summary>It blew up in the game of whoever hit it. One message, however much was left to it.</summary>
+    Wreck = 6,
 }
 
 [Flags]

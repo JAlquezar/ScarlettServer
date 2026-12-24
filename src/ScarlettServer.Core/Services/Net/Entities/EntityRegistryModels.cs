@@ -49,7 +49,8 @@ public sealed record EntityRegistryOptions
 
     public int SpawnsPerSecond { get; init; } = 12;
     public int ClaimsPerSecond { get; init; } = 10;
-    public int DamagePerSecond { get; init; } = 20;
+    /// <summary>One explosion among parked cars is many hits at the same time.</summary>
+    public int DamagePerSecond { get; init; } = 60;
     public int StatesPerSecond { get; init; } = 40;
     public int SnapshotsPerSecond { get; init; } = 1500;
 }

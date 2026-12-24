@@ -260,7 +260,7 @@ public static partial class Snet2EntityCodecs
         n = default!;
         var r = new Reader(b);
         if (!r.U32(out uint netId) || !r.U32(out uint weapon) || !r.U16(out ushort amount) ||
-            !r.U8(out byte kind) || kind is < 1 or > 5 || !r.U8(out byte component) || !r.PeerId(out string attacker))
+            !r.U8(out byte kind) || kind is < 1 or > (byte)Snet2EntityDamageKind.Wreck || !r.U8(out byte component) || !r.PeerId(out string attacker))
         {
             return false;
         }

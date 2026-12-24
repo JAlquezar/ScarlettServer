@@ -758,7 +758,8 @@ public sealed class EntityRegistryTests
         Assert.False(Goes("B"));                                 // A is inside
         Place(r, "A", 0);
         Assert.True(Goes("B"));
-        Assert.True(Enumerable.Range(0, 60).Count(_ => Goes("B")) < 20);
+        Assert.True(Goes("B", Snet2EntityDamageKind.Wreck));
+        Assert.InRange(Enumerable.Range(0, 200).Count(_ => Goes("B")), 40, 59);  // an explosion is many hits at once, but not without end
     }
 
     [Fact]

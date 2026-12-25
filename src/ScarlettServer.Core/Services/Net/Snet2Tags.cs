@@ -38,6 +38,8 @@ public enum Snet2Tag : byte
     Pong = 0x02,
     ReliableFrame = 0x03,
     ReliableAck = 0x04,
+    /// <summary>The player leaves now. Empty. The client sends it three times; the first one closes the session.</summary>
+    Goodbye = 0x05,
     NodeMovement = 0x10,
     NodeVehicleDamage = 0x11,
     NodeAppearance = 0x12,

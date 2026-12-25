@@ -198,6 +198,28 @@ public sealed class UdpSessionSecurityTests
         Assert.DoesNotContain(await CollectText(bob), t => t.StartsWith("PEERLEFT:", StringComparison.Ordinal) || t.StartsWith("EVENT:leave", StringComparison.Ordinal));
     }
 
+    /// <summary>Same tag and content as in ScarlettLauncher/native/ScarlettNet/selfcheck_wire.cpp.</summary>
+    [Fact]
+    public async Task Goodbye_RemovesThePlayerAtOnce_AndTheSameSessionCanComeBack()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient alice = await srv.EnterAsync("alice", "Alice");
+        Snet2UdpClient bob = await srv.EnterAsync("bob", "Bob", 1);
+        await Collect(bob, 100);
+
+        Assert.Equal(5, (int)Snet2Tag.Goodbye);
+        for (int i = 0; i < 3; i++) await alice.SendAsync(new Snet2Tlv((byte)Snet2Tag.Goodbye, []));
+        List<string> seen = await CollectText(bob, 500);
+        Assert.Single(seen, t => t == "PEERLEFT:alice");
+        Assert.Single(seen, t => t == "EVENT:leave|Alice");
+        Assert.False(srv.Relay.Snet2Transport!.TryGetSessionByPlayerId("alice", out _));
+        Assert.DoesNotContain(srv.Host.WorldSync.GetSnapshot().Entities, e => e.PlayerId == "alice");
+        Assert.True(srv.Relay.Snet2Transport!.TryGetSessionByPlayerId("bob", out _));
+
+        // The game was closed and opened again while the launcher was still on the server.
+        Assert.True(await alice.ConnectAsync(TimeSpan.FromSeconds(3)));
+    }
+
     [Fact]
     public async Task PlainText_IsOffByDefault_AndReachesNobody()
     {

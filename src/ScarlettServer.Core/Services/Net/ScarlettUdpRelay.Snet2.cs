@@ -127,6 +127,9 @@ public sealed partial class ScarlettUdpRelay
         {
             switch ((Snet2Tag)tlv.Tag)
             {
+                case Snet2Tag.Goodbye:
+                    DisconnectPlayer(peer.PlayerId, "left the server");
+                    return;
                 case Snet2Tag.NodeMovement:
                     if (Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv))
                         await RelaySnet2MovementAsync(udp, sink, peer, mv, nowMs, ct);

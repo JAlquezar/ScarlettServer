@@ -19,23 +19,26 @@ public sealed record EntityRegistryOptions
     public double StickyBonusMeters { get; init; } = 30;
     public double MaxCoordinateMeters { get; init; } = 20000;
 
-    public int MaxEntities { get; init; } = 1024;
+    public int MaxEntities { get; init; } = 2048;
     public int PlayerVehiclesPerPeer { get; init; } = 6;
     public int ScriptEntitiesPerBot { get; init; } = 24;
     public int ScriptEntities { get; init; } = 512;
     public int ScriptEntitiesPerResource { get; init; } = 128;
-    public int AmbientVehiclesPerOwner { get; init; } = 40;
-    public int AmbientPedsPerOwner { get; init; } = 40;
+    public int AmbientVehiclesPerOwner { get; init; } = 64;
+    public int AmbientPedsPerOwner { get; init; } = 64;
     public int PursuitVehiclesPerOwner { get; init; } = 10;
     public int PursuitPedsPerOwner { get; init; } = 20;
-    public int AmbientVehiclesPerCell { get; init; } = 16;
-    public int AmbientPedsPerCell { get; init; } = 16;
+    public int AmbientVehiclesPerCell { get; init; } = 40;
+    public int AmbientPedsPerCell { get; init; } = 40;
     /// <summary>How much farther than the new one something has to be to give it its place in a full quota.</summary>
     public double AmbientReplaceMeters { get; init; } = 40;
     /// <summary>Closer than this to anybody, a vehicle or a pedestrian never leaves to make room.</summary>
     public double AmbientUnseenMeters { get; init; } = 100;
-    public int AmbientVehiclesPerViewer { get; init; } = 40;
-    public int AmbientPedsPerViewer { get; init; } = 40;
+    /// <summary>Copies of what others simulate. What a player simulates does not count.</summary>
+    public int AmbientVehiclesPerViewer { get; init; } = 60;
+    public int AmbientPedsPerViewer { get; init; } = 60;
+    /// <summary>Of each kind, own and copies together: more than this is too much for one game.</summary>
+    public int AmbientPerGame { get; init; } = 110;
     /// <summary>Of each kind. Somebody whose own traffic fills the budget must still see what the others have nearby.</summary>
     public int AmbientCopiesMin { get; init; } = 16;
     public int CreatesPerPass { get; init; } = 12;

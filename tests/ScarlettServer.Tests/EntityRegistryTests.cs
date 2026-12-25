@@ -637,7 +637,7 @@ public sealed class EntityRegistryTests
     [Fact]
     public void Traffic_WhoeverHasALotOfItsOwn_StillSeesTheNearestOfTheOthers()
     {
-        EntityRegistry r = New(options: new EntityRegistryOptions { AmbientPedsPerViewer = 4, AmbientCopiesMin = 2, AmbientPedsPerOwner = 4 });
+        EntityRegistry r = New(options: new EntityRegistryOptions { AmbientPedsPerViewer = 4, AmbientCopiesMin = 2, AmbientPedsPerOwner = 4, AmbientPerGame = 4 });
         Place(r, "A", 10);
         Place(r, "B", 170); // the next cell
         Tick(r);
@@ -647,6 +647,22 @@ public sealed class EntityRegistryTests
         Tick(r);
         // Its own four already fill the budget, and even so the two nearest ones are there.
         Assert.Equal([true, true, false], others.Select(id => See(r, id).Scope.Contains("A")));
+    }
+
+    [Fact]
+    public void Traffic_OfAFullStreet_IsSharedAndSeenByWhoeverHasTheirOwn()
+    {
+        // As it was with players: one had 65 cars, and of those that the other one had beside them they only saw 16.
+        EntityRegistry r = New(options: new EntityRegistryOptions { SpawnsPerSecond = 1000 });
+        Place(r, "A", 10);
+        Place(r, "B", 170); // the next cell
+        Tick(r);
+        for (uint i = 0; i < 35; i++) Assert.Equal(Snet2SpawnPermitResult.Granted, Spawn(r, "A", 5 + i * 4, origin: Snet2EntityOrigin.Ambient, request: 100 + i).Result);
+        uint[] others = [.. Enumerable.Range(0, 40).Select(i => Spawn(r, "B", 165 + i, origin: Snet2EntityOrigin.Ambient, request: 200 + (uint)i).NetId)];
+        Assert.DoesNotContain(0u, others);
+        for (int i = 0; i < 6; i++) Tick(r);
+        Assert.All(others, id => Assert.Contains("A", See(r, id).Scope));
+        Assert.Equal(75, r.GetAll().Count(e => e.Scope.Contains("B")));
     }
 
     [Fact]

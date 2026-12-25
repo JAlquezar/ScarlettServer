@@ -37,7 +37,7 @@ public sealed partial class EntityRegistry
         var wanted = new HashSet<uint>();
         var ambientVehicles = new List<(double Key, Entity Root)>();
         var ambientPeds = new List<(double Key, Entity Root)>();
-        int vehicles = 0, peds = 0, pedRoom = _opt.AmbientPedsPerViewer;
+        int vehicles = 0, peds = 0, ownVehicles = 0, ownPeds = 0, pedRoom = _opt.AmbientPedsPerViewer;
 
         foreach (Entity e in _entities.Values)
         {
@@ -63,8 +63,8 @@ public sealed partial class EntityRegistry
             (e.Kind == Snet2EntityKind.Vehicle ? ambientVehicles : ambientPeds).Add((meters - (sees ? _opt.StickyBonusMeters : 0), e));
         }
 
-        int vehicleRoom = RoomFor(_opt.AmbientVehiclesPerViewer, vehicles);
-        pedRoom = RoomFor(_opt.AmbientPedsPerViewer, peds);
+        int vehicleRoom = RoomFor(_opt.AmbientVehiclesPerViewer, ownVehicles);
+        pedRoom = RoomFor(_opt.AmbientPedsPerViewer, ownPeds);
         foreach ((_, Entity root) in ambientVehicles.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
             if (vehicles < vehicleRoom) Want(root);
         foreach ((_, Entity root) in ambientPeds.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
@@ -88,7 +88,7 @@ public sealed partial class EntityRegistry
             }
         }
 
-        int RoomFor(int budget, int already) => Math.Max(budget, already + Math.Min(budget, _opt.AmbientCopiesMin));
+        int RoomFor(int budget, int own) => Math.Max(Math.Min(budget, _opt.AmbientCopiesMin), Math.Min(budget, _opt.AmbientPerGame - own));
 
         void Want(Entity root)
         {
@@ -98,8 +98,10 @@ public sealed partial class EntityRegistry
                 if (m.IsAmbient && m.Kind == Snet2EntityKind.Ped)
                 {
                     if (!mine && (peds >= pedRoom || (m.BlockedUntil.TryGetValue(p.Id, out long until) && nowMs < until))) continue;
-                    peds++;
+                    if (mine) ownPeds++;
+                    else peds++;
                 }
+                else if (m.IsAmbient && mine) ownVehicles++;
                 else if (m.IsAmbient) vehicles++;
                 wanted.Add(m.NetId);
             }

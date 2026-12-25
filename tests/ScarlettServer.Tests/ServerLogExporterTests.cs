@@ -64,7 +64,7 @@ public sealed class ServerLogExporterTests
         }
         finally
         {
-            if (Directory.Exists(tmp)) Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 }

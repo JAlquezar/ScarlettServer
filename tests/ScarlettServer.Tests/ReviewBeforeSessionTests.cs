@@ -81,7 +81,7 @@ public sealed class ReviewBeforeSessionTests
             Assert.NotEqual("Mine 2", ServerConfigStore.Load(path).ServerName);
             Assert.StartsWith("{\"serverName\"", File.ReadAllText(path + ".bad"));
         }
-        finally { Directory.Delete(dir, recursive: true); }
+        finally { TestFolder.Delete(dir); }
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class ReviewBeforeSessionTests
             restored.EnsureInitialized();
             Assert.Equal("value", restored.GetKvp("ns", "key"));
         }
-        finally { Directory.Delete(dir, recursive: true); }
+        finally { TestFolder.Delete(dir); }
     }
 
     [Fact]

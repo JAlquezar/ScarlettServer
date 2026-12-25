@@ -157,7 +157,7 @@ public sealed class ConsoleInputTests
             ConsoleCommandProcessor.TryExecute("/help", host, cfg, cfgPath);
             Assert.All(ConsoleCatalog.Commands.Where(c => !c.TerminalOnly), c => Assert.Contains(lines, l => l.Contains("/" + c.Name)));
         }
-        finally { Directory.Delete(root, recursive: true); }
+        finally { TestFolder.Delete(root); }
 
         string repo = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(repo, "locales", "en.json")) || !Directory.Exists(Path.Combine(repo, "src"))) repo = Path.GetDirectoryName(repo)!;

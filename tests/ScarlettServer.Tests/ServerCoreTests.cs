@@ -82,7 +82,7 @@ public sealed class ServerCoreTests
         }
         finally
         {
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class ServerCoreTests
         }
         finally
         {
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -123,7 +123,7 @@ public sealed class ServerCoreTests
         }
         finally
         {
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -167,7 +167,7 @@ public sealed class ServerCoreTests
         }
         finally
         {
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -244,7 +244,7 @@ public sealed class ServerCoreTests
         finally
         {
             host.Stop();
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -302,7 +302,7 @@ public sealed class ServerCoreTests
             host.Bot.Stop(host);
             udp.Stop();
             host.Stop();
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -417,7 +417,7 @@ public sealed class ServerCoreTests
         {
             udp.Stop();
             host.Stop();
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 
@@ -634,7 +634,7 @@ public sealed class ServerCoreTests
             host.Bot.Stop(host);
             udp.Stop();
             host.Stop();
-            Directory.Delete(tmp, recursive: true);
+            TestFolder.Delete(tmp);
         }
     }
 

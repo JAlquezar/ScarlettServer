@@ -117,7 +117,8 @@ public sealed class ScriptWorldTests
             ("rad/fxmanifest.lua", "game 'gta6'\nserver_script 's.lua'\n"), ("rad/s.lua", "NAME, TURN = 'rad', math.pi / 2\n" + script));
         await Say("deg ped 90.000 car 270.000");
         await Say("rad ped 1.571 car 4.712");
-        Assert.True(Said("dialect fivem (game 'gta5')") && Said("dialect gta6 (game 'gta6')"));
+        await Say("dialect fivem (game 'gta5')");  // it is said once the script has run, after what the script prints
+        await Say("dialect gta6 (game 'gta6')");
         Assert.True(Run(srv, "/dialect deg gta6"));
         await Say("deg ped 2.035 car 4.712");  // its 90 are radians now, that come back inside one turn
     }

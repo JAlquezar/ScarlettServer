@@ -81,6 +81,17 @@ public sealed class AntiCheatService
         }
     }
 
+    /// <summary>For so many milliseconds this player may appear anywhere.</summary>
+    public void AllowJumps(string playerId, int ms, DateTimeOffset? nowUtc = null)
+    {
+        lock (_gate)
+        {
+            PlayerAcState st = GetOrAddUnlocked(playerId);
+            DateTimeOffset until = (nowUtc ?? DateTimeOffset.UtcNow).AddMilliseconds(ms);
+            if (until > st.RespawnGraceUntilUtc) st.RespawnGraceUntilUtc = until;
+        }
+    }
+
     public void SetServerGodmode(string playerId, bool enabled)
     {
         if (string.IsNullOrWhiteSpace(playerId)) return;

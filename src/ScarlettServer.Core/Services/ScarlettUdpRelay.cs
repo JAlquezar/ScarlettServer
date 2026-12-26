@@ -153,7 +153,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         foreach (var kv in _peers)
         {
             if (kv.Key == sender.Key || kv.Value.BucketId != sender.BucketId) continue;
-            if (scope > 0 && sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > scope * scope)
+            if (scope > 0 && IsFar(sender, kv.Value, scope * scope))
             {
                 if (kv.Value.LastFarSyncSent.TryGetValue(sender.Key, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0) continue;
                 kv.Value.LastFarSyncSent[sender.Key] = now;
@@ -168,7 +168,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         foreach (var kv in _peers)
         {
             if (kv.Key == sender.Key || kv.Value.BucketId != sender.BucketId) continue;
-            if (scope > 0 && sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > scope * scope) continue;
+            if (scope > 0 && IsFar(sender, kv.Value, scope * scope)) continue;
             await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }
     }

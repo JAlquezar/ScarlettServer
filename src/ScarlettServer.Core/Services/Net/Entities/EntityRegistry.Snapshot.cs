@@ -43,7 +43,7 @@ public sealed partial class EntityRegistry
             foreach (string id in e.Scope)
             {
                 if (Same(id, p.Id) || !_peers.TryGetValue(id, out Peer? viewer)) continue;
-                double meters = Distance(e, viewer);
+                double meters = SeenAt(e, viewer);
                 uint every = meters <= FullRateMeters ? 1u : meters <= HalfRateMeters ? 2u : 4u;
                 if (hasDetails) batch.Add(id, Snet2Tag.EntitySnapshot, payload, reliable: false);
                 else if (s.Sequence % every == 0) batch.AddPose(id, e.NetId, meters, payload);

@@ -95,6 +95,12 @@ public sealed partial class ServerApiHost
             SayInChat = (id, name, text, echo) => UdpRelay?.SayInChat(id, name, text, echo),
             MuteChat = (id, muted) => UdpRelay?.SetChatMuted(id, muted),
             Pvp = Pvp,
+            MuteVoice = (id, on) => { if (on) UdpRelay?.MuteVoice(id); else UdpRelay?.UnmuteVoice(id); },
+            IsVoiceMuted = id => UdpRelay?.IsVoiceMuted(id) ?? false,
+            TempBan = (id, reason) => BanPlayer(id, UdpRelay?.FindPlayer(id)?.Name, null, reason, TimeSpan.FromMinutes(10), includeIp: false, actor: "script"),
+            AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
+            Watch = (id, other) => UdpRelay?.Watch(id, other),
+            OwnWrite = Watcher.Expect,
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
         foreach ((string name, string value, bool replicated) in StandardConvars()) world.Post(() => world.SetConvar(name, value, replicated));
@@ -183,5 +189,8 @@ public sealed partial class ServerApiHost
         public void DeleteAllOf(string resource) => relay()?.DeleteScriptEntities(resource);
         public EntityView? Find(uint netId) => relay() is { } r && r.Entities.TryGet(netId, out EntityView e) ? e : null;
         public IReadOnlyList<EntityView> All() => relay()?.Entities.GetAll() ?? [];
+        public void SetBucket(uint netId, int bucket) => relay()?.Entities.SetBucket(netId, bucket);
+        public void SetEntitySight(uint netId, double metres) => relay()?.Entities.SetEntitySight(netId, metres);
+        public void SetPlayerSight(string playerId, double metres) => relay()?.Entities.SetPlayerSight(playerId, metres);
     }
 }

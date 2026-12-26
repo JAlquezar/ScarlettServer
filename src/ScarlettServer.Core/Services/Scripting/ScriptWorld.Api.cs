@@ -23,6 +23,9 @@ public sealed partial class ScriptWorld
         DefineResources();
         DefineStorage();
         DefineEntities();
+        DefineWeb();
+        DefineConsole();
+        DefineExtras();
         Define("CancelEvent", (ResourceVm _, ref MpReader _) =>
         {
             if (_cancelled.Count > 0) { _cancelled.Pop(); _cancelled.Push(true); }
@@ -191,6 +194,8 @@ public sealed partial class ScriptWorld
             else _s.Log("WARN", "scripts", $"{name}: '{value}' is not on, opt-in, teams or off");
         }
         if (replicated) Broadcast(ConvarMessage(name, value));
+        foreach (uint instance in _convarWatchers.ToArray())
+            if (Find(instance) is { } r) Whisper(r, "#convar", new MpWriter().Array(1).Text(name));
     }
 
     // ---------------------------------------------------------------- what stays saved

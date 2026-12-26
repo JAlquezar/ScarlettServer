@@ -34,6 +34,28 @@ public ref struct MpReader
         return n <= _d.Length - _at ? n : throw Wrong("a list");
     }
 
+    public readonly bool NextIsArray => !End && ((_d[_at] & 0xF0) == 0x90 || _d[_at] is 0xDC or 0xDD);
+
+    /// <summary>False, and nothing read, when it is not a map: an empty table of Lua arrives as a list.</summary>
+    public bool TryReadMapHeader(out int count)
+    {
+        count = 0;
+        if (End || ((_d[_at] & 0xF0) != 0x80 && _d[_at] is not (0xDE or 0xDF))) return false;
+        byte b = Byte();
+        count = (b & 0xF0) == 0x80 ? b & 0x0F : b == 0xDE ? (int)Big(2) : Length(Big(4));
+        return count <= _d.Length - _at ? true : throw Wrong("a map");
+    }
+
+    /// <summary>A text, or a number or a truth written as one.</summary>
+    public string ReadAsText()
+    {
+        byte b = End ? (byte)0xC0 : _d[_at];
+        if (b is 0xC0 or 0xC2 or 0xC3) { _at = Math.Min(_at + 1, _d.Length); return b == 0xC0 ? "" : b == 0xC3 ? "true" : "false"; }
+        if (b is 0xCA or 0xCB) return ReadNumber().ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        if (b <= 0x7F || b >= 0xE0 || b is >= 0xCC and <= 0xD3) return ReadInt().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return ReadString();
+    }
+
     public string ReadString() => Encoding.UTF8.GetString(ReadBytes());
 
     /// <summary>Text or binary, without decoding it.</summary>

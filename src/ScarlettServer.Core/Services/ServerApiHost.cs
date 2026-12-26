@@ -150,6 +150,7 @@ public sealed partial class ServerApiHost : IDisposable
     {
         LogEntry entry = Logs.WriteLog(level, category, message);
         Log?.Invoke(entry.Formatted);
+        _world?.ConsoleSaid(category, entry.Formatted);
     }
 
     public void Start(ServerConfig config)

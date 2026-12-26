@@ -73,13 +73,6 @@ public sealed partial class ScriptWorld
 
     private void DefineHud()
     {
-        Define("GetRegisteredCommands", (ResourceVm _, ref MpReader _) =>
-        {
-            Command[] all = _commands.Values.OrderBy(c => c.Name, StringComparer.Ordinal).ToArray();
-            var w = new MpWriter().Array(1).Array(all.Length);
-            foreach (Command c in all) w.Map(3).Text("name").Text(c.Name).Text("resource").Text(Find(c.Instance)?.Vm.Name ?? "").Text("arity").Int(-1);
-            return w.ToArray();
-        });
         Define("SetPlayerChatMuted", (ResourceVm _, ref MpReader a) =>
         {
             Member? m = PlayerAt(ref a);

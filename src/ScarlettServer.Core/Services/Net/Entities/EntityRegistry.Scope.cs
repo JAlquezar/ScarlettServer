@@ -53,11 +53,8 @@ public sealed partial class EntityRegistry
                 if (nowMs < until) continue;
                 e.BlockedUntil.Remove(p.Id);
             }
-            double meters = Distance(e, p);
-            double limit = e.IsAmbient
-                ? (sees ? _opt.AmbientExitMeters : _opt.AmbientEnterMeters)
-                : (sees ? _opt.PlayerExitMeters : _opt.PlayerEnterMeters);
-            if (meters > limit) continue;
+            double meters = SeenAt(e, p);
+            if (meters > SightOf(e, p, sees)) continue;
             if (!e.IsAmbient) { Want(e); continue; }
             // Whatever is already there counts as closer, so two at the edge do not take turns.
             (e.Kind == Snet2EntityKind.Vehicle ? ambientVehicles : ambientPeds).Add((meters - (sees ? _opt.StickyBonusMeters : 0), e));

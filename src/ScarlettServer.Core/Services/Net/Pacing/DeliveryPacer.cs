@@ -50,6 +50,7 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
         public readonly List<Snet2Tlv> Details = [];
         public double Allowance;
         public long LastTurnMs = -1, NextFarMs;
+        public string? Watched;
     }
 
     private struct Heard
@@ -196,7 +197,8 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
         // Somebody that has not said where they are hears about everybody, like without turns.
         bool placed = me.Version != 0 && scope > 0;
         IEnumerable<Player> candidates = _players.Values;
-        if (placed && !farPass)
+        Player? watched = me.Watched is { } id && _players.TryGetValue(id, out Player? other1) && !other1.Gone && other1.Bucket == bucket ? other1 : null;
+        if (placed && !farPass && watched is null)
         {
             _near.Clear();
             _grid.Near(bucket, me.X, me.Y, scope, _near);
@@ -209,9 +211,13 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
             if (known && heard.Version == other.Version) continue;
             long waited = known ? nowMs - heard.AtMs : long.MaxValue / 2;
             double meters = placed ? Distance(me, other) : _opt.MidMeters;
+            if (watched is not null) meters = Math.Min(meters, Distance(watched, other));
             AddIfDue(other, 0, other.Payload, placed && meters > scope ? _opt.OutOfScopeMs : IntervalAt(meters), waited, other.ArrivedMs, nowMs);
         }
     }
+
+    /// <summary>This player also gets what is around another one, at the rate of somebody who is there. With null, no more.</summary>
+    public void Watch(string playerId, string? watched) { lock (_gate) Of(playerId).Watched = watched; }
 
     private int IntervalAt(double meters) => meters <= _opt.NearMeters ? 0 : meters <= _opt.MidMeters ? _opt.MidMs : _opt.FarMs;
 

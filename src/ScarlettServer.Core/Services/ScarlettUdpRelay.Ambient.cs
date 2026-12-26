@@ -179,7 +179,7 @@ public sealed partial class ScarlettUdpRelay
                 {
                     if (kv.Key == sender.Key || kv.Value.BucketId != sender.BucketId)
                         continue;
-                    if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > radiusSq)
+                    if (IsFar(sender, kv.Value, radiusSq))
                         continue;
                     await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
                 }
@@ -215,7 +215,7 @@ public sealed partial class ScarlettUdpRelay
         {
             if (kv.Key == sender.Key || kv.Value.BucketId != sender.BucketId)
                 continue;
-            if (sender.HasPos && kv.Value.HasPos && DistanceSq(sender, kv.Value) > maxSq)
+            if (IsFar(sender, kv.Value, maxSq))
                 continue;
             await DeliverPeerDatagramAsync(udp, kv.Value, buffer, ct);
         }

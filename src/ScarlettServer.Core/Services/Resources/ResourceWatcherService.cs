@@ -20,6 +20,26 @@ public sealed class ResourceWatcherService : IDisposable
         _onResourceChanged = onResourceChanged;
     }
 
+    private readonly Dictionary<string, long> _expected = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The server itself is about to write this file: whoever is using it does not have to start again.</summary>
+    public void Expect(string fullPath)
+    {
+        long now = Environment.TickCount64;
+        lock (_gate)
+        {
+            foreach (string old in _expected.Where(e => now - e.Value > 5000).Select(e => e.Key).ToArray()) _expected.Remove(old);
+            _expected[Path.GetFullPath(fullPath)] = now;
+        }
+    }
+
+    /// <summary>The file, or a folder that had to be made for it.</summary>
+    private bool IsExpected(string path)
+    {
+        long now = Environment.TickCount64;
+        return _expected.Any(e => now - e.Value <= 5000 && (e.Key.Equals(path, StringComparison.OrdinalIgnoreCase) || e.Key.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)));
+    }
+
     public bool IsWatching => _watcher is { EnableRaisingEvents: true };
 
     public void Start()
@@ -63,6 +83,7 @@ public sealed class ResourceWatcherService : IDisposable
 
         lock (_gate)
         {
+            if (IsExpected(Path.GetFullPath(fullPath))) return;
             _pending[resourceFolder] = DateTimeOffset.UtcNow;
             _debounceTimer ??= new Timer(_ => FlushPending(), null, 350, Timeout.Infinite);
             _debounceTimer.Change(350, Timeout.Infinite);

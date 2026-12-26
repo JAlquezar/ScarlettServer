@@ -19,7 +19,7 @@ public interface IScriptChannelHandler
 }
 
 /// <summary>What the scripts may know about a player.</summary>
-public sealed record RelayPlayer(string PlayerId, string Name, double X, double Y, double Z, int Bucket, int PingMs, string Address, uint VehicleNetId, int Seat);
+public sealed record RelayPlayer(string PlayerId, string Name, double X, double Y, double Z, int Bucket, int PingMs, string Address, uint VehicleNetId, int Seat, int SilentMs = 0);
 
 /// <summary>The script channel. While nobody handles scripts, nothing of this is sent.</summary>
 public sealed partial class ScarlettUdpRelay
@@ -46,6 +46,7 @@ public sealed partial class ScarlettUdpRelay
             _scripts = handler;
             _scriptGeneration++;
             _scriptPeers.Clear();
+            _voiceRoutes.Clear();
             foreach (PeerEntry peer in _peers.Values) if (peer.IsSnet2) OfferScripts(peer, alsoOff: true);
         }
     }
@@ -58,6 +59,7 @@ public sealed partial class ScarlettUdpRelay
         {
             _scriptPeers.TryRemove(peer.PlayerId, out _);
             ushort number = _scripts?.PlayerSeen(peer.PlayerId, peer.DisplayName) ?? 0;
+            _numbers[peer.PlayerId] = number;
             if (_snet2 is null || _udp is null || !_snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? sess) || sess is null) return;
             _snet2.SendReliableToSession(sess, new UdpSnet2Sink(_udp, this), (byte)Snet2Tag.ScriptHello,
                 Snet2ScriptWire.EncodeHello(new Snet2ScriptHello(_scripts is not null, _scriptGeneration, number)), Environment.TickCount64);
@@ -89,6 +91,7 @@ public sealed partial class ScarlettUdpRelay
         if (message.Kind == ScriptMessageKind.Begin) state.Begun = message.Number;
         else if (state.Begun != state.Accepted) return;
         else if (message.Kind == ScriptMessageKind.ClientEvent && message.Name == ChatEvent) HandleChat(peer, FirstText(message.Data), echo: true);
+        else if (message.Kind == ScriptMessageKind.ClientEvent && message.Name == VoiceRoute.Event) SetVoiceRoute(peer.PlayerId, message.Data);
         else handler.MessageArrived(peer.PlayerId, message);
     }
 
@@ -129,6 +132,7 @@ public sealed partial class ScarlettUdpRelay
     private void ForgetScriptPeer(string playerId)
     {
         _scriptPeers.TryRemove(playerId, out _);
+        ForgetLines(playerId);
         _scripts?.PlayerGone(playerId);
     }
 
@@ -136,6 +140,7 @@ public sealed partial class ScarlettUdpRelay
     {
         if (!_peers.TryGetValue(Snet2ServerSession.PeerKeyOf(playerId), out PeerEntry? p)) return null;
         int ping = _snet2 is not null && _snet2.TryGetSessionByPlayerId(playerId, out Snet2ServerSession? s) && s is not null ? (int)Math.Round(s.Lane0.SrttMs) : 0;
-        return new RelayPlayer(p.PlayerId, p.DisplayName, p.X, p.Y, p.Z, p.BucketId, ping, p.EndPoint.Address.ToString(), p.VehicleNetId, p.Seat);
+        return new RelayPlayer(p.PlayerId, p.DisplayName, p.X, p.Y, p.Z, p.BucketId, ping, p.EndPoint.Address.ToString(), p.VehicleNetId, p.Seat,
+            (int)Math.Clamp((DateTimeOffset.UtcNow - p.LastSeenUtc).TotalMilliseconds, 0, int.MaxValue));
     }
 }

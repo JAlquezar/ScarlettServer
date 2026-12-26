@@ -106,7 +106,7 @@ public sealed partial class ScarlettUdpRelay
                 continue;
             if (VoiceBlocks is not null && VoiceBlocks.IsBlocked(target.PlayerId, senderId))
                 continue;
-            if (channel == 0 && sender.HasPos && target.HasPos && DistanceSq(sender, target) > rangeSq)
+            if (channel == 0 && IsFar(sender, target, rangeSq) && !HasLine(senderId, target.PlayerId))
                 continue;
 
             await DeliverPeerDatagramAsync(udp, target, buffer, ct);
@@ -154,9 +154,7 @@ public sealed partial class ScarlettUdpRelay
             if (VoiceBlocks is not null && VoiceBlocks.IsBlocked(target.PlayerId, senderId))
                 continue;
 
-            if (vf.Channel == 0 && sender.HasPos &&
-                _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) &&
-                tp.HasPos && DistanceSq(sender, tp) > rangeSq)
+            if (vf.Channel == 0 && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) && IsFar(sender, tp, rangeSq) && !HasLine(senderId, target.PlayerId))
             {
                 continue;
             }

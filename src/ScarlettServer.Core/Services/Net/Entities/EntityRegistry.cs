@@ -14,7 +14,7 @@ public sealed partial class EntityRegistry
     private sealed class Entity
     {
         public required uint NetId { get; init; }
-        public required int Bucket { get; init; }
+        public required int Bucket { get; set; }
         public required Snet2EntityKind Kind { get; init; }
         public required ulong ModelHash { get; init; }
         public required bool IsTrailer { get; init; }
@@ -38,6 +38,7 @@ public sealed partial class EntityRegistry
         public Snet2VehicleDamageNode? Damage;
         /// <summary>Vehicle that carries this pedestrian or tows this trailer.</summary>
         public uint Parent;
+        public double SeenFrom;
         public readonly HashSet<uint> Children = [];
         public readonly Dictionary<int, string> Players = [];
         public readonly Dictionary<int, uint> PedSeats = [];
@@ -63,6 +64,8 @@ public sealed partial class EntityRegistry
         public uint OtherVehicleNetId;
         public long LastDeniedMs, SilentUntilMs;
         public string SentRules = "";
+        public double SeesTo;
+        public string? Watched;
         public RateWindow Spawns, Claims, Hits, States, Poses;
         public readonly Dictionary<uint, uint> Requests = [];
         public bool CanSimulate => Capable && !IsBot;

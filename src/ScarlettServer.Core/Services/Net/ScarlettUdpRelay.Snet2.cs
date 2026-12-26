@@ -205,8 +205,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase)) continue;
                 if (target.BucketId != sender.BucketId) continue;
-                if (scope > 0 && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) &&
-                    tp.HasPos && DistanceSq(sender, tp) > scope * scope)
+                if (scope > 0 && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) && IsFar(sender, tp, scope * scope))
                 {
                     if (tp.LastFarSyncSent.TryGetValue(sender.Key, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0) continue;
                     tp.LastFarSyncSent[sender.Key] = now;

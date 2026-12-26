@@ -38,6 +38,16 @@ public sealed record ScriptWorldServices
     public Action<string, string, string, bool> SayInChat { get; init; } = (_, _, _, _) => { };
     public Action<string, bool> MuteChat { get; init; } = (_, _) => { };
     public PvpService Pvp { get; init; } = new();
+    public Action<string, bool> MuteVoice { get; init; } = (_, _) => { };
+    public Func<string, bool> IsVoiceMuted { get; init; } = _ => false;
+    /// <summary>(player, reason). For ten minutes, as in FiveM.</summary>
+    public Action<string, string> TempBan { get; init; } = (_, _) => { };
+    /// <summary>For so many milliseconds, where this player appears is not suspicious.</summary>
+    public Action<string, int> AllowJumps { get; init; } = (_, _) => { };
+    /// <summary>(player, the one that they watch or null).</summary>
+    public Action<string, string?> Watch { get; init; } = (_, _) => { };
+    /// <summary>A resource is about to write this file of its own: it is not a change of the owner that has to start it again.</summary>
+    public Action<string> OwnWrite { get; init; } = _ => { };
     public ResourceVmLimits Limits { get; init; } = new();
 }
 
@@ -281,6 +291,9 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ForgetMachine(r);
         DoorsWithout(id);
         HoldsWithout(r.Vm.Instance);
+        WebWithout(r.Vm.Instance);
+        _readers.Remove(r.Vm.Instance);
+        _convarWatchers.Remove(r.Vm.Instance);
         ChooseLoadScreen();
         Packages.Forget(id);
         if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));

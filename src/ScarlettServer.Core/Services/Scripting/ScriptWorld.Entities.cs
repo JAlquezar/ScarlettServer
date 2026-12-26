@@ -12,6 +12,11 @@ public interface IScriptEntities
     void DeleteAllOf(string resource);
     EntityView? Find(uint netId);
     IReadOnlyList<EntityView> All();
+    /// <summary>To another instance of the world, with whoever it carries.</summary>
+    void SetBucket(uint netId, int bucket);
+    /// <summary>From how far others see it. Zero gives back the distance of always. The one of an entity wins over the one of a player.</summary>
+    void SetEntitySight(uint netId, double metres);
+    void SetPlayerSight(string playerId, double metres);
 }
 
 /// <summary>

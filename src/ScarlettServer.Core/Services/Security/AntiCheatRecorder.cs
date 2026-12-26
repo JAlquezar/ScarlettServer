@@ -99,6 +99,16 @@ public sealed class AntiCheatRecorder(AntiCheatRules? rules = null)
         }
     }
 
+    /// <summary>A resource is going to move this player, nobody knows where.</summary>
+    public void AllowJumps(string playerId, long untilMs)
+    {
+        lock (_gate)
+        {
+            Watched p = Of(playerId);
+            p.FreeUntilMs = Math.Max(p.FreeUntilMs, untilMs);
+        }
+    }
+
     /// <summary>The menu of the game offers to go back to the last place that the server keeps for the player.</summary>
     /// <param name="reported">Said by the client: it only counts when the server also sees the player there.</param>
     public void RememberPlace(string playerId, double x, double y, double z, bool reported)

@@ -92,6 +92,8 @@ public sealed partial class ServerApiHost
                 return;
             }
 
+            if (await TryResourceWebAsync(ctx, method))
+                return;
             await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Not found" });
         }
         catch (Exception ex)

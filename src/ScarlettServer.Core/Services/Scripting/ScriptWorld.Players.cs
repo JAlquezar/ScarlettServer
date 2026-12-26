@@ -133,7 +133,7 @@ public sealed partial class ScriptWorld
                 if (!RunCommand(message.Text, m.Number, m)) UnknownCommand(m, message.Text);
                 break;
             case ScriptMessageKind.ClientBagSet:
-                if (MayWrite(m, message.Name) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)
+                if (MayWrite(m, message.Name) && !(message.Key == PlateKey && _platesOfServer.Contains(message.Name)) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)
                     && (_bags.GetValueOrDefault(message.Name) is not { } bag || bag.ContainsKey(message.Key) || bag.Count < MaxClientKeys))
                     BagSet(message.Name, message.Key, message.Data, replicated: true, from: m);
                 break;
@@ -221,6 +221,7 @@ public sealed partial class ScriptWorld
 
     private void DropBag(string bag)
     {
+        _platesOfServer.Remove(bag);
         if (_bags.Remove(bag)) Broadcast(new ScriptMessage(ScriptMessageKind.BagDrop, bag));
     }
 }

@@ -10,7 +10,6 @@ namespace ScarlettServer.Services;
 /// </summary>
 public sealed partial class ScarlettUdpRelay
 {
-    private const int MaxChatLength = 180;
     private static readonly TimeSpan KillCreditWindow = TimeSpan.FromSeconds(15);
 
     /// <summary>
@@ -52,8 +51,7 @@ public sealed partial class ScarlettUdpRelay
                 await ForwardToOtherPeersAsync(udp, sender, wire, ct);
                 break;
             case "CHAT":
-                Line?.Invoke($"[chat] {payload.Replace('|', ':')}");
-                await ForwardToOtherPeersAsync(udp, sender, wire, ct);
+                HandleChat(sender, payload, echo: false);
                 break;
         }
     }
@@ -70,10 +68,7 @@ public sealed partial class ScarlettUdpRelay
         string rest = raw[(sep + 1)..];
         if (kind == "CHAT")
         {
-            string text = new string(rest.Select(c => c == '|' || char.IsControl(c) ? ' ' : c).ToArray()).Trim();
-            if (text.Length == 0 || !ConsumeWindowQuota(ref sender.ChatWindowStartUtc, ref sender.ChatsInWindow, DateTimeOffset.UtcNow, 5))
-                return false;
-            payload = $"{sender.DisplayName}|{(text.Length > MaxChatLength ? text[..MaxChatLength] : text)}";
+            payload = rest;
             return true;
         }
         if (kind == "SYNC")
@@ -151,12 +146,14 @@ public sealed partial class ScarlettUdpRelay
         PeerEntry? victim = FindPeerByPlayerId(parts[1]);
         if (victim is null || ReferenceEquals(victim, sender) || victim.BucketId != sender.BucketId)
             return;
+        if (Pvp?.MayHurt(sender.PlayerId, victim.PlayerId) == false) return;
         int damage = Math.Clamp(rawDmg, 1, 200);
         if (!ValidateHitWithLagCompensation(sender, victim, sender.PlayerId, victim.PlayerId, damage))
             return;
 
         victim.LastAttackerName = sender.DisplayName;
         victim.LastHitUtc = DateTimeOffset.UtcNow;
+        Pvp?.Hurt(sender.PlayerId);
         string weapon = parts[2].Trim();
         await DeliverPeerDatagramAsync(udp, victim, Encoding.UTF8.GetBytes($"HIT:{sender.PlayerId}|{victim.PlayerId}|{weapon}|{damage}"), ct);
         Line?.Invoke($"[hit] {sender.PlayerId} -> {victim.PlayerId} ({damage}, {weapon})");

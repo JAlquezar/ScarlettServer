@@ -76,6 +76,8 @@ public sealed class ServerConfig
     public string Dialects { get; set; } = "";
     /// <summary>The resources that come with the server: empty for all, "off" for none, or the ones that are off, "-chat,-pvp". See /base.</summary>
     public string BaseResources { get; set; } = "";
+    /// <summary>Who may hurt whom: on, opt-in, teams or off. See /pvp.</summary>
+    public string Pvp { get; set; } = "on";
     /// <summary>MySQL.* and exports.oxmysql. Off, the queries of the resources fail. See /db.</summary>
     public bool Database { get; set; } = true;
     /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. See /fullsync.</summary>

@@ -57,6 +57,7 @@ public sealed partial class ScarlettUdpRelay
     {
         if (_entities.Mode == EntityAuthorityMode.Off) return;
         _entities.PvpAllowed = _worldSync?.IsPvpAllowed ?? true;
+        _entities.MayHurt = Pvp is { } pvp ? pvp.MayHurt : null;
         _entities.SetScopeRadius(_worldSync?.ScopeRadiusMeters ?? 0);
         RunEntities(_entities.Tick);
     }

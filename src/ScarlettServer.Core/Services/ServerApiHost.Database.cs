@@ -38,6 +38,7 @@ public sealed partial class ServerApiHost
         foreach (string gone in before.Where(id => !BaseResources.IsOn(_config.BaseResources, id))) SetResourceRunning(gone, false);
         if (on) WriteBaseResources();
         Resources.ScanAndReload();
+        _world?.Post(() => _world?.RefreshHud());
         if (_world is null) return true;
         foreach (string id in BaseResources.Names.Where(id => Resources.IsBase(id) && !before.Contains(id, StringComparer.OrdinalIgnoreCase))) SetResourceRunning(id, true);
         return true;

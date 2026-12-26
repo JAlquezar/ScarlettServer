@@ -89,8 +89,15 @@ public sealed partial class ServerApiHost
             Entities = new RelayScriptEntities(() => UdpRelay),
             LoadScreenFacts = LoadScreenFacts,
             WhyGone = id => _whyGone.TryRemove(id, out string? reason) ? reason : "disconnected",
+            RunConsole = line => { _ = Task.Run(() => ConsoleCommandProcessor.TryExecute("/" + line, this, _config, ConfigFilePath)); return true; },
+            IsBase = Resources.IsBase,
+            AllHud = () => ScarlettServer.Services.Resources.BaseResources.IsOff(_config.BaseResources),
+            SayInChat = (id, name, text, echo) => UdpRelay?.SayInChat(id, name, text, echo),
+            MuteChat = (id, muted) => UdpRelay?.SetChatMuted(id, muted),
+            Pvp = Pvp,
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
+        foreach ((string name, string value, bool replicated) in StandardConvars()) world.Post(() => world.SetConvar(name, value, replicated));
         foreach ((string name, (string value, bool replicated)) in _serverConvars) world.Post(() => world.SetConvar(name, value, replicated));
         return world;
     }

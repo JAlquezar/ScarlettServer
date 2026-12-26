@@ -153,6 +153,7 @@ public static class ServerLogExporter
             src.Nui,
             src.Dialects,
             src.BaseResources,
+            src.Pvp,
             src.Database,
             src.FullSync,
             src.FullSyncWithout,

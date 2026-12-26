@@ -59,6 +59,7 @@ public sealed partial class ServerApiHost
             UdpRelay.AntiCheat.UpdatePolicy(false, _config.AntiCheatStrikeKickThreshold);
             EmitLog("INFO", "host", $"[anticheat] mode={_config.AntiCheat}");
             UdpRelay.VoiceBlocks = VoiceBlocks;
+            UdpRelay.Pvp = Pvp;
         }
         Webhooks.StartWorker();
         Rcon.StartTcp(this, _config, ConfigFilePath);

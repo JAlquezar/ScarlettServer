@@ -30,6 +30,7 @@ public sealed partial class ServerApiHost
     private void StartResourcesV2()
     {
         ApplyStaticServerCfgIfPresent();
+        LoadPvpRule();
         lock (_engineGate)
         {
             _resourcesOpen = true;

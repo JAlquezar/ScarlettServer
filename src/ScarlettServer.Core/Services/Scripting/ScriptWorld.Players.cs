@@ -130,7 +130,7 @@ public sealed partial class ScriptWorld
                 Deliver(message.Name, message.Data, m.Number, net: true);
                 break;
             case ScriptMessageKind.ClientCommand:
-                if (!RunCommand(message.Text, m.Number, m)) _s.Log("INFO", "scripts", $"{m.Name}: unknown command '{message.Text}'");
+                if (!RunCommand(message.Text, m.Number, m)) UnknownCommand(m, message.Text);
                 break;
             case ScriptMessageKind.ClientBagSet:
                 if (MayWrite(m, message.Name) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)

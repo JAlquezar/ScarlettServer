@@ -102,6 +102,8 @@ public sealed partial class EntityRegistry
     public Action<string>? Log { get; set; }
     /// <summary>With PvP off nobody can damage a vehicle that carries another player.</summary>
     public bool PvpAllowed { get; set; } = true;
+    /// <summary>(attacker, somebody inside the vehicle). Null: only PvpAllowed counts.</summary>
+    public Func<string, string, bool>? MayHurt { get; set; }
     /// <summary>Lets the game of a wanted player register its police outside its cells.</summary>
     public bool AcceptPursuit { get; set; }
     public EntityAuthorityMode Mode { get { lock (_gate) return _mode; } }

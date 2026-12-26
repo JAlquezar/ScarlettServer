@@ -19,6 +19,7 @@ public sealed partial class ScriptWorld
         DefinePlayers();
         DefineDoor();
         DefineDatabase();
+        DefineHud();
         DefineResources();
         DefineStorage();
         DefineEntities();
@@ -33,12 +34,8 @@ public sealed partial class ScriptWorld
         {
             string line = a.ReadString();
             string name = line.TrimStart('/').Split(' ', 2)[0];
-            if (!_s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}") && (!_commands.TryGetValue(name, out Command? c) || c.Restricted))
-            {
-                _s.Log("WARN", $"script:{vm.Name}", $"ExecuteCommand('{name}') needs: add_ace resource.{vm.Name} command.{name} allow");
-                return MpWriter.One(false);
-            }
-            return MpWriter.One(RunCommand(line, 0) || RunRule(line));
+            if ((!_commands.TryGetValue(name, out Command? c) || c.Restricted) && !MayOrder(vm, name, "ExecuteCommand")) return MpWriter.One(false);
+            return MpWriter.One(RunCommand(line, 0) || RunRule(line) || RunFiveMOrder(line));
         });
         Define("IsAceAllowed", (ResourceVm vm, ref MpReader a) => MpWriter.One(_s.Ace.IsAllowed($"resource.{vm.Name}", a.ReadString())));
         Define("IsPrincipalAceAllowed", (ResourceVm _, ref MpReader a) => MpWriter.One(_s.Ace.IsAllowed(a.ReadString(), a.ReadString())));
@@ -102,7 +99,9 @@ public sealed partial class ScriptWorld
         {
             Member? m = PlayerAt(ref a);
             string ace = a.ReadString();
-            return MpWriter.One(m is not null && May(m, ace));
+            // An order that is for anybody counts as permission, as in FiveM.
+            bool open = ace.StartsWith("command.", StringComparison.OrdinalIgnoreCase) && _commands.TryGetValue(ace[8..], out Command? c) && !c.Restricted;
+            return MpWriter.One(m is not null && (open || May(m, ace)));
         });
         Define("DropPlayer", (ResourceVm vm, ref MpReader a) =>
         {
@@ -186,6 +185,11 @@ public sealed partial class ScriptWorld
     {
         if (name.Length is 0 or > 128 || Encoding.UTF8.GetByteCount(value) > ushort.MaxValue) throw new ScriptCallException("the convar is too long");
         _convars[name] = (value, replicated);
+        if (name.Equals(PvpService.Setting, StringComparison.OrdinalIgnoreCase) || name.Equals(PvpService.SettingOfViMp, StringComparison.OrdinalIgnoreCase))
+        {
+            if (PvpService.Parse(value) is { } rule) _s.Pvp.Rule = rule;
+            else _s.Log("WARN", "scripts", $"{name}: '{value}' is not on, opt-in, teams or off");
+        }
         if (replicated) Broadcast(ConvarMessage(name, value));
     }
 

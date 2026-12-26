@@ -124,6 +124,7 @@ public sealed class OxmysqlTests
         await using UdpTestServer srv = Open(c => c.BaseResources = "", ("x/fxmanifest.lua", Uses.Replace("dependency 'oxmysql'\n", "")),
             ("x/s.lua", "RegisterCommand('ask', function() CreateThread(function() print('answer', pcall(MySQL.scalar.await, 'SELECT 7')) end) end)"));
         void Do(string line) => Assert.True(ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config) || srv.Host.TryRunScriptCommand(line));
+        await Say("[script:x] started");
         Do("ask");
         await Say("answer\ttrue\t7");
         Do("/db off");

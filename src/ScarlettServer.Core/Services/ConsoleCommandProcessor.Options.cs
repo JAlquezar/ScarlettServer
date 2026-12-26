@@ -33,6 +33,11 @@ public static partial class ConsoleCommandProcessor
                 if (!config.ClientScripts) Report("Nui: the pages belong to the resources, that also need /clientscripts on");
                 return true;
 
+            case "pvp":
+                if (PvpService.Parse(arg) is { } rule) Change(() => apiHost.SetPvpRule(rule));
+                Report($"Pvp -> {PvpService.NameOf(apiHost.Pvp.Rule).ToUpperInvariant()}");
+                return true;
+
             case "dialect":
                 string of = arg.Length == 0 || value.Length == 0 ? "*" : arg, wanted = value.Length > 0 ? value : arg;
                 if (wanted.Length > 0 && ResourceDialect.Parse(wanted) is null && !wanted.Equals("auto", StringComparison.OrdinalIgnoreCase))

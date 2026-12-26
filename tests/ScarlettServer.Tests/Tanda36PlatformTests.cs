@@ -233,6 +233,7 @@ public sealed class Tanda36PlatformTests
             RconBindAddress = "127.0.0.1",
             RconPort = rconPort,
             RconPassword = "rcon-secret-password",
+            BaseResources = "off",  // what they say when they start would come between the answers
             EnableMasterDirectory = false,
             AutoBackupEnabled = false,
         };

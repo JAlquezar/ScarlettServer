@@ -28,6 +28,16 @@ public sealed record ScriptWorldServices
     public Func<string, string?> LoadScreenFacts { get; init; } = _ => null;
     /// <summary>Why that player left, for playerDropped.</summary>
     public Func<string, string> WhyGone { get; init; } = _ => "disconnected";
+    /// <summary>A line of the console, without its "/". It runs later. False when there is no console.</summary>
+    public Func<string, bool> RunConsole { get; init; } = _ => false;
+    /// <summary>Whether that resource came with the server.</summary>
+    public Func<string, bool> IsBase { get; init; } = _ => false;
+    /// <summary>True when the owner wants none of the resources of the server: then the game draws everything.</summary>
+    public Func<bool> AllHud { get; init; } = () => false;
+    /// <summary>(player, name, text, also to whoever wrote it).</summary>
+    public Action<string, string, string, bool> SayInChat { get; init; } = (_, _, _, _) => { };
+    public Action<string, bool> MuteChat { get; init; } = (_, _) => { };
+    public PvpService Pvp { get; init; } = new();
     public ResourceVmLimits Limits { get; init; } = new();
 }
 
@@ -184,7 +194,6 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         (ScriptDialect dialect, string why) = DialectOf(manifest);
         foreach (string needed in manifest.Dependencies.Where(d => !d.StartsWith('/') && Find(d) is null)) Warn($"it needs '{needed}', that is not running");
         ScriptPackage? package = Packages.Build(manifest, directory, Warn, OtherResource, dialect);
-        if (files.Count + js.Count == 0 && package is null) return false;
 
         // The event goes out before its scripts exist, so that somebody else can say no.
         if (!Emit("onResourceStarting", Args(id))) { Packages.Forget(id); Warn("another resource did not let it start"); return false; }
@@ -226,6 +235,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     {
         _runningCount = _running.Count;
         Dialects = _running.GroupBy(r => r.Vm.Dialect).OrderBy(g => g.Key).Select(g => $"{ResourceDialect.NameOf(g.Key)}: {string.Join(", ", g.Select(r => r.Vm.Name))}").ToList();
+        ChooseHud();
     }
 
     private (ParsedResourceManifest Manifest, string Directory)? OtherResource(string name) => Find(name) is { } r ? (r.Manifest, r.Directory) : _s.FindResource(name);

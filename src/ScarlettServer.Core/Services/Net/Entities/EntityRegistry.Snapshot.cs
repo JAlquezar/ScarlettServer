@@ -65,7 +65,7 @@ public sealed partial class EntityRegistry
             if (e is null || e.Bucket != p.Bucket || e.Owner.Length == 0 || Same(e.Owner, p.Id) || !e.Scope.Contains(p.Id)
                 || Distance(e, p) > _opt.DamageReachMeters
                 || (hit.Kind == Snet2EntityDamageKind.Health) != (e.Kind == Snet2EntityKind.Ped)
-                || (!PvpAllowed && e.Players.Values.Any(id => !Same(id, p.Id))))
+                || e.Players.Values.Any(id => !Same(id, p.Id) && (!PvpAllowed || MayHurt?.Invoke(p.Id, id) == false)))
             {
                 _counters.DamageRefused++;
                 return batch;

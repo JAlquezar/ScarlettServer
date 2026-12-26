@@ -1,0 +1,338 @@
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Resources;
+using ScarlettServer.Services.Scripting;
+using Xunit;
+using static ScarlettServer.Tests.UdpTestServer;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>The resources that come with the server: on by default, replaceable, and each one with what it does.</summary>
+public sealed class BaseResourcesTests
+{
+    private readonly List<string> _log = [];
+    private bool Said(string text) { lock (_log) return _log.Any(l => l.Contains(text)); }
+    private async Task Say(string text)
+    {
+        for (int i = 0; i < 300 && !Said(text); i++) await Task.Delay(15);
+        lock (_log) Assert.True(_log.Any(l => l.Contains(text)), $"'{text}' was not said:\n{string.Join("\n", _log)}");
+    }
+
+    private UdpTestServer Open(params (string Path, string Content)[] files) => new(c => c.BaseResources = "", prepare: host =>
+    {
+        host.Log += line => { lock (_log) _log.Add(line); };
+        foreach ((string path, string content) in files)
+        {
+            string full = path == "server.cfg" ? Path.Combine(host.BaseDirectory, path) : Path.Combine(host.Resources.DirectoryPath, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllText(full, content);
+        }
+    });
+
+    private static void Do(UdpTestServer srv, string line) => Assert.True(ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config), line);
+    private static string? Hud(ScriptClient c) => c.Of(ScriptMessageKind.Convar).LastOrDefault(m => m.Name == ScriptWorld.HudConvar)?.Text;
+    private static IEnumerable<string> Lines(ScriptClient c) => c.Of(ScriptMessageKind.Event).Where(m => m.Name == "chat:addMessage").Select(m => Encoding.UTF8.GetString(m.Data));
+    private static bool Heard(ScriptClient c, string text) => Lines(c).Any(l => l.Contains(text));
+    private static void Type(ScriptClient c, string command) => c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: command));
+    private static void Chat(ScriptClient c, string text) => c.Send(new ScriptMessage(ScriptMessageKind.ClientEvent, ScarlettUdpRelay.ChatEvent) { Data = new MpWriter().Array(1).Text(text).ToArray() });
+
+    /// <summary>The lines that the game draws arrive outside the script channel.</summary>
+    private static List<string> Drawn(ScriptClient c)
+    {
+        var lines = new List<string>();
+        c.Other += t => { string text = UdpTestServer.Text(t); if (text.StartsWith("CHAT:", StringComparison.Ordinal)) lines.Add(text); };
+        return lines;
+    }
+
+    [Fact]
+    public async Task AllOfThemRun_AndDecideWhatTheGameDraws()
+    {
+        const string All = "chat,playerlist,playernames,playerblips,voice";
+        await using UdpTestServer srv = Open();
+        foreach (string name in BaseResources.Names) Assert.True(srv.Host.Resources.IsRunning(name), name);
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        await a.Until(() => Hud(a) == All, "the parts of the game");
+        Assert.False(Said("WARN] [script:"));
+        Assert.False(Said("ERROR] [script:"));
+
+        foreach (string part in ScriptWorld.HudParts)
+        {
+            string without = string.Join(',', All.Split(',').Where(p => p != part));
+            Do(srv, $"/base {part} off");
+            await a.Until(() => Hud(a) == without, $"without {part}");
+            Do(srv, $"/base {part} on");
+            await a.Until(() => Hud(a) == All, $"with {part} again");
+        }
+        Do(srv, "/base off");
+        await a.Until(() => Hud(a) == All && !srv.Host.Resources.IsRunning("chat"), "without resources the game draws everything, as before");
+        Do(srv, "/base on");
+        await a.Until(() => srv.Host.Resources.IsRunning("chat"), "and with them again");
+    }
+
+    [Fact]
+    public async Task OneOfTheOwner_TakesThePlace()
+    {
+        await using UdpTestServer srv = Open(
+            ("mychat/fxmanifest.lua", "game 'gta5'\nprovide 'chat'\nui_page 'i.html'\nfile 'i.html'\nclient_script 'c.lua'\n"), ("mychat/i.html", "<html></html>"), ("mychat/c.lua", ""),
+            ("playernames/fxmanifest.lua", "game 'gta5'\nclient_script 'c.lua'\n"), ("playernames/c.lua", ""),
+            ("playerlist/fxmanifest.lua", "game 'gta5'\n"),
+            ("pma-voice/fxmanifest.lua", "game 'gta5'\nprovide 'voice'\nclient_script 'c.lua'\n"), ("pma-voice/c.lua", ""));
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        // The chat with a page and the names with a script draw their own. The list says nothing, so the one of the game stays.
+        await a.Until(() => Hud(a) == "playerlist,playerblips,voice", $"the parts of the game: {Hud(a)}");
+        Assert.False(srv.Host.Resources.IsBase("chat"));
+    }
+
+    [Fact]
+    public async Task Chat_GoesThroughTheScripts_AndComesBackToWhoeverWrote()
+    {
+        await using UdpTestServer srv = Open(("rules/fxmanifest.lua", "game 'gta5'\nserver_script 's.lua'\n"), ("rules/s.lua", """
+            AddEventHandler('chatMessage', function(player, name, text)
+                print('heard', player, name, text)
+                if text:find('badword') then CancelEvent() end
+                if text == '/old' then CancelEvent() exports.chat:addMessage(player, { args = { 'the old way' } }) end
+            end)
+            RegisterCommand('open', function() end, false)
+            RegisterCommand('closed', function() end, true)
+            RegisterCommand('hush', function(_, args) print('muted', SetPlayerChatMuted(1, args[1] == 'on')) end, true)
+            """));
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), b = await ScriptClient.EnterAsync(srv, "b", "Bea");
+        Snet2UdpClient old = await srv.EnterAsync("old", "Old", 3);
+        List<string> atA = Drawn(a), atB = Drawn(b);
+        Chat(a, "hello | there");
+        await a.Until(() => atA.Contains("CHAT:Ana|hello   there"), "whoever writes sees it when it comes back");
+        await b.Until(() => atB.Contains("CHAT:Ana|hello   there"), "and the others too");
+        await Say("heard\t1\tAna\thello   there");
+        Chat(a, "a badword");
+        await a.Pump();
+        await Say("heard\t1\tAna\ta badword");
+        await old.SendTextAsync("CHAT:x|from an old game");
+        await b.Until(() => atB.Contains("CHAT:Old|from an old game"), "the games of before are heard");
+        await b.Quiet();
+        Assert.Single(atB, l => l.StartsWith("CHAT:Ana", StringComparison.Ordinal));
+        Assert.DoesNotContain("CHAT:Old|from an old game", await CollectText(old, 200));  // it drew its own line when it was written
+
+        Do(srv, "/hush on");
+        await Say("muted\ttrue");
+        Chat(a, "nobody hears this");
+        await a.Pump();
+        await b.Quiet();
+        Assert.Single(atB, l => l.StartsWith("CHAT:Ana", StringComparison.Ordinal));
+        Do(srv, "/hush off");
+
+        I18n.Apply("es");
+        Type(a, "nothing here");
+        await a.Until(() => Heard(a, "/nothing"), $"an unknown command is answered: {string.Concat(Lines(a))}");
+        Type(a, "old");
+        await a.Until(() => Heard(a, "the old way"), "and the commands that only the chat knows work");
+
+        // Without the resource, nobody has a chat.
+        Do(srv, "/base chat off");
+        await a.Until(() => Hud(a) == "playerlist,playernames,playerblips,voice", "no chat");
+        await Task.Delay(1100);
+        Chat(a, "into the void");
+        await a.Pump();
+        await b.Quiet();
+        Assert.DoesNotContain(atB, l => l.Contains("void"));
+    }
+
+    [Fact]
+    public async Task Chat_TellsEachOneItsCommands()
+    {
+        await using UdpTestServer srv = Open(("x/fxmanifest.lua", "game 'gta5'\nserver_script 's.lua'\n"), ("x/s.lua", "RegisterCommand('openone', function() end, false) RegisterCommand('closedone', function() end, true)"));
+        srv.Host.Access.SetRole("boss", "admin");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), boss = await ScriptClient.EnterAsync(srv, "boss", "Boss");
+        string Told(ScriptClient c) => string.Concat(c.Of(ScriptMessageKind.Event).Where(m => m.Name == "chat:addSuggestions").Select(m => Encoding.UTF8.GetString(m.Data)));
+        a.Emit("chat:init", new MpWriter().Array(0));
+        boss.Emit("chat:init", new MpWriter().Array(0));
+        await a.Until(() => Told(a).Contains("/openone"), "the commands of anybody");
+        await boss.Until(() => Told(boss).Contains("/closedone") && Told(boss).Contains("/kick"), "the ones of an admin");
+        Assert.DoesNotContain("/closedone", Told(a));
+        Assert.DoesNotContain("/kick", Told(a));
+    }
+
+    [Fact]
+    public void Pvp_PassiveIsNotAWayOut()
+    {
+        long now = 1000;
+        var pvp = new PvpService(() => now);
+        Assert.True(pvp.MayHurt("a", "b"));
+        pvp.Order("b", "passive");
+        Assert.False(pvp.MayHurt("a", "b"));
+        Assert.False(pvp.MayHurt("b", "a"));
+        pvp.Order("b", "/pvp");
+        Assert.False(pvp.MayHurt("a", "b"));  // it takes a while to come back
+        now += (long)PvpService.ToComeBack.TotalMilliseconds;
+        Assert.True(pvp.MayHurt("a", "b"));
+
+        pvp.Hurt("a");
+        pvp.Order("a", "passive on");
+        Assert.True(pvp.MayHurt("a", "b"));
+        now += (long)PvpService.AfterHurting.TotalMilliseconds - 1;
+        pvp.Order("a", "passive on");
+        Assert.True(pvp.MayHurt("a", "b"));
+        now += 1;
+        pvp.Order("a", "passive status");
+        Assert.True(pvp.MayHurt("a", "b"));
+        pvp.Order("a", "passive on");
+        Assert.False(pvp.MayHurt("a", "b"));
+
+        pvp = new PvpService(() => now) { Rule = PvpRule.OptIn };
+        Assert.False(pvp.MayHurt("a", "b"));
+        pvp.SetPassive("a", false);
+        Assert.False(pvp.MayHurt("a", "b"));
+        pvp.SetPassive("b", false);
+        Assert.True(pvp.MayHurt("a", "b"));
+
+        pvp.Rule = PvpRule.Teams;
+        Assert.True(pvp.MayHurt("a", "b"));  // without a team, nobody is a friend
+        pvp.Order("a", "team 3");
+        Assert.True(pvp.MayHurt("a", "b"));
+        pvp.Order("b", "team 3");
+        Assert.False(pvp.MayHurt("a", "b"));
+        pvp.Order("b", "team 99");
+        Assert.Equal(3, pvp.TeamOf("b"));
+        pvp.Rule = PvpRule.Off;
+        pvp.SetTeam("b", 0);
+        Assert.False(pvp.MayHurt("a", "b"));
+        foreach (string text in new[] { "on", "opt-in", "teams", "off" }) Assert.Equal(text, PvpService.NameOf(PvpService.Parse(text)!.Value));
+        Assert.Null(PvpService.Parse("sometimes"));
+    }
+
+    [Fact]
+    public async Task Pvp_TheServerStopsTheHits()
+    {
+        await using UdpTestServer srv = Open(("server.cfg", "set vimp_pvp opt-in\n"));
+        Assert.Equal(PvpRule.OptIn, srv.Host.Pvp.Rule);
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), b = await ScriptClient.EnterAsync(srv, "b", "Bea", x: 2);
+        int hits = 0;
+        b.Other = t => { if (UdpTestServer.Text(t).StartsWith("HIT:", StringComparison.Ordinal)) hits++; };
+        async Task<int> Hit() { hits = 0; await a.Udp.SendTextAsync("HIT:a|b|0x1|20"); await b.Quiet(250); return hits; }
+        Assert.Equal(0, await Hit());
+        Do(srv, "/pvp on");
+        Assert.Equal("on", srv.Config.Pvp);
+        Assert.Equal(1, await Hit());
+        Type(b, "passive");
+        await b.Until(() => srv.Host.Pvp.IsPassive("b") && Lines(b).Any(), "passive, with an answer");
+        Assert.Equal(0, await Hit());
+        Type(b, "pvp");
+        await b.Until(() => Lines(b).Count() == 2, "an answer that says when");
+        srv.Host.Pvp.SetPassive("b", false);
+        Assert.Equal(1, await Hit());
+        Do(srv, "/pvp off");
+        Assert.Equal(0, await Hit());
+    }
+
+    [Fact]
+    public async Task Admin_OnlyForWhoeverHasPermission()
+    {
+        await using UdpTestServer srv = Open();
+        srv.Host.Access.SetRole("boss", "admin");
+        ScriptClient boss = await ScriptClient.EnterAsync(srv, "boss", "Boss", x: 10), ana = await ScriptClient.EnterAsync(srv, "ana", "Ana Belen", x: 50), anton = await ScriptClient.EnterAsync(srv, "anton", "Anton", x: 90);
+        Dictionary<string, string>? Moved(string id) => srv.Host.Commands.PollForPlayer(id).LastOrDefault(c => c.Type == "teleport")?.Payload;
+        async Task<Dictionary<string, string>> Move(ScriptClient who, string id)
+        {
+            Dictionary<string, string>? to = null;
+            await who.Until(() => (to = Moved(id)) is not null, $"{id} was not moved");
+            return to!;
+        }
+
+        Type(ana, "tp boss");
+        await ana.Quiet();
+        Assert.Null(Moved("ana"));
+        Type(boss, "players");
+        await boss.Until(() => Heard(boss, "Ana Belen") && Heard(boss, "40 m") && Heard(boss, "3/"), "the list, with distances");
+        Type(boss, "tp an");
+        await boss.Until(() => Heard(boss, "/players"), "two players begin with that");
+        Type(boss, "tp ana");
+        Assert.Equal("51", (await Move(boss, "boss"))["x"]);
+        Type(boss, $"bring {anton.Number}");
+        Assert.Equal("11", (await Move(boss, "anton"))["x"]);
+        Type(boss, "announce dinner is ready");
+        await boss.Until(() => srv.Host.Commands.PollForPlayer("ana").Concat(srv.Host.Commands.PollForLauncher("ana")).Any(c => c.Type == "announce" && c.Payload["text"] == "dinner is ready"), "the announcement");
+        List<string> atBoss = Drawn(boss);
+        Type(boss, "mute ana");
+        await boss.Until(() => Heard(boss, "mute: Ana Belen"), "muted");
+        Chat(ana, "can you hear me");
+        await ana.Pump();
+        await boss.Quiet();
+        Assert.Empty(atBoss);
+        Type(boss, "unmute ana");
+        await boss.Until(() => Heard(boss, "unmute: Ana Belen"), "not muted");
+        Chat(ana, "and now");
+        await ana.Pump();
+        await boss.Until(() => atBoss.Count == 1, "heard again");
+        Type(boss, "kick anton too loud");
+        await boss.Until(() => srv.Relay.FindPlayer("anton") is null, "kicked");
+        await Say("Boss: /kick Anton too loud");
+    }
+
+    [Fact]
+    public async Task Hardcap_AndTheSession()
+    {
+        await using UdpTestServer srv = Open(("x/fxmanifest.lua", "game 'gta5'\nserver_script 's.lua'\n"), ("x/s.lua", """
+            print('at first', GetConvarInt('sv_maxclients', 0))
+            RegisterCommand('limit', function(_, args) SetConvar('sv_maxclients', args[1]) print('limit', GetConvarInt('sv_maxclients', 0)) end, true)
+            RegisterCommand('who', function()
+                local n, name = 0, nil
+                for player, data in pairs(exports.sessionmanager:getSession()) do n = n + 1 name = data.name end
+                local other = 0
+                for _ in pairs(exports.sessionmanager:getSessionInBucket(5)) do other = other + 1 end
+                print('session', n, name, other)
+            end, true)
+            """));
+        await Say($"at first\t{srv.Config.MaxPlayers}");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        await Say("[script:x] started");
+        Do(srv, "/limit 1");
+        await Say("limit\t1");
+        using (HttpResponseMessage no = await srv.Http.JoinAsync(new { playerId = "b", playerName = "Bea" }))
+        {
+            Assert.False(no.IsSuccessStatusCode);
+            using JsonDocument why = JsonDocument.Parse(await no.Content.ReadAsStringAsync());
+            Assert.Contains("(1/1)", why.RootElement.GetProperty("message").GetString());
+        }
+        await srv.JoinAsync("a", "Ana");  // whoever lost the connection is not one more
+        Do(srv, "/who");
+        await Say("session\t1\tAna\t0");
+        a.Emit("hostingSession", new MpWriter().Array(0));
+        await a.Until(() => a.Of(ScriptMessageKind.Event).Any(m => m.Name == "sessionHostResult"), "no host is needed");
+        Do(srv, "/limit 2");
+        await Say("limit\t2");
+        await srv.JoinAsync("b", "Bea");
+        using HttpResponseMessage third = await srv.Http.JoinAsync(new { playerId = "c", playerName = "Carla" });
+        Assert.False(third.IsSuccessStatusCode);  // Bea has passed the door and is still loading
+    }
+
+    [Fact]
+    public async Task PlayerBlips_FarAwayOnlyWhenTheOwnerWants()
+    {
+        await using UdpTestServer srv = Open(("server.cfg", "setr playerblips_global true\n"));
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        await a.Until(() => a.Of(ScriptMessageKind.Event).Any(m => m.Name == "scarlett:playerblips"), "where everybody is", 8000);
+        await using UdpTestServer quiet = Open();
+        ScriptClient b = await ScriptClient.EnterAsync(quiet, "b", "Bea");
+        await b.Quiet(3000);
+        Assert.DoesNotContain(b.Of(ScriptMessageKind.Event), m => m.Name == "scarlett:playerblips");
+    }
+
+    [Fact]
+    public async Task ConsoleOrders_OnlyWithPermission()
+    {
+        await using UdpTestServer srv = Open(
+            ("x/fxmanifest.lua", "game 'gta5'\nserver_script 's.lua'\n"),
+            ("x/s.lua", "RegisterCommand('go', function() print('gave', RunServerCommand('time 7'), pcall(ExecuteCommand, 'stop pvp')) end, true)"));
+        await Say("[script:x] started");
+        Do(srv, "/go");
+        await Say("needs: add_ace resource.x command.time allow");
+        Assert.True(srv.Host.Resources.IsRunning("pvp"));
+        srv.Host.Ace.AddAce("resource.x", "command.time", true, persist: false);
+        srv.Host.Ace.AddAce("resource.x", "command.stop", true, persist: false);
+        Do(srv, "/go");
+        await WaitUntil(() => srv.Config.GameHour == 7 && !srv.Host.Resources.IsRunning("pvp"));
+    }
+}

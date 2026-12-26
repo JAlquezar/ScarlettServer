@@ -12,6 +12,8 @@ public interface IScriptChannelHandler
     void ChannelOpened(string playerId);
     void MessageArrived(string playerId, ScriptMessage message);
     void PlayerGone(string playerId);
+    /// <summary>A line for the chat. False when nobody decides about it, and it goes straight to the others.</summary>
+    bool ChatSaid(string playerId, string text, bool echo) => false;
     /// <summary>What this player sees while the game loads, or null.</summary>
     Snet2LoadScreen? LoadScreenFor(string playerId, string name) => null;
 }
@@ -85,7 +87,9 @@ public sealed partial class ScarlettUdpRelay
         if (!_scriptPeers.TryGetValue(peer.PlayerId, out ScriptPeer? state) || state.Parts.Add(tlv.Payload) is not { } whole
             || !Snet2ScriptWire.TryDecode(whole, out ScriptMessage message)) return;
         if (message.Kind == ScriptMessageKind.Begin) state.Begun = message.Number;
-        else if (state.Begun == state.Accepted) handler.MessageArrived(peer.PlayerId, message);
+        else if (state.Begun != state.Accepted) return;
+        else if (message.Kind == ScriptMessageKind.ClientEvent && message.Name == ChatEvent) HandleChat(peer, FirstText(message.Data), echo: true);
+        else handler.MessageArrived(peer.PlayerId, message);
     }
 
     /// <summary>False when the client does not run scripts, or left.</summary>

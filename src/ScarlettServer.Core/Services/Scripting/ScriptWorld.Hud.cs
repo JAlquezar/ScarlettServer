@@ -1,0 +1,131 @@
+using System.IO;
+using ScarlettServer.Services.Net;
+
+namespace ScarlettServer.Services.Scripting;
+
+/// <summary>
+/// What the game of each player draws by itself: chat, list, names, marks and voice. Each one is on while a resource with that name runs,
+/// so that turning one off, or putting another in its place, is a matter of resources.
+/// </summary>
+public sealed partial class ScriptWorld
+{
+    public const string HudConvar = "scarlett_hud";
+    /// <summary>A resource with this in its manifest does not draw its own: it only adds to the one of the game.</summary>
+    public const string KeepsNative = "scarlett_native_hud";
+    public static readonly string[] HudParts = ["chat", "playerlist", "playernames", "playerblips", "voice"];
+    /// <summary>Resources that bring the voice of other platforms with another name.</summary>
+    private static readonly string[] Voices = ["voice", "pma-voice", "mumble-voip", "saltychat", "tokovoip"];
+
+    private volatile string _hud = "";
+
+    /// <summary>From any thread. Without the resources of the server everything is drawn, as before they existed.</summary>
+    public bool Draws(string part) => _s.AllHud() || _hud.Split(',').Contains(part);
+
+    /// <summary>The owner has changed which resources of the server wants. From the thread of the scripts.</summary>
+    public void RefreshHud() => ChooseHud();
+
+    private void ChooseHud()
+    {
+        string now = _s.AllHud() ? string.Join(',', HudParts) : string.Join(',', HudParts.Where(IsNative)) is { Length: > 0 } some ? some : "none";
+        if (now == _hud) return;
+        _hud = now;
+        SetConvar(HudConvar, now, replicated: true);
+    }
+
+    private bool IsNative(string part)
+    {
+        // Whoever brings a voice only decides who hears whom: the microphone is always the one of the game.
+        if (part == "voice") return Voices.Any(v => Find(v) is not null);
+        if (Find(part) is not { } r) return false;
+        if (r.Manifest.Metadata.Says(KeepsNative)) return true;
+        return r.Manifest.Metadata.First("ui_page").Length == 0 && (part == "chat" || r.Manifest.ClientScripts.Count == 0);
+    }
+
+    // ---------------------------------------------------------------- the chat
+
+    /// <summary>Somebody wrote in the chat of the game. With echo, whoever wrote it is waiting to see it too.</summary>
+    public bool ChatSaid(string playerId, string text, bool echo)
+    {
+        if (!_members.TryGetValue(playerId, out Member? m)) return false;
+        Post(() =>
+        {
+            bool goes = Deliver("chatMessage", new MpWriter().Array(3).Int(m.Number).Text(m.Name).Text(text).ToArray(), m.Number, net: false);
+            if (goes && Draws("chat")) _s.SayInChat(m.Id, m.Name, text, echo);
+            else if (goes && Find("chat") is not null) EmitNet("chat:addMessage", -1, ChatLine(m.Name, text));  // from a client that does not know the chat of this server
+        });
+        return true;
+    }
+
+    private static byte[] ChatLine(string? author, string text)
+    {
+        var w = new MpWriter().Array(1).Map(1).Text("args").Array(author is null ? 1 : 2);
+        if (author is not null) w.Text(author);
+        return w.Text(text).ToArray();
+    }
+
+    /// <summary>The resources that were written before RegisterCommand look for their orders in the chat.</summary>
+    private void UnknownCommand(Member m, string line)
+    {
+        if (!Deliver("chatMessage", new MpWriter().Array(3).Int(m.Number).Text(m.Name).Text("/" + line).ToArray(), m.Number, net: false)) return;
+        _s.Log("INFO", "scripts", $"{m.Name}: unknown command '{line}'");
+        if (m.Listening) Send(m, new ScriptMessage(ScriptMessageKind.Event, "chat:addMessage") { Data = ChatLine(null, I18n.F("str.chat.unknown", line.Split(' ')[0])) });
+    }
+
+    private void DefineHud()
+    {
+        Define("GetRegisteredCommands", (ResourceVm _, ref MpReader _) =>
+        {
+            Command[] all = _commands.Values.OrderBy(c => c.Name, StringComparer.Ordinal).ToArray();
+            var w = new MpWriter().Array(1).Array(all.Length);
+            foreach (Command c in all) w.Map(3).Text("name").Text(c.Name).Text("resource").Text(Find(c.Instance)?.Vm.Name ?? "").Text("arity").Int(-1);
+            return w.ToArray();
+        });
+        Define("SetPlayerChatMuted", (ResourceVm _, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            bool muted = a.ReadTruth();
+            if (m is not null) _s.MuteChat(m.Id, muted);
+            return MpWriter.One(m is not null);
+        });
+        foreach (string name in new[] { "PlayerPvpCommand", "VimpPvpCommand" })
+            Define(name, (ResourceVm _, ref MpReader a) =>
+            {
+                Member? m = PlayerAt(ref a);
+                string line = a.ReadString();
+                if (m is not null) EmitNet("chat:addMessage", m.Number, ChatLine(null, _s.Pvp.Order(m.Id, line)));
+                return Nothing;
+            });
+        Define("IsPlayerPassive", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.Pvp.IsPassive(m.Id)));
+        Define("SetPlayerPassive", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); bool on = a.ReadTruth(); if (m is not null) _s.Pvp.SetPassive(m.Id, on); return Nothing; });
+        Define("GetPlayerPvpTeam", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.Pvp.TeamOf(m.Id) : 0)));
+        Define("SetPlayerPvpTeam", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); long team = a.ReadInt(); if (m is not null) _s.Pvp.SetTeam(m.Id, (int)Math.Clamp(team, 0, PvpService.TeamCount)); return Nothing; });
+        // An order of the console of this server. The resources that come with it may give them; the others need permission.
+        Define("RunServerCommand", (ResourceVm vm, ref MpReader a) =>
+        {
+            string line = a.ReadString().TrimStart('/');
+            return MpWriter.One(MayOrder(vm, line.Split(' ', 2)[0], "RunServerCommand") && _s.RunConsole(line));
+        });
+    }
+
+    private bool MayOrder(ResourceVm vm, string name, string how)
+    {
+        if (_s.IsBase(vm.Name) || _s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}")) return true;
+        _s.Log("WARN", $"script:{vm.Name}", $"{how}('{name}') needs: add_ace resource.{vm.Name} command.{name} allow");
+        return false;
+    }
+
+    /// <summary>The orders of the console of FiveM that its resources give with ExecuteCommand.</summary>
+    private bool RunFiveMOrder(string line)
+    {
+        List<string> w = ServerCfgParser.TokenizeLine(line.TrimStart('/').Trim());
+        string name = w.Count == 0 ? "" : w[0].ToLowerInvariant();
+        switch (name)
+        {
+            case "ensure" or "start" or "restart" when w.Count > 1: return _s.ControlResource(w[1], true);
+            case "stop" when w.Count > 1: return _s.ControlResource(w[1], false);
+            case "refresh": return _s.RunConsole("resource reload");
+            case "set" or "setr" or "sets" when w.Count > 2: SetConvar(w[1], w[2], name == "setr"); return true;
+            default: return ConsoleCatalog.Find(name) is not null && _s.RunConsole(line);
+        }
+    }
+}

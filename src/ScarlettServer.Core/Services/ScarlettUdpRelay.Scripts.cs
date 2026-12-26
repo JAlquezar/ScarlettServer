@@ -13,7 +13,7 @@ public interface IScriptChannelHandler
     void MessageArrived(string playerId, ScriptMessage message);
     void PlayerGone(string playerId);
     /// <summary>What this player sees while the game loads, or null.</summary>
-    Snet2LoadScreen? LoadScreenFor(string name) => null;
+    Snet2LoadScreen? LoadScreenFor(string playerId, string name) => null;
 }
 
 /// <summary>What the scripts may know about a player.</summary>
@@ -60,7 +60,7 @@ public sealed partial class ScarlettUdpRelay
             _snet2.SendReliableToSession(sess, new UdpSnet2Sink(_udp, this), (byte)Snet2Tag.ScriptHello,
                 Snet2ScriptWire.EncodeHello(new Snet2ScriptHello(_scripts is not null, _scriptGeneration, number)), Environment.TickCount64);
             // Only to somebody who arrives: with players inside, nothing covers their game.
-            if (alsoOff || _scripts?.LoadScreenFor(peer.DisplayName) is not { } screen) return;
+            if (alsoOff || _scripts?.LoadScreenFor(peer.PlayerId, peer.DisplayName) is not { } screen) return;
             foreach (byte[] part in Snet2ScriptWire.Split(Snet2LoadScreenWire.Encode(screen)))
                 _snet2.SendReliableToSession(sess, new UdpSnet2Sink(_udp, this), (byte)Snet2Tag.LoadScreen, part, Environment.TickCount64);
         }

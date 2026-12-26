@@ -25,6 +25,8 @@ public sealed record ScriptWorldServices
     public Func<string, string?> DialectSetting { get; init; } = _ => null;
     /// <summary>What a loading screen may show to the player with that name, as a JSON object. Null: no loading screens.</summary>
     public Func<string, string?> LoadScreenFacts { get; init; } = _ => null;
+    /// <summary>Why that player left, for playerDropped.</summary>
+    public Func<string, string> WhyGone { get; init; } = _ => "disconnected";
     public ResourceVmLimits Limits { get; init; } = new();
 }
 
@@ -249,7 +251,8 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         bool Yes(string key) => r!.Manifest.Metadata.Says(key);
     }
 
-    public Net.Snet2LoadScreen? LoadScreenFor(string name) => _loadScreen is { } s && _s.LoadScreenFacts(name) is { } facts ? s with { Facts = facts } : null;
+    public Net.Snet2LoadScreen? LoadScreenFor(string playerId, string name) =>
+        _loadScreen is { } s && _s.LoadScreenFacts(name) is { } facts ? s with { Facts = WithHandover(facts, playerId) } : null;
 
     public void Stop(string id)
     {
@@ -265,6 +268,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         if (!_running.Remove(r)) return;
         ListChanged();
         ForgetMachine(r);
+        DoorsWithout(id);
         ChooseLoadScreen();
         Packages.Forget(id);
         if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));

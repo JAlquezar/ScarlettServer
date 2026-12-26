@@ -150,6 +150,13 @@ public sealed partial class ServerApiHost
             return;
         }
 
+        string found = role;
+        await AskResourcesAsync(ctx, playerId, player, clientIp, req?.CanWait == true, reply => AdmitAsync(reply, req, playerId, player, clientIp, found, proven));
+    }
+
+    /// <summary>Everybody agreed: the session of the player begins.</summary>
+    private async Task AdmitAsync(HttpListenerContext ctx, JoinRequestPayload? req, string playerId, string player, string clientIp, string role, bool proven)
+    {
         Gate.Remove(playerId);
         PlayerRecord rec = Players.UpsertOnJoin(playerId, player, req?.AvatarColor, req?.Bio, clientIp, req?.CharacterModel);
         if (proven && !Players.TryBindIdentity(rec.PlayerId, req!.PublicKeyHex!))

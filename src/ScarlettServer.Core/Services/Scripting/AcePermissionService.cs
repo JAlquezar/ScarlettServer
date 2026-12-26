@@ -93,15 +93,18 @@ public sealed class AcePermissionService
         }
     }
 
-    public bool IsAllowed(string principal, string aceObject)
+    public bool IsAllowed(string principal, string aceObject) => IsAllowed([principal], aceObject);
+
+    /// <summary>For somebody who is several things at once: the rules of all of them are looked at together, so a deny on one counts.</summary>
+    public bool IsAllowed(IEnumerable<string> principals, string aceObject)
     {
-        string start = Normalize(principal);
         string target = Normalize(aceObject);
         if (string.IsNullOrEmpty(target)) return false;
 
         lock (_gate)
         {
-            var chain = ExpandPrincipalsUnlocked(start);
+            var chain = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string one in principals) chain.UnionWith(ExpandPrincipalsUnlocked(Normalize(one)));
             bool anyAllow = false;
             int bestAllowSpec = -1;
             int bestDenySpec = -1;
@@ -128,14 +131,8 @@ public sealed class AcePermissionService
         }
     }
 
-    public bool IsPlayerAllowed(string playerId, string role, string aceObject)
-    {
-        if (IsAllowed($"identifier.{playerId}", aceObject))
-            return true;
-        if (!string.IsNullOrWhiteSpace(role) && IsAllowed($"group.{role}", aceObject))
-            return true;
-        return IsAllowed("builtin.everyone", aceObject);
-    }
+    public bool IsPlayerAllowed(string playerId, string role, string aceObject) =>
+        IsAllowed([$"identifier.{playerId}", $"identifier.license:{playerId}", $"group.{role}"], aceObject);
 
     public (IReadOnlyList<AceRule> Rules, IReadOnlyList<PrincipalLink> Principals) GetSnapshot()
     {
@@ -190,7 +187,7 @@ public sealed class AcePermissionService
             visited.Add(start);
             queue.Enqueue(start);
         }
-        visited.Add("builtin.everyone");
+        if (visited.Add("builtin.everyone")) queue.Enqueue("builtin.everyone");
 
         while (queue.Count > 0)
         {
@@ -214,6 +211,8 @@ public sealed class AcePermissionService
             if (target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 return 100 + prefix.Length;
         }
+        // "command" covers "command.kick", as in FiveM.
+        else if (target.Length > pattern.Length && target[pattern.Length] == '.' && target.StartsWith(pattern, StringComparison.OrdinalIgnoreCase)) return 100 + pattern.Length;
         else if (pattern.EndsWith("*", StringComparison.Ordinal))
         {
             string prefix = pattern[..^1];

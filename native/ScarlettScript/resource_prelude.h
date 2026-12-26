@@ -229,12 +229,16 @@ exports = setmetatable({}, {
 -- ---------------------------------------------------------------- events
 
 local events, lastKey = {}, 0
+core.extra = {}  -- events that get something that cannot travel as data
 
 local function eventOf(name)
     local e = events[name]
     if not e then e = { net = false, list = {} }; events[name] = e end
     return e
 end
+
+-- For what the host tells only to this machine: nobody has to be told that it is listening.
+function core.own(name, fn) eventOf(name).list[1] = { key = 0, fn = fn } end
 
 function AddEventHandler(name, fn)
     expect(name, "string", 1, "AddEventHandler")
@@ -269,11 +273,11 @@ entry[1] = function(name, source, net, args)
     local e = events[name]
     if not e then return 0 end
     if net and not e.net then return -1 end
-    local before, now = rawget(G, "source"), {}
+    local before, now, more = rawget(G, "source"), {}, not net and core.extra[name]
     for i = 1, #e.list do now[i] = e.list[i].fn end  -- a handler may add or remove others
     for i = 1, #now do
         rawset(G, "source", source)
-        run(now[i], core.unpackFor(net, args))
+        if more then run(now[i], more(source, core.unpackFor(net, args))) else run(now[i], core.unpackFor(net, args)) end
     end
     rawset(G, "source", before)
     return #now
@@ -368,6 +372,31 @@ entry[5] = function(name, source, args, line)
     if not fn then return false end
     run(fn, source, args, line)
     return true
+end
+
+-- ---------------------------------------------------------------- players at the door
+
+if isServer then
+    local cards = {}
+    local function door(id, name)
+        local function say(what, value) return G.ScarlettDoor(id, what, value) end
+        local function text(value) return value ~= nil and tostring(value) or nil end
+        return name, function(reason) say("reason", text(reason)) end, {
+            defer = function() say("defer") end,
+            update = function(message) say("update", text(message)) end,
+            done = function(reason) cards[id] = nil; say("done", text(reason)) end,
+            handover = function(data) say("handover", core.jsonEncode(data)) end,
+            presentCard = function(card, answered)
+                cards[id] = answered
+                say("card", type(card) == "table" and core.jsonEncode(card) or text(card))
+            end,
+        }
+    end
+    core.extra.playerConnecting = door
+    core.own("#card", function(id, raw)
+        local answered = cards[id]
+        if answered then answered(core.jsonDecode(raw), raw) end
+    end)
 end
 
 -- ---------------------------------------------------------------- everything else comes from the host

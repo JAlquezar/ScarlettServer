@@ -17,6 +17,7 @@ public sealed partial class ScriptWorld
     private void DefineAll()
     {
         DefinePlayers();
+        DefineDoor();
         DefineResources();
         DefineStorage();
         DefineEntities();
@@ -31,9 +32,14 @@ public sealed partial class ScriptWorld
         {
             string line = a.ReadString();
             string name = line.TrimStart('/').Split(' ', 2)[0];
-            if (!_s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}") && (!_commands.TryGetValue(name, out Command? c) || c.Restricted)) return MpWriter.One(false);
-            return MpWriter.One(RunCommand(line, 0));
+            if (!_s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}") && (!_commands.TryGetValue(name, out Command? c) || c.Restricted))
+            {
+                _s.Log("WARN", $"script:{vm.Name}", $"ExecuteCommand('{name}') needs: add_ace resource.{vm.Name} command.{name} allow");
+                return MpWriter.One(false);
+            }
+            return MpWriter.One(RunCommand(line, 0) || RunRule(line));
         });
+        Define("IsAceAllowed", (ResourceVm vm, ref MpReader a) => MpWriter.One(_s.Ace.IsAllowed($"resource.{vm.Name}", a.ReadString())));
         Define("IsPrincipalAceAllowed", (ResourceVm _, ref MpReader a) => MpWriter.One(_s.Ace.IsAllowed(a.ReadString(), a.ReadString())));
     }
 
@@ -54,16 +60,18 @@ public sealed partial class ScriptWorld
     private IEnumerable<string> IdentifiersOf(Member m)
     {
         yield return "license:" + m.Id;
-        if (_s.FindPlayer(m.Id) is { } p) yield return "ip:" + p.Address;
+        yield return "license2:" + m.Id;
+        yield return "scarlett:" + m.Id;
+        if ((_s.FindPlayer(m.Id)?.Address ?? m.Ip) is { Length: > 0 } address) yield return "ip:" + address;
     }
 
     private void DefinePlayers()
     {
         Define("GetPlayers", (ResourceVm _, ref MpReader _) =>
         {
-            List<ushort> all = _members.Values.Where(m => m.Joined).Select(m => m.Number).Order().ToList();
+            List<int> all = _members.Values.Where(m => m.Joined).Select(m => m.Number).Order().ToList();
             var list = new MpWriter().Array(1).Array(all.Count);
-            foreach (ushort n in all) list.Text(n.ToString(CultureInfo.InvariantCulture));  // texts, as in FiveM
+            foreach (int n in all) list.Text(n.ToString(CultureInfo.InvariantCulture));  // texts, as in FiveM
             return list.ToArray();
         });
         Define("GetNumPlayerIndices", (ResourceVm _, ref MpReader _) => MpWriter.One((long)_members.Values.Count(m => m.Joined)));
@@ -93,13 +101,14 @@ public sealed partial class ScriptWorld
         {
             Member? m = PlayerAt(ref a);
             string ace = a.ReadString();
-            return MpWriter.One(m is not null && _s.Ace.IsPlayerAllowed(m.Id, _s.RoleOf(m.Id), ace));
+            return MpWriter.One(m is not null && May(m, ace));
         });
         Define("DropPlayer", (ResourceVm vm, ref MpReader a) =>
         {
             Member? m = PlayerAt(ref a);
             string reason = a.End ? "" : a.ReadString();
-            if (m is not null) _s.Drop(m.Id, reason.Length > 0 ? reason : $"dropped by {vm.Name}");
+            if (m is not null && _visitors.TryGetValue(m.Number, out Visitor? v)) Finish(v, false, reason);
+            else if (m is not null) _s.Drop(m.Id, reason.Length > 0 ? reason : $"dropped by {vm.Name}");
             return Nothing;
         });
         Define("GetPlayerRoutingBucket", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.Bucket ?? 0 : 0)));

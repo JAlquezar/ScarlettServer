@@ -88,6 +88,7 @@ public sealed partial class ServerApiHost
             ResourceNames = () => Resources.GetAll().Select(r => r.Id).ToList(),
             Entities = new RelayScriptEntities(() => UdpRelay),
             LoadScreenFacts = LoadScreenFacts,
+            WhyGone = id => _whyGone.TryRemove(id, out string? reason) ? reason : "disconnected",
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
         foreach ((string name, (string value, bool replicated)) in _serverConvars) world.Post(() => world.SetConvar(name, value, replicated));
@@ -140,7 +141,9 @@ public sealed partial class ServerApiHost
     public bool TryRunScriptCommand(string line)
     {
         string name = line.TrimStart('/').Split(' ', 2)[0];
-        if (_world is not { } world || !world.HasCommand(name)) return false;
+        if (_world is not { } world) return false;
+        if (!world.HasCommand(name) && ScriptWorld.IsRule(name)) return world.RunRule(line);
+        if (!world.HasCommand(name)) return false;
         world.Post(() => world.RunCommand(line, 0));
         return true;
     }

@@ -67,7 +67,8 @@ internal sealed record JoinRequestPayload(
     string? HubAttestationSignatureHex = null,
     string? SessionPublicKeyHex = null,
     string? JoinChallenge = null,
-    string? IdentitySignatureHex = null);
+    string? IdentitySignatureHex = null,
+    bool CanWait = false);
 
 internal sealed record SyncStatsPayload(string? SessionToken, PlayerStats? Stats);
 

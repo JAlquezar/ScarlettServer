@@ -169,15 +169,34 @@ public sealed partial class ScriptWorld
     /// <summary>From any thread.</summary>
     public bool HasCommand(string name) => _commands.ContainsKey(name);
 
-    /// <summary>Runs a command of a script. Source 0 is the console, which may do everything.</summary>
-    public bool RunCommand(string line, int source, string playerId = "")
+    /// <summary>Runs a command of a script, from the console: it may do everything.</summary>
+    public bool RunCommand(string line, int source) => RunCommand(line, source, null);
+
+    public static bool IsRule(string name) => name.ToLowerInvariant() is "add_ace" or "remove_ace" or "add_principal" or "remove_principal";
+
+    /// <summary>The rules of who may do what, as the console and the resources of FiveM write them. They last until the server stops.</summary>
+    public bool RunRule(string line)
+    {
+        List<string> w = ServerCfgParser.TokenizeLine(line.TrimStart('/').Trim());
+        bool allow = w.Count > 3 && w[3].Equals("allow", StringComparison.OrdinalIgnoreCase);
+        switch (w.Count == 0 ? "" : w[0].ToLowerInvariant())
+        {
+            case "add_ace" when w.Count > 3: _s.Ace.AddAce(w[1], w[2], allow, persist: false); return true;
+            case "remove_ace" when w.Count > 2: _s.Ace.RemoveAce(w[1], w[2], w.Count > 3 ? allow : null, persist: false); return true;
+            case "add_principal" when w.Count > 2: _s.Ace.AddPrincipal(w[1], w[2], persist: false); return true;
+            case "remove_principal" when w.Count > 2: _s.Ace.RemovePrincipal(w[1], w[2], persist: false); return true;
+            default: return false;
+        }
+    }
+
+    private bool RunCommand(string line, int source, Member? who)
     {
         string text = line.TrimStart('/').Trim();
         List<string> words = ServerCfgParser.TokenizeLine(text);
         if (words.Count == 0 || !_commands.TryGetValue(words[0], out Command? c) || Find(c.Instance) is not { } r) return false;
-        if (source != 0 && c.Restricted && !_s.Ace.IsPlayerAllowed(playerId, _s.RoleOf(playerId), $"command.{c.Name}"))
+        if (who is not null && c.Restricted && !May(who, $"command.{c.Name}"))
         {
-            _s.Log("WARN", $"script:{r.Vm.Name}", $"{playerId} is not allowed to use /{c.Name}");
+            _s.Log("WARN", $"script:{r.Vm.Name}", $"{who.Name} is not allowed to use /{c.Name}");
             return true;
         }
         var args = new MpWriter().Array(4).Text(c.Name).Int(source).Array(words.Count - 1);

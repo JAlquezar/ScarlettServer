@@ -62,6 +62,11 @@ public sealed partial class ServerApiHost
                 await HandleJoinAsync(ctx);
                 return;
             }
+            if (method == "POST" && path == "/api/join/wait")
+            {
+                await HandleJoinWaitAsync(ctx);
+                return;
+            }
             if (await HandleCharacterRoutesAsync(ctx, method, path))
                 return;
             if (method == "GET" && path == "/api/commands/poll")

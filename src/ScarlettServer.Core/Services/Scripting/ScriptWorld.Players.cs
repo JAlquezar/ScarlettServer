@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services.Scripting;
@@ -12,9 +13,10 @@ public sealed partial class ScriptWorld
 
     private sealed class Member
     {
-        public required ushort Number { get; init; }
+        public required int Number { get; init; }
         public required string Id { get; init; }
         public string Name { get; set; } = "";
+        public string Ip { get; set; } = "";
         public bool Listening { get; set; }
         public bool Joined { get; set; }
         private double _bytes = ClientBurstBytes;
@@ -54,6 +56,7 @@ public sealed partial class ScriptWorld
             }
             m = known;
             m.Name = name;
+            m.Ip = _s.FindPlayer(playerId)?.Address ?? m.Ip;
         }
         Post(() =>
         {
@@ -61,9 +64,10 @@ public sealed partial class ScriptWorld
             if (m.Joined || !IsHere(m)) return;
             m.Joined = true;
             Broadcast(PlayerMessage(m), except: m);
-            Deliver("playerJoining", MpWriter.One(""), m.Number, net: false);
+            string before = _admitted.TryGetValue(playerId, out var door) ? door.Number.ToString(CultureInfo.InvariantCulture) : "";
+            Deliver("playerJoining", MpWriter.One(before), m.Number, net: false);
         });
-        return m.Number;
+        return (ushort)m.Number;
     }
 
     public bool Knows(string playerId) => _members.ContainsKey(playerId);
@@ -83,10 +87,14 @@ public sealed partial class ScriptWorld
     public void PlayerGone(string playerId)
     {
         if (!_members.TryRemove(playerId, out Member? m)) return;
+        _admitted.TryRemove(playerId, out _);
         Post(() =>
         {
-            if (m.Joined) Deliver("playerDropped", MpWriter.One("disconnected"), m.Number, net: false);
-            Broadcast(new ScriptMessage(ScriptMessageKind.PlayerOut, Number: m.Number));
+            // While they are told, the scripts can still ask who it was.
+            _leaving = m;
+            if (m.Joined) Deliver("playerDropped", MpWriter.One(_s.WhyGone(playerId)), m.Number, net: false);
+            _leaving = null;
+            Broadcast(new ScriptMessage(ScriptMessageKind.PlayerOut, Number: (uint)m.Number));
             DropBag(PlayerBag + m.Number);
             _s.Limiter.RemovePlayer(playerId);
         });
@@ -122,7 +130,7 @@ public sealed partial class ScriptWorld
                 Deliver(message.Name, message.Data, m.Number, net: true);
                 break;
             case ScriptMessageKind.ClientCommand:
-                if (!RunCommand(message.Text, m.Number, m.Id)) _s.Log("INFO", "scripts", $"{m.Name}: unknown command '{message.Text}'");
+                if (!RunCommand(message.Text, m.Number, m)) _s.Log("INFO", "scripts", $"{m.Name}: unknown command '{message.Text}'");
                 break;
             case ScriptMessageKind.ClientBagSet:
                 if (MayWrite(m, message.Name) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)
@@ -155,7 +163,7 @@ public sealed partial class ScriptWorld
     // ---------------------------------------------------------------- to the clients
 
     private static ScriptMessage StartMessage(ScriptPackage p) => new(ScriptMessageKind.ResourceStart, p.Id) { Data = p.Digest };
-    private static ScriptMessage PlayerMessage(Member m) => new(ScriptMessageKind.PlayerIn, m.Name, m.Id, Number: m.Number);
+    private static ScriptMessage PlayerMessage(Member m) => new(ScriptMessageKind.PlayerIn, m.Name, m.Id, Number: (uint)m.Number);
     private static ScriptMessage ConvarMessage(string name, string value) => new(ScriptMessageKind.Convar, name, Text: value);
     private static ScriptMessage BagMessage(string bag, string key, byte[] data) => new(ScriptMessageKind.BagSet, bag, key) { Data = data };
 
@@ -177,7 +185,14 @@ public sealed partial class ScriptWorld
         return Nothing;
     }
 
-    private Member? Numbered(long number) => _members.Values.FirstOrDefault(m => m.Number == number);
+    /// <summary>Somebody who is in, who is leaving right now or who is at the door.</summary>
+    private Member? Numbered(long number) => _members.Values.FirstOrDefault(m => m.Number == number)
+        ?? (_leaving?.Number == number ? _leaving : _visitors.GetValueOrDefault(number)?.Who);
+    private Member? _leaving;
+
+    /// <summary>Everything that a rule may name to speak of this player.</summary>
+    private bool May(Member m, string ace) => _s.Ace.IsAllowed(
+        [$"player.{m.Number}", $"identifier.{m.Id}", .. IdentifiersOf(m).Select(i => "identifier." + i), $"group.{_s.RoleOf(m.Id)}"], ace);
 
     // ---------------------------------------------------------------- state bags
 

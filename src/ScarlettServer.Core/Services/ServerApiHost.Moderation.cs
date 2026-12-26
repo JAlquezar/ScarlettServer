@@ -10,6 +10,7 @@ public sealed partial class ServerApiHost
             if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
                 _kickedTokens[kv.Key] = (reason, DateTimeOffset.UtcNow);
         }
+        if (_world is not null) _whyGone[playerId] = reason;
         UdpRelay?.DisconnectPlayer(playerId, "kicked");
         Logs.WriteAudit(actor, "kick", playerId, reason);
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] Kick -> {playerId}: {reason}");

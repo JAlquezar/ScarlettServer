@@ -19,10 +19,25 @@ public sealed partial class ScriptWorld
                 call("@server", "#net", name);
                 if (fn) listen(name, fn);
             };
-            globalThis.addEventListener = (name, fn, net) => (net ? onNet : listen)(name, fn);
-            globalThis.AddEventHandler = listen;
             globalThis.TriggerEvent = local;
             globalThis.TriggerClientEvent = send;
+            // Players at the door: what the handlers get besides the name cannot travel as data.
+            const cards = new Map();
+            const door = (fn) => (name) => {
+                const id = Number(globalThis.source), say = (what, value) => call("@server", "ScarlettDoor", id, what, value ?? null);
+                const text = (value) => value === undefined || value === null ? null : String(value);
+                return fn(name, (reason) => say("reason", text(reason)), {
+                    defer: () => say("defer"), update: (message) => say("update", text(message)),
+                    done: (reason) => { cards.delete(id); say("done", text(reason)); },
+                    handover: (data) => say("handover", JSON.stringify(data)),
+                    presentCard: (card, answered) => { cards.set(id, answered); say("card", typeof card === "string" ? card : JSON.stringify(card)); },
+                });
+            };
+            globalThis.on = globalThis.addEventListener = globalThis.AddEventHandler = (name, fn, net) => {
+                if (net) return onNet(name, fn);
+                listen(name, name === "playerConnecting" ? door(fn) : fn);
+            };
+            listen("#card", (id, raw) => cards.get(id)?.(JSON.parse(raw), raw));
             const mine = exports;  // exports('name', fn) offers one; exports.other.name(...) calls it
             globalThis.exports = new Proxy(mine, {
                 get: (_, resource) => new Proxy({}, { get: (_, name) => (...args) => call(String(resource), String(name), ...args) }),

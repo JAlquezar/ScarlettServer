@@ -216,9 +216,13 @@ public static partial class ManifestParser
     }
 
     /// <summary>The file of the page of a resource, or null when it has none or it is an address. A page may carry a query.</summary>
-    public static string? PageFile(ParsedResourceManifest m)
+    public static string? PageFile(ParsedResourceManifest m) => FileOf(m, m.UiPage);
+    /// <summary>The same for its loading screen.</summary>
+    public static string? LoadScreenFile(ParsedResourceManifest m) => FileOf(m, m.Metadata.GetValueOrDefault("loadscreen", ""));
+
+    private static string? FileOf(ParsedResourceManifest m, string page)
     {
-        string page = m.UiPage.Trim().Replace('\\', '/');
+        page = page.Trim().Replace('\\', '/');
         string own = $"nui://{m.Id}/";
         if (page.StartsWith(own, StringComparison.OrdinalIgnoreCase)) page = page[own.Length..];
         while (page.StartsWith("./", StringComparison.Ordinal)) page = page[2..];
@@ -235,6 +239,7 @@ public static partial class ManifestParser
         bool shared = Has(m.SharedScripts);
         if (Has(m.ServerScripts) && !shared) return false;
         return shared || Has(m.ClientScripts) || Has(m.Files) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
+            || p.Equals(LoadScreenFile(m), StringComparison.OrdinalIgnoreCase)
             || m.StreamAssets.Any(a => a.RelativePath.Equals(p, StringComparison.OrdinalIgnoreCase));
         bool Has(List<string> list) => list.Any(x => x.Replace('\\', '/').Equals(p, StringComparison.OrdinalIgnoreCase));
     }

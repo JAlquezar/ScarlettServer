@@ -12,6 +12,9 @@ internal sealed class ScriptClient(UdpTestServer server, Snet2UdpClient udp, boo
     private readonly Snet2ScriptWire.Assembler _parts = new(1 << 20);
     public readonly List<Snet2ScriptHello> Hellos = [];
     public readonly List<ScriptMessage> Got = [];
+    private readonly Snet2ScriptWire.Assembler _screenParts = new(1 << 16);
+    /// <summary>The loading screens that the server announced, also to a client that does not run scripts.</summary>
+    public readonly List<Snet2LoadScreen> Screens = [];
     /// <summary>What else the player does, for example with the entities.</summary>
     public Action<Snet2Tlv>? Other { get; set; }
     public Func<List<(Snet2Tlv Tlv, bool Reliable)>>? Extra { get; set; }
@@ -33,6 +36,11 @@ internal sealed class ScriptClient(UdpTestServer server, Snet2UdpClient udp, boo
             {
                 Assert.True(Snet2ScriptWire.TryDecode(whole, out ScriptMessage m));
                 Got.Add(m);
+            }
+            if (t.Tag == (byte)Snet2Tag.LoadScreen && _screenParts.Add(t.Payload) is { } screen)
+            {
+                Assert.True(Snet2LoadScreenWire.TryDecode(screen, out Snet2LoadScreen? s));
+                Screens.Add(s!);
             }
             Other?.Invoke(t);
             if (t.Tag != (byte)Snet2Tag.ScriptHello) continue;

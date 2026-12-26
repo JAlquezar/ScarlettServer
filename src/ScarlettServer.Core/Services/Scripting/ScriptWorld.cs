@@ -21,6 +21,8 @@ public sealed record ScriptWorldServices
     public Func<string, (ParsedResourceManifest Manifest, string Directory)?> FindResource { get; init; } = _ => null;
     public Func<IReadOnlyList<string>> ResourceNames { get; init; } = () => [];
     public IScriptEntities? Entities { get; init; }
+    /// <summary>What a loading screen may show to the player with that name, as a JSON object. Null: no loading screens.</summary>
+    public Func<string, string?> LoadScreenFacts { get; init; } = _ => null;
     public ResourceVmLimits Limits { get; init; } = new();
 }
 
@@ -195,11 +197,25 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ok &= StartJs(r, js);
         CheckCuts(r);
         if (package is not null) Broadcast(StartMessage(package));
+        ChooseLoadScreen();
         Emit("onResourceStart", Args(id));
         Emit("onServerResourceStart", Args(id));
         _s.Log(ok ? "INFO" : "WARN", $"script:{id}", ok ? "started" : "started with errors");
         return true;
     }
+
+    private volatile Net.Snet2LoadScreen? _loadScreen;
+
+    /// <summary>The one of the first resource that has it. The thread of the relay reads it when a player arrives.</summary>
+    private void ChooseLoadScreen()
+    {
+        Running? r = _running.FirstOrDefault(x => x.Package is not null && x.Manifest.Metadata.GetValueOrDefault("loadscreen", "").Length > 0);
+        if (r is not null && _loadScreen?.Resource != r.Vm.Name) _s.Log("INFO", $"script:{r.Vm.Name}", "its loading screen is the one of the server");
+        _loadScreen = r is null ? null : new Net.Snet2LoadScreen(r.Vm.Name, r.Package!.Digest, Yes("loadscreen_manual_shutdown"), Yes("loadscreen_cursor"), "{}");
+        bool Yes(string key) => r!.Manifest.Metadata.GetValueOrDefault(key, "").Trim().ToLowerInvariant() is "yes" or "true" or "1";
+    }
+
+    public Net.Snet2LoadScreen? LoadScreenFor(string name) => _loadScreen is { } s && _s.LoadScreenFacts(name) is { } facts ? s with { Facts = facts } : null;
 
     public void Stop(string id)
     {
@@ -214,6 +230,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         if (!_running.Remove(r)) return;
         _runningCount = _running.Count;
         ForgetMachine(r);
+        ChooseLoadScreen();
         Packages.Forget(id);
         if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));
         _s.Entities?.DeleteAllOf(id);

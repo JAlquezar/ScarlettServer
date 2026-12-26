@@ -398,6 +398,8 @@ local G = _G
 -- ---------------------------------------------------------------- the page
 
 function SendNUIMessage(message) return G.SendNuiMessage(encode(message)) end
+-- To the loading screen of the server. FiveM takes a text; a table is also understood.
+function SendLoadingScreenMessage(message) return G.ScarlettTellLoadingScreen(type(message) == "string" and message or encode(message)) end
 
 local answers = {}
 function RegisterNUICallback(name, fn)

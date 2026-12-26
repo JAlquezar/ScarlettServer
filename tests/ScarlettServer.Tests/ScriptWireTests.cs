@@ -58,6 +58,20 @@ public sealed class ScriptWireTests
     }
 
     [Fact]
+    public void LoadScreen_HasFixedBytes()
+    {
+        const string hex = "0103" + "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f" + "046361727a" + "7b2261223a22c3b1227d";
+        byte[] raw = Convert.FromHexString(hex);
+        Assert.Equal(hex, Convert.ToHexString(Snet2LoadScreenWire.Encode(new Snet2LoadScreen("carz", Digest, true, true, "{\"a\":\"ñ\"}"))).ToLowerInvariant());
+        Assert.True(Snet2LoadScreenWire.TryDecode(raw, out Snet2LoadScreen? s));
+        Assert.Equal(("carz", true, true, "{\"a\":\"ñ\"}"), (s!.Resource, s.Manual, s.Cursor, s.Facts));
+        Assert.Equal(Digest, s.Digest);
+        Assert.Equal(0x2B, (byte)Snet2Tag.LoadScreen);
+        for (int n = 0; n < 39; n++) Assert.False(Snet2LoadScreenWire.TryDecode(raw.AsSpan(0, n), out _));
+        Assert.Throws<ArgumentException>(() => Snet2LoadScreenWire.Encode(new Snet2LoadScreen("", Digest, false, false, "{}")));
+    }
+
+    [Fact]
     public void Hello_AndParts()
     {
         byte[] hello = Snet2ScriptWire.EncodeHello(new Snet2ScriptHello(true, 0xAABBCCDD, 7));

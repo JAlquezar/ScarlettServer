@@ -29,9 +29,10 @@ public sealed class ScriptPackages
         if (!m.ClientDistribute) return null;
         List<string> scripts = m.SharedScripts.Concat(m.ClientScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (string js in scripts.Where(p => !IsLua(p)).ToList()) { warn($"{js}: only Lua runs on the client"); scripts.Remove(js); }
-        // The page goes although the manifest forgot it in its files.
+        // The pages go although the manifest forgot them in its files.
         List<string> files = m.Files.Where(f => !scripts.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
-        if (ManifestParser.PageFile(m) is { } page && !files.Contains(page, StringComparer.OrdinalIgnoreCase)) files.Add(page);
+        foreach (string? page in new[] { ManifestParser.PageFile(m), ManifestParser.LoadScreenFile(m) })
+            if (page is not null && !files.Contains(page, StringComparer.OrdinalIgnoreCase)) files.Add(page);
         if (scripts.Count == 0 && files.Count == 0) return null;
 
         var blobs = new Dictionary<string, Blob>(StringComparer.Ordinal);

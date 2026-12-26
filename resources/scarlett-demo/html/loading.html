@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Scarlett: demostración de pantalla de carga (Apache-2.0). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Scarlett: entrando</title>
+<style>
+  :root { color-scheme: dark; font: 18px/1.45 "Segoe UI", sans-serif; }
+  body { margin: 0; height: 100vh; display: grid; align-content: end; padding: 0 7vw 9vh; box-sizing: border-box; color: #f4eef0; background: linear-gradient(200deg, #3a1220, #140d11 60%); }
+  h1 { margin: 0; font-size: 54px; font-weight: 600; overflow-wrap: anywhere; }
+  p { margin: 6px 0 26px; color: #c9b9bf; }
+  #track { height: 8px; background: #2b1c23; border-radius: 4px; overflow: hidden; }
+  #bar { width: 0; height: 100%; background: #e8384f; transition: width .4s; }
+  small { margin-top: 14px; color: #a8969d; }
+</style>
+</head>
+<body>
+<h1 id="server">Entrando</h1>
+<p id="hello"></p>
+<div id="track"><div id="bar"></div></div>
+<small id="step">Conectando con el servidor. Mayús+Escape cierra esta pantalla.</small>
+<script src="loading.js"></script>
+</body>
+</html>

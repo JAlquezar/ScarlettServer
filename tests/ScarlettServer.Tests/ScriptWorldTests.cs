@@ -83,6 +83,36 @@ public sealed class ScriptWorldTests
     }
 
     [Fact]
+    public async Task LoadScreen_IsAnnouncedAtOnce_AndItsFilesCanBeAskedForBeforeTheScriptsRun()
+    {
+        await using UdpTestServer srv = Open(c => c.ServerName = "Costa \"Ñandú\"",
+            ("aaa/fxmanifest.lua", "server_script 's.lua'\n"), ("aaa/s.lua", ""),
+            ("load/fxmanifest.lua", "loadscreen 'web/load.html'\nloadscreen_manual_shutdown 'yes'\nfiles { 'web/load.css' }\n"),
+            ("load/web/load.html", "<p>loading</p>"), ("load/web/load.css", "p{}"),
+            ("other/fxmanifest.lua", "loadscreen 'x.html'\nloadscreen_cursor 'yes'\n"), ("other/x.html", "x"));
+        await Say("its loading screen is the one of the server");
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "Ana", answers: false);
+        await c.Until(() => c.Screens.Count == 1, "it was not announced");
+        Snet2LoadScreen s = c.Screens[0];
+        Assert.Equal(("load", true, false), (s.Resource, s.Manual, s.Cursor));
+        System.Text.Json.JsonElement facts = System.Text.Json.JsonDocument.Parse(s.Facts).RootElement;
+        Assert.Equal("Costa \"Ñandú\"", facts.GetProperty("server").GetProperty("hostname").GetString());
+        Assert.Equal("Ana", facts.GetProperty("handover").GetProperty("name").GetString());
+        Dictionary<string, string> files = await c.DownloadAsync(s.Digest);
+        Assert.Equal(["*", "web/load.css", "web/load.html"], files.Keys.Order(StringComparer.Ordinal));
+
+        // Without it, the next one that has a loading screen; and none at all with the pages off.
+        Run(srv, "/resource stop load");
+        await Say("[script:other] its loading screen");
+        ScriptClient next = await ScriptClient.EnterAsync(srv, "q", "Q", answers: false);
+        await next.Until(() => next.Screens.Any(x => x is { Resource: "other", Manual: false, Cursor: true }), "the other one takes its place");
+        Run(srv, "/nui off");
+        ScriptClient none = await ScriptClient.EnterAsync(srv, "r", "R", answers: false);
+        await none.Quiet();
+        Assert.Empty(none.Screens);
+    }
+
+    [Fact]
     public async Task Package_HasWhatTheClientNeeds_AndNeverAServerFile()
     {
         await using UdpTestServer srv = Open(("a/fxmanifest.lua", Manifest), ("a/shared.lua", "Config = {}"), ("a/client.lua", "print('hi')"),
@@ -202,6 +232,8 @@ public sealed class ScriptWorldTests
         Assert.Equal(2, srv.Relay.Entities.Count);
         uint made = srv.Relay.Entities.GetAll().Single(e => e.NetId != Driven()).NetId;
         await b.Until(() => b.State("entity:" + made, "owner") == "a3416e61", "the car does not say whose it is");
+        ScriptClient late = await ScriptClient.EnterAsync(srv, "pc", "Eva");
+        await late.Until(() => late.Screens.Any(x => x.Resource == "scarlett-demo" && x.Facts.Contains("Eva")), "who enters later sees no loading screen");
         Run(srv, "/resource stop scarlett-demo");
         await a.Until(() => srv.Relay.Entities.Count == 1, "the car stays without its resource");
         lock (_log) Assert.DoesNotContain(_log, l => l.Contains("[ERROR]") || l.Contains("with errors"));

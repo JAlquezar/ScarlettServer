@@ -87,10 +87,20 @@ public sealed partial class ServerApiHost
             FindResource = Resources.Find,
             ResourceNames = () => Resources.GetAll().Select(r => r.Id).ToList(),
             Entities = new RelayScriptEntities(() => UdpRelay),
+            LoadScreenFacts = LoadScreenFacts,
         });
         foreach ((string name, (string value, bool replicated)) in _serverConvars) world.Post(() => world.SetConvar(name, value, replicated));
         return world;
     }
+
+    private static readonly System.Text.Json.JsonSerializerOptions PlainLetters = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>"server" arrives to the page as a message, and "handover" is what it finds in window.nuiHandoverData.</summary>
+    private string? LoadScreenFacts(string player) => NuiOption.Normalize(_config.Nui) == NuiOption.Off ? null : System.Text.Json.JsonSerializer.Serialize(new
+    {
+        server = new { hostname = _config.ServerName, desc = _config.Description, tags = _config.Tags, players = UdpRelay?.ActivePeers ?? 0, max = _config.MaxPlayers },
+        handover = new { name = player },
+    }, PlainLetters);
 
     /// <summary>Starts or stops a resource in the engine that is running. False when there is no such resource.</summary>
     public bool SetResourceRunning(string id, bool running)

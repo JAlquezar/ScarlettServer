@@ -264,6 +264,33 @@ public sealed class CompatFunctionsTests
     }
 
     [Fact]
+    public async Task Vehicles_PlatesSeatsAndInstances()
+    {
+        await using UdpTestServer srv = Open(Manifest("cars"), ("cars/s.lua", """
+            local car
+            RegisterCommand('make', function()
+                car = CreateVehicle(0x1234567890ABCDEF, vector3(3.0, 0.0, 0.0), 90.0)
+                print('plate', GetVehicleNumberPlateText(car), SetVehicleNumberPlateText(car, 'SCARLETT99'), GetVehicleNumberPlateText(car), SetVehicleNumberPlateText(1, 'x'))
+                print('there', NetworkDoesNetworkIdExist(car), NetworkDoesNetworkIdExist(1), GetPedInVehicleSeat(car, -1), GetEntityRotation(car).z)
+                print('around', #GetEntitiesInRadius(0, 0, 0, 10.0, 2), #GetEntitiesInRadius(0, 0, 0, 10.0, 2, 0, { 0x1234567890ABCDEF }), #GetEntitiesInRadius(0, 0, 0, 10.0, 2, 0, { 5 }))
+                SetEntityRoutingBucket(car, 3) print('bucket', GetEntityRoutingBucket(car)) SetEntityRoutingBucket(car, 0)
+                print('car ' .. car)
+            end)
+            RegisterCommand('plate', function() print('now', GetVehicleNumberPlateText(car)) end)
+            RegisterCommand('end', function() DeleteVehicle(car) print('left', DoesEntityExist(car)) end)
+            """));
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        Run(srv, "/make");
+        await Say("plate\tnil\ttrue\tSCARLETT\tfalse");
+        await Say("there\ttrue\tfalse\t0\t90.0");
+        await Say("around\t1\t1\t0");
+        await Say("bucket\t3");
+        await a.Until(() => a.Of(ScriptMessageKind.BagSet).Any(m => m.Key == ScriptWorld.PlateKey), "the players know the plate");
+        Run(srv, "/end");
+        await Say("left\tfalse");
+    }
+
+    [Fact]
     public void VoiceLines_ReachByChannelByListeningAndByName()
     {
         static VoiceRoute Route(int channel, int[] listens, int[] channels, int[] players)

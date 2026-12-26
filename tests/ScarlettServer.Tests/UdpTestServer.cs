@@ -23,6 +23,7 @@ internal sealed class UdpTestServer : IAsyncDisposable
         {
             ServerName = "F1", InfoPort = FreePort(tcp: true), RelayPort = FreePort(tcp: false),
             EnableMasterDirectory = false, EnableLanDiscovery = false, AutoBackupEnabled = false, RateLimitPerMinute = 1000,
+            BaseResources = "off",  // each test puts the resources that it needs
         };
         configure?.Invoke(Config);
         string path = Path.Combine(_dir, "server-config.json");

@@ -39,8 +39,29 @@ public sealed partial class ScriptWorld
             };
             listen("#card", (id, raw) => cards.get(id)?.(JSON.parse(raw), raw));
             const mine = exports;  // exports('name', fn) offers one; exports.other.name(...) calls it
+            // JavaScript cannot wait for another resource, so the queries of oxmysql are answered here. They give a promise and call the function.
+            const cell = (rows, columns) => rows.length ? rows[0][columns[0]] ?? null : null;
+            const one = (rows, columns) => !Array.isArray(rows) ? rows.insertId || rows.affectedRows : rows.length > 1 ? rows : columns.length === 1 ? cell(rows, columns) : rows[0] ?? null;
+            const shapes = {
+                query: (r) => r, execute: (r) => r, fetch: (r) => r, rawExecute: (r) => r, single: (r) => r[0] ?? null, scalar: cell,
+                insert: (r) => r.insertId, update: (r) => r.affectedRows, prepare: one, transaction: (r) => r,
+            };
+            const oxmysql = new Proxy({}, { get: (_, name) => {
+                const plain = String(name).replace(/(_async|Sync)$/, ""), shape = shapes[plain];
+                if (plain === "isReady" || plain === "awaitConnection") return () => true;
+                if (!shape) return undefined;
+                return (sql, values, done) => {
+                    if (typeof values === "function") [values, done] = [undefined, values];
+                    const many = plain === "prepare" && Array.isArray(values?.[0]);
+                    const all = call("@server", "ScarlettDbAll", plain === "transaction" ? plain : many ? "many" : "query", sql, values ?? null);
+                    if (all.error) { if (done) { console.error(`oxmysql: ${all.error}`); return; } return Promise.reject(new Error(all.error)); }
+                    const result = many ? all.value.map(([r, c]) => shape(r, c)) : shape(all.value, all.columns);
+                    if (done) setTimeout(() => done(result), 0);
+                    return Promise.resolve(result);
+                };
+            } });
             globalThis.exports = new Proxy(mine, {
-                get: (_, resource) => new Proxy({}, { get: (_, name) => (...args) => call(String(resource), String(name), ...args) }),
+                get: (_, resource) => resource === "oxmysql" ? oxmysql : new Proxy({}, { get: (_, name) => (...args) => call(String(resource), String(name), ...args) }),
             });
             for (const name of call("@server", "#names"))
                 if (!(name in globalThis)) globalThis[name] = (...args) => call("@server", name, ...args);

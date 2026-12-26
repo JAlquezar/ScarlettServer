@@ -152,6 +152,8 @@ public static class ServerLogExporter
             src.ClientScripts,
             src.Nui,
             src.Dialects,
+            src.BaseResources,
+            src.Database,
             src.FullSync,
             src.FullSyncWithout,
             src.AntiCheat,

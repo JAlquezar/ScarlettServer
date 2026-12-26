@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ScarlettServer.Services.Database;
 using ScarlettServer.Services.Resources;
 using ScarlettServer.Services.Scripting;
 
@@ -23,6 +24,7 @@ public sealed partial class ServerApiHost
         Ace = new AcePermissionService(Path.Combine(dataDir, "ace.json"));
         Scripts = new ScriptHostManager(Ace, StateBags, Kvp, EmitLog, BroadcastScriptNetEvent);
         Watcher = new ResourceWatcherService(Resources.DirectoryPath, OnResourceFolderChanged);
+        InitDatabase(dataDir);
     }
 
     private void StartResourcesV2()
@@ -45,6 +47,7 @@ public sealed partial class ServerApiHost
         Scripts.StopLoop();
         foreach (ResourceInfo r in Resources.GetAll())
             Scripts.StopResource(r.Id);
+        Database.Close();
     }
 
     private void ApplyStaticServerCfgIfPresent()
@@ -65,8 +68,14 @@ public sealed partial class ServerApiHost
             }
             foreach (var kv in parsed.Convars)
             {
-                Kvp.SetString("server.cfg", kv.Key, kv.Value);
-                _serverConvars[kv.Key] = (kv.Value, parsed.Replicated.Contains(kv.Key));
+                if (!kv.Key.Equals(DatabaseService.AddressSetting, StringComparison.OrdinalIgnoreCase)) Kvp.SetString("server.cfg", kv.Key, kv.Value);
+                bool replicated = parsed.Replicated.Contains(kv.Key);
+                if (replicated && kv.Key.Equals(DatabaseService.AddressSetting, StringComparison.OrdinalIgnoreCase))
+                {
+                    replicated = false;  // it has a password inside
+                    EmitLog("WARN", "resources", $"server.cfg: {kv.Key} is written with setr, that sends it to every player. It was kept here: write it with set.");
+                }
+                _serverConvars[kv.Key] = (kv.Value, replicated);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException) { EmitLog("ERROR", "resources", $"server.cfg: {ex.Message}"); }

@@ -48,12 +48,27 @@ public sealed class ResourcePackService
     private Dictionary<string, ParsedResourceManifest> _parsed = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _runningIds = new(StringComparer.OrdinalIgnoreCase);
 
-    public ResourcePackService(string resourcesDir)
+    public ResourcePackService(string resourcesDir, string? baseDir = null)
     {
         _resourcesDir = resourcesDir;
+        _baseDir = baseDir;
     }
 
+    private readonly string? _baseDir;
+    private readonly HashSet<string> _base = new(StringComparer.OrdinalIgnoreCase);
+
     public string DirectoryPath => _resourcesDir;
+    /// <summary>Which of the resources that come with the server are wanted.</summary>
+    public Func<string, bool> BaseWanted { get; set; } = _ => true;
+    /// <summary>The ones of the owner that cannot run here, and that a resource of the server replaces.</summary>
+    public IReadOnlyList<string> Replaced { get; private set; } = [];
+
+    /// <summary>True for a resource that came with the server.</summary>
+    public bool IsBase(string id) { lock (_gate) return _base.Contains(id); }
+
+    /// <summary>First the ones of the owner, and after them the ones of the server that nobody replaced.</summary>
+    private IEnumerable<(string Directory, bool Base)> Folders() =>
+        ResourceFolders.Enumerate(_resourcesDir).Select(d => (d, false)).Concat(_baseDir is null ? [] : ResourceFolders.Enumerate(_baseDir).Select(d => (d, true)));
 
     public IReadOnlyList<ResourceInfo> GetAll()
     {
@@ -63,7 +78,7 @@ public sealed class ResourcePackService
 
     public IReadOnlyList<ParsedResourceManifest> GetParsedManifests()
     {
-        lock (_gate) return _parsed.Values.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToList();
+        lock (_gate) return _parsed.Values.OrderBy(m => _base.Contains(m.Id) ? 0 : 1).ThenBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public ParsedResourceManifest? GetParsedManifest(string resourceId)
@@ -78,11 +93,15 @@ public sealed class ResourcePackService
         var discovered = new List<ResourceInfo>();
         var parsedMap = new Dictionary<string, ParsedResourceManifest>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string dir in ResourceFolders.Enumerate(_resourcesDir))
+        var fromBase = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var replaced = new List<string>();
+        foreach ((string dir, bool isBase) in Folders())
         {
             ParsedResourceManifest? parsed = ManifestParser.LoadFromFolder(dir);
             if (parsed is null)
                 continue;
+            if (isBase && (!BaseWanted(parsed.Id) || parsedMap.Values.Any(p => p.Provides.Contains(parsed.Id, StringComparer.OrdinalIgnoreCase)))) continue;
+            if (!isBase && _baseDir is not null && BaseResources.Replaces(parsed) && BaseWanted("oxmysql")) { replaced.Add(parsed.Id); continue; }
 
             try
             {
@@ -110,6 +129,7 @@ public sealed class ResourcePackService
                         _runningIds.Add(id);
 
                     parsedMap[id] = parsed;
+                    if (isBase) fromBase.Add(id);
                     discovered.Add(new ResourceInfo(
                         id,
                         parsed.Name,
@@ -134,6 +154,9 @@ public sealed class ResourcePackService
         {
             _resources = discovered;
             _parsed = parsedMap;
+            Replaced = replaced;
+            _base.Clear();
+            _base.UnionWith(fromBase);
             return _resources.OrderBy(r => r.Name).ToList();
         }
     }

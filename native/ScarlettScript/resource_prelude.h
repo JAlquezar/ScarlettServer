@@ -399,6 +399,32 @@ if isServer then
     end)
 end
 
+-- ---------------------------------------------------------------- the database
+
+if isServer then
+    local asked, last = {}, 0
+    core.own("#sql", function(ticket, ok, value, columns)
+        local answered = asked[ticket]
+        asked[ticket] = nil
+        if answered then answered(ok, value, columns) end
+    end)
+
+    -- ScarlettDb(what, sql, parameters, function(ok, value, columns) ... end [, transaction]). Without the function it waits, and
+    -- gives the value and the names of the columns, or raises the error.
+    function ScarlettDb(what, sql, parameters, answered, transaction)
+        local wait = answered == nil and core.current() ~= nil and promise.new()
+        if answered == nil and not wait then return G.ScarlettDbNow(what, sql, parameters) end
+        last = last + 1
+        asked[last] = answered or function(ok, value, columns)
+            if ok then wait:resolve({ value, columns }) else wait:reject(value) end
+        end
+        G.ScarlettDbSubmit(last, transaction or 0, what, sql, parameters)
+        if not wait then return end
+        local got = Citizen.Await(wait)
+        return got[1], got[2]
+    end
+end
+
 -- ---------------------------------------------------------------- everything else comes from the host
 
 local missing = {}

@@ -70,6 +70,8 @@ public static class ConsoleCatalog
         new("dialect",
             [Choice("dialect", Explained("dialect", "fivem", "gta6", "auto")).Maybe()],
             [From("resource", s => s.Resources(true)), Choice("dialect", Explained("dialect", "fivem", "gta6", "auto"))]),
+        new("base", [OnOff().Maybe()], [From("baseresource", _ => [.. Resources.BaseResources.Names.Select(n => new ConsoleOption(n))]), OnOff()]),
+        new("db", [OnOff().Maybe()], [Literal("import", "str.cmd.db.import"), Word("sqlfile")]),
         new("fullsync", [OnOff().Maybe()], [Choice("fullsyncpart", Explained("fullsync", [.. FullSyncParts.Names])), OnOff()]),
         new("anticheat", [Choice("anticheat", Explained("anticheat", "off", "record")).Maybe()]),
         new("webhooks", None),

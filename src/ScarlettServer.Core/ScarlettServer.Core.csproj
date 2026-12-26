@@ -19,4 +19,9 @@
     <EmbeddedResource Include="..\..\locales\es.json" LogicalName="ScarlettServer.locales.es.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The resources that every server has. They travel inside the program: updating it updates them. -->
+    <EmbeddedResource Include="BaseResources\**\*" LogicalName="base/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

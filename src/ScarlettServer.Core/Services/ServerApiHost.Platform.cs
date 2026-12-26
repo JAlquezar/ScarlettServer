@@ -49,7 +49,9 @@ public sealed partial class ServerApiHost
         WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled, _config.SharedAmbientSync);
         WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
         WorldSync.LiveMenus = _config.LiveMenus;
+        WriteBaseResources();
         Resources.ScanAndReload();
+        TellReplaced();
         CoreEconomy.ReloadFromResources(Resources);
         if (UdpRelay is not null)
         {

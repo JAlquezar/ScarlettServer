@@ -45,6 +45,21 @@ public static partial class ConsoleCommandProcessor
                 foreach (string line in apiHost.FormatDialects()) Report(line);
                 return true;
 
+            case "base":
+                if (arg.Length > 0 && !apiHost.SetBaseResource(value.Length > 0 ? arg : null, IsOn(value.Length > 0 ? value : arg), Change))
+                {
+                    apiHost.EmitLog("WARN", "cmd", $"There is no '{arg}' among the resources of the server");
+                    return true;
+                }
+                foreach (string line in apiHost.FormatBaseResources()) Report(line);
+                return true;
+
+            case "db":
+                if (arg.Equals("import", StringComparison.OrdinalIgnoreCase)) { apiHost.ImportSql(value); return true; }
+                if (arg.Length > 0) { Change(() => config.Database = IsOn(arg)); apiHost.Database.Enabled = config.Database; }
+                Report($"Database -> {apiHost.Database.Status}");
+                return true;
+
             case "fullsync":
                 if (value.Length > 0 && FullSyncParts.Names.Contains(arg, StringComparer.OrdinalIgnoreCase))
                     Change(() => config.FullSyncWithout = FullSyncParts.With(config.FullSyncWithout, arg, IsOn(value)));

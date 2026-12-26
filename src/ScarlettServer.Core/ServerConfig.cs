@@ -74,6 +74,10 @@ public sealed class ServerConfig
     public string Nui { get; set; } = NuiOption.On;
     /// <summary>In which units the resources speak when they do not say it, and the ones chosen by hand: "*=fivem,police=gta6". See /dialect.</summary>
     public string Dialects { get; set; } = "";
+    /// <summary>The resources that come with the server: empty for all, "off" for none, or the ones that are off, "-chat,-pvp". See /base.</summary>
+    public string BaseResources { get; set; } = "";
+    /// <summary>MySQL.* and exports.oxmysql. Off, the queries of the resources fail. See /db.</summary>
+    public bool Database { get; set; } = true;
     /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. See /fullsync.</summary>
     public bool FullSync { get; set; } = true;
     /// <summary>Parts of the full synchronization that are switched off, separated by commas. See /fullsync.</summary>

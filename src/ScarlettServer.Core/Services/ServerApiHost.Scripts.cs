@@ -76,7 +76,7 @@ public sealed partial class ServerApiHost
         {
             // The console does not show the category, and with many resources it matters who speaks.
             Log = (level, source, text) => EmitLog(level, source, $"[{source}] {text}"),
-            Ace = Ace, Kvp = Kvp, Limiter = EventLimiter,
+            Ace = Ace, Kvp = Kvp, Limiter = EventLimiter, Database = Database,
             Send = (id, message) => UdpRelay?.SendScript(id, message) ?? false,
             FindPlayer = id => UdpRelay?.FindPlayer(id),
             RoleOf = Access.GetRole,

@@ -21,6 +21,7 @@ public sealed record ScriptWorldServices
     public Func<string, (ParsedResourceManifest Manifest, string Directory)?> FindResource { get; init; } = _ => null;
     public Func<IReadOnlyList<string>> ResourceNames { get; init; } = () => [];
     public IScriptEntities? Entities { get; init; }
+    public Database.DatabaseService? Database { get; init; }
     /// <summary>What the owner chose with /dialect. It wins over the convar with the same name.</summary>
     public Func<string, string?> DialectSetting { get; init; } = _ => null;
     /// <summary>What a loading screen may show to the player with that name, as a JSON object. Null: no loading screens.</summary>
@@ -269,6 +270,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ListChanged();
         ForgetMachine(r);
         DoorsWithout(id);
+        HoldsWithout(r.Vm.Instance);
         ChooseLoadScreen();
         Packages.Forget(id);
         if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));

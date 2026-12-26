@@ -121,7 +121,7 @@ public sealed partial class ServerApiHost : IDisposable
         Commands = new AdminCommandQueue();
         World = new WorldCatalogService(dataDir);
         WorldSync = new WorldSyncService { Moved = Bot.Roads.Note };
-        Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath));
+        Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath), Path.Combine(BaseDirectory, "base-resources")) { BaseWanted = name => Services.Resources.BaseResources.IsOn(_config.BaseResources, name) };
         SaveTemplate = new ServerSaveTemplateService(dataDir);
         InitPlatformServices(dataDir);
     }

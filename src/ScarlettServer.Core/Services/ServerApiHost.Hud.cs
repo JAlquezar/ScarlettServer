@@ -20,8 +20,18 @@ public sealed partial class ServerApiHost
             ("onesync", "on", true),
             ("gamename", "gta6", true),
             ("scarlett_language", I18n.CurrentCode, true),
+            (GameFunctionOption.Convar, GameFunctionOption.Normalize(_config.Natives), true),
+            (GameFunctionOption.OffConvar, _config.NativesOff, true),
         ];
         return all.Where(c => !_serverConvars.ContainsKey(c.Item1));
+    }
+
+    /// <summary>Tells the players inside which functions of the game are open now.</summary>
+    public void ApplyGameFunctions()
+    {
+        if (_world is not { } world) return;
+        foreach ((string name, string value) in new[] { (GameFunctionOption.Convar, GameFunctionOption.Normalize(_config.Natives)), (GameFunctionOption.OffConvar, _config.NativesOff) })
+            world.Post(() => world.SetConvar(name, value, true));
     }
 
     /// <summary>At the start: the one of server.cfg wins over the one that was left with /pvp.</summary>

@@ -78,6 +78,10 @@ public sealed class ServerConfig
     public string BaseResources { get; set; } = "";
     /// <summary>Who may hurt whom: on, opt-in, teams or off. See /pvp.</summary>
     public string Pvp { get; set; } = "on";
+    /// <summary>Functions of the game that the client scripts can call: all, or only the "checked" ones. See /natives.</summary>
+    public string Natives { get; set; } = GameFunctionOption.All;
+    /// <summary>Functions closed by their name, separated by commas. See /natives.</summary>
+    public string NativesOff { get; set; } = "";
     /// <summary>MySQL.* and exports.oxmysql. Off, the queries of the resources fail. See /db.</summary>
     public bool Database { get; set; } = true;
     /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. See /fullsync.</summary>

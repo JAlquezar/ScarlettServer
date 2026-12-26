@@ -439,7 +439,26 @@ setmetatable(G, {
         return fn
     end,
 })
-function Citizen.InvokeNative(hash, ...) return G.InvokeNative(hash, ...) end
+
+-- By its hash. FiveM needs to be told what comes back and where the game may write; here the table of functions knows it, so those
+-- marks are taken away and only the arguments go.
+local mark = {}
+for _, name in ipairs({ "ResultAsInteger", "ResultAsFloat", "ResultAsString", "ResultAsVector", "ResultAsLong", "ResultAsObject",
+    "ReturnResultAnyway", "PointerValueInt", "PointerValueFloat", "PointerValueVector" }) do
+    Citizen[name] = function() return mark end
+end
+function Citizen.PointerValueIntInitialized(value) return value end
+Citizen.PointerValueFloatInitialized = Citizen.PointerValueIntInitialized
+function Citizen.InvokeNative(hash, ...)
+    local call = G.InvokeNative
+    if not call then error("the functions of the game are only for the scripts of the client", 2) end
+    local args, count = {}, 0
+    for i = 1, select("#", ...) do
+        local value = select(i, ...)
+        if value ~= mark then count = count + 1; args[count] = value end
+    end
+    return call(hash, table.unpack(args, 1, count))
+end
 )LUA";
 
 /// Only on a client: the page of the resource, and the keys.

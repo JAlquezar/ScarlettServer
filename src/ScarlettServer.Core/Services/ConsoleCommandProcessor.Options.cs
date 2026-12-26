@@ -38,6 +38,14 @@ public static partial class ConsoleCommandProcessor
                 Report($"Pvp -> {PvpService.NameOf(apiHost.Pvp.Rule).ToUpperInvariant()}");
                 return true;
 
+            case "natives":
+                if (value.Length > 0 && arg.ToLowerInvariant() is "on" or "off") Change(() => config.NativesOff = GameFunctionOption.With(config.NativesOff, value, arg.Equals("on", StringComparison.OrdinalIgnoreCase)));
+                else if (arg.ToLowerInvariant() is GameFunctionOption.All or GameFunctionOption.Checked) Change(() => config.Natives = GameFunctionOption.Normalize(arg));
+                else if (arg.Length > 0) { apiHost.EmitLog("WARN", "cmd", "Usage: /natives [all|checked]  or  /natives <on|off> <name of the function>"); return true; }
+                if (arg.Length > 0) apiHost.ApplyGameFunctions();
+                Report($"Natives -> {GameFunctionOption.Normalize(config.Natives).ToUpperInvariant()}{(config.NativesOff.Length > 0 ? $", without {config.NativesOff}" : "")}");
+                return true;
+
             case "dialect":
                 string of = arg.Length == 0 || value.Length == 0 ? "*" : arg, wanted = value.Length > 0 ? value : arg;
                 if (wanted.Length > 0 && ResourceDialect.Parse(wanted) is null && !wanted.Equals("auto", StringComparison.OrdinalIgnoreCase))

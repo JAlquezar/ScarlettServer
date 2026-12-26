@@ -68,6 +68,7 @@ public static class ConsoleCatalog
         new("clientscripts", [OnOff().Maybe()]),
         new("nui", [Choice("nui", Explained("nui", "on", "window", "off")).Maybe()]),
         new("pvp", [Choice("pvp", Explained("pvp", "on", "opt-in", "teams", "off")).Maybe()]),
+        new("natives", [Choice("natives", Explained("natives", "all", "checked")).Maybe()], [OnOff(), Word("nativename")]),
         new("dialect",
             [Choice("dialect", Explained("dialect", "fivem", "gta6", "auto")).Maybe()],
             [From("resource", s => s.Resources(true)), Choice("dialect", Explained("dialect", "fivem", "gta6", "auto"))]),

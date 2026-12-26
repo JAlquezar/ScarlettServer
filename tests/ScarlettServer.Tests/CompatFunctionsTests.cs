@@ -254,6 +254,7 @@ public sealed class CompatFunctionsTests
             RegisterCommand('seen', function() print('seen', GetConvar('w_seen', ''), GetConsoleBuffer():find('sk%-12345') == nil) end)
             """));
         await Say("read\t1.5\t2.5\ttrue\ttrue\tfalse");
+        await Say("[script:watch] started");  // its orders exist from here on
         Run(srv, "/go");
         await Say("changed\tw_speed\t3");
         await Task.Delay(200);

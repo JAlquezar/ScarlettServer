@@ -31,6 +31,9 @@ Clean-room open-standard cryptography & reliable transport (Tanda 25 / v2.0.0):
   open IETF specifications: RFC 7748 (X25519), RFC 8032 (Ed25519), RFC 8439
   (ChaCha20-Poly1305 AEAD), and RFC 6298 (SRTT/RTO), verified with official RFC test
   vectors and zero external NuGet dependencies.
+- 2026-12-26: When the reliable lane repeats a message: the threshold of three later messages
+  is the one of RFC 9002 (QUIC loss detection), and the steady pace with little on its way is
+  the idea of the thin streams of TCP. VI-MP was read to compare. Own implementation.
 
 Structured Storage & SQLite3 ABI (Tandas 26-27 / v2.1.0):
 - 2026-12-14: Separated `ScarlettServer.Core` and `ScarlettServer.Headless` onto pure

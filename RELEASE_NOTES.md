@@ -17,6 +17,7 @@ Páginas en el juego y compatibilidad con recursos de FiveM y de VI-MP. Necesita
 
 - Un recurso con `game 'gta6'` recibe ahora los ángulos en radianes. Si el tuyo esperaba grados: `/dialect <recurso> fivem`.
 - Arrancan todos los recursos de la carpeta `resources`, salvo los que `server.cfg` pare con `stop`.
+- **Con mala conexión, menos retrasos largos:** un mensaje que se pierde varias veces seguidas se repite antes. Medido sin el juego, con un 10 % de pérdida: el peor retraso baja de 3,5 a 1,4 segundos.
 
 ## Lo que no hay
 
@@ -55,6 +56,6 @@ Use it with Scarlett Launcher v2.6.0 on every PC. Tested with 53 public resource
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 536 de 536 |
+| Tests automáticos | Sí, 538 de 538 |
 | Recursos ajenos, sin el juego | Sí, arrancan los 30 del catálogo de VI-MP y los 23 de `server-data` |
 | Validado en partida | Pendiente |

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Net.Http;
 using System.Net;
@@ -19,6 +20,17 @@ internal sealed class UdpTestServer : IAsyncDisposable
     public UdpTestServer(Action<ServerConfig>? configure = null, Action<ServerApiHost>? prepare = null)
     {
         Directory.CreateDirectory(_dir);
+        // A free port is only free until somebody takes it, and interop.ps1 starts twelve servers at the same time.
+        using var turn = new Mutex(false, "scarlett-test-ports");
+        try { turn.WaitOne(TimeSpan.FromSeconds(60)); } catch (AbandonedMutexException) { /* the one before broke, and the turn is ours */ }
+        try { Start(configure, prepare); }
+        finally { turn.ReleaseMutex(); }
+        Http = new HttpClient { BaseAddress = new Uri($"http://localhost:{Config.InfoPort}") };
+    }
+
+    [MemberNotNull(nameof(Config), nameof(Host))]
+    private void Start(Action<ServerConfig>? configure, Action<ServerApiHost>? prepare)
+    {
         Config = new ServerConfig
         {
             ServerName = "F1", InfoPort = FreePort(tcp: true), RelayPort = FreePort(tcp: false),
@@ -33,11 +45,10 @@ internal sealed class UdpTestServer : IAsyncDisposable
         Host.AttachUdpRelay(Relay);
         Host.Start(Config);
         Relay.Start(Config.RelayPort, Host.WorldSync, _dir);
-        Http = new HttpClient { BaseAddress = new Uri($"http://localhost:{Config.InfoPort}") };
     }
 
-    public ServerConfig Config { get; }
-    public ServerApiHost Host { get; }
+    public ServerConfig Config { get; private set; }
+    public ServerApiHost Host { get; private set; }
     public ScarlettUdpRelay Relay { get; } = new();
     public HttpClient Http { get; }
     public IPEndPoint RelayEndPoint => new(IPAddress.Loopback, Config.RelayPort);

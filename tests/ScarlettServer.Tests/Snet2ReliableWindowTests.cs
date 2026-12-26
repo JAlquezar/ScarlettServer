@@ -29,6 +29,53 @@ public sealed class Snet2ReliableWindowTests
         Assert.Empty(tx.PollOutgoingFrames(now + 60_000));
     }
 
+    /// <summary>The seconds at which a lane sends again a message that nobody confirms.</summary>
+    private static List<long> Retries(Snet2ReliableChannel lane, long until)
+    {
+        var at = new List<long>();
+        for (long now = 1000; now <= 1000 + until; now += 5)
+            if (lane.PollOutgoingFrames(now).Any(f => BitConverter.ToUInt32(f.Payload, 1) == 1)) at.Add(now - 1000);
+        return at;
+    }
+
+    /// <summary>With little on its way there is no jam to avoid: two or three losses in a row must not become seconds.</summary>
+    [Fact]
+    public void FewMessages_AreTriedAgainAtASteadyPace_AndManyMakeWay()
+    {
+        var few = new Snet2ReliableChannel();
+        few.EnqueueSend(1, [1]);
+        int rto = few.CurrentRtoMs;
+        List<long> steady = Retries(few, rto * 12);
+        Assert.Equal([0, rto, rto * 2, rto * 3, rto * 4], steady.Take(5));
+        Assert.True(steady[6] - steady[5] > rto, "it slows down when nobody answers");
+
+        var many = new Snet2ReliableChannel();
+        for (int i = 0; i < 32; i++) many.EnqueueSend(1, [1]);
+        List<long> growing = Retries(many, rto * 12);
+        Assert.True(growing[3] - growing[2] > growing[2] - growing[1]);
+    }
+
+    [Fact]
+    public void WhenLaterOnesArrive_TheMissingOneGoesAgainAtOnce_AndOnlyOnce()
+    {
+        var tx = new Snet2ReliableChannel();
+        var rx = new Snet2ReliableChannel();
+        for (int i = 0; i < 4; i++) tx.EnqueueSend(1, [(byte)i]);
+        List<Snet2Tlv> sent = tx.PollOutgoingFrames(1000);
+        long soon = 1000 + (long)tx.SrttMs + 1;
+        Assert.True(soon < 1000 + tx.CurrentRtoMs);
+
+        foreach (Snet2Tlv f in sent.Skip(1).Take(2)) { Assert.Empty(rx.OnIncomingFrame(f.Payload, out Snet2Tlv ack)); tx.OnIncomingAck(ack.Payload, soon); }
+        Assert.Empty(tx.PollOutgoingFrames(soon));  // two may be only out of order
+
+        rx.OnIncomingFrame(sent[3].Payload, out Snet2Tlv third);
+        tx.OnIncomingAck(third.Payload, soon);
+        Snet2Tlv again = Assert.Single(tx.PollOutgoingFrames(soon));
+        tx.OnIncomingAck(third.Payload, soon + 5);
+        Assert.Empty(tx.PollOutgoingFrames(soon + 5));
+        Assert.Equal([0, 1, 2, 3], rx.OnIncomingFrame(again.Payload, out _).Select(d => (int)d.Payload[0]));
+    }
+
     [Fact]
     public void Unbounded_SendsUpTo64_LikeBeforeTheRegistry()
     {

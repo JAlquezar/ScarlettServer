@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Numerics;
 
 namespace ScarlettServer.Services.Net;
 
@@ -23,6 +24,15 @@ public sealed class Snet2ReliableChannel
     /// <summary>Furthest out-of-order frame kept. Anything beyond is neither stored nor acknowledged.</summary>
     public const uint MaxReorderAhead = 256;
 
+    /// <summary>With this many on their way, or fewer, there is no jam to make room for: the first retries keep the same pace.</summary>
+    public const int FewInflight = 8;
+
+    /// <summary>Retries at a steady pace before slowing down.</summary>
+    public const int SteadyRetries = 4;
+
+    /// <summary>Later messages confirmed that make a missing one lost, and not only out of order.</summary>
+    public const int LaterToRetry = 3;
+
     /// <summary>Unacknowledged backlog after which the owner should close the session.</summary>
     public const int MaxPending = 2048;
 
@@ -32,6 +42,7 @@ public sealed class Snet2ReliableChannel
         public byte Tag;
         public byte[] Payload = Array.Empty<byte>();
         public long SentAtMs;
+        public long LastSentMs;
         public long NextRetryMs;
         public int Retries;
     }
@@ -101,8 +112,9 @@ public sealed class Snet2ReliableChannel
                 if (result.Count >= maxFrames) break;
                 if (nowMs >= item.NextRetryMs)
                 {
-                    item.NextRetryMs = nowMs + Math.Min(1500, rto * Math.Min(4, item.Retries + 1));
                     item.Retries++;
+                    item.LastSentMs = nowMs;
+                    item.NextRetryMs = nowMs + WaitAfter(item.Retries, rto);
                     RetransmitCount++;
                     result.Add(WrapReliableFrame(item.Seq, item.Tag, item.Payload));
                 }
@@ -114,7 +126,7 @@ public sealed class Snet2ReliableChannel
             {
                 OutboundItem item = _pendingQueue.Dequeue();
                 if (oldest == 0) oldest = item.Seq;
-                item.SentAtMs = nowMs;
+                item.SentAtMs = item.LastSentMs = nowMs;
                 item.NextRetryMs = nowMs + rto;
                 _inflight[item.Seq] = item;
                 SentCount++;
@@ -122,6 +134,12 @@ public sealed class Snet2ReliableChannel
             }
         }
         return result;
+    }
+
+    private int WaitAfter(int retries, int rto)
+    {
+        int steady = _inflight.Count <= FewInflight ? SteadyRetries : 1;
+        return Math.Min(1500, rto * Math.Clamp(retries - steady + 1, 1, 4));
     }
 
     public Snet2Tlv BuildAckTlv()
@@ -216,6 +234,16 @@ public sealed class Snet2ReliableChannel
             {
                 if (_inflight.Remove(s, out OutboundItem? item) && item.Retries == 0)
                     UpdateRttSample(Math.Max(1.0, nowMs - item.SentAtMs));
+            }
+
+            // The other side already has later ones: what is missing goes again with the next packet, once per trip.
+            foreach (OutboundItem item in _inflight.Values)
+            {
+                if (item.Seq >= ackSeq) break;
+                uint behind = ackSeq - item.Seq;
+                uint later = behind < 32 ? ackBits & ((1u << (int)behind) - 1) : ackBits;
+                if (BitOperations.PopCount(later) >= LaterToRetry && nowMs - item.LastSentMs >= _srttMs)
+                    item.NextRetryMs = Math.Min(item.NextRetryMs, nowMs);
             }
         }
     }

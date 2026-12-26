@@ -11,6 +11,7 @@ public sealed class ParsedServerCfg
     public HashSet<string> Replicated { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<AceRule> AceRules { get; } = new();
     public List<PrincipalLink> PrincipalLinks { get; } = new();
+    public List<string> Problems { get; } = new();
     public string? Hostname { get; set; }
     public int? MaxClients { get; set; }
 }
@@ -21,9 +22,18 @@ public sealed class ParsedServerCfg
 /// </summary>
 public static class ServerCfgParser
 {
-    public static ParsedServerCfg Parse(string content)
+    private const int MaxDepth = 8;
+
+    /// <param name="read">Gives the text of another file, for "exec". Null when there is none with that name.</param>
+    public static ParsedServerCfg Parse(string content, Func<string, string?>? read = null)
     {
         var cfg = new ParsedServerCfg();
+        ParseInto(cfg, content, read, 0);
+        return cfg;
+    }
+
+    private static void ParseInto(ParsedServerCfg cfg, string content, Func<string, string?>? read, int depth)
+    {
         foreach (string rawLine in (content ?? string.Empty).Split('\n'))
         {
             List<string> args = TokenizeLine(rawLine);
@@ -47,6 +57,11 @@ public static class ServerCfgParser
                     if (cmd == "setr") cfg.Replicated.Add(args[1]); else cfg.Replicated.Remove(args[1]);
                     break;
 
+                case "exec" when args.Count >= 2:
+                    if (depth < MaxDepth && read?.Invoke(args[1]) is { } other) ParseInto(cfg, other, read, depth + 1);
+                    else cfg.Problems.Add($"exec {args[1]}: that file cannot be read");
+                    break;
+
                 case "sv_hostname" when args.Count >= 2:
                     cfg.Hostname = args[1];
                     break;
@@ -64,7 +79,6 @@ public static class ServerCfgParser
                     break;
             }
         }
-        return cfg;
     }
 
     public static List<string> TokenizeLine(string line)

@@ -128,12 +128,12 @@ public sealed partial class ScriptWorld
             string id = a.ReadString(), key = a.ReadString();
             long index = a.End || a.NextIsNil ? 0 : a.ReadInt();
             ParsedResourceManifest? m = Find(id)?.Manifest ?? _s.FindResource(id)?.Manifest;
-            return MpWriter.One(index == 0 ? m?.Metadata.GetValueOrDefault(key) : null);
+            return MpWriter.One(m?.Metadata.At(key, index));
         });
         Define("GetNumResourceMetadata", (ResourceVm _, ref MpReader a) =>
         {
             string id = a.ReadString(), key = a.ReadString();
-            return MpWriter.One((Find(id)?.Manifest ?? _s.FindResource(id)?.Manifest)?.Metadata.ContainsKey(key) == true ? 1L : 0L);
+            return MpWriter.One((long)((Find(id)?.Manifest ?? _s.FindResource(id)?.Manifest)?.Metadata.CountOf(key) ?? 0));
         });
         Define("LoadResourceFile", (ResourceVm _, ref MpReader a) =>
         {

@@ -69,7 +69,7 @@ public sealed class ScriptHostManager : IScriptHostSink, IDisposable
         if (!_runtime.IsAvailable || !Directory.Exists(resourcesDir)) return 0;
 
         var manifests = new List<(string Dir, ParsedResourceManifest Manifest)>();
-        foreach (string dir in Directory.EnumerateDirectories(resourcesDir))
+        foreach (string dir in ResourceFolders.Enumerate(resourcesDir))
         {
             ParsedResourceManifest? m = ManifestParser.LoadFromFolder(dir);
             if (m is not null && isRunningCheck(m.Id))
@@ -77,7 +77,8 @@ public sealed class ScriptHostManager : IScriptHostSink, IDisposable
         }
 
         DependencyResolutionResult graph = ResourceGraphResolver.ResolveStartOrder(manifests.Select(x => x.Manifest));
-        var dirById = manifests.ToDictionary(x => x.Manifest.Id, x => x.Dir, StringComparer.OrdinalIgnoreCase);
+        var dirById = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string dir, ParsedResourceManifest m) in manifests) dirById.TryAdd(m.Id, dir);
 
         int started = 0;
         foreach (ParsedResourceManifest m in graph.StartOrder)

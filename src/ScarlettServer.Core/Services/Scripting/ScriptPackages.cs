@@ -23,7 +23,7 @@ public sealed class ScriptPackages
     public static string Sha(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
     /// <summary>Null when the resource has nothing for the client.</summary>
-    public ScriptPackage? Build(ParsedResourceManifest m, string directory, Action<string> warn)
+    public ScriptPackage? Build(ParsedResourceManifest m, string directory, Action<string> warn, Func<string, (ParsedResourceManifest Manifest, string Directory)?>? others = null, ScriptDialect dialect = ScriptDialect.FiveM)
     {
         _blobs.TryRemove(m.Id, out _);
         if (!m.ClientDistribute) return null;
@@ -44,8 +44,7 @@ public sealed class ScriptPackages
         bool any = false;
         foreach ((string path, bool script) in scripts.Select(p => (p, true)).Concat(files.Select(p => (p, false))))
         {
-            if (!ManifestParser.IsForClient(m, path)) { warn($"{path}: it is a server file and is not sent"); continue; }
-            if (ManifestParser.SafePath(directory, path) is not { } full) { warn($"{path}: not found"); continue; }
+            if (Locate(path) is not { } full) continue;
             byte[] data = File.ReadAllBytes(full);
             total += data.Length;
             if (++count > MaxFiles || total > MaxBytes || (script && data.Length > MaxScriptBytes))
@@ -60,12 +59,32 @@ public sealed class ScriptPackages
             any |= script;
         }
         foreach (string name in m.Exports) Line("export", name);
-        foreach ((string key, string value) in m.Metadata) Line("meta", $"{key} {value}");
+        Line("meta", $"{ResourceDialect.Setting} {ResourceDialect.NameOf(dialect)}");  // the first one is the one that counts
+        // The names of the server scripts stay here, and the files are already in the list.
+        foreach ((string key, string value) in m.Metadata)
+            if (!key.StartsWith("server_", StringComparison.OrdinalIgnoreCase) && !key.Equals("file", StringComparison.OrdinalIgnoreCase)) Line("meta", $"{key} {value}");
 
         byte[] bytes = Encoding.UTF8.GetBytes(text.ToString());
         blobs[Sha(bytes)] = new Blob(bytes, null);
         _blobs[m.Id] = blobs;
         return new ScriptPackage(m.Id, bytes, SHA256.HashData(bytes), any);
+
+        // Another resource only lends what it already gives to the clients.
+        string? Locate(string path)
+        {
+            (string Resource, string File)? foreign = ManifestParser.SplitForeign(path);
+            (ParsedResourceManifest Manifest, string Directory)? owner = foreign is { } f ? others?.Invoke(f.Resource) : (m, directory);
+            string file = foreign?.File ?? path;
+            if (owner is null) { warn($"{path}: there is no resource '{foreign!.Value.Resource}'"); return null; }
+            if (!ManifestParser.IsForClient(owner.Value.Manifest, file))
+            {
+                warn(foreign is null ? $"{path}: it is a server file and is not sent" : $"{path}: '{foreign.Value.Resource}' does not have it in its files, and it is not sent");
+                return null;
+            }
+            string? full = ManifestParser.SafePath(owner.Value.Directory, file);
+            if (full is null) warn($"{path}: not found");
+            return full;
+        }
 
         // One line for each thing: nothing written in a manifest may add another one.
         void Line(string kind, string value) => text.Append(kind).Append(' ').Append(new string(value.Where(c => !char.IsControl(c)).ToArray())).Append('\n');

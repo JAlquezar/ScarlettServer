@@ -88,6 +88,7 @@ public sealed partial class ServerApiHost
             ResourceNames = () => Resources.GetAll().Select(r => r.Id).ToList(),
             Entities = new RelayScriptEntities(() => UdpRelay),
             LoadScreenFacts = LoadScreenFacts,
+            DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
         foreach ((string name, (string value, bool replicated)) in _serverConvars) world.Post(() => world.SetConvar(name, value, replicated));
         return world;
@@ -115,6 +116,19 @@ public sealed partial class ServerApiHost
             return true;
         }
     }
+
+    /// <summary>The units of a resource are decided when it starts, so the ones that change have to start again.</summary>
+    public void RestartForDialect(string id)
+    {
+        if (_world is not { } world) return;
+        world.Post(() =>
+        {
+            foreach (string changed in world.WithAnotherDialect())
+                if (id == "*" || changed.Equals(id, StringComparison.OrdinalIgnoreCase)) _ = Task.Run(() => SetResourceRunning(changed, true));
+        });
+    }
+
+    public IReadOnlyList<string> FormatDialects() => _world?.Dialects ?? [];
 
     private void StartResource(ParsedResourceManifest manifest, string directory)
     {

@@ -21,6 +21,8 @@ public sealed record ScriptWorldServices
     public Func<string, (ParsedResourceManifest Manifest, string Directory)?> FindResource { get; init; } = _ => null;
     public Func<IReadOnlyList<string>> ResourceNames { get; init; } = () => [];
     public IScriptEntities? Entities { get; init; }
+    /// <summary>What the owner chose with /dialect. It wins over the convar with the same name.</summary>
+    public Func<string, string?> DialectSetting { get; init; } = _ => null;
     /// <summary>What a loading screen may show to the player with that name, as a JSON object. Null: no loading screens.</summary>
     public Func<string, string?> LoadScreenFacts { get; init; } = _ => null;
     public ResourceVmLimits Limits { get; init; } = new();
@@ -175,23 +177,27 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         List<string> js = files.Where(IsJs).ToList();
         foreach (string other in files.Where(f => !ScriptPackages.IsLua(f) && !IsJs(f))) Warn($"{other}: only Lua and JavaScript run in the server");
         files.RemoveAll(f => !ScriptPackages.IsLua(f));
-        ScriptPackage? package = Packages.Build(manifest, directory, Warn);
+        foreach (string problem in manifest.Problems) Warn(problem);
+        (ScriptDialect dialect, string why) = DialectOf(manifest);
+        foreach (string needed in manifest.Dependencies.Where(d => !d.StartsWith('/') && Find(d) is null)) Warn($"it needs '{needed}', that is not running");
+        ScriptPackage? package = Packages.Build(manifest, directory, Warn, OtherResource, dialect);
         if (files.Count + js.Count == 0 && package is null) return false;
 
         // The event goes out before its scripts exist, so that somebody else can say no.
         if (!Emit("onResourceStarting", Args(id))) { Packages.Forget(id); Warn("another resource did not let it start"); return false; }
 
         ResourceVm vm;
-        try { vm = new ResourceVm(id, ++_lastInstance, true, _s.Limits, this); }
+        try { vm = new ResourceVm(id, ++_lastInstance, true, _s.Limits, this) { Dialect = dialect }; }
         catch (InvalidOperationException ex) { Packages.Forget(id); _s.Log("ERROR", $"script:{id}", ex.Message); return false; }
         var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package, JsNextMs = js.Count == 0 ? ulong.MaxValue : 0 };
         _running.Add(r);
-        _runningCount = _running.Count;
+        ListChanged();
         bool ok = true;
         foreach (string file in files)
         {
-            if (ManifestParser.SafePath(directory, file) is not { } path) { Warn($"{file}: not found"); continue; }
-            ok &= LoadInto(r, $"{id}/{file.Replace('\\', '/')}", File.ReadAllBytes(path));
+            if (ScriptPath(file, directory, Warn) is not { } path) continue;
+            string name = file.Replace('\\', '/');
+            ok &= LoadInto(r, name.StartsWith('@') ? name[1..] : $"{id}/{name}", File.ReadAllBytes(path));
         }
         DeclareExports(r, manifest.ServerExports);
         ok &= StartJs(r, js);
@@ -200,8 +206,36 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ChooseLoadScreen();
         Emit("onResourceStart", Args(id));
         Emit("onServerResourceStart", Args(id));
-        _s.Log(ok ? "INFO" : "WARN", $"script:{id}", ok ? "started" : "started with errors");
+        _s.Log(ok ? "INFO" : "WARN", $"script:{id}", $"started{(ok ? "" : " with errors")}, dialect {ResourceDialect.NameOf(dialect)} ({why})");
         return true;
+    }
+
+    private (ScriptDialect Dialect, string Why) DialectOf(ParsedResourceManifest m) =>
+        ResourceDialect.Decide(m, name => _s.DialectSetting(name) ?? (_convars.TryGetValue(name, out var set) ? set.Value : null));
+
+    /// <summary>The running ones that would start now with other units. From the thread of the scripts.</summary>
+    public IReadOnlyList<string> WithAnotherDialect() => _running.Where(r => DialectOf(r.Manifest).Dialect != r.Vm.Dialect).Select(r => r.Vm.Name).ToList();
+
+    /// <summary>For the console, one line for each group. From any thread.</summary>
+    public IReadOnlyList<string> Dialects { get; private set; } = [];
+
+    private void ListChanged()
+    {
+        _runningCount = _running.Count;
+        Dialects = _running.GroupBy(r => r.Vm.Dialect).OrderBy(g => g.Key).Select(g => $"{ResourceDialect.NameOf(g.Key)}: {string.Join(", ", g.Select(r => r.Vm.Name))}").ToList();
+    }
+
+    private (ParsedResourceManifest Manifest, string Directory)? OtherResource(string name) => Find(name) is { } r ? (r.Manifest, r.Directory) : _s.FindResource(name);
+
+    /// <summary>Where a script of the server is: in its folder, or in the one of another resource when it says "@other/file".</summary>
+    private string? ScriptPath(string file, string directory, Action<string> warn)
+    {
+        string? path;
+        if (ManifestParser.SplitForeign(file) is not { } foreign) path = ManifestParser.SafePath(directory, file);
+        else if (OtherResource(foreign.Resource) is { } other) path = ManifestParser.SafePath(other.Directory, foreign.File);
+        else { warn($"{file}: there is no resource '{foreign.Resource}'"); return null; }
+        if (path is null) warn($"{file}: not found");
+        return path;
     }
 
     private volatile Net.Snet2LoadScreen? _loadScreen;
@@ -209,17 +243,18 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     /// <summary>The one of the first resource that has it. The thread of the relay reads it when a player arrives.</summary>
     private void ChooseLoadScreen()
     {
-        Running? r = _running.FirstOrDefault(x => x.Package is not null && x.Manifest.Metadata.GetValueOrDefault("loadscreen", "").Length > 0);
+        Running? r = _running.FirstOrDefault(x => x.Package is not null && x.Manifest.Metadata.First("loadscreen").Length > 0);
         if (r is not null && _loadScreen?.Resource != r.Vm.Name) _s.Log("INFO", $"script:{r.Vm.Name}", "its loading screen is the one of the server");
         _loadScreen = r is null ? null : new Net.Snet2LoadScreen(r.Vm.Name, r.Package!.Digest, Yes("loadscreen_manual_shutdown"), Yes("loadscreen_cursor"), "{}");
-        bool Yes(string key) => r!.Manifest.Metadata.GetValueOrDefault(key, "").Trim().ToLowerInvariant() is "yes" or "true" or "1";
+        bool Yes(string key) => r!.Manifest.Metadata.Says(key);
     }
 
     public Net.Snet2LoadScreen? LoadScreenFor(string name) => _loadScreen is { } s && _s.LoadScreenFacts(name) is { } facts ? s with { Facts = facts } : null;
 
     public void Stop(string id)
     {
-        if (Find(id) is { } r) Remove(r, "stopped");
+        // Only by its own name: the one that provides "mysql-async" goes on when the real one starts or stops.
+        if (_running.FirstOrDefault(x => x.Vm.Name.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } r) Remove(r, "stopped");
     }
 
     private void Remove(Running r, string reason)
@@ -228,7 +263,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         Emit("onResourceStop", Args(id));
         Emit("onServerResourceStop", Args(id));
         if (!_running.Remove(r)) return;
-        _runningCount = _running.Count;
+        ListChanged();
         ForgetMachine(r);
         ChooseLoadScreen();
         Packages.Forget(id);
@@ -256,7 +291,9 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
             LoadInto(r, "exports", System.Text.Encoding.ASCII.GetBytes($"exports('{name}', function(...) return {name}(...) end)"));
     }
 
-    private Running? Find(string id) => _running.FirstOrDefault(r => r.Vm.Name.Equals(id, StringComparison.OrdinalIgnoreCase));
+    /// <summary>By its name, or by one that it provides.</summary>
+    private Running? Find(string id) => _running.FirstOrDefault(r => r.Vm.Name.Equals(id, StringComparison.OrdinalIgnoreCase))
+        ?? _running.FirstOrDefault(r => r.Manifest.Provides.Contains(id, StringComparer.OrdinalIgnoreCase));
     private Running? Find(uint instance) => _running.FirstOrDefault(r => r.Vm.Instance == instance);
     private static byte[] Args(string text) => MpWriter.One(text);
 

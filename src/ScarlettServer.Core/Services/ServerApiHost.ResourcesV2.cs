@@ -53,18 +53,23 @@ public sealed partial class ServerApiHost
         if (!File.Exists(cfgFile)) return;
         try
         {
-            ParsedServerCfg parsed = ServerCfgParser.Parse(File.ReadAllText(cfgFile));
+            ParsedServerCfg parsed = ServerCfgParser.Parse(File.ReadAllText(cfgFile), name => ManifestParser.SafePath(BaseDirectory, name) is { } other ? File.ReadAllText(other) : null);
+            foreach (string problem in parsed.Problems) EmitLog("WARN", "resources", $"server.cfg: {problem}");
             foreach (AceRule r in parsed.AceRules) Ace.AddAce(r.Principal, r.AceObject, r.Allow, persist: false);
             foreach (PrincipalLink l in parsed.PrincipalLinks) Ace.AddPrincipal(l.Child, l.Parent, persist: false);
-            foreach (string res in parsed.EnsureResources) Resources.SetRunning(res, true);
-            foreach (string res in parsed.StopResources) Resources.SetRunning(res, false);
+            foreach ((string name, bool run) in parsed.EnsureResources.Select(r => (r, true)).Concat(parsed.StopResources.Select(r => (r, false))))
+            {
+                IReadOnlyList<string> found = Resources.Named(name);
+                foreach (string id in found) Resources.SetRunning(id, run);
+                if (found.Count == 0) EmitLog("WARN", "resources", $"server.cfg: there is no resource '{name}'");
+            }
             foreach (var kv in parsed.Convars)
             {
                 Kvp.SetString("server.cfg", kv.Key, kv.Value);
                 _serverConvars[kv.Key] = (kv.Value, parsed.Replicated.Contains(kv.Key));
             }
         }
-        catch { /* ignore invalid static server.cfg */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException) { EmitLog("ERROR", "resources", $"server.cfg: {ex.Message}"); }
     }
 
     private readonly Dictionary<string, (string Value, bool Replicated)> _serverConvars = new(StringComparer.OrdinalIgnoreCase);

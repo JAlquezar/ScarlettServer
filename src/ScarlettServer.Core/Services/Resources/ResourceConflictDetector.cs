@@ -21,7 +21,7 @@ public static class ResourceConflictDetector
         if (!Directory.Exists(resourcesDir))
             return new ResourceValidationReport(true, 0, issues);
 
-        foreach (string dir in Directory.EnumerateDirectories(resourcesDir).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+        foreach (string dir in ResourceFolders.Enumerate(resourcesDir))
         {
             ParsedResourceManifest? m = ManifestParser.LoadFromFolder(dir);
             if (m is null) continue;
@@ -38,6 +38,8 @@ public static class ResourceConflictDetector
             if (!seenIds.Add(m.Id))
                 issues.Add(new ResourceIssue("ERROR", m.Id, "duplicate_id", $"Duplicate resource ID '{m.Id}' in '{Path.GetFileName(folder)}'."));
 
+            foreach (string problem in m.Problems) issues.Add(new ResourceIssue("WARN", m.Id, "manifest", problem));
+
             foreach (string p in m.Provides)
             {
                 if (seenProvides.TryGetValue(p, out string? existingOwner) && !existingOwner.Equals(m.Id, StringComparison.OrdinalIgnoreCase))
@@ -48,6 +50,7 @@ public static class ResourceConflictDetector
 
             foreach (string script in m.SharedScripts.Concat(m.ServerScripts).Concat(m.ClientScripts))
             {
+                if (ManifestParser.SplitForeign(script) is not null) continue;
                 string full = Path.Combine(folder, script.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(full))
                     issues.Add(new ResourceIssue("ERROR", m.Id, "missing_script", $"Missing script '{script}'."));

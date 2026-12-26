@@ -1,4 +1,5 @@
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Scripting;
 using ScarlettServer.Services.Security;
 
 namespace ScarlettServer.Services;
@@ -30,6 +31,18 @@ public static partial class ConsoleCommandProcessor
                 if (arg.Length > 0) Change(() => config.Nui = NuiOption.Normalize(arg));
                 Report($"Nui -> {config.Nui.ToUpperInvariant()}");
                 if (!config.ClientScripts) Report("Nui: the pages belong to the resources, that also need /clientscripts on");
+                return true;
+
+            case "dialect":
+                string of = arg.Length == 0 || value.Length == 0 ? "*" : arg, wanted = value.Length > 0 ? value : arg;
+                if (wanted.Length > 0 && ResourceDialect.Parse(wanted) is null && !wanted.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                {
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /dialect [resource] <fivem|gta6|auto>");
+                    return true;
+                }
+                if (wanted.Length > 0) { Change(() => config.Dialects = ResourceDialect.With(config.Dialects, of, wanted)); apiHost.RestartForDialect(of); }
+                Report($"Dialect -> {ResourceDialect.NameOf(ResourceDialect.Chosen(config.Dialects).GetValueOrDefault("*"))} for the resources that do not say theirs");
+                foreach (string line in apiHost.FormatDialects()) Report(line);
                 return true;
 
             case "fullsync":

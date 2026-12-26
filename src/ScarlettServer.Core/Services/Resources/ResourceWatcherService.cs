@@ -58,11 +58,8 @@ public sealed class ResourceWatcherService : IDisposable
         string ext = Path.GetExtension(fullPath);
         if (ext.Equals(".tmp", StringComparison.OrdinalIgnoreCase)) return;
 
-        string rel = Path.GetRelativePath(_resourcesDir, fullPath);
-        int sep = rel.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]);
-        string resourceFolder = sep > 0 ? rel[..sep] : rel;
-        if (string.IsNullOrWhiteSpace(resourceFolder) || resourceFolder.StartsWith('.'))
-            return;
+        string resourceFolder = ResourceFolders.FolderOf(Path.GetRelativePath(_resourcesDir, fullPath));
+        if (resourceFolder.Length == 0) return;
 
         lock (_gate)
         {

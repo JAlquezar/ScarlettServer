@@ -42,8 +42,7 @@ public sealed partial class ScriptWorld
         bool ok = EvalJs(r, "scarlett", JsPrelude);
         foreach (string file in files)
         {
-            if (ManifestParser.SafePath(r.Directory, file) is { } path) ok &= EvalJs(r, file, File.ReadAllText(path));
-            else _s.Log("WARN", $"script:{r.Vm.Name}", $"{file}: not found");
+            if (ScriptPath(file, r.Directory, text => _s.Log("WARN", $"script:{r.Vm.Name}", text)) is { } path) ok &= EvalJs(r, file, File.ReadAllText(path));
         }
         return ok;
     }

@@ -58,6 +58,8 @@ public sealed partial class ScriptWorld
                 if (IsVector(a)) (x, y, z) = a.ReadVector();
                 else { x = a.ReadNumber(); y = a.ReadNumber(); z = a.ReadNumber(); }
                 double heading = a.End || a.NextIsNil ? 0 : a.ReadNumber();
+                // VI-MP asks for the heading of a vehicle in degrees, and for everything else in radians.
+                if (vm.Dialect == ScriptDialect.Gta6 && kind == Snet2EntityKind.Ped) heading *= 180 / Math.PI;
                 uint id = _s.Entities?.Create(vm.Name, kind, model, x, y, z, heading, 0) ?? 0;
                 if (id == 0) _s.Log("WARN", $"script:{vm.Name}", $"{name}: not created. It needs /entities {(kind == Snet2EntityKind.Ped ? "all" : "vehicles or more")}, a place inside the map and room for one more");
                 return MpWriter.One((long)id);
@@ -77,7 +79,11 @@ public sealed partial class ScriptWorld
             EntityView? e = id > 0 ? _s.Entities?.Find((uint)id) : null;
             return new MpWriter().Array(1).Vector(e?.X ?? 0, e?.Y ?? 0, e?.Z ?? 0).ToArray();
         });
-        Define("GetEntityHeading", (ResourceVm _, ref MpReader a) => MpWriter.One(EntityAt(ref a) is { } e ? (e.Yaw * 180 / Math.PI + 360) % 360 : 0.0));
+        Define("GetEntityHeading", (ResourceVm vm, ref MpReader a) =>
+        {
+            double turn = EntityAt(ref a) is { } e ? (e.Yaw % Math.Tau + Math.Tau) % Math.Tau : 0;
+            return MpWriter.One(vm.Dialect == ScriptDialect.Gta6 ? turn : turn * 180 / Math.PI);
+        });
         Define("GetEntityModel", (ResourceVm _, ref MpReader a) => MpWriter.One(EntityAt(ref a) is { } e ? (long)e.ModelHash : 0L));
         Define("GetEntityHealth", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.Health ?? 0)));
         // As in FiveM: 1 a person, 2 a vehicle.

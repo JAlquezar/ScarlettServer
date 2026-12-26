@@ -83,6 +83,46 @@ public sealed class ScriptWorldTests
     }
 
     [Fact]
+    public async Task OtherResources_LendTheirFiles_AnswerByTheNamesTheyProvide_AndStayInTheirGroup()
+    {
+        await using UdpTestServer srv = Open(
+            ("[lib]/lib/fxmanifest.lua", "provide 'old-lib'\nfiles { 'init.lua' }\nserver_scripts { 'server.lua' }\n"),
+            ("[lib]/lib/init.lua", "lent = GetCurrentResourceName()"), ("[lib]/lib/server.lua", "exports('answer', function() return 42 end)"),
+            ("use/fxmanifest.lua", "shared_script '@lib/init.lua'\nserver_script 'server.lua'\nclient_scripts { '@old-lib/init.lua', '@lib/server.lua', '@none/x.lua', 'client.lua' }\ndependencies { 'lib', 'absent' }\nserver_export 'hidden'\n"),
+            ("use/server.lua", "print('lent to ' .. lent, exports['old-lib']:answer(), GetResourceState('old-lib'), GetNumResourceMetadata('use', 'client_script'), GetResourceMetadata('use', 'dependency', 1))"),
+            ("use/client.lua", ""));
+        await Say("lent to use\t42\tstarted\t4\tabsent");
+        Assert.True(Said("it needs 'absent'"));
+        Assert.True(Said("'lib' does not have it in its files"));  // a script of the server never goes out through another resource
+        Assert.True(Said("there is no resource 'none'"));
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "use"), "it was not announced");
+        Dictionary<string, string> files = await c.DownloadAsync(c.Of(ScriptMessageKind.ResourceStart).First(m => m.Name == "use").Data);
+        Assert.Equal(["*", "@lib/init.lua", "@old-lib/init.lua", "client.lua"], files.Keys.Order(StringComparer.Ordinal));
+        Assert.DoesNotContain("hidden", files["*"]);
+        Assert.Contains("meta scarlett_dialect fivem", files["*"].Split('\n'));
+    }
+
+    /// <summary>The same resource with the units of each dialect. selfcheck_scripts.cpp of ScarlettNet has the same numbers for the client.</summary>
+    [Fact]
+    public async Task Dialect_TheSameResourceGetsDegreesOrRadians_AndChangesWithoutStoppingTheServer()
+    {
+        const string script = """
+            local ped = CreatePed(4, 0xE35F4C932B2E9C3F, 100.0, 200.0, 30.0, TURN)
+            local car = CreateVehicle(0xE35F4C932B2E9C3F, 110.0, 200.0, 30.0, 270.0)
+            print(('%s ped %.3f car %.3f'):format(NAME, GetEntityHeading(ped), GetEntityHeading(car)))
+            """;
+        await using UdpTestServer srv = Open(
+            ("deg/fxmanifest.lua", "game 'gta5'\nserver_script 's.lua'\n"), ("deg/s.lua", "NAME, TURN = 'deg', 90.0\n" + script),
+            ("rad/fxmanifest.lua", "game 'gta6'\nserver_script 's.lua'\n"), ("rad/s.lua", "NAME, TURN = 'rad', math.pi / 2\n" + script));
+        await Say("deg ped 90.000 car 270.000");
+        await Say("rad ped 1.571 car 4.712");
+        Assert.True(Said("dialect fivem (game 'gta5')") && Said("dialect gta6 (game 'gta6')"));
+        Assert.True(Run(srv, "/dialect deg gta6"));
+        await Say("deg ped 2.035 car 4.712");  // its 90 are radians now, that come back inside one turn
+    }
+
+    [Fact]
     public async Task LoadScreen_IsAnnouncedAtOnce_AndItsFilesCanBeAskedForBeforeTheScriptsRun()
     {
         await using UdpTestServer srv = Open(c => c.ServerName = "Costa \"Ñandú\"",

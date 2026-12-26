@@ -69,6 +69,8 @@ public sealed class ResourceVm : IDisposable
 
     public string Name { get; }
     public uint Instance { get; }
+    /// <summary>In which units it expects what the functions of the host give.</summary>
+    public ScriptDialect Dialect { get; set; }
 
     /// <summary>False with a library from before this version: the rest of the server goes on as always.</summary>
     public static bool Available(out string why)

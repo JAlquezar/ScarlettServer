@@ -44,6 +44,7 @@ public static class ResourceGraphResolver
             foreach (string rawDep in m.Dependencies)
             {
                 string dep = rawDep.Trim();
+                if (dep.StartsWith('/')) continue;  // "/server:5000" or "/onesync" ask for an artifact of FiveM, not for a resource
                 if (!providerMap.TryGetValue(dep, out string? providerId))
                 {
                     missing.Add((m.Id, dep));

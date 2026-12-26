@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using ScarlettServer.Services.Resources;
 using ScarlettServer.Services.Scripting;
 
 namespace ScarlettServer.Services;
@@ -77,7 +78,7 @@ public sealed class ResourcePackService
         var discovered = new List<ResourceInfo>();
         var parsedMap = new Dictionary<string, ParsedResourceManifest>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string dir in Directory.EnumerateDirectories(_resourcesDir))
+        foreach (string dir in ResourceFolders.Enumerate(_resourcesDir))
         {
             ParsedResourceManifest? parsed = ManifestParser.LoadFromFolder(dir);
             if (parsed is null)
@@ -85,8 +86,9 @@ public sealed class ResourcePackService
 
             try
             {
-                string folderName = Path.GetFileName(dir);
+                string folderName = Path.GetRelativePath(_resourcesDir, dir).Replace('\\', '/');
                 string id = parsed.Id;
+                if (parsedMap.ContainsKey(id)) continue;  // two folders with the same name: the first one stays, and the validation says it
                 string entryRel = parsed.Files.FirstOrDefault()
                     ?? parsed.ClientScripts.FirstOrDefault()
                     ?? parsed.SharedScripts.FirstOrDefault()
@@ -155,14 +157,22 @@ public sealed class ResourcePackService
         return ResolveSafeFile(resDir, relativeFile);
     }
 
-    /// <summary>Folder and manifest of a resource, whether it is running or not.</summary>
+    /// <summary>Folder and manifest of a resource, whether it is running or not. Also by a name that it provides.</summary>
     public (ParsedResourceManifest Manifest, string Directory)? Find(string resourceId)
     {
         lock (_gate)
         {
-            ResourceInfo? r = _resources.FirstOrDefault(x => x.Id.Equals(resourceId, StringComparison.OrdinalIgnoreCase));
+            ResourceInfo? r = _resources.FirstOrDefault(x => x.Id.Equals(resourceId, StringComparison.OrdinalIgnoreCase))
+                ?? _resources.FirstOrDefault(x => _parsed.TryGetValue(x.Id, out ParsedResourceManifest? p) && p.Provides.Contains(resourceId, StringComparer.OrdinalIgnoreCase));
             return r is not null && _parsed.TryGetValue(r.Id, out ParsedResourceManifest? m) ? (m, Path.Combine(_resourcesDir, r.FolderName)) : null;
         }
+    }
+
+    /// <summary>The resources of a group, "[name]", or the one with that name.</summary>
+    public IReadOnlyList<string> Named(string name)
+    {
+        if (!ResourceFolders.IsGroup(name)) return Find(name) is { } one ? [one.Manifest.Id] : [];
+        lock (_gate) return _resources.Where(r => ResourceFolders.IsIn(r.FolderName, name)).Select(r => r.Id).ToList();
     }
 
     public bool SetRunning(string resourceId, bool running)

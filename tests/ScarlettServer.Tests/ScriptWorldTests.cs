@@ -472,7 +472,7 @@ public sealed class ScriptWorldTests
         await Say("made\tfalse");  // the registry is off
         Run(srv, "/entities vehicles");
         Run(srv, "/bad");
-        await Say("a model of this game is a number of 64 bits");
+        await Say("GetHashKey does not work here");
         Run(srv, "/make");
         await Say("made\ttrue\t3.0\t90.0\t2\t-1\t1");
         uint car = srv.Relay.Entities.GetAll().Single().NetId;

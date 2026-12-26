@@ -75,6 +75,34 @@ public static class RageHashHelper
         return ulong.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out model) && model > uint.MaxValue;
     }
 
+    /// <summary>The number of 64 bits by which this game knows a model: MurmurHash3 of its name, in lower case. The same as ModelKey.h of the plugin.</summary>
+    public static ulong ModelKey(string name)
+    {
+        byte[] text = System.Text.Encoding.UTF8.GetBytes(name);
+        if (text.Length > 256) Array.Resize(ref text, 256);
+        for (int i = 0; i < text.Length; i++) text[i] = text[i] switch { >= (byte)'A' and <= (byte)'Z' => (byte)(text[i] + 32), (byte)'\\' => (byte)'/', _ => text[i] };
+        if (text.Length == 0) return 0;
+        const ulong c1 = 0x87C37B91114253D5, c2 = 0x4CF5AD432745937F;
+        static ulong Turn(ulong x, int by) => System.Numerics.BitOperations.RotateLeft(x, by);
+        static ulong Last(ulong k) { k = (k ^ k >> 33) * 0xFF51AFD7ED558CCD; k = (k ^ k >> 33) * 0xC4CEB9FE1A85EC53; return k ^ k >> 33; }
+        ulong a = 0, b = 0;
+        Span<byte> tail = stackalloc byte[16];
+        for (int at = 0; at < text.Length; at += 16)
+        {
+            bool whole = text.Length - at >= 16;
+            tail.Clear();
+            text.AsSpan(at, Math.Min(16, text.Length - at)).CopyTo(tail);
+            a ^= Turn(System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(tail) * c1, 31) * c2;
+            if (whole) a = (Turn(a, 27) + b) * 5 + 0x52DCE729;
+            b ^= Turn(System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(tail[8..]) * c2, 33) * c1;
+            if (whole) b = (Turn(b, 31) + a) * 5 + 0x38495AB5;
+        }
+        a ^= (ulong)text.Length; b ^= (ulong)text.Length;
+        a += b; b += a;
+        a = Last(a); b = Last(b);
+        return a + b;
+    }
+
     public static string[] MorphPoolHashes { get; } =
     [
         "0x0",

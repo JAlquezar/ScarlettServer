@@ -12,6 +12,9 @@ public sealed partial class ScriptWorld
     private readonly Dictionary<long, Queue<string>> _finds = [];
     private long _lastFind;
 
+    /// <summary>Every name that the scripts of the server may call, besides what the engine itself has.</summary>
+    public IReadOnlyCollection<string> FunctionNames => _functionIds.Keys;
+
     private void Define(string name, Function f) { _functionIds[name] = _functions.Count; _functions.Add(f); }
 
     private void DefineAll()

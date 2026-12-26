@@ -24,6 +24,7 @@ public sealed partial class ScriptWorld
         Define("ScarlettDialect", (ResourceVm vm, ref MpReader _) => MpWriter.One(ResourceDialect.NameOf(vm.Dialect)));
         Define("ScarlettWatchConvars", (ResourceVm vm, ref MpReader a) => { if (a.ReadTruth()) _convarWatchers.Add(vm.Instance); else _convarWatchers.Remove(vm.Instance); return Nothing; });
         Define("ScarlettEntitiesNow", (ResourceVm _, ref MpReader _) => EntitiesNow());
+        Define("GetModelKey", (ResourceVm _, ref MpReader a) => MpWriter.One(unchecked((long)ModelAt(ref a))));
         Define("GetGameBuildNumber", (ResourceVm _, ref MpReader _) => MpWriter.One(1021L));
         Define("GetVimpServerTime", (ResourceVm _, ref MpReader _) => MpWriter.One(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
         Alias("GetPlayerEP", "GetPlayerEndpoint");

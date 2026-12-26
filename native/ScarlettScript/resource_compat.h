@@ -524,6 +524,8 @@ function SetVehicleNumberPlateText(car, text)
 end
 
 function GetRenderingCam() return -1 end
+-- VI-MP also says for how long a key was down between two looks. Here a tap shorter than a frame is not seen.
+function GetVimpMovementInput(code) return IsRawKeyDown(code) and true or false, 0 end
 function MumbleGetVoiceChannelFromPlayer(player) return MumbleGetVoiceChannelFromServerId(player) end
 -- What FiveM does to its own window or to a cache that there is not here.
 for _, name in ipairs({ "SetFocusEntity", "ClearFocus", "DisableIdleCamera", "InvalidateIdleCam", "InvalidateVehicleIdleCam" }) do

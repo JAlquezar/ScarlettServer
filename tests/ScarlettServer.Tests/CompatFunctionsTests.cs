@@ -32,6 +32,43 @@ public sealed class CompatFunctionsTests
     private static bool Run(UdpTestServer srv, string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config);
     private static MpWriter Args(int n) => new MpWriter().Array(n);
 
+    /// <summary>The same pairs as selfcheck_scripts.cpp: the two sides have to agree on which model a name is.</summary>
+    [Theory]
+    [InlineData("prop_am_rub_litter_33a", 0x0000B9523A38520Dul)]
+    [InlineData("PROP_AM_CARWASH_WAX_01A", 0x0002211C5409A72Aul)]
+    [InlineData("prefab_am_sign_ramp2_b2_01e", 0x0004951B2498EF89ul)]
+    [InlineData("player_story000_00", 0x6B13B6B43F959856ul)]
+    [InlineData("", 0ul)]
+    public void ModelKey_IsTheOneOfTheGame(string name, ulong key) => Assert.Equal(key, RageHashHelper.ModelKey(name));
+
+    /// <summary>
+    /// tools/compat crosses this list with what the resources of others call. After adding a function:
+    /// SCARLETT_WRITE_LISTS=1 dotnet test --filter FunctionList
+    /// </summary>
+    [Fact]
+    public async Task FunctionList_IsTheOneThatTheMatrixReads()
+    {
+        await using UdpTestServer srv = Open(Manifest("list"), ("list/s.lua", """
+            local names = {}
+            for name, value in next, _G do
+                if type(value) == 'function' or (type(value) == 'table' and value ~= _G) then names[#names + 1] = name end
+                if type(value) == 'table' and value ~= _G then for field, f in next, value do if type(f) == 'function' then names[#names + 1] = name .. '.' .. tostring(field) end end end
+            end
+            table.sort(names)
+            for i = 1, #names, 40 do print('list', table.concat(names, ' ', i, math.min(#names, i + 39))) end
+            """));
+        await Say("[script:list] started");
+        List<string> lines;
+        lock (_log) lines = _log.Where(l => l.Contains("] list\t")).Select(l => l[(l.IndexOf("list\t", StringComparison.Ordinal) + 5)..]).ToList();
+        string text = string.Join('\n', lines.SelectMany(l => l.Split(' ')).Concat(srv.Host.ScriptWorld!.FunctionNames)
+            .Where(n => !n.StartsWith("Scarlett", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal)) + "\n";
+        string repo = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(repo, "docs", "compat"))) repo = Path.GetDirectoryName(repo)!;
+        string file = Path.Combine(repo, "docs", "compat", "functions-server.txt");
+        if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(file, text);
+        Assert.Equal((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), text);
+    }
+
     [Fact]
     public async Task Callbacks_AnswerInBothDirections_AndSayWhyWhenTheyDoNot()
     {

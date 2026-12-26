@@ -1,0 +1,211 @@
+{
+  "minimum": {
+    "server": 98,
+    "client": 83
+  },
+  "reasons": [
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las formas del cuerpo.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetPedBodyControls",
+        "GetPedBodyShape",
+        "SetPedBodyShape",
+        "SetPedBodyScale",
+        "ResetPedBody"
+      ]
+    },
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. La ropa por piezas sí está: `SetPlayerOutfitPiece` y `SetPlayerOutfit`.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetPlayerOutfitRefs",
+        "SetPlayerOutfitRefs",
+        "GetPlayerOutfitRefsState",
+        "RebuildPlayerOutfit"
+      ]
+    },
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las piezas de los vehículos.",
+      "sides": [
+        "client",
+        "server"
+      ],
+      "names": [
+        "CaptureVehicleTuning",
+        "GetTuningPartSlot",
+        "GetVehicleTuning",
+        "GetVehicleTuningSlot",
+        "GetVehicleTuningParts",
+        "SetVehicleTuningParts",
+        "ReleaseVehicleTuning",
+        "RestoreVehicleTuning",
+        "SetVehicleTuningPart",
+        "N_0xf8d9720ab9633c40"
+      ]
+    },
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta al motor, las marchas y la gasolina.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetVehicleClutch",
+        "GetVehicleCurrentGear",
+        "GetVehicleCurrentRpm",
+        "GetVehicleDrivetrain",
+        "GetVehicleEngineTemperature",
+        "GetVehicleFuelLevel",
+        "GetVehicleFuelState",
+        "GetVehicleGearRatio",
+        "GetVehicleHighGear",
+        "GetVehicleNextGear",
+        "SetVehicleFuelFraction",
+        "SetVehicleFuelLevel"
+      ]
+    },
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a los rótulos de los vehículos.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetVehicleSignText",
+        "SetVehicleSignText"
+      ]
+    },
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. El arma se da con `GiveWeaponToPed`; quitarla pasa por el inventario del juego.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "RemoveAllPedWeapons",
+        "RemoveWeaponFromPed",
+        "DrawPedWeapon"
+      ]
+    },
+    {
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a los avisos y menús propios del juego.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetPlayerActionInput",
+        "SetPlayerActionInput",
+        "SetPlayerActionLabelText",
+        "SetPlayerActionsByNameHidden",
+        "InsertListMenuItemText",
+        "SetIdleCamEnabled",
+        "IsIdleCamEnabled",
+        "SetVimpPhonePose"
+      ]
+    },
+    {
+      "why": "Página en un objeto del mundo: descartada en F6.4, porque no hay una forma verificada de cambiar una textura del juego.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "ClearVimpPageTexture",
+        "GetVimpPageTextureCopies",
+        "GetVimpPageTextureInfo",
+        "PauseVimpPageTexture",
+        "SetVimpDuiOnEntity",
+        "SetVimpDuiTexture",
+        "SetVimpEntityScreen",
+        "SetVimpPageTexture"
+      ]
+    },
+    {
+      "why": "El plugin no pulsa teclas en nombre del jugador.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "PressVimpGameKey"
+      ]
+    },
+    {
+      "why": "El identificador del equipo de cada jugador no se da a los scripts de los demás.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetPlayerGuid"
+      ]
+    },
+    {
+      "why": "En el cliente los archivos de un recurso no tienen carpeta propia: se leen con `LoadResourceFile`.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetResourcePath"
+      ]
+    },
+    {
+      "why": "El cliente no recibe la hora del servidor. Un recurso puede enviarla con un evento y usar `GetGameTimer`.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetVimpServerTime"
+      ]
+    },
+    {
+      "why": "No es de FiveM ni de VI-MP: el recurso la espera de otro programa y funciona sin ella.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "JdmActiveRead",
+        "JdmLookReport",
+        "GetEntityModelNameHash"
+      ]
+    },
+    {
+      "why": "No se ha encontrado en la build 1.0.2.1 y VI-MP tampoco la publica.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "SetNewWaypoint",
+        "SetEntityLocallyInvisible",
+        "GetVehicleDeformationData",
+        "ViBeginLocalVehiclePreview"
+      ]
+    },
+    {
+      "why": "La función de la build 1.0.2.1 no lee los argumentos que dice su nombre.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "SetVehicleDoorsLockedForAllPlayers"
+      ]
+    },
+    {
+      "why": "Pide una dirección de memoria o un número de 64 bits: los scripts no pueden dar ninguno de los dos.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "CreateModelHideExcludingScriptObjects"
+      ]
+    },
+    {
+      "why": "La captura de pantalla se deja fuera: la imagen saldría del equipo del jugador sin que lo sepa.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "TakeVimpScreenshot"
+      ]
+    }
+  ]
+}

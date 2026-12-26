@@ -43,8 +43,14 @@ public sealed partial class ScriptWorld
         var one = new MpReader(raw);
         bool text = (raw[0] & 0xE0) == 0xA0 || raw[0] == 0xD9;
         ulong model = 0;
-        bool ok = text ? RageHashHelper.TryParseVehicleModel(one.ReadString(), out model) : (model = (ulong)one.ReadInt()) is > uint.MaxValue and < ulong.MaxValue - uint.MaxValue;
-        return ok ? model : throw new ScriptCallException("a model of this game is a number of 64 bits, like 0xE35F4C932B2E9C3F: names and GetHashKey do not work here");
+        if (text)
+        {
+            string name = one.ReadString();
+            bool digits = name.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || (name.Length == 16 && name.All(char.IsAsciiHexDigit));
+            model = digits ? RageHashHelper.TryParseVehicleModel(name, out ulong written) ? written : 0 : RageHashHelper.ModelKey(name.Trim());
+        }
+        bool ok = text ? model > uint.MaxValue : (model = (ulong)one.ReadInt()) is > uint.MaxValue and < ulong.MaxValue - uint.MaxValue;
+        return ok ? model : throw new ScriptCallException("a model of this game is its name, or a number of 64 bits like 0xE35F4C932B2E9C3F: GetHashKey does not work here");
     }
 
     private void DefineEntities()

@@ -132,3 +132,10 @@ Traffic quotas and blows (v2.5.27):
 - 2026-12-24: Conceptual review of VI-MP 0.3.9-beta.1 (GPL-3.0). Idea considered: a blow travels with the animations of whoever gave
   it. The limits of the traffic, giving the place of what is far to what is near, and never handing a vehicle back to whoever gave
   it up come from the logs of our own sessions. No code, text, constants or assets were copied.
+
+Compatibility with resources of FiveM and VI-MP (v2.5.31):
+- 2026-12-26: Conceptual review of FiveM (`citizenfx/fivem` and `citizenfx/cfx-server-data`, source-available) and VI-MP (GPL-3.0),
+  and of the public documentation of `oxmysql` and `mysql-async`. Taken: the names of functions, events and exports, and how they
+  behave, so that a resource finds what it expects. The database client follows the public documentation of the MySQL protocol.
+  `ResourceDialect`, `ManifestRunner`, `Door`, `Services/Database/*`, `BaseResources/*`, `ScriptWorld.*`, `resource_compat.h` and `tools/compat` are an
+  original Apache-2.0 implementation. No code, text, constants or assets were copied, and no resource of others is included.

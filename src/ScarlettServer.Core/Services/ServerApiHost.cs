@@ -38,7 +38,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.5.29",
+    string ServerVersion = "2.5.30",
     int ProtocolVersion = ServerApiHost.CurrentProtocolVersion,
     bool RequireRulesAcceptance = false);
 
@@ -83,7 +83,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.5.29";
+    public const string CurrentServerVersion = "2.5.30";
     public const int CurrentProtocolVersion = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -157,6 +157,8 @@ public sealed partial class ServerApiHost : IDisposable
             return;
 
         UpdateConfig(config);
+        if (ServerDefaults.TakeNotice(ConfigFilePath) is { } turnedOn)
+            EmitLog("WARN", "host", $"This version starts with everything on. Turned on in your settings, this one time: {turnedOn}. The same commands with 'off' turn them off, and they stay off.");
         _startedAt = DateTimeOffset.UtcNow;
         _sessions.Clear();
         _kickedTokens.Clear();

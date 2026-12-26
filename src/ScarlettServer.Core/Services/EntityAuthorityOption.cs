@@ -6,6 +6,7 @@ namespace ScarlettServer.Services;
 public static class EntityAuthorityOption
 {
     public const string Off = "off";
+    public const string All = "all";
     public const string Usage = "off | vehicles | traffic | all";
 
     public static bool TryParse(string? text, out EntityAuthorityMode mode)
@@ -15,7 +16,7 @@ public static class EntityAuthorityOption
             Off => EntityAuthorityMode.Off,
             "vehicles" => EntityAuthorityMode.Vehicles,
             "traffic" => EntityAuthorityMode.Traffic,
-            "all" => EntityAuthorityMode.All,
+            All => EntityAuthorityMode.All,
             _ => null,
         };
         mode = found ?? EntityAuthorityMode.Off;

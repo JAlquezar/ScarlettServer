@@ -32,7 +32,7 @@ public sealed partial class ScriptWorld
             case HostCall.Emit:
                 string name = a.ReadString();
                 return MpWriter.One(As(vm, a.ReadBytes().ToArray(), args => Emit(name, args)));
-            case HostCall.EmitNet: return EmitNet(ref a);
+            case HostCall.EmitNet: return EmitNet(a.ReadString(), a.ReadInt(), a.ReadBytes().ToArray());
             case HostCall.Listen:
                 string listened = a.ReadString();
                 if (!_listeners.TryGetValue(listened, out HashSet<uint>? who)) _listeners[listened] = who = [];
@@ -41,7 +41,10 @@ public sealed partial class ScriptWorld
                 return Nothing;
             case HostCall.CallExport:
                 Running? target = Find(a.ReadString());
-                return Forward(vm, target, VmEntry.Export, new MpWriter().Array(3).Raw(a.ReadRaw()).Raw(a.ReadRaw()));
+                string export = a.ReadString();
+                byte[] passed = a.ReadBytes().ToArray();
+                if (target?.Js is not null && As(vm, passed, p => ExportOfJs(target, export, p)) is { } answer) return answer;
+                return Forward(vm, target, VmEntry.Export, new MpWriter().Array(3).Text(export).TextBytes(passed));
             case HostCall.CallRef:
                 Running? owner = Find((uint)a.ReadInt());
                 return Forward(vm, owner, VmEntry.Ref, new MpWriter().Array(3).Raw(a.ReadRaw()).Raw(a.ReadRaw()));
@@ -84,15 +87,21 @@ public sealed partial class ScriptWorld
     /// <summary>With net, only the resources that opened the event with RegisterNetEvent get it.</summary>
     private bool Deliver(string name, byte[] args, int? player, bool net)
     {
-        if (!_listeners.TryGetValue(name, out HashSet<uint>? who)) return true;
+        _cancelled.Push(false);
+        DeliverToLua(name, args, player, net);
+        DeliverToJs(name, args, player?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", net);
+        _lastCancelled = _cancelled.Pop();
+        return !_lastCancelled;
+    }
+
+    private void DeliverToLua(string name, byte[] args, int? player, bool net)
+    {
+        if (!_listeners.TryGetValue(name, out HashSet<uint>? who)) return;
         var entry = new MpWriter().Array(4).Text(name);
         if (player is { } source) entry.Int(source); else entry.Text("");
         byte[] message = entry.Bool(net).TextBytes(args).ToArray();
-        _cancelled.Push(false);
         foreach (uint instance in who.ToArray())
             if (Find(instance) is { } r) Enter(r, VmEntry.Event, message);
-        _lastCancelled = _cancelled.Pop();
-        return !_lastCancelled;
     }
 
     private byte[]? Enter(Running r, VmEntry entry, byte[] args)

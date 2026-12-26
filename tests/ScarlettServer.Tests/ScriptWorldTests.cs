@@ -14,10 +14,12 @@ public sealed class ScriptWorldTests
 {
     private readonly List<string> _log = [];
 
-    private UdpTestServer Open(params (string Path, string Content)[] files)
+    private UdpTestServer Open(params (string Path, string Content)[] files) => Open(null, files);
+
+    private UdpTestServer Open(Action<ServerConfig>? configure, params (string Path, string Content)[] files)
     {
         // Written before it starts, or the hot reload would start them again in the middle of a test.
-        return new UdpTestServer(prepare: host =>
+        return new UdpTestServer(configure, prepare: host =>
         {
             host.Log += line => { lock (_log) _log.Add(line); };
             foreach ((string path, string content) in files) Put(host, path, content);
@@ -41,8 +43,8 @@ public sealed class ScriptWorldTests
     [Fact]
     public async Task Off_NothingReachesTheClients_AndTheOldEngineRuns()
     {
-        await using UdpTestServer srv = Open(("a/fxmanifest.lua", Manifest), ("a/shared.lua", ""), ("a/client.lua", ""), ("a/server.lua", "print('old engine', GetStateBagValue ~= nil)"));
-        Assert.False(srv.Config.ClientScripts);
+        await using UdpTestServer srv = Open(c => c.ClientScripts = false,
+            ("a/fxmanifest.lua", Manifest), ("a/shared.lua", ""), ("a/client.lua", ""), ("a/server.lua", "print('old engine', GetStateBagValue ~= nil)"));
         var c = new ScriptClient(srv, await srv.EnterAsync("p", "P"));
         await c.Quiet();
         Assert.Empty(c.Hellos);
@@ -363,6 +365,7 @@ public sealed class ScriptWorldTests
         Run(srv, "/clientscripts on");
         ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
         await Say("[script:a] started");
+        Run(srv, "/entities off");
         Run(srv, "/make");
         await Say("made\tfalse");  // the registry is off
         Run(srv, "/entities vehicles");

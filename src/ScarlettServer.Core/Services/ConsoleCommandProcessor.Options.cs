@@ -3,7 +3,7 @@ using ScarlettServer.Services.Security;
 
 namespace ScarlettServer.Services;
 
-/// <summary>Systems that are off until somebody turns them on. All of them change with players inside; without a value they show their state.</summary>
+/// <summary>Systems that are on from the start and that somebody can turn off. All of them change with players inside; without a value they show their state.</summary>
 public static partial class ConsoleCommandProcessor
 {
     private static bool TryExecuteOption(

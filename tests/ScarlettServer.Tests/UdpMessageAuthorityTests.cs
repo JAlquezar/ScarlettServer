@@ -26,7 +26,7 @@ public sealed class UdpMessageAuthorityTests
     [InlineData("AMB_CLAIM:victim|7", "AMB_CLAIM:mallory|7")]
     public async Task SenderIsAlwaysTheSessionOwner(string sent, string expected)
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => { if (sent.StartsWith("AMB_", StringComparison.Ordinal)) c.EntityAuthority = "off"; }) /* the registry replaces these */;
         Snet2UdpClient victim = await srv.EnterAsync("victim", "Victim", 5);
         Snet2UdpClient mallory = await srv.EnterAsync("mallory", "Mallory");
         await Collect(victim, 700); // area host assignment

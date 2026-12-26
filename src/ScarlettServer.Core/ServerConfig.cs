@@ -58,18 +58,20 @@ public sealed class ServerConfig
     public double PedDensity { get; set; } = 1.0;
     public bool RandomCopsEnabled { get; set; } = true;
     public bool SharedAmbientSync { get; set; } = true;
-    /// <summary>Entity registry: off, vehicles, traffic or all. Off by default. See /entities.</summary>
-    public string EntityAuthority { get; set; } = "off";
-    /// <summary>The menus of the game open without stopping the world, and nothing slows it down. Off by default. See /livemenus.</summary>
-    public bool LiveMenus { get; set; }
+    /// <summary>Which defaults this file already has. Zero in the ones from before everything was on. See <see cref="ServerDefaults"/>.</summary>
+    public int DefaultsVersion { get; set; }
+    /// <summary>Entity registry: off, vehicles, traffic or all. See /entities.</summary>
+    public string EntityAuthority { get; set; } = EntityAuthorityOption.All;
+    /// <summary>The menus of the game open without stopping the world, and nothing slows it down. See /livemenus.</summary>
+    public bool LiveMenus { get; set; } = true;
     /// <summary>What closes the packets for the players that have both: chacha or aes. See /cipher.</summary>
     public string Cipher { get; set; } = "chacha";
-    /// <summary>Movements leave together a few times each second, near first, instead of one datagram each. Off by default. See /netbatch.</summary>
-    public bool NetBatching { get; set; }
-    /// <summary>Resources run in the new engine, also in the game of each player. Off by default. See /clientscripts.</summary>
-    public bool ClientScripts { get; set; }
-    /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. Off by default. See /fullsync.</summary>
-    public bool FullSync { get; set; }
+    /// <summary>Movements leave together a few times each second, near first, instead of one datagram each. See /netbatch.</summary>
+    public bool NetBatching { get; set; } = true;
+    /// <summary>Resources run in the new engine, also in the game of each player. See /clientscripts.</summary>
+    public bool ClientScripts { get; set; } = true;
+    /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. See /fullsync.</summary>
+    public bool FullSync { get; set; } = true;
     /// <summary>Parts of the full synchronization that are switched off, separated by commas. See /fullsync.</summary>
     public string FullSyncWithout { get; set; } = "";
     public bool VoiceEnabled { get; set; } = true;
@@ -96,7 +98,7 @@ public sealed class ServerConfig
     public bool EnableStaffGovernance { get; set; }
     public bool RequireApprovalForPermBans { get; set; }
     /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
-    public string AntiCheat { get; set; } = "off";
+    public string AntiCheat { get; set; } = AntiCheatOption.Record;
     public int AntiCheatStrikeKickThreshold { get; set; } = 5;
 
     // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery
@@ -208,6 +210,11 @@ public static class ServerConfigStore
                 }
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
+                if (ServerDefaults.Upgrade(cfg, target))
+                {
+                    try { Save(cfg, target); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a file that cannot be written keeps no mark: the next start does the same */ }
+                }
                 return cfg;
             }
         }
@@ -224,6 +231,7 @@ public static class ServerConfigStore
     public static void Save(ServerConfig config, string? path = null)
     {
         string target = string.IsNullOrWhiteSpace(path) ? DefaultPath : path;
+        config.DefaultsVersion = ServerDefaults.Version;  // whatever it says now, somebody could have changed it
         string? dir = Path.GetDirectoryName(target);
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);

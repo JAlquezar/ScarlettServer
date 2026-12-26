@@ -43,10 +43,9 @@ public sealed class EntityRelayTests
     }
 
     [Fact]
-    public async Task ByDefault_NoClientReceivesAnythingNew()
+    public async Task Off_NoClientReceivesAnythingNew()
     {
-        await using var srv = new UdpTestServer();
-        Assert.Equal("off", srv.Config.EntityAuthority);
+        await using var srv = new UdpTestServer(c => c.EntityAuthority = "off");
         var a = new Driver("a", await srv.EnterAsync("a", "A"));
         var b = new Driver("b", await srv.EnterAsync("b", "B", 5));
         a.Entities.RequestSpawn(1, 0, 0, 0, 0);
@@ -61,7 +60,7 @@ public sealed class EntityRelayTests
     [Fact]
     public async Task Console_TurnsItOnAndOff_WithPlayersInside()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.EntityAuthority = "off");
         string path = Path.Combine(Path.GetTempPath(), $"ss-ent-{Guid.NewGuid():N}.json");
         bool Run(string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config, path);
         try
@@ -98,9 +97,9 @@ public sealed class EntityRelayTests
     }
 
     [Fact]
-    public async Task LiveMenus_AreOffUntilTheConsoleSaysSo_AndReachThePlayersInside()
+    public async Task LiveMenus_ChangeFromTheConsole_AndReachThePlayersInside()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.LiveMenus = false);
         string path = Path.Combine(Path.GetTempPath(), $"ss-menus-{Guid.NewGuid():N}.json");
         try
         {
@@ -134,7 +133,7 @@ public sealed class EntityRelayTests
     [Fact]
     public async Task Traffic_StopsUsingThePreviousSystemOnlyForWhatItCovers()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.EntityAuthority = "off");
         Snet2UdpClient a = await srv.EnterAsync("a", "A"), b = await srv.EnterAsync("b", "B", 5);
         await WaitUntil(() => srv.Relay.AreaHost.TryGetAssignment("a", out _) && srv.Relay.AreaHost.TryGetAssignment("b", out _), 5000);
         bool aHosts = srv.Relay.AreaHost.TryGetAssignment("a", out AreaHostAssignment host) && host.IsHost;
@@ -160,7 +159,7 @@ public sealed class EntityRelayTests
     [Fact]
     public async Task Off_NothingOfTheRegistryTravels_AndAClientThatDoesNotKnowItOnlyGetsTheOffer()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.EntityAuthority = "off");
         Snet2UdpClient a = await srv.EnterAsync("a", "A"), b = await srv.EnterAsync("b", "B", 5);
         async Task<List<Snet2Tlv>> Registry()
         {
@@ -206,7 +205,7 @@ public sealed class EntityRelayTests
     [Fact]
     public async Task Revive_WithTheRegistryOff_IsPassedOnAsBefore()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.EntityAuthority = "off");
         Snet2UdpClient down = await srv.EnterAsync("down", "Down", 5), medic = await srv.EnterAsync("medic", "Medic");
         Assert.Equal(EntityAuthorityMode.Off, srv.Relay.Entities.Mode);
         async Task<bool> Revived()

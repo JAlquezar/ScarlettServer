@@ -356,6 +356,7 @@ public sealed class Tanda37ScriptingTests
             AdminApiKey = "t37-admin-key",
             EnableMasterDirectory = false,
             AutoBackupEnabled = false,
+            ClientScripts = false, // the previous engine and its limits
         };
         ServerConfigStore.Save(cfg, cfgPath);
 

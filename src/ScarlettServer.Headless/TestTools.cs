@@ -39,7 +39,10 @@ internal static class TestTools
         var options = new UdpLoadOptions(
             Math.Clamp(Number(args, "--load-test", 32), 2, 256), Math.Clamp(Number(args, "--seconds", 20), 3, 3600), Mode(args, EntityAuthorityMode.Vehicles),
             Spread: Text(args, "--layout") == "spread", Batching: Text(args, "--batch") == "on", Cipher: CipherOption.Normalize(Text(args, "--cipher")),
-            StepMs: Math.Clamp(Number(args, "--step", 50), 10, 1000));
+            StepMs: Math.Clamp(Number(args, "--step", 50), 10, 1000), FullSync: Text(args, "--fullsync") == "on", Scripts: Text(args, "--scripts") == "on");
+        // What a server has from the start.
+        if (args.Contains("--everything", StringComparer.OrdinalIgnoreCase))
+            options = options with { Entities = EntityAuthorityMode.All, Batching = true, FullSync = true, Scripts = true };
         // Another build of the server, to compare both with the same players.
         string? otherServer = Text(args, "--server-exe");
         UdpLoadReport report = await UdpLoadTest.RunAsync(options, config => StartServer(config, otherServer));

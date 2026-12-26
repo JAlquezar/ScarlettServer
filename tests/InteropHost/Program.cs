@@ -4,12 +4,18 @@ using ScarlettServer.Tests;
 
 // host <exe> <dir> <mode> world <players> <loss> <delay> <cars> <peds> [cmd | @seconds cmd]...
 // host <exe> <dir> <mode> drive <seconds> [cmd]...
+// <mode> "default" is a server as it comes, with everything on. The others start with only that mode of the registry, to look at one system at a time.
 string exe = args[0], dir = args[1], mode = args[2];
 bool world = args[3] == "world";
 int count = world ? int.Parse(args[4]) : 1;
 string[] rest = world ? args[9..] : args[5..];
-bool scripts = rest.Any(r => r.Contains("/clientscripts on", StringComparison.Ordinal));
-await using var srv = new UdpTestServer(c => { c.EntityAuthority = mode; c.MaxPlayers = 64; }, host =>
+bool everything = mode == "default";
+bool scripts = everything || rest.Any(r => r.Contains("/clientscripts on", StringComparison.Ordinal));
+await using var srv = new UdpTestServer(c =>
+{
+    c.MaxPlayers = 64;
+    if (!everything) (c.EntityAuthority, c.FullSync, c.NetBatching, c.ClientScripts, c.LiveMenus, c.AntiCheat) = (mode, false, false, false, false, "off");
+}, host =>
 {
     if (!scripts) return;
     string from = Path.Combine(AppContext.BaseDirectory, "probe"), to = Path.Combine(host.Resources.DirectoryPath, "probe");

@@ -38,6 +38,10 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     private sealed class Running
     {
         public required ResourceVm Vm { get; init; }
+        /// <summary>For its server scripts in JavaScript, when it has any.</summary>
+        public IScriptVm? Js { get; set; }
+        public HashSet<string> JsNet { get; } = new(StringComparer.Ordinal);
+        public ulong JsNextMs { get; set; }
         public required string Directory { get; init; }
         public required ParsedResourceManifest Manifest { get; init; }
         public ScriptPackage? Package { get; set; }
@@ -125,14 +129,15 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
             bool more = false;
             foreach (Running r in _running.ToArray())
             {
-                if (r.NextMs > now || !_running.Contains(r)) continue;
+                if (Math.Min(r.NextMs, r.JsNextMs) > now || !_running.Contains(r)) continue;
                 r.NextMs = r.Vm.Tick(now, BudgetUs);
+                TickJs(r, now);
                 more |= r.NextMs <= now;
                 CheckCuts(r);
             }
             if (!more) break;
         }
-        ulong next = _running.Count == 0 ? ulong.MaxValue : _running.Min(r => r.NextMs);
+        ulong next = _running.Count == 0 ? ulong.MaxValue : _running.Min(r => Math.Min(r.NextMs, r.JsNextMs));
         return next == ulong.MaxValue ? next : Math.Max(next, now + FrameMs);
     }
 
@@ -141,7 +146,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
 
     private void CheckCuts(Running r)
     {
-        uint cuts = r.Vm.Stats().Cuts;
+        uint cuts = r.Vm.Stats().Cuts + (r.Js?.GetStats().WatchdogTrips ?? 0);
         if (cuts == r.CutsSeen) return;
         for (; r.CutsSeen != cuts; r.CutsSeen++) r.Cuts.Enqueue((long)Now);
         while (r.Cuts.Count > 0 && (long)Now - r.Cuts.Peek() > CutsWindowMs) r.Cuts.Dequeue();
@@ -165,9 +170,11 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         void Warn(string text) => _s.Log("WARN", $"script:{id}", text);
 
         List<string> files = manifest.SharedScripts.Concat(manifest.ServerScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (string js in files.Where(f => !ScriptPackages.IsLua(f)).ToList()) { Warn($"{js}: this engine only runs Lua"); files.Remove(js); }
+        List<string> js = files.Where(IsJs).ToList();
+        foreach (string other in files.Where(f => !ScriptPackages.IsLua(f) && !IsJs(f))) Warn($"{other}: only Lua and JavaScript run in the server");
+        files.RemoveAll(f => !ScriptPackages.IsLua(f));
         ScriptPackage? package = Packages.Build(manifest, directory, Warn);
-        if (files.Count == 0 && package is null) return false;
+        if (files.Count + js.Count == 0 && package is null) return false;
 
         // The event goes out before its scripts exist, so that somebody else can say no.
         if (!Emit("onResourceStarting", Args(id))) { Packages.Forget(id); Warn("another resource did not let it start"); return false; }
@@ -175,7 +182,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ResourceVm vm;
         try { vm = new ResourceVm(id, ++_lastInstance, true, _s.Limits, this); }
         catch (InvalidOperationException ex) { Packages.Forget(id); _s.Log("ERROR", $"script:{id}", ex.Message); return false; }
-        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package };
+        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package, JsNextMs = js.Count == 0 ? ulong.MaxValue : 0 };
         _running.Add(r);
         _runningCount = _running.Count;
         bool ok = true;
@@ -185,6 +192,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
             ok &= LoadInto(r, $"{id}/{file.Replace('\\', '/')}", File.ReadAllBytes(path));
         }
         DeclareExports(r, manifest.ServerExports);
+        ok &= StartJs(r, js);
         CheckCuts(r);
         if (package is not null) Broadcast(StartMessage(package));
         Emit("onResourceStart", Args(id));
@@ -209,6 +217,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         Packages.Forget(id);
         if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));
         _s.Entities?.DeleteAllOf(id);
+        r.Js?.Dispose();
         r.Vm.Dispose();
         _s.Log("INFO", $"script:{id}", reason);
     }
@@ -239,7 +248,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ResourceVmStats s = r.Vm.Stats();
         return (object)new
         {
-            resource = r.Vm.Name, engine = "CfxLua 2", memoryBytes = s.MemoryBytes, peakMemoryBytes = s.PeakMemoryBytes, activeThreads = s.Threads,
+            resource = r.Vm.Name, engine = r.Js is null ? "CfxLua 2" : "CfxLua 2 + QuickJs", memoryBytes = s.MemoryBytes, peakMemoryBytes = s.PeakMemoryBytes, activeThreads = s.Threads,
             ticks = s.Ticks, watchdogTrips = s.Cuts, cpuUs = s.CpuUs, errors = s.Errors, functions = s.Functions,
         };
     }).ToList();

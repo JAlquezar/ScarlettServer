@@ -181,7 +181,7 @@ public sealed class DeliveryTests
     [Fact]
     public async Task Console_TurnsItOnAndOff_WithPlayersInside()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.NetBatching = false);
         string path = Path.Combine(Path.GetTempPath(), $"ss-batch-{Guid.NewGuid():N}.json");
         bool Run(string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config, path);
         try

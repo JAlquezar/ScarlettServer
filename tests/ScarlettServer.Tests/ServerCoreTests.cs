@@ -568,8 +568,10 @@ public sealed class ServerCoreTests
         }
     }
 
-    [Fact]
-    public async Task BotSimulator_MultiBotVehicleAndPassengerSync_TracksPlayerVehNetId()
+    [Theory]
+    [InlineData("off")]
+    [InlineData("all")]
+    public async Task BotSimulator_MultiBotVehicleAndPassengerSync_TracksPlayerVehNetId(string entities)
     {
         string tmp = Path.Combine(Path.GetTempPath(), $"srv-mbot-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tmp);
@@ -580,6 +582,7 @@ public sealed class ServerCoreTests
         {
             ServerId = "mbot-test",
             ServerName = "MultiBot Test",
+            EntityAuthority = entities,
             InfoPort = httpPort,
             RelayPort = udpPort,
             MaxPlayers = 32,
@@ -607,6 +610,7 @@ public sealed class ServerCoreTests
             {
                 IReadOnlyList<BotInstanceInfo> active = host.Bot.GetActiveBots();
                 if (active.Count == 2 && active.All(b => b.PacketsSent >= 3)
+                    && active.Any(b => b.BotId == driverBot!.BotId && b.ActiveSeat == 0)
                     && active.Any(b => b.BotId == passBot!.BotId && b.ActiveSeat == 2 && b.VehicleNetId == 0x10203u))
                 {
                     break;

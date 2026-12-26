@@ -404,7 +404,9 @@ struct QuickJsVm final : ScarlettVmBase
     {
         if (!ctx) return -1;
         ArmWatchdog();
-        JSValue val = JS_Eval(ctx, code ? code : "", len, chunk ? chunk : "chunk.js", JS_EVAL_TYPE_GLOBAL);
+        // The parser reads one byte past the end and needs a zero there. The host sends only the text.
+        const std::string text(code ? code : "", code ? len : 0);
+        JSValue val = JS_Eval(ctx, text.c_str(), text.size(), chunk ? chunk : "chunk.js", JS_EVAL_TYPE_GLOBAL);
         int32_t res = 0;
         if (JS_IsException(val))
         {
@@ -471,7 +473,15 @@ struct QuickJsVm final : ScarlettVmBase
         return 0;
     }
 
-    int32_t DispatchEvent(const char* name, const char*, const uint8_t* mp, uint32_t len, char* err, uint32_t err_cap) override
+    /// The player that sent the event, as `source`. It is a number when the host says a number.
+    JSValue SourceOf(const char* src)
+    {
+        const std::string text = src ? src : "";
+        const bool number = !text.empty() && text.size() < 10 && text.find_first_not_of("0123456789") == std::string::npos;
+        return number ? JS_NewInt64(ctx, std::stoll(text)) : JS_NewStringLen(ctx, text.data(), text.size());
+    }
+
+    int32_t DispatchEvent(const char* name, const char* src, const uint8_t* mp, uint32_t len, char* err, uint32_t err_cap) override
     {
         if (!ctx || !name) return -1;
         auto it = events.find(name);
@@ -489,12 +499,20 @@ struct QuickJsVm final : ScarlettVmBase
         }
 
         ArmWatchdog();
-        for (JSValue fn : it->second)
+        std::vector<JSValue> now;  // a handler may add others
+        for (JSValue fn : it->second) now.push_back(JS_DupValue(ctx, fn));
+        JSValue global = JS_GetGlobalObject(ctx);
+        JSValue before = JS_GetPropertyStr(ctx, global, "source");
+        for (JSValue fn : now)
         {
+            JS_SetPropertyStr(ctx, global, "source", SourceOf(src));
             JSValue r = JS_Call(ctx, fn, JS_UNDEFINED, int(jsArgs.size()), jsArgs.empty() ? nullptr : jsArgs.data());
             if (JS_IsException(r)) WriteErr(err, err_cap, GetExceptionString(ctx).c_str());
             JS_FreeValue(ctx, r);
+            JS_FreeValue(ctx, fn);
         }
+        JS_SetPropertyStr(ctx, global, "source", before);
+        JS_FreeValue(ctx, global);
         for (JSValue v : jsArgs) JS_FreeValue(ctx, v);
         PumpJobs();
         DisarmWatchdog();

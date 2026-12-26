@@ -61,10 +61,9 @@ public sealed class LiveRelayTests
     }
 
     [Fact]
-    public async Task ByDefault_NothingOfThisIsSent()
+    public async Task Off_NothingOfThisIsSent()
     {
-        await using var srv = new UdpTestServer();
-        Assert.False(srv.Config.FullSync);
+        await using var srv = new UdpTestServer(c => c.FullSync = false);
         var a = new Person("a", await srv.EnterAsync("a", "A"));
         var b = new Person("b", await srv.EnterAsync("b", "B", 5)) { X = 5 };
         await a.Do(new LivePlayerAct { Jumps = 1 });
@@ -77,7 +76,7 @@ public sealed class LiveRelayTests
     [Fact]
     public async Task Console_TurnsItOnAndOff_WithPlayersInside()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.FullSync = false);
         string path = Path.Combine(Path.GetTempPath(), $"ss-live-{Guid.NewGuid():N}.json");
         try
         {

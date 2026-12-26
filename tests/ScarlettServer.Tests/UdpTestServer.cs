@@ -107,7 +107,7 @@ internal sealed class UdpTestServer : IAsyncDisposable
     private static int _lastPort = 20_000 + Environment.ProcessId % 10_000;
 
     /// <summary>Below the range that Windows gives to clients, and never the same one twice in a run.</summary>
-    private static int FreePort(bool tcp)
+    internal static int FreePort(bool tcp)
     {
         while (true)
         {

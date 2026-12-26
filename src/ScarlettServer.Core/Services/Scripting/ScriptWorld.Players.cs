@@ -168,11 +168,8 @@ public sealed partial class ScriptWorld
             if (m.Listening && !ReferenceEquals(m, except)) _s.Send(m.Id, bytes ??= Snet2ScriptWire.Encode(message));
     }
 
-    private byte[] EmitNet(ref MpReader a)
+    private byte[] EmitNet(string name, long target, byte[] args)
     {
-        string name = a.ReadString();
-        long target = a.ReadInt();
-        byte[] args = a.ReadBytes().ToArray();
         if (args.Length > MaxEventBytes) throw new ScriptCallException($"an event may carry up to {MaxEventBytes >> 10} KB, and this one has {args.Length >> 10}");
         var message = new ScriptMessage(ScriptMessageKind.Event, name) { Data = args };
         if (target == -1) Broadcast(message);

@@ -187,7 +187,7 @@ public sealed class AntiCheatRecorderTests
     }
 
     [Fact]
-    public void Option_OnlyKnowsHowToWriteDown_AndAnOldFileDoesNotTurnItOn()
+    public void Option_OnlyKnowsHowToWriteDown_AlsoWithAnOldFile()
     {
         Assert.Equal("record", AntiCheatOption.Normalize(" Record "));
         foreach (string? other in new[] { null, "", "on", "true", "kick", "enforce" }) Assert.Equal("off", AntiCheatOption.Normalize(other));
@@ -196,7 +196,7 @@ public sealed class AntiCheatRecorderTests
         {
             File.WriteAllText(path, "{\"AntiCheatEnabled\": true, \"ServerName\": \"old\"}");
             ServerConfig old = ServerConfigStore.Load(path);
-            Assert.Equal(("old", "off"), (old.ServerName, old.AntiCheat));
+            Assert.Equal(("old", "record"), (old.ServerName, old.AntiCheat)); // on, like in a new server: it never throws anybody out
         }
         finally { File.Delete(path); }
     }
@@ -204,7 +204,7 @@ public sealed class AntiCheatRecorderTests
     [Fact]
     public async Task Console_TurnsItOn_ItWritesToTheLog_AndThePlayerGoesOnAsBefore()
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.AntiCheat = "off");
         string path = Path.Combine(Path.GetTempPath(), $"ss-ac-{Guid.NewGuid():N}.json");
         var log = new List<string>();
         srv.Relay.Line += line => { lock (log) if (line.StartsWith("[anticheat]", StringComparison.Ordinal)) log.Add(line); };

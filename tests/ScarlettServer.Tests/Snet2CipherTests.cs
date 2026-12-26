@@ -103,10 +103,12 @@ public sealed class Snet2CipherTests
     [InlineData(null, "chacha")]
     public void Option_AnythingUnknownMeansTheUsualOne(string? text, string expected) => Assert.Equal(expected, CipherOption.Normalize(text));
 
-    [Fact]
-    public async Task Console_ChangesTheCipher_WithPlayersInside_AndAnOldClientGoesOn()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Console_ChangesTheCipher_WithPlayersInside_AndAnOldClientGoesOn(bool batching)
     {
-        await using var srv = new UdpTestServer();
+        await using var srv = new UdpTestServer(c => c.NetBatching = batching);
         string path = Path.Combine(Path.GetTempPath(), $"ss-cipher-{Guid.NewGuid():N}.json");
         bool Run(string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config, path);
         uint sequence = 0;
@@ -114,7 +116,8 @@ public sealed class Snet2CipherTests
         {
             await Collect(to, 0);
             await from.SendAsync(Movement(id, ++sequence, x));
-            Assert.Contains(await Collect(to), t => IsMovement(t, id, x));
+            // By turns, a movement that nobody follows with another one waits up to 250 ms.
+            Assert.Contains(await Collect(to, batching ? 400 : 250), t => IsMovement(t, id, x));
         }
         try
         {

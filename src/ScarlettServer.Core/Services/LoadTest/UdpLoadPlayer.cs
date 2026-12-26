@@ -10,14 +10,18 @@ internal sealed class UdpLoadPlayer
     private const double TurnRate = 0.4;
     /// <summary>Whoever is closer than this must be heard at the full rate, whatever the server saves on the others.</summary>
     public const double NearMeters = 60;
+    /// <summary>With the full synchronization, everybody jumps, fights or reloads this often: more than in a normal game.</summary>
+    private const int ActEveryMs = 250;
 
     private readonly double _centerX, _centerY, _radius, _phase;
     private readonly ConcurrentDictionary<uint, long> _sentAt = new();
     private readonly Dictionary<string, long> _lastNearTicks = new(StringComparer.Ordinal);
     private readonly object _gate = new();
     private double _x, _y;
-    private uint _sequence;
-    private long _askAtMs;
+    private uint _sequence, _act;
+    private long _askAtMs, _actAtMs;
+    private Snet2Tlv? _answer;
+    private bool _live;
 
     public UdpLoadPlayer(int index, string id, Snet2UdpClient link, UdpLoadOptions options)
     {
@@ -38,6 +42,8 @@ internal sealed class UdpLoadPlayer
     public List<double> DelaysMs { get; } = [];
     /// <summary>Time between two movements of the same player while it is near.</summary>
     public List<double> NearGapsMs { get; } = [];
+    /// <summary>Actions of the others that arrived.</summary>
+    public long ActsHeard { get; private set; }
     public HashSet<string> Heard { get; } = new(StringComparer.Ordinal);
 
     public bool Sees(UdpLoadPlayer other, double meters)
@@ -72,7 +78,14 @@ internal sealed class UdpLoadPlayer
 
     private void Receive(Snet2Tlv tlv, IReadOnlyDictionary<string, UdpLoadPlayer> all, bool measuring)
     {
+        if (tlv.Tag == (byte)Snet2Tag.LiveHello && Snet2LiveWire.TryDecode(tlv.Payload, out LiveHello hello))
+        {
+            _live = hello.On;
+            if (_live) _answer = new Snet2Tlv((byte)Snet2Tag.LiveHello, Snet2LiveWire.Encode(new LiveHello(true, hello.Generation)));
+            return;
+        }
         if (Entities.OnMessage(tlv, Environment.TickCount64) || !measuring) return;
+        if (tlv.Tag == (byte)Snet2Tag.PlayerAct) ActsHeard++;
         if (tlv.Tag != (byte)Snet2Tag.NodeMovement || !Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv)) return;
         if (!all.TryGetValue(mv.PlayerId, out UdpLoadPlayer? sender) || !sender._sentAt.TryGetValue(mv.Sequence, out long sentTicks)) return;
         long now = Stopwatch.GetTimestamp();
@@ -104,6 +117,14 @@ internal sealed class UdpLoadPlayer
             Car != 0 ? 0 : -1, Car, Car != 0 ? 0x1234UL : 0UL, 1, 0, 200, 0, 0, 0f, 0f, 0, 0);
         List<(Snet2Tlv Tlv, bool Reliable)> output = Entities.Step(nowMs);
         output.Insert(0, (new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(node)), false));
+        if (_answer is { } answer) output.Add((answer, true));
+        _answer = null;
+        if (_live && nowMs >= _actAtMs)
+        {
+            _actAtMs = nowMs + ActEveryMs;
+            _act++;
+            output.Add((new Snet2Tlv((byte)Snet2Tag.PlayerAct, Snet2LiveWire.Encode(new LivePlayerAct { Seq = _act, Jumps = (byte)_act, X = _x, Y = _y, Z = 5 })), false));
+        }
         return output;
     }
 }

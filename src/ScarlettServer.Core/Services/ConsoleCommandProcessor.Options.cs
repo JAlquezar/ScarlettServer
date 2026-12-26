@@ -72,6 +72,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"Web -> {(config.ResourceWeb ? "ON" : "OFF")}");
                 return true;
 
+            case "import":
+                if (arg.Length == 0) apiHost.EmitLog("WARN", "cmd", "Usage: /import \"<folder of a FiveM or VI-MP server>\"");
+                else apiHost.AnalyzeServer(value.Length > 0 ? $"{arg} {value}" : arg);
+                return true;
+
             case "db":
                 if (arg.Equals("import", StringComparison.OrdinalIgnoreCase)) { apiHost.ImportSql(value); return true; }
                 if (arg.Length > 0) { Change(() => config.Database = IsOn(arg)); apiHost.Database.Enabled = config.Database; }

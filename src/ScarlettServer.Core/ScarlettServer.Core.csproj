@@ -17,6 +17,9 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\locales\en.json" LogicalName="ScarlettServer.locales.en.json" />
     <EmbeddedResource Include="..\..\locales\es.json" LogicalName="ScarlettServer.locales.es.json" />
+    <!-- What the scripts can call, for /import. The one of the client is written by ScarlettLauncher. -->
+    <EmbeddedResource Include="..\..\docs\compat\functions-*.txt" LogicalName="compat/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\tools\compat\reasons.json" LogicalName="compat/reasons.json" />
   </ItemGroup>
 
   <ItemGroup>

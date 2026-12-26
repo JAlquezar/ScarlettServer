@@ -1,0 +1,38 @@
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+
+namespace ScarlettServer.Services.Import;
+
+/// <summary>What the scripts of each side can call here, and why some functions of FiveM and VI-MP are not there. A test keeps the lists right.</summary>
+public static class OfferedFunctions
+{
+    private static readonly Lazy<HashSet<string>> ServerNames = new(() => Names("compat/functions-server.txt")), ClientNames = new(() => Names("compat/functions-client.txt"));
+    private static readonly Lazy<Dictionary<(bool Client, string Name), (string Es, string En)>> Reasons = new(ReadReasons);
+
+    public static IReadOnlySet<string> Of(bool client) => (client ? ClientNames : ServerNames).Value;
+
+    /// <summary>Null when nobody wrote it down: it is a function of GTA V, or of a program that is not here.</summary>
+    public static string? WhyNot(bool client, string name) =>
+        Reasons.Value.TryGetValue((client, name), out (string Es, string En) why) ? I18n.CurrentCode == "es" ? why.Es : why.En : null;
+
+    private static string Read(string name)
+    {
+        using Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name) ?? throw new InvalidOperationException($"{name} is not inside the program");
+        using var r = new StreamReader(s);
+        return r.ReadToEnd();
+    }
+
+    private static HashSet<string> Names(string file) => [.. Read(file).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
+
+    private static Dictionary<(bool, string), (string, string)> ReadReasons()
+    {
+        var all = new Dictionary<(bool, string), (string, string)>();
+        using JsonDocument doc = JsonDocument.Parse(Read("compat/reasons.json"));
+        foreach (JsonElement r in doc.RootElement.GetProperty("reasons").EnumerateArray())
+            foreach (JsonElement side in r.GetProperty("sides").EnumerateArray())
+                foreach (JsonElement name in r.GetProperty("names").EnumerateArray())
+                    all[(side.GetString() == "client", name.GetString()!)] = (r.GetProperty("why").GetString()!, r.GetProperty("en").GetString()!);
+        return all;
+    }
+}

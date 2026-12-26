@@ -41,6 +41,14 @@ def scripts(folder, manifest):
                 name = p.relative_to(folder).as_posix()
                 if p.suffix == ".lua" and (name == pattern or fnmatch.fnmatch(name, glob)): yield side, p
 
+def unloaded(folder, manifest):
+    """What it brings that is not a script, and that nobody loads here."""
+    text = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", read(manifest), flags=re.S)
+    out = []
+    if re.search(r"^\s*(map|this_is_a_map|data_file)\b", text, re.M): out.append("su mapa o sus archivos de datos")
+    if any(p.is_file() and p.suffix.lower() not in (".md", ".txt") for p in (folder / "stream").rglob("*")): out.append("sus modelos (`stream/`)")
+    return out
+
 CALL = re.compile(r"(?<![\w.:])((?:Citizen\.)?[A-Z]\w+)\s*\(")
 
 def calls(files):
@@ -57,7 +65,7 @@ def calls(files):
     for side, text in code.items():
         out[side] = {}
         for name in set(CALL.findall(text)) - own:
-            asks = re.search(r"\b(?:type|pcall)\s*\(\s*(?:rawget\(_G,\s*)?%s\b(?!\s*\()|\b(?:if|and|or|not)\s+%s\b(?!\s*[(.\w])|=\s*%s\s*(?:or|and|$)" % ((re.escape(name),) * 3), every, re.M)
+            asks = re.search(r"\b(?:type|pcall)\s*\(\s*(?:rawget\(_G,\s*)?%s\b(?!\s*\()|\b(?:if|and|or|not)\s+%s\b(?!\s*[(.:\[])|=\s*%s\s*(?:or|and|$)" % ((re.escape(name),) * 3), every, re.M)
             out[side][name] = asks is not None
     return out
 
@@ -94,6 +102,7 @@ def main():
     offered = {"server": names(ROOT / "docs" / "compat" / "functions-server.txt"), "client": names(a.client)}
     book = json.loads(read(HERE / "reasons.json"))
     why, wrong = {}, []
+    if names(ROOT / "docs" / "compat" / "functions-client.txt") != offered["client"]: wrong.append("docs/compat/functions-client.txt is not the one of ScarlettLauncher: copy it")
     for reason in book["reasons"]:
         for side in reason["sides"]:
             for name in reason["names"]:
@@ -106,7 +115,7 @@ def main():
     if a.resources:
         lines += ["## Por recurso", "", "Leído de los scripts que nombra cada manifiesto, sin ejecutarlos. \"Lo comprueba\" quiere decir que el recurso mira antes si la función existe y sigue sin ella.", "",
                   "\"En el banco\" es lo que pasó al arrancarlo con un servidor y un cliente reales, solo y con los demás de su carpeta, sobre un juego de mentira." if ran else "", "",
-                  "| Recurso | En el banco | Funciones que usa | No están | Por qué |", "|---|---|---|---|---|"]
+                  "| Recurso | En el banco | Funciones que usa | No está | Por qué |", "|---|---|---|---|---|"]
         for root in a.resources:
             seen = {m.parent: m for m in [*root.rglob("__resource.lua"), *root.rglob("fxmanifest.lua")]}
             for folder in sorted({*seen, *(pathlib.Path(root) / n for r, n in ran if r == root.name)}):
@@ -122,8 +131,12 @@ def main():
                         if any(name in offered[s] for s in sides): continue
                         missing[name] = (sides[0], asks)
                         lacking[(sides[0], name)].add(folder.name)
+                files = unloaded(folder, seen[folder]) if folder in seen else []
                 cell = ", ".join(f"`{n}`" + (" (lo comprueba)" if missing[n][1] else "") for n in sorted(missing)) or "Ninguna"
                 reason = " ".join(dict.fromkeys(why.get((missing[n][0], n), "SIN MOTIVO") for n in sorted(missing)))
+                if files:
+                    cell = ("" if cell == "Ninguna" else cell + ", ") + " y ".join(files)
+                    reason = (reason + " Scarlett no carga archivos de mapa ni modelos propios.").strip()
                 lines.append(f"| {folder.name} | {result} | {len(total)} | {cell} | {reason or '-'} |")
         lines.append("")
     if a.api:

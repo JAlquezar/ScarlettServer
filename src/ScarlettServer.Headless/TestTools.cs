@@ -1,3 +1,4 @@
+using ScarlettServer.Services.Import;
 using System.Diagnostics;
 using ScarlettServer.Services;
 using ScarlettServer.Services.LoadTest;
@@ -13,7 +14,18 @@ internal static class TestTools
     {
         if (args.Contains("--entity-sim", StringComparer.OrdinalIgnoreCase)) return RunSimulation(args);
         if (args.Contains("--load-test", StringComparer.OrdinalIgnoreCase)) return await RunLoadAsync(args);
+        if (args.Contains("--analyze", StringComparer.OrdinalIgnoreCase)) return RunAnalysis(args);
         return null;
+    }
+
+    /// <summary>What of another server would work here, without starting anything.</summary>
+    private static int RunAnalysis(string[] args)
+    {
+        I18n.Apply(Text(args, "--language") ?? "en");
+        ImportAnalysis a = ServerImport.Analyze(Text(args, "--analyze") ?? ".");
+        if (Text(args, "--report") is { } file) { File.WriteAllText(file, ImportReport.Write(a)); Console.WriteLine(ImportReport.Summary(a)); }
+        else Console.WriteLine(ImportReport.Write(a));
+        return 0;
     }
 
     private static int RunSimulation(string[] args)

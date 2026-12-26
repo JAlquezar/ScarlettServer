@@ -53,6 +53,36 @@ public sealed class ScriptWorldTests
     }
 
     [Fact]
+    public async Task Page_TravelsWithItsResource_AndNuiTurnsItOffWithPlayersInside()
+    {
+        await using UdpTestServer srv = Open(
+            ("ui/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta5'\nui_page './html/index.html?theme=dark'\nfiles { 'html/app.js' }\nclient_script 'c.lua'\n"),
+            ("ui/c.lua", ""), ("ui/html/index.html", "<p>page</p>"), ("ui/html/app.js", "1"), ("ui/html/secret.txt", "not declared"),
+            ("only/fxmanifest.lua", "ui_page 'index.html'\n"), ("only/index.html", "<p>alone</p>"),
+            ("far/fxmanifest.lua", "ui_page 'https://example.com/ui'\nclient_script 'c.lua'\n"), ("far/c.lua", ""));
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Count(m => m.Name is "ui" or "only" or "far") == 3, "the resources were not announced");
+        byte[] Digest(string id) => c.Of(ScriptMessageKind.ResourceStart).First(m => m.Name == id).Data;
+
+        Dictionary<string, string> ui = await c.DownloadAsync(Digest("ui"));
+        Assert.Equal(["*", "c.lua", "html/app.js", "html/index.html"], ui.Keys.Order(StringComparer.Ordinal));
+        Assert.Contains("meta ui_page ./html/index.html?theme=dark", ui["*"].Split('\n'));
+        Assert.Equal("<p>alone</p>", (await c.DownloadAsync(Digest("only")))["index.html"]);
+        Assert.Contains("meta ui_page https://example.com/ui", (await c.DownloadAsync(Digest("far")))["*"].Split('\n'));
+
+        string? Pages() => c.Of(ScriptMessageKind.Convar).LastOrDefault(m => m.Name == NuiOption.Convar)?.Text;
+        await c.Until(() => Pages() == "on", "the pages are on from the start");
+        foreach (string mode in new[] { "off", "window", "on" })
+        {
+            Assert.True(Run(srv, "/nui " + mode));
+            await c.Until(() => Pages() == mode, "the change did not arrive: " + mode);
+        }
+        Run(srv, "/nui off");
+        ScriptClient late = await ScriptClient.EnterAsync(srv, "q", "Q");
+        await late.Until(() => late.Of(ScriptMessageKind.Convar).Any(m => m.Name == NuiOption.Convar && m.Text == "off"), "who enters later has to know it too");
+    }
+
+    [Fact]
     public async Task Package_HasWhatTheClientNeeds_AndNeverAServerFile()
     {
         await using UdpTestServer srv = Open(("a/fxmanifest.lua", Manifest), ("a/shared.lua", "Config = {}"), ("a/client.lua", "print('hi')"),

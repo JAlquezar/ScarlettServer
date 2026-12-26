@@ -2,6 +2,14 @@ using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
+/// <summary>The pages of the resources in the game of each player. It travels as a replicated convar, that the client looks at in every frame.</summary>
+public static class NuiOption
+{
+    public const string On = "on", Window = "window", Off = "off", Convar = "scarlett_pages";
+    /// <summary>Anything unknown in the file means on, as everything else.</summary>
+    public static string Normalize(string? text) => text?.Trim().ToLowerInvariant() switch { Off => Off, Window => Window, _ => On };
+}
+
 /// <summary>Text form of the Cipher option, shared by the configuration file and the console.</summary>
 public static class CipherOption
 {

@@ -386,4 +386,102 @@ setmetatable(G, {
 })
 function Citizen.InvokeNative(hash, ...) return G.InvokeNative(hash, ...) end
 )LUA";
+
+/// Only on a client: the page of the resource, and the keys.
+constexpr const char* kPreludePages = R"LUA(
+local core = ...
+local run, expect, entry, trace = core.run, core.expect, core.entry, core.trace
+local encode, decode = core.jsonEncode, core.jsonDecode
+local type, tostring, pcall, xpcall, error = type, tostring, pcall, xpcall, error
+local G = _G
+
+-- ---------------------------------------------------------------- the page
+
+function SendNUIMessage(message) return G.SendNuiMessage(encode(message)) end
+
+local answers = {}
+function RegisterNUICallback(name, fn)
+    expect(name, "string", 1, "RegisterNUICallback")
+    expect(fn, "function", 2, "RegisterNUICallback")
+    answers[name] = { fn = fn }
+end
+RegisterNuiCallback = RegisterNUICallback
+function RegisterRawNuiCallback(name, fn)
+    expect(name, "string", 1, "RegisterRawNuiCallback")
+    expect(fn, "function", 2, "RegisterRawNuiCallback")
+    answers[name] = { fn = fn, raw = true }
+end
+function UnregisterRawNuiCallback(name) answers[name] = nil end
+-- The oldest way: the call arrives as an event of this name.
+function RegisterNuiCallbackType(name)
+    expect(name, "string", 1, "RegisterNuiCallbackType")
+    if answers[name] then return end
+    local event = "__cfx_nui:" .. name
+    answers[name] = { fn = function(data, reply) TriggerEvent(event, data, reply) end }
+end
+
+local JSON = { ["Content-Type"] = "application/json; charset=utf-8" }
+local PLAIN = { ["Content-Type"] = "text/plain; charset=utf-8" }
+
+entry[7] = function(name, path, method, headers, body, ticket)
+    local a = answers[path] or answers[name]
+    if not a then return false end
+    local done = false
+    local function reply(status, heads, text)
+        if done then return end
+        done = true
+        G.ScarlettAnswerPage(ticket, status, heads, text)
+    end
+    local data, back
+    if a.raw then
+        data = {
+            method = method, path = "/" .. path, headers = headers, body = body,
+            setDataHandler = function(fn) run(fn, body) end,  -- it is already here, whole
+            setCancelHandler = function() end,
+        }
+        back = function(r)
+            if type(r) ~= "table" then r = { body = r } end
+            local text = r.body
+            if type(text) == "table" then text = encode(text) end
+            reply(math.tointeger(tonumber(r.status)) or 200, type(r.headers) == "table" and r.headers or PLAIN, text == nil and "" or tostring(text))
+        end
+    else
+        data = {}
+        if body ~= "" then
+            local ok, value = pcall(decode, body)
+            if ok and value ~= nil then data = value end
+        end
+        back = function(value)
+            local ok, text = pcall(encode, value)
+            if not ok then reply(500, JSON, "null") error(text, 2) end
+            reply(200, JSON, text)
+        end
+    end
+    run(function()
+        local ok, err = xpcall(a.fn, trace, data, back)
+        if not ok then reply(500, JSON, "null") error(err, 0) end
+    end)
+    return true
+end
+
+-- ---------------------------------------------------------------- keys without a command
+
+local keys, numbers, last = {}, {}, 0
+function RegisterRawKeymap(name, down, up, key)
+    expect(name, "string", 1, "RegisterRawKeymap")
+    local id = numbers[name]
+    if not id then last = last + 1; id = last; numbers[name] = id end
+    keys[id] = { down = down or nil, up = up or nil }
+    G.ScarlettWatchKey(id, math.tointeger(tonumber(key)) or error("RegisterRawKeymap: argument 4 must be the number of a key", 2))
+end
+function RemapRawKeymap(name, key)
+    if numbers[name] then G.ScarlettWatchKey(numbers[name], math.tointeger(tonumber(key)) or error("RemapRawKeymap: argument 2 must be the number of a key", 2)) end
+end
+entry[8] = function(id, pressed)
+    local k = keys[id]
+    local fn
+    if k then if pressed then fn = k.down else fn = k.up end end
+    if fn then run(fn) end
+end
+)LUA";
 } // namespace scarlett

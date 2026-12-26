@@ -46,7 +46,7 @@ end
 
 RegisterNetEvent('demo:order', function(name)
     local order = type(name) == 'string' and orders[name:lower()]
-    if order then order(source) else say(source, 'Escribe /demo y una de estas: saludo, suma, coche, limpiar, visitas, puertas, bucle') end
+    if order then order(source) else say(source, 'Escribe /demo y una de estas: saludo, suma, coche, limpiar, visitas, puertas, pantalla, bucle') end
 end)
 
 -- En la consola del servidor.

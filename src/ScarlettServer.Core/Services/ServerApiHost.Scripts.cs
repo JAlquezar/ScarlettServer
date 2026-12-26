@@ -46,6 +46,8 @@ public sealed partial class ServerApiHost
                 if (_resourcesOpen) StartOldEngine();
                 EmitLog("INFO", "scripts", "Client scripts off: resources run only in the server, in the previous engine.");
             }
+            string pages = NuiOption.Normalize(_config.Nui);
+            _world?.Post(() => _world?.SetConvar(NuiOption.Convar, pages, replicated: true));
             if (_world is { } now && UdpRelay is { } relay)
             {
                 relay.Entities.Removed = now.EntityRemoved;

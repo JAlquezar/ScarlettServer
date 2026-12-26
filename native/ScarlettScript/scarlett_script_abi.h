@@ -150,7 +150,9 @@ enum ScarlettResourceEntry
     SCARLETT_ENTRY_REF     = 3, /* function, packed arguments, ticket -> state, packed results */
     SCARLETT_ENTRY_RESOLVE = 4, /* ticket, ok, packed results | error */
     SCARLETT_ENTRY_COMMAND = 5, /* name, source, arguments, whole line */
-    SCARLETT_ENTRY_BAG     = 6  /* bag, key, value, replicated */
+    SCARLETT_ENTRY_BAG     = 6, /* bag, key, value, replicated */
+    SCARLETT_ENTRY_PAGE    = 7, /* only on a client: name, whole path, method, headers, body, ticket -> true when somebody takes care of it */
+    SCARLETT_ENTRY_KEY     = 8  /* only on a client: number of the key that was registered, down */
 };
 
 /* State of a call between resources. */

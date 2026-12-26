@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Scarlett: demostración de páginas (Apache-2.0). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Scarlett: demostración</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.45 "Segoe UI", sans-serif; }
+  body { margin: 0; height: 100vh; overflow: hidden; color: #f4eef0; background: transparent; user-select: none; }
+  body:not(.open) main { display: none; }
+  main { position: absolute; left: 6vw; top: 50%; width: 400px; transform: translateY(-50%); padding: 26px 28px; box-sizing: border-box;
+         background: rgba(20, 13, 17, .9); border-left: 4px solid #e8384f; border-radius: 4px 14px 14px 4px; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  p { margin: 0 0 16px; color: #c9b9bf; }
+  label { display: block; margin-bottom: 6px; font-size: 14px; color: #c9b9bf; }
+  input[type=text] { width: 100%; box-sizing: border-box; padding: 9px 11px; font: inherit; color: inherit; background: #2b1c23; border: 1px solid #5a3b47; border-radius: 6px; user-select: text; }
+  input[type=text]:focus, button:focus-visible { outline: 2px solid #ff8d9c; outline-offset: 1px; }
+  output { display: block; min-height: 24px; margin: 8px 0 14px; color: #ffd9a0; overflow-wrap: anywhere; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { flex: 1; padding: 10px 12px; font: inherit; color: #fff; background: #a32237; border: 0; border-radius: 6px; cursor: pointer; }
+  button.quiet { background: #46303a; }
+  button:hover { filter: brightness(1.15); }
+  button[aria-pressed=true] { background: #2f7a58; }
+  small { display: block; margin-top: 16px; color: #a8969d; }
+  #track { height: 6px; margin-top: 18px; background: #2b1c23; border-radius: 3px; overflow: hidden; }
+  #dot { width: 40px; height: 6px; background: #e8384f; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Una página dentro del juego</h1>
+  <p id="hello"></p>
+  <label for="text">Escribe algo, también con acentos y con la eñe</label>
+  <input id="text" type="text" maxlength="60" autocomplete="off">
+  <output id="echo"></output>
+  <div class="row">
+    <button id="greet">Saludar a todos</button>
+    <button id="walk" class="quiet" aria-pressed="false">Moverse a la vez</button>
+    <button id="close" class="quiet">Cerrar</button>
+  </div>
+  <div id="track"><div id="dot"></div></div>
+  <small>Escape cierra esta página. Mayúsculas + Escape devuelve siempre el control, aunque la página falle. <span id="fps"></span></small>
+</main>
+<script src="page.js"></script>
+</body>
+</html>

@@ -26,6 +26,12 @@ public static partial class ConsoleCommandProcessor
                 Report($"ClientScripts -> {(config.ClientScripts ? "ON" : "OFF")} {apiHost.FormatScripts()}");
                 return true;
 
+            case "nui":
+                if (arg.Length > 0) Change(() => config.Nui = NuiOption.Normalize(arg));
+                Report($"Nui -> {config.Nui.ToUpperInvariant()}");
+                if (!config.ClientScripts) Report("Nui: the pages belong to the resources, that also need /clientscripts on");
+                return true;
+
             case "fullsync":
                 if (value.Length > 0 && FullSyncParts.Names.Contains(arg, StringComparer.OrdinalIgnoreCase))
                     Change(() => config.FullSyncWithout = FullSyncParts.With(config.FullSyncWithout, arg, IsOn(value)));

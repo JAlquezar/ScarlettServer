@@ -66,6 +66,7 @@ public static class ConsoleCatalog
         new("netstats", None),
         new("areahost", None),
         new("clientscripts", [OnOff().Maybe()]),
+        new("nui", [Choice("nui", Explained("nui", "on", "window", "off")).Maybe()]),
         new("fullsync", [OnOff().Maybe()], [Choice("fullsyncpart", Explained("fullsync", [.. FullSyncParts.Names])), OnOff()]),
         new("anticheat", [Choice("anticheat", Explained("anticheat", "off", "record")).Maybe()]),
         new("webhooks", None),

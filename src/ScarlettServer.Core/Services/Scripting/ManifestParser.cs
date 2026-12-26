@@ -215,13 +215,26 @@ public static partial class ManifestParser
         return results;
     }
 
+    /// <summary>The file of the page of a resource, or null when it has none or it is an address. A page may carry a query.</summary>
+    public static string? PageFile(ParsedResourceManifest m)
+    {
+        string page = m.UiPage.Trim().Replace('\\', '/');
+        string own = $"nui://{m.Id}/";
+        if (page.StartsWith(own, StringComparison.OrdinalIgnoreCase)) page = page[own.Length..];
+        while (page.StartsWith("./", StringComparison.Ordinal)) page = page[2..];
+        if (page.Contains("://", StringComparison.Ordinal)) return null;
+        int end = page.IndexOfAny(['?', '#']);
+        if (end >= 0) page = page[..end];
+        return page.Length == 0 ? null : page;
+    }
+
     /// <summary>What a client may download: only what the manifest declares for it, and never a script of the server.</summary>
     public static bool IsForClient(ParsedResourceManifest m, string path)
     {
         string p = path.Replace('\\', '/');
         bool shared = Has(m.SharedScripts);
         if (Has(m.ServerScripts) && !shared) return false;
-        return shared || Has(m.ClientScripts) || Has(m.Files) || p.Equals(m.UiPage, StringComparison.OrdinalIgnoreCase)
+        return shared || Has(m.ClientScripts) || Has(m.Files) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
             || m.StreamAssets.Any(a => a.RelativePath.Equals(p, StringComparison.OrdinalIgnoreCase));
         bool Has(List<string> list) => list.Any(x => x.Replace('\\', '/').Equals(p, StringComparison.OrdinalIgnoreCase));
     }

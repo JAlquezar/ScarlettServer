@@ -109,6 +109,18 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public void TablesWrittenForSqlite_AreUnderstoodToo()
+    {
+        ISqlSession s = Sqlite();
+        s.Run("CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL UNIQUE, slot INTEGER)", SqlParameters.None);
+        s.Run("CREATE TABLE notes (id INTEGER PRIMARY KEY, account INTEGER NOT NULL REFERENCES accounts(id), at INTEGER)", SqlParameters.None);
+        for (int i = 0; i < 2; i++) s.Run("INSERT INTO accounts(owner) VALUES(?) ON CONFLICT(owner) DO NOTHING", P("ana"));
+        Assert.Equal(1L, s.Run("INSERT INTO notes(account, at) VALUES(1, ?)", P(5L)).InsertId);
+        Assert.Equal(2L, s.Run("INSERT INTO notes(account, at) VALUES(1, ?)", P(6L)).InsertId);
+        Assert.Equal("1,ana,null", Show(s.Run("SELECT * FROM accounts", SqlParameters.None)));
+    }
+
+    [Fact]
     public void FunctionsOfMySql_AnswerTheSame()
     {
         foreach (ISqlSession s in Engines())

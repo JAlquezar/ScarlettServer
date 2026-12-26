@@ -3,6 +3,23 @@
     "server": 98,
     "client": 83
   },
+  "known": [
+    {
+      "resource": "pvp",
+      "text": "fxmanifest.lua:5: syntax error",
+      "why": "Su manifiesto tiene un error de sintaxis en la línea 5: se lee como texto y arranca igual"
+    },
+    {
+      "resource": "pma-test",
+      "text": "it needs 'pma-voice'",
+      "why": "Necesita `pma-voice`, que no viene en la carpeta: hay que instalarlo aparte"
+    },
+    {
+      "resource": "pma-test",
+      "text": "there is no export 'setRadioChannel' in resource 'pma-voice'",
+      "why": "Necesita `pma-voice`, que no viene en la carpeta: hay que instalarlo aparte"
+    }
+  ],
   "reasons": [
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las formas del cuerpo.",

@@ -205,6 +205,13 @@ public sealed class CompatFunctionsTests
         await Say("HTTP 404: ");
         Run(srv, "/call \"file:///c:/windows/win.ini\"");
         await Say("web\t0\tnil\tnil\tthe address must begin with http://");
+
+        Run(srv, "/web off");
+        Assert.Equal(HttpStatusCode.NotFound, (await srv.Http.GetAsync("/site/x")).StatusCode);
+        Run(srv, $"/call \"http://localhost:{srv.Config.InfoPort}/site/x\"");
+        await Say("web\t0\tnil\tnil\tthe owner of the server turned the web of the resources off");
+        Run(srv, "/web on");
+        Assert.Equal(201, (int)(await srv.Http.GetAsync("/site/x")).StatusCode);
     }
 
     [Fact]

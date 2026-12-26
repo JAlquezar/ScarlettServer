@@ -101,6 +101,7 @@ public sealed partial class ServerApiHost
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,
+            Web = () => _config.ResourceWeb,
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
         foreach ((string name, string value, bool replicated) in StandardConvars()) world.Post(() => world.SetConvar(name, value, replicated));

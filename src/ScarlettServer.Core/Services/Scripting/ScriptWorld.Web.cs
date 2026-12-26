@@ -40,10 +40,11 @@ public sealed partial class ScriptWorld
             bool follow = a.ReadTruth();
             uint owner = vm.Instance;
             int now = _asking.GetValueOrDefault(owner);
-            HttpRequestMessage? request = now >= MaxAsking ? null : Request(url, method, body, headers);
+            bool allowed = _s.Web();
+            HttpRequestMessage? request = now >= MaxAsking || !allowed ? null : Request(url, method, body, headers);
             if (request is null)
             {
-                string why = now >= MaxAsking ? $"{MaxAsking} requests are already waiting" : "the address must begin with http:// or https://, and the method must be one of the web";
+                string why = !allowed ? "the owner of the server turned the web of the resources off: /web on" : now >= MaxAsking ? $"{MaxAsking} requests are already waiting" : "the address must begin with http:// or https://, and the method must be one of the web";
                 Post(() => TellPage(owner, ticket, 0, null, [], why));
                 return Nothing;
             }
@@ -159,7 +160,7 @@ public sealed partial class ScriptWorld
         long number = 0;
         Task<WebAnswer?>? waiting = await Ask(() =>
         {
-            if (Find(resource) is not { } r || !_serving.Contains(r.Vm.Instance)) return null;
+            if (!_s.Web() || Find(resource) is not { } r || !_serving.Contains(r.Vm.Instance)) return null;
             if (_questions.Values.Count(q => q.Owner == r.Vm.Instance) >= MaxAnswering) return Task.FromResult<WebAnswer?>(new WebAnswer(503, [], []));
             var done = new TaskCompletionSource<WebAnswer?>(TaskCreationOptions.RunContinuationsAsynchronously);
             _questions[number = ++_lastQuestion] = (r.Vm.Instance, done);

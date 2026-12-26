@@ -11,7 +11,7 @@ public static partial class MySqlToSqlite
         if (open < 0 || SqlText.Find(s.Take(open).ToList(), "AS") > 0) return [new SqliteStatement(Common(s))];  // CREATE TABLE a AS SELECT
         SqlToken table = s[open - 1];
         List<List<SqlToken>> lines = SqlText.Commas(SqlText.Brackets(s, open).Inside).Where(l => l.Count > 0).ToList();
-        SqlToken? counter = lines.FirstOrDefault(l => !IsTableLine(l) && l.Any(t => t.Is("AUTO_INCREMENT"))) is { } c ? c[0] : null;
+        SqlToken? counter = lines.FirstOrDefault(l => !IsTableLine(l) && l.Any(t => t.Is("AUTO_INCREMENT") || t.Is("AUTOINCREMENT")) || IsRowNumber(l)) is { } c ? c[0] : null;
         List<List<SqlToken>> made = [];
         List<SqliteStatement> after = [];
         foreach (List<SqlToken> line in lines)
@@ -30,6 +30,8 @@ public static partial class MySqlToSqlite
     }
 
     private static bool IsTableLine(List<SqlToken> l) => l[0].Kind == SqlKind.Word && TableLines.Contains(l[0].Raw) && !(l.Count > 1 && l[0].Is("KEY") && l[1].Is("VARCHAR"));
+    /// <summary>What a resource written for SQLite says. There that column gives numbers by itself, so it is a counter too.</summary>
+    private static bool IsRowNumber(List<SqlToken> l) => l.Count > 3 && !IsTableLine(l) && l[1].Is("INTEGER") && l[2].Is("PRIMARY") && l[3].Is("KEY");
     private static bool Same(SqlToken a, SqlToken b) => a.Value.Equals(b.Value, StringComparison.OrdinalIgnoreCase);
 
     private static List<SqlToken> Column(List<SqlToken> l, bool counts, bool otherCounts, out bool touched)

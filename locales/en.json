@@ -458,6 +458,7 @@
     "str.cmd.pvp.opt-in": "Only between the ones that write /pvp",
     "str.cmd.pvp.teams": "Everybody except those of the same /team",
     "str.cmd.pvp.off": "Nobody",
+    "str.cmd.web": "Resources that use the web: they ask other sites and answer at the address of the server",
     "str.cmd.natives": "Functions of the game that the resources can call. With 'off' and a name it closes one, for example if it hangs the game",
     "str.cmd.natives.all": "All of them, also the ones that were not gone over one by one",
     "str.cmd.natives.checked": "Only the ones that were gone over one by one",

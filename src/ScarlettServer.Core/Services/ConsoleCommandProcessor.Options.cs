@@ -67,6 +67,11 @@ public static partial class ConsoleCommandProcessor
                 foreach (string line in apiHost.FormatBaseResources()) Report(line);
                 return true;
 
+            case "web":
+                if (arg.Length > 0) Change(() => config.ResourceWeb = IsOn(arg));
+                Report($"Web -> {(config.ResourceWeb ? "ON" : "OFF")}");
+                return true;
+
             case "db":
                 if (arg.Equals("import", StringComparison.OrdinalIgnoreCase)) { apiHost.ImportSql(value); return true; }
                 if (arg.Length > 0) { Change(() => config.Database = IsOn(arg)); apiHost.Database.Enabled = config.Database; }

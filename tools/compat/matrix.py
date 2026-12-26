@@ -4,9 +4,10 @@
 The two lists of functions come from the program itself (docs/compat/functions-*.txt: a test of each repository keeps them right).
 Resources are only read: nothing of theirs is copied, and nothing of theirs runs here.
 
-  python matrix.py --resources <folder> [--resources <folder>] [--api natives-named.json] [--out matrix.md] [--check]
+  python matrix.py --resources <folder> [--resources <folder>] [--api natives-named.json] [--bench bench.json] [--out matrix.md] [--check]
 
---check fails when a function that is missing has no reason in reasons.json, when a reason is there for one that is offered, or when
+--bench adds what happened when each one ran, written by interop_resources.ps1 of ScarlettLauncher.
+--check fails when a resource did not start or complained of something that is not in "known" of reasons.json, when a function that is missing has no reason in reasons.json, when a reason is there for one that is offered, or when
 the part of the API that is covered goes below the "minimum" of reasons.json.
 """
 import argparse, collections, fnmatch, json, pathlib, re, sys
@@ -60,11 +61,32 @@ def calls(files):
             out[side][name] = asks is not None
     return out
 
+KINDS = {"page": "Página personal del cliente de VI-MP, sin scripts: se abre, pero nadie le envía los datos que espera (`vimp:state`)", "theme": "Tema de colores del cliente de VI-MP, sin scripts: el servidor no lo usa"}
+
+def bench(path, known, wrong):
+    """(folder, resource) -> what happened with it, alone and together with the others."""
+    out = {}
+    for o in json.loads(read(path)):
+        folder, _, together = o["Set"].partition(" ")
+        notes = [KINDS[o["Kind"]]] if o["Kind"] in KINDS else []
+        good = o["Server"] and o["Client"] is not False and (o["Entered"] or o["Refusal"])
+        if not good: wrong.append(f"{o['Set']}/{o['Name']} did not start: server={o['Server']} client={o['Client']} entered={o['Entered']}")
+        if o["Refusal"] and not together: notes.append("Hace su trabajo: no deja entrar a quien no está en su lista")
+        for p in o["Problems"]:
+            why = next((k["why"] for k in known if k["resource"] == p["Resource"] and k["text"] in p["Text"]), None)
+            if why is None: wrong.append(f"{o['Set']}/{o['Name']}: {p['Side']} [{p['Resource']}] {p['Text'][:200]}")
+            notes.append(why or f"SIN MOTIVO: {p['Text'][:120]}")
+        had = out.setdefault((folder, o["Name"]), [True, []])
+        had[0] &= bool(good)
+        had[1] += [n for n in dict.fromkeys(notes) if n not in had[1]]
+    return out
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--resources", action="append", default=[], type=pathlib.Path)
     p.add_argument("--api", type=pathlib.Path, help="the list of functions that VI-MP publishes")
     p.add_argument("--client", type=pathlib.Path, default=ROOT.parent / "ScarlettLauncher" / "docs" / "compat" / "functions-client.txt")
+    p.add_argument("--bench", type=pathlib.Path)
     p.add_argument("--out", type=pathlib.Path)
     p.add_argument("--check", action="store_true")
     a = p.parse_args()
@@ -78,14 +100,20 @@ def main():
                 why[(side, name)] = reason["why"]
                 if name in offered[side]: wrong.append(f"{name} ({side}) is offered and reasons.json says why it is not")
 
+    ran = bench(a.bench, book["known"], wrong) if a.bench else {}
+    if a.bench and not ran: wrong.append("the bench is empty")
     lines, lacking = [], collections.defaultdict(set)
     if a.resources:
         lines += ["## Por recurso", "", "Leído de los scripts que nombra cada manifiesto, sin ejecutarlos. \"Lo comprueba\" quiere decir que el recurso mira antes si la función existe y sigue sin ella.", "",
-                  "| Recurso | Funciones que usa | No están | Por qué |", "|---|---|---|---|"]
+                  "\"En el banco\" es lo que pasó al arrancarlo con un servidor y un cliente reales, solo y con los demás de su carpeta, sobre un juego de mentira." if ran else "", "",
+                  "| Recurso | En el banco | Funciones que usa | No están | Por qué |", "|---|---|---|---|---|"]
         for root in a.resources:
-            for manifest in sorted([*root.rglob("fxmanifest.lua"), *root.rglob("__resource.lua")]):
-                folder = manifest.parent
-                used = calls(scripts(folder, manifest))
+            seen = {m.parent: m for m in [*root.rglob("__resource.lua"), *root.rglob("fxmanifest.lua")]}
+            for folder in sorted({*seen, *(pathlib.Path(root) / n for r, n in ran if r == root.name)}):
+                used = calls(scripts(folder, seen[folder])) if folder in seen else {}
+                started = ran.get((root.name, folder.name))
+                if ran and started is None: wrong.append(f"{root.name}/{folder.name} was not in the bench")
+                result = "-" if started is None else ("Arranca" if started[0] else "No arranca") + (". " + ". ".join(started[1]) if started[1] else "")
                 total, missing = set(), {}
                 for side, found in used.items():
                     for name, asks in found.items():
@@ -96,7 +124,7 @@ def main():
                         lacking[(sides[0], name)].add(folder.name)
                 cell = ", ".join(f"`{n}`" + (" (lo comprueba)" if missing[n][1] else "") for n in sorted(missing)) or "Ninguna"
                 reason = " ".join(dict.fromkeys(why.get((missing[n][0], n), "SIN MOTIVO") for n in sorted(missing)))
-                lines.append(f"| {folder.name} | {len(total)} | {cell} | {reason or '-'} |")
+                lines.append(f"| {folder.name} | {result} | {len(total)} | {cell} | {reason or '-'} |")
         lines.append("")
     if a.api:
         api = json.loads(read(a.api))["cfx"]

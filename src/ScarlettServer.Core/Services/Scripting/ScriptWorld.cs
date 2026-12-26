@@ -22,6 +22,8 @@ public sealed record ScriptWorldServices
     public Func<IReadOnlyList<string>> ResourceNames { get; init; } = () => [];
     public IScriptEntities? Entities { get; init; }
     public Database.DatabaseService? Database { get; init; }
+    /// <summary>The owner lets the resources use the web, in both directions. See /web.</summary>
+    public Func<bool> Web { get; init; } = () => true;
     /// <summary>What the owner chose with /dialect. It wins over the convar with the same name.</summary>
     public Func<string, string?> DialectSetting { get; init; } = _ => null;
     /// <summary>What a loading screen may show to the player with that name, as a JSON object. Null: no loading screens.</summary>

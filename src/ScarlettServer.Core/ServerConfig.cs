@@ -82,6 +82,8 @@ public sealed class ServerConfig
     public string Natives { get; set; } = GameFunctionOption.All;
     /// <summary>Functions closed by their name, separated by commas. See /natives.</summary>
     public string NativesOff { get; set; } = "";
+    /// <summary>Resources that ask other websites, and that answer at http://server/name/. See /web.</summary>
+    public bool ResourceWeb { get; set; } = true;
     /// <summary>MySQL.* and exports.oxmysql. Off, the queries of the resources fail. See /db.</summary>
     public bool Database { get; set; } = true;
     /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. See /fullsync.</summary>

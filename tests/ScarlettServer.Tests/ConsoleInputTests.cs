@@ -22,7 +22,7 @@ public sealed class ConsoleInputTests
     private static string[] Offered(string text) => At(text).Items.Select(i => i.Value).ToArray();
 
     [Theory]
-    [InlineData("/we", "weather,webhooks")]
+    [InlineData("/we", "weather,web,webhooks")]
     [InlineData("/entites", "entities")]          // the slip of the first session
     [InlineData("/weather ", "clear,clouds,rain,thunder,fog,sunset")]
     [InlineData("/weather cl", "clear,clouds")]

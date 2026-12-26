@@ -458,6 +458,7 @@
     "str.cmd.pvp.opt-in": "Solo entre los que escriban /pvp",
     "str.cmd.pvp.teams": "Todos menos los del mismo /team",
     "str.cmd.pvp.off": "Nadie",
+    "str.cmd.web": "Web de los recursos: preguntan a otros sitios y contestan en la dirección del servidor",
     "str.cmd.natives": "Funciones del juego que pueden usar los recursos. Con 'off' y un nombre cierra una, por ejemplo si cuelga el juego",
     "str.cmd.natives.all": "Todas, también las que no se han repasado una a una",
     "str.cmd.natives.checked": "Solo las repasadas una a una",

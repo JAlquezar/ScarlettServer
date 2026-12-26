@@ -731,7 +731,7 @@ private:
         lua_pushcfunction(s, LuaWait); lua_setglobal(s, "Wait");
         lua_sethook(s, Hook, LUA_MASKCOUNT, kHookEvery);  // every coroutine made from here on inherits it
         lua_sethook(m->L_, Hook, LUA_MASKCOUNT, kHookEvery);
-        for (const char* part : { kPreludeEvents, kPreludeState, kPreludeCalls, kPreludeWorld, m->setup_.is_server != 0 ? "" : kPreludePages })
+        for (const char* part : { kPreludeEvents, kPreludeState, kPreludeCalls, kPreludeWorld, m->setup_.is_server != 0 ? "" : kPreludePages, m->setup_.is_server != 0 ? "" : kPreludeClient })
         {
             if (luaL_loadbufferx(s, part, std::strlen(part), "=scarlett", "t") != LUA_OK) return lua_error(s);
             lua_pushvalue(s, -2);

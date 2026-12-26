@@ -444,7 +444,7 @@ setmetatable(G, {
 -- marks are taken away and only the arguments go.
 local mark = {}
 for _, name in ipairs({ "ResultAsInteger", "ResultAsFloat", "ResultAsString", "ResultAsVector", "ResultAsLong", "ResultAsObject",
-    "ReturnResultAnyway", "PointerValueInt", "PointerValueFloat", "PointerValueVector" }) do
+    "ReturnResultAnyway", "PointerValueInt", "PointerValueFloat", "PointerValueVector", "PointerValueEntity" }) do
     Citizen[name] = function() return mark end
 end
 function Citizen.PointerValueIntInitialized(value) return value end

@@ -463,4 +463,71 @@ function RegisterConsoleListener(fn)
     G.ScarlettReadConsole(true)
 end
 )LUA";
+
+/// Only on a client: what takes the game several frames, and the plate and the names that FiveM has for the same.
+constexpr const char* kPreludeClient = R"LUA(
+local core = ...
+local type, tostring, tonumber, error = type, tostring, tonumber, error
+local G = _G
+
+-- The game makes things little by little. In a thread, the function waits and gives back the entity; it cannot be called outside of one.
+local VEHICLE, PED, OBJECT = 0, 1, 2
+local function make(how, kind, model, x, y, z, heading, shared)
+    if not coroutine.isyieldable() then error(how .. ": call it inside a thread (CreateThread): the game takes several frames to make it", 3) end
+    local ticket = G.ScarlettMake(kind, model, x, y, z, heading or 0, shared and true or false)
+    if ticket == 0 then return 0 end
+    while true do
+        local entity, why = G.ScarlettMade(ticket)
+        if entity then
+            if entity == 0 and why then print(("%s: %s"):format(how, why)) end
+            return entity
+        end
+        Wait(0)
+    end
+end
+local function spread(x, ...)
+    if type(x) == "vector3" or type(x) == "vector4" then return x.x, x.y, x.z, ... end
+    return x, ...
+end
+
+local function vehicle(model, x, y, z, heading, shared)
+    -- VI-MP has the plate where FiveM has whether the others see it.
+    local plate = type(shared) == "string" and shared or nil
+    local car = make("CreateVehicle", VEHICLE, model, x, y, z, heading, shared == true)
+    if plate and car ~= 0 then SetVehicleNumberPlateText(car, plate) end
+    return car
+end
+function CreateVehicle(model, ...) return vehicle(model, spread(...)) end
+local function ped(model, x, y, z, heading) return make("CreatePed", PED, model, x, y, z, heading, false) end
+function CreatePed(_, model, ...) return ped(model, spread(...)) end
+local function object(model, x, y, z) return make("CreateObject", OBJECT, model, x, y, z, 0, false) end
+function CreateObject(model, ...) return object(model, spread(...)) end
+CreateObjectNoOffset = CreateObject
+function CreatePedInsideVehicle(car, _, model, seat)
+    local at = GetEntityCoords(car)
+    local who = ped(model, at.x, at.y, at.z + 1.0, 0)
+    if who ~= 0 then SetPedIntoVehicle(who, car, seat or -1) end
+    return who
+end
+
+-- This game does not say the plate of a car. The one that a script gives is a state, as in the server.
+local PLATE <const> = "scarlett:plate"
+function GetVehicleNumberPlateText(car)
+    if not DoesEntityExist(car) then return nil end
+    return Entity(car).state[PLATE]
+end
+function SetVehicleNumberPlateText(car, text)
+    text = tostring(text):upper():sub(1, 8)
+    if text:find("[^%w ]") or not DoesEntityExist(car) then return false end
+    Entity(car).state:set(PLATE, text, true)
+    return true
+end
+
+function GetRenderingCam() return -1 end
+function MumbleGetVoiceChannelFromPlayer(player) return MumbleGetVoiceChannelFromServerId(player) end
+-- What FiveM does to its own window or to a cache that there is not here.
+for _, name in ipairs({ "SetFocusEntity", "ClearFocus", "DisableIdleCamera", "InvalidateIdleCam", "InvalidateVehicleIdleCam" }) do
+    if not rawget(G, name) and not core.host(9, name) then rawset(G, name, function() end) end
+end
+)LUA";
 } // namespace scarlett

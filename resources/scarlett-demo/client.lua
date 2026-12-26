@@ -21,6 +21,54 @@ function orders.puertas()
     end)
 end
 
+-- Lo que crea un script de este PC. Dentro de un hilo, porque el juego tarda varios fotogramas.
+local function ahead(meters)
+    local at, side = GetEntityCoords(PlayerPedId()), math.rad(GetEntityHeading(PlayerPedId()))
+    return at.x - math.sin(side) * meters, at.y + math.cos(side) * meters, at.z
+end
+
+function orders.copia()
+    local car = GetVehiclePedIsIn(PlayerPedId(), false)
+    if car == 0 then return say('Sube antes a un coche: este PC crea otro igual delante') end
+    CreateThread(function()
+        local x, y, z = ahead(8.0)
+        local made = CreateVehicle(GetEntityModel(car), x, y, z, GetEntityHeading(car), true, false)
+        say(made ~= 0 and 'Coche creado por el script de este PC. Se borra al parar la demostracion' or 'El juego no ha creado el coche')
+    end)
+end
+
+function orders.objeto()
+    CreateThread(function()
+        local x, y, z = ahead(2.0)
+        local made = CreateObject('prop_am_carwash_wax_01a', x, y, z, false, false, false)
+        say(made ~= 0 and 'Objeto creado a 2 metros, delante de ti. Solo lo ves tu' or 'El juego no ha creado el objeto')
+    end)
+end
+
+function orders.dibujo()
+    CreateThread(function()
+        local ends = GetGameTimer() + 8000
+        while GetGameTimer() < ends do
+            DrawVimpRect(660, 120, 600, 90, 0x1C2430, 0.85)
+            DrawVimpText('Dibujado por un script', 960, 140, 40, 'plain', 0xFFFFFF, 1, 1)
+            Wait(0)
+        end
+        say('Dibujo terminado: eran un cuadro y un texto, arriba y en el centro, durante 8 segundos')
+    end)
+end
+
+-- Se quita la ultima prenda y a los 6 segundos vuelve todo.
+function orders.ropa()
+    CreateThread(function()
+        local worn, all, some, styles = GetPlayerOutfit(), {}, {}, {}
+        for i, piece in ipairs(worn) do all[i], styles[i] = piece.hash, piece.variant if i < #worn then some[i] = piece.hash end end
+        if #worn < 2 then return say('El juego no dice que ropa llevas') end
+        say(('Llevas %d prendas. Quito la ultima: %s'):format(#worn, tostring(SetPlayerOutfit(some, { table.unpack(styles, 1, #some) }))))
+        Wait(6000)
+        say('Vuelve toda la ropa: ' .. tostring(SetPlayerOutfit(all, styles)))
+    end)
+end
+
 -- Un recurso mal escrito. El juego debe seguir, y el recurso se para solo a la quinta.
 function orders.bucle()
     say('Un bucle sin fin: tirones cortos, y el recurso se para solo en este PC')

@@ -136,7 +136,7 @@
         <h1><span>SCARLETT</span> SERVER HOST</h1>
         <p class="subtitle">Panel interno de progreso · .NET 8 WPF + --headless · 100% Original · Sin NuGet</p>
         <div class="badges">
-          <span class="pill scarlet">Actual: v2.5.30</span>
+          <span class="pill scarlet">Actual: v2.6.0</span>
           <span class="pill ok">Apache-2.0 · 0 NuGet</span>
           <span class="pill">GitHub: JAlquezar/ScarlettServer</span>
           <a class="pill" href="../../ScarlettLauncher/docs/progress.html">← Tracker: Scarlett Launcher</a>
@@ -174,7 +174,7 @@
     </section>
 
     <footer>
-      <span>Última revisión: v2.5.30 · Plan F0-F8 · 2026-12-26</span>
+      <span>Última revisión: v2.6.0 · Plan F0-F8 · 2026-12-26</span>
       <span>Archivo local: <code>docs/progress.html</code></span>
     </footer>
   </div>
@@ -627,26 +627,32 @@
       },
       {
         id: 36,
-        status: "planned",
-        badge: "Planificada",
-        version: "Plan 2026-12-22",
+        status: "next",
+        badge: "Espera prueba",
+        version: "v2.6.0",
         title: "F5 · NUI",
         tasks: [
           { done: true, text: "Todo encendido desde el arranque, también en un servidor que ya existía, y lo que se apaga queda apagado (v2.5.30)" },
-          { done: false, text: "WebView2 con origen propio por recurso" },
-          { done: false, text: "ui_page, mensajes, callbacks, foco y cursor" }
+          { done: true, text: "Páginas en un programa aparte, con origen propio por recurso y sin salida a otros sitios" },
+          { done: true, text: "ui_page, mensajes, callbacks, foco, cursor, teclas y Mayús+Escape como salida de emergencia" },
+          { done: true, text: "Pantalla de carga del servidor antes de que el juego ejecute scripts" },
+          { done: false, text: "Páginas sobre objetos del mundo: descartado, no hay forma verificada de cambiar la textura" },
+          { done: false, text: "Validado en el juego (S2)" }
         ]
       },
       {
         id: 37,
-        status: "planned",
-        badge: "Planificada",
-        version: "Plan 2026-12-22",
-        title: "F6 · Compatibilidad FiveM",
+        status: "next",
+        badge: "Espera prueba",
+        version: "v2.6.0",
+        title: "F6 · Compatibilidad con FiveM y VI-MP",
         tasks: [
-          { done: false, text: "Manifiestos, server.cfg, ACE, identificadores y deferrals" },
-          { done: false, text: "API de base de datos y recursos base propios" },
-          { done: false, text: "Matriz de compatibilidad e importador" }
+          { done: true, text: "Manifiestos, server.cfg, ACE, identificadores, cola y formularios al entrar, y unidades por recurso" },
+          { done: true, text: "Base de datos propia (SQLite, MySQL y MariaDB) y recursos base que vienen con el servidor" },
+          { done: true, text: "2.088 funciones del juego comprobadas contra la build 1.0.2.1, y 463 de FiveM y VI-MP" },
+          { done: true, text: "Banco de pruebas: arrancan los 30 recursos del catálogo de VI-MP y los 23 de server-data" },
+          { done: true, text: "Matriz de compatibilidad e importador que lee un servidor sin ejecutarlo" },
+          { done: false, text: "Validado en el juego (S2)" }
         ]
       },
       {

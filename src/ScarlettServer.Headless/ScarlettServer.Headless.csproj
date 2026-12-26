@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ScarlettServer.Headless</AssemblyName>
     <RootNamespace>ScarlettServer.Headless</RootNamespace>
-    <Version>2.5.30</Version>
+    <Version>2.6.0</Version>
     <Authors>JAlquezar</Authors>
     <Company>Scarlett</Company>
     <Product>Scarlett Server Headless</Product>

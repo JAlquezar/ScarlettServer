@@ -223,7 +223,7 @@ public sealed class ScriptWorldTests
     }
 
     /// <summary>The resources that travel with the server.</summary>
-    private static (string, string)[] Shipped()
+    internal static (string, string)[] Shipped()
     {
         string root = AppContext.BaseDirectory;
         while (!Directory.Exists(Path.Combine(root, "resources", "scarlett-core"))) root = Path.GetDirectoryName(root)!;
@@ -256,6 +256,8 @@ public sealed class ScriptWorldTests
         await a.Until(() => Chat(a, "Escribe /demo"), "an unknown order has no answer");
         await Order(a, "coche");
         await a.Until(() => Chat(a, "Sube antes a un coche"), "without a car it should say so");
+        await Order(a, "datos");
+        await a.Until(() => Chat(a, "La base de datos esta apagada"), "without the database it should say so");
 
         var mine = new EntityClient("pa") { CreateDelayMs = 30 };
         a.Other = t => mine.OnMessage(t, Environment.TickCount64);

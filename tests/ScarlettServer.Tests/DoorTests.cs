@@ -136,6 +136,23 @@ public sealed class DoorTests
     }
 
     [Fact]
+    public async Task TheDemonstration_AsksOnlyWhenTheOwnerSaysSo()
+    {
+        await using UdpTestServer srv = Open(ScriptWorldTests.Shipped());
+        ConsoleCommandProcessor.TryExecute("/resource start scarlett-demo", srv.Host, srv.Config);
+        await Say("[script:scarlett-demo] started");
+        Assert.Equal(HttpStatusCode.OK, (await Join(srv, "a")).Status);
+        ConsoleCommandProcessor.TryExecute("/demo puerta", srv.Host, srv.Config);
+        await Say("La puerta pregunta a quien entra");
+        (HttpStatusCode status, JsonElement body) = await Join(srv, "b");
+        Assert.Contains("puesto 3 de la cola", body.GetProperty("message").GetString());
+        for (int i = 0; i < 20 && status == HttpStatusCode.Accepted && body.GetProperty("cardId").GetInt32() == 0; i++) (status, body) = await Ask(srv, body);
+        for (int i = 0; i < 5 && status == HttpStatusCode.Accepted; i++) (status, body) = await Ask(srv, body, new { who = "Lucia", born = "1999-01-02" });
+        Assert.Equal(HttpStatusCode.OK, status);
+        await Say("Ana entra como Lucia, nacido el 1999-01-02");
+    }
+
+    [Fact]
     public async Task ResourceThatStops_OrThatNeverDecides_DoesNotLetAnybodyIn()
     {
         await using UdpTestServer srv = Open(("stuck/fxmanifest.lua", Manifest), ("stuck/s.lua", "AddEventHandler('playerConnecting', function(_, _, d) d.defer() end)"),

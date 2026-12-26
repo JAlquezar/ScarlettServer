@@ -7,6 +7,9 @@ COPY locales/ locales/
 RUN dotnet restore src/ScarlettServer.Headless/ScarlettServer.Headless.csproj
 
 COPY src/ src/
+# What the scripts can call: it goes inside the program.
+COPY docs/compat/ docs/compat/
+COPY tools/compat/ tools/compat/
 COPY resources/ resources/
 RUN dotnet publish src/ScarlettServer.Headless/ScarlettServer.Headless.csproj \
     -c Release \

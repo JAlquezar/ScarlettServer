@@ -1,5 +1,6 @@
 using System.IO;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Resources;
 using ScarlettServer.Services.Scripting;
 using Xunit;
@@ -161,6 +162,21 @@ public sealed class OxmysqlTests
         var a = Services.Database.MySqlAddress.Parse(text);
         Assert.Equal((host, port, user, password, database, tls), (a.Host, a.Port, a.User, a.Password, a.Database, a.Tls));
         if (password.Length > 0) Assert.DoesNotContain(password, a.ToString());
+    }
+
+    [Fact]
+    public async Task TheDemonstration_CountsItsRows()
+    {
+        await using UdpTestServer srv = Open(c => c.BaseResources = "", ScriptWorldTests.Shipped());
+        ConsoleCommandProcessor.TryExecute("/resource start scarlett-demo", srv.Host, srv.Config);
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "Ana");
+        await a.Until(() => a.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "scarlett-demo"), "it was not announced");
+        for (int n = 1; n <= 2; n++)
+        {
+            a.Emit("demo:order", new MpWriter().Array(1).Text("datos"));
+            string says = $"Fila {n} guardada en la base de datos. Tuyas hay {n}";
+            await a.Until(() => a.Of(ScriptMessageKind.Event).Any(m => m.Name == "chat:addMessage" && System.Text.Encoding.UTF8.GetString(m.Data).Contains(says)), says);
+        }
     }
 
     [Fact]

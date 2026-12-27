@@ -16,6 +16,8 @@ public sealed class ConsoleSources
     public Func<bool, IEnumerable<ConsoleOption>> Resources { get; init; } = _ => [];
     public Func<IEnumerable<ConsoleOption>> Approvals { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> Shifts { get; init; } = () => [];
+    /// <summary>True for the ones of the bazaar that this server has.</summary>
+    public Func<bool, IEnumerable<ConsoleOption>> Bazaar { get; init; } = _ => [];
 
     public static ConsoleSources From(ServerApiHost host) => new()
     {
@@ -28,6 +30,7 @@ public sealed class ConsoleSources
             .Where(r => host.Resources.IsRunning(r.Id) == running)
             .Select(r => new ConsoleOption(r.Id, Note: r.Name)),
         Approvals = () => host.Staff.GetApprovals("pending").Select(a => new ConsoleOption(a.Id, Note: $"{a.Action} {a.Target}")),
+        Bazaar = installed => host.KnownBazaar.Where(r => r.Installed is not null == installed).Select(r => new ConsoleOption(r.Item.Id, Note: r.Item.Title)),
         Shifts = () => host.Staff.GetActiveShifts().Select(s => new ConsoleOption(s.PlayerId, Note: s.Role)),
     };
 }

@@ -86,6 +86,8 @@ public sealed class ServerConfig
     public string Dialects { get; set; } = "";
     /// <summary>The resources that come with the server: empty for all, "off" for none, or the ones that are off, "-chat,-pvp". See /base.</summary>
     public string BaseResources { get; set; } = "";
+    /// <summary>The resources that the owner stopped, separated by commas: they stay stopped the next time. See /resource.</summary>
+    public string StoppedResources { get; set; } = "";
     /// <summary>Who may hurt whom: on, opt-in, teams or off. See /pvp.</summary>
     public string Pvp { get; set; } = "on";
     /// <summary>Functions of the game that the client scripts can call: all, or only the "checked" ones. See /natives.</summary>

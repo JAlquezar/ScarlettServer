@@ -60,7 +60,7 @@ public sealed partial class ServerApiHost
         if (method == "POST" && path == "/api/admin/resources/state")
         {
             AdminResourceStateRequest? req = JsonSerializer.Deserialize<AdminResourceStateRequest>(body, JsonOptions);
-            if (req is null || string.IsNullOrWhiteSpace(req.Id) || !SetResourceRunning(req.Id.Trim(), req.Running))
+            if (req is null || string.IsNullOrWhiteSpace(req.Id) || !SetResourceWanted(req.Id.Trim(), req.Running))
             {
                 await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Resource not found." });
                 return true;

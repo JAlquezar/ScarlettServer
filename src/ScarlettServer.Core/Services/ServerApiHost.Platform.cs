@@ -38,6 +38,7 @@ public sealed partial class ServerApiHost
         InitVoiceService(dataDir);
         InitWhitelistRequests(dataDir);
         InitResourcesV2(dataDir);
+        UseBazaar();
     }
 
     private void StartPlatformServices()
@@ -50,6 +51,7 @@ public sealed partial class ServerApiHost
         WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
         WorldSync.LiveMenus = _config.LiveMenus;
         WriteBaseResources();
+        Resources.Forget();
         Resources.ScanAndReload();
         TellReplaced();
         CoreEconomy.ReloadFromResources(Resources);

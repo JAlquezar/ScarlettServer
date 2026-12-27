@@ -95,13 +95,13 @@ public static partial class ConsoleCommandProcessor
                 }
                 else if (arg1.Equals("start", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arg2))
                 {
-                    bool ok = apiHost.SetResourceRunning(arg2.Trim(), true);
+                    bool ok = apiHost.SetResourceWanted(arg2.Trim(), true);
                     apiHost.EmitLog(ok ? "ADMIN" : "WARN", "cmd", ok ? $"Started resource '{arg2.Trim()}'" : $"Unknown resource '{arg2.Trim()}'");
                     onUiRefresh?.Invoke();
                 }
                 else if (arg1.Equals("stop", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arg2))
                 {
-                    bool ok = apiHost.SetResourceRunning(arg2.Trim(), false);
+                    bool ok = apiHost.SetResourceWanted(arg2.Trim(), false);
                     apiHost.EmitLog(ok ? "ADMIN" : "WARN", "cmd", ok ? $"Stopped resource '{arg2.Trim()}'" : $"Unknown resource '{arg2.Trim()}'");
                     onUiRefresh?.Invoke();
                 }
@@ -109,6 +109,10 @@ public static partial class ConsoleCommandProcessor
                 {
                     apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|stop <id>>");
                 }
+                return true;
+
+            case "bazaar":
+                Bazaar(arg1, arg2.Trim(), apiHost, onUiRefresh);
                 return true;
 
             case "webhooks":

@@ -60,6 +60,8 @@ public sealed class ResourcePackService
     public string DirectoryPath => _resourcesDir;
     /// <summary>Which of the resources that come with the server are wanted.</summary>
     public Func<string, bool> BaseWanted { get; set; } = _ => true;
+    /// <summary>Which ones their owner stopped: they do not start by themselves.</summary>
+    public Func<string, bool> StaysStopped { get; set; } = _ => false;
     /// <summary>The ones of the owner that cannot run here, and that a resource of the server replaces.</summary>
     public IReadOnlyList<string> Replaced { get; private set; } = [];
 
@@ -84,6 +86,16 @@ public sealed class ResourcePackService
     public ParsedResourceManifest? GetParsedManifest(string resourceId)
     {
         lock (_gate) return _parsed.TryGetValue(resourceId, out var m) ? m : null;
+    }
+
+    /// <summary>The server opens again: what a script stopped the last time starts as the first one.</summary>
+    public void Forget()
+    {
+        lock (_gate)
+        {
+            _resources = [];
+            _runningIds.Clear();
+        }
     }
 
     public IReadOnlyList<ResourceInfo> ScanAndReload()
@@ -125,7 +137,8 @@ public sealed class ResourcePackService
 
                 lock (_gate)
                 {
-                    if (parsed.AutoStart && !_runningIds.Contains(id))
+                    // Only the first time that it is seen: a reload does not wake up what somebody stopped.
+                    if (parsed.AutoStart && !StaysStopped(id) && !_resources.Any(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
                         _runningIds.Add(id);
 
                     parsedMap[id] = parsed;
@@ -153,6 +166,7 @@ public sealed class ResourcePackService
         lock (_gate)
         {
             _resources = discovered;
+            _runningIds.RemoveWhere(id => !parsedMap.ContainsKey(id));  // one that comes back starts from the beginning
             _parsed = parsedMap;
             Replaced = replaced;
             _base.Clear();

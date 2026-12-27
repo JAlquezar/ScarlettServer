@@ -64,7 +64,11 @@ public sealed partial class ServerApiHost
             foreach ((string name, bool run) in parsed.EnsureResources.Select(r => (r, true)).Concat(parsed.StopResources.Select(r => (r, false))))
             {
                 IReadOnlyList<string> found = Resources.Named(name);
-                foreach (string id in found) Resources.SetRunning(id, run);
+                foreach (string id in found)
+                {
+                    if (!run || !Resources.StaysStopped(id)) Resources.SetRunning(id, run);
+                    else EmitLog("INFO", "resources", $"server.cfg starts '{id}', but you stopped it: it stays stopped until you start it in the panel or with /resource start {id}");
+                }
                 if (found.Count == 0) EmitLog("WARN", "resources", $"server.cfg: there is no resource '{name}'");
             }
             foreach (var kv in parsed.Convars)

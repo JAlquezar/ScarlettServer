@@ -127,8 +127,12 @@ internal sealed class UdpTestServer : IAsyncDisposable
             Assert.True(port < 49_000, "No free port");
             try
             {
-                using var s = new Socket(AddressFamily.InterNetwork, tcp ? SocketType.Stream : SocketType.Dgram, tcp ? ProtocolType.Tcp : ProtocolType.Udp);
-                s.Bind(new IPEndPoint(IPAddress.Any, port));
+                // Windows lets a program have the port on every address while another one has it on 127.0.0.1, so both are tried.
+                foreach (IPAddress address in new[] { IPAddress.Any, IPAddress.Loopback })
+                {
+                    using var s = new Socket(AddressFamily.InterNetwork, tcp ? SocketType.Stream : SocketType.Dgram, tcp ? ProtocolType.Tcp : ProtocolType.Udp);
+                    s.Bind(new IPEndPoint(address, port));
+                }
                 return port;
             }
             catch (SocketException) { /* in use by another program: the next one */ }

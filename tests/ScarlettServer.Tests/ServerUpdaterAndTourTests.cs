@@ -108,6 +108,7 @@ public sealed class ServerUpdaterAndTourTests
 
         Assert.True(ServerUpdater.IsNewerTag("v2.4.0", "v2.5.0"));
         Assert.False(ServerUpdater.IsNewerTag("v2.5.0", "v2.4.0"));
+        Assert.True(ServerUpdater.IsNewerTag("v2.9.0", "v2.10.0"));
 
         string tempCfg = Path.Combine(Path.GetTempPath(), $"scarlett-srv-cfg-{Guid.NewGuid():N}.json");
         try

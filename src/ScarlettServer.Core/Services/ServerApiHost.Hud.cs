@@ -22,6 +22,7 @@ public sealed partial class ServerApiHost
             ("scarlett_language", I18n.CurrentCode, true),
             (GameFunctionOption.Convar, GameFunctionOption.Normalize(_config.Natives), true),
             (GameFunctionOption.OffConvar, _config.NativesOff, true),
+            (PvpService.Setting, PvpService.NameOf(Pvp.Rule), true),
         ];
         return all.Where(c => !_serverConvars.ContainsKey(c.Item1));
     }

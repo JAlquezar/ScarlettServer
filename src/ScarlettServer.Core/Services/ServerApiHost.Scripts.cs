@@ -94,6 +94,7 @@ public sealed partial class ServerApiHost
             AllHud = () => ScarlettServer.Services.Resources.BaseResources.IsOff(_config.BaseResources),
             SayInChat = (id, name, text, echo) => UdpRelay?.SayInChat(id, name, text, echo),
             MuteChat = (id, muted) => UdpRelay?.SetChatMuted(id, muted),
+            ChatMuted = id => UdpRelay?.IsChatMuted(id) ?? false,
             Pvp = Pvp,
             MuteVoice = (id, on) => { if (on) UdpRelay?.MuteVoice(id); else UdpRelay?.UnmuteVoice(id); },
             IsVoiceMuted = id => UdpRelay?.IsVoiceMuted(id) ?? false,

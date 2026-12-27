@@ -80,6 +80,8 @@ public sealed partial class ScriptWorld
             if (m is not null) _s.MuteChat(m.Id, muted);
             return MpWriter.One(m is not null);
         });
+        // For a chat that a resource makes with its own command, so that who was silenced does not talk there either.
+        Define("IsPlayerChatMuted", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.ChatMuted(m.Id)));
         foreach (string name in new[] { "PlayerPvpCommand", "VimpPvpCommand" })
             Define(name, (ResourceVm _, ref MpReader a) =>
             {

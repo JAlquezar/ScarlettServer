@@ -39,6 +39,7 @@ public sealed record ScriptWorldServices
     /// <summary>(player, name, text, also to whoever wrote it).</summary>
     public Action<string, string, string, bool> SayInChat { get; init; } = (_, _, _, _) => { };
     public Action<string, bool> MuteChat { get; init; } = (_, _) => { };
+    public Func<string, bool> ChatMuted { get; init; } = _ => false;
     public PvpService Pvp { get; init; } = new();
     public Action<string, bool> MuteVoice { get; init; } = (_, _) => { };
     public Func<string, bool> IsVoiceMuted { get; init; } = _ => false;

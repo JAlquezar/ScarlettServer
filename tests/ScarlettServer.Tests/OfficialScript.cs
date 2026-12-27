@@ -96,6 +96,7 @@ internal sealed class OfficialScript : IAsyncDisposable
         for (int i = 0; i < count; i++)
         {
             if (a.TryReadMapHeader(out int pairs)) { for (int p = 0; p < pairs; p++) { a.ReadRaw(); words.Add(a.ReadAsText()); } }
+            else if (a.NextIsArray) { a.ReadRaw(); words.Add("[]"); }
             else words.Add(a.ReadAsText());
         }
         return string.Join('|', words);

@@ -18,6 +18,8 @@ public sealed partial class ScarlettUdpRelay
 
     public void SetChatMuted(string playerId, bool muted) { if (muted) _chatMuted[playerId] = true; else _chatMuted.TryRemove(playerId, out _); }
 
+    public bool IsChatMuted(string playerId) => _chatMuted.ContainsKey(playerId);
+
     /// <summary>The first value of a list. Empty when there is none, or it is not a text.</summary>
     private static string FirstText(byte[] data)
     {

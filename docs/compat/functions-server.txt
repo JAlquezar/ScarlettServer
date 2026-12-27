@@ -151,6 +151,7 @@ IsDuplicityVersion
 IsPedAPlayer
 IsPedInAnyVehicle
 IsPlayerAceAllowed
+IsPlayerChatMuted
 IsPlayerCommerceInfoLoaded
 IsPlayerCommerceInfoLoadedExt
 IsPlayerPassive

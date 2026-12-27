@@ -93,13 +93,13 @@ public partial class MainWindow
         if (TxtHeaderLang is not null) TxtHeaderLang.Text = I18n.CurrentCode.ToUpperInvariant();
         if (TxtTitleStatus is not null)
         {
-            TxtTitleStatus.Text = apiUp ? $"{_config.Visibility.ToUpperInvariant()} · :{_config.InfoPort}" : I18n.T("str.srv.gauge_off");
+            TxtTitleStatus.Text = apiUp ? $"{VisibilityName} · :{_config.InfoPort}" : I18n.T("str.srv.gauge_off");
             TxtTitleStatus.Foreground = (Brush)FindResource(apiUp ? "Ok" : "Muted");
         }
 
         if (BtnRestartServer is not null) BtnRestartServer.IsEnabled = apiUp;
         if (TxtHeroServerName is not null) TxtHeroServerName.Text = _config.ServerName;
-        if (TxtHeroMetaBadge is not null) TxtHeroMetaBadge.Text = $"{_config.Visibility.ToUpperInvariant()} · {_config.Region.ToUpperInvariant()}";
+        if (TxtHeroMetaBadge is not null) TxtHeroMetaBadge.Text = $"{VisibilityName} · {_config.Region.ToUpperInvariant()}";
         if (TxtHeroMasterBadge is not null && BorderHeroMasterBadge is not null)
         {
             bool isPub = string.Equals(_config.Visibility, "public", StringComparison.OrdinalIgnoreCase);
@@ -128,7 +128,7 @@ public partial class MainWindow
                 BorderHeroMasterBadge.BorderBrush = (Brush)FindResource("Warn");
             }
         }
-        if (TxtRailRoomCode is not null) TxtRailRoomCode.Text = $"ROOM: {_config.RoomCode}";
+        if (TxtRailRoomCode is not null) TxtRailRoomCode.Text = I18n.F("str.srv.room_fmt", _config.RoomCode);
         if (TxtRailPorts is not null) TxtRailPorts.Text = $"HTTP :{_config.InfoPort} · UDP :{_config.RelayPort}";
 
         string host = string.IsNullOrWhiteSpace(_config.PublicHost) ? "127.0.0.1" : _config.PublicHost.Trim();
@@ -159,12 +159,9 @@ public partial class MainWindow
         // World & Rules KPI
         WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
         string clock = $"{snap.GameHour:00}:{snap.GameMinute:00}";
-        if (TxtTileWorld is not null) TxtTileWorld.Text = $"{snap.Weather.ToUpperInvariant()} · {clock}";
+        if (TxtTileWorld is not null) TxtTileWorld.Text = clock;
         if (TxtTileWorldSub is not null)
-        {
-            string scopeTxt = snap.ScopeRadiusMeters <= 0 ? "∞" : $"{snap.ScopeRadiusMeters:0}m";
-            TxtTileWorldSub.Text = $"{snap.GameMode.ToUpperInvariant()} · FF {(snap.FriendlyFire ? "ON" : "OFF")} · {scopeTxt}";
-        }
+            TxtTileWorldSub.Text = $"{Named("wx", snap.Weather)} · {Named("mode", snap.GameMode)} · PvP: {YesNo(snap.FriendlyFire)}";
 
         // UDP Relay rate + sparkline sample
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -201,7 +198,7 @@ public partial class MainWindow
         int modsCount = _config.RequiredMods.Count;
         if (TxtTileSecurity is not null) TxtTileSecurity.Text = I18n.F("str.srv.kpi_mods_fmt", modsCount);
         if (TxtTileSecuritySub is not null)
-            TxtTileSecuritySub.Text = I18n.F("str.srv.kpi_guard_sub_fmt", bansCount, _config.EnableWhitelist ? "ON" : "OFF");
+            TxtTileSecuritySub.Text = I18n.F("str.srv.kpi_guard_sub_fmt", bansCount, YesNo(_config.EnableWhitelist));
 
         // Rail badges
         UpdateRailBadge(BadgePlayersWrap, BadgePlayersCount, online);

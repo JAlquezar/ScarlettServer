@@ -161,7 +161,7 @@ public partial class MainWindow
             var tpAllBtn = new Button
             {
                 Content = I18n.T("str.srv.world_tp_all"),
-                Style = (Style)FindResource("BtnAccent"),
+                Style = (Style)FindResource("Btn"),
                 Padding = new Thickness(8, 3, 8, 3),
                 Margin = new Thickness(0, 0, 6, 0),
             };

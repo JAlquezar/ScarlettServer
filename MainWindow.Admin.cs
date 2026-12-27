@@ -161,6 +161,7 @@ public partial class MainWindow
         if (rec is null)
             return;
 
+        PanelPlayerEdit.IsEnabled = PanelPlayerActions.IsEnabled = PanelPlayerModeration.IsEnabled = true;
         if (TxtSelectedAvatarInitial is not null)
             TxtSelectedAvatarInitial.Text = string.IsNullOrWhiteSpace(rec.Username) ? "?" : rec.Username.Trim()[..1].ToUpperInvariant();
         TxtSelectedPlayerHeader.Text = $"{rec.Username} ({rec.PlayerId[..Math.Min(8, rec.PlayerId.Length)]})";

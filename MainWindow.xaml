@@ -207,7 +207,7 @@
                     <TextBlock x:Name="TxtRailVersion" DockPanel.Dock="Right" Text="v1.7.0" FontFamily="Cascadia Code, Consolas" FontSize="10.5" Foreground="{StaticResource Scarlet}"/>
                     <TextBlock Text="{DynamicResource str.srv.rail_node}" FontFamily="Bahnschrift, Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Dim}"/>
                   </DockPanel>
-                  <TextBlock x:Name="TxtRailRoomCode" Text="ROOM: —" FontFamily="Cascadia Code, Consolas" FontSize="11.5" Foreground="{StaticResource Text}"/>
+                  <TextBlock x:Name="TxtRailRoomCode" Text="—" FontFamily="Cascadia Code, Consolas" FontSize="11.5" Foreground="{StaticResource Text}"/>
                   <TextBlock x:Name="TxtRailPorts" Text="HTTP :27020 · UDP :27015" FontFamily="Cascadia Code, Consolas" FontSize="10.5" Foreground="{StaticResource Muted}" Margin="0,3,0,8"/>
                   <Button Content="{DynamicResource str.srv.check_update_short}" Style="{StaticResource BtnSm}" HorizontalContentAlignment="Center" Click="OnCheckHostUpdate"/>
                 </StackPanel>
@@ -219,7 +219,7 @@
           <Grid Grid.Column="1" Margin="22,18,22,18">
 
             <!-- PAGE 1: OVERVIEW -->
-            <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto" Padding="0,0,4,4">
+            <ScrollViewer x:Name="PageDashboard" Style="{StaticResource PageScroll}">
               <StackPanel>
                 <!-- Host Update Banner -->
                 <Border x:Name="BorderHostUpdate" Style="{StaticResource Card}" BorderBrush="{StaticResource ScarletBorder}"
@@ -412,8 +412,8 @@
                         </DockPanel>
                       </Border>
                       <WrapPanel Margin="0,0,0,6">
-                        <Button Content="{DynamicResource str.srv.copy_fw_short}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnCopyFirewallScript"/>
-                        <Button Content="{DynamicResource str.srv.deploy_scripts_short}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnGenerateDeployScripts"/>
+                        <Button Content="{DynamicResource str.srv.copy_fw_short}" ToolTip="{DynamicResource str.srv.copy_fw}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnCopyFirewallScript"/>
+                        <Button Content="{DynamicResource str.srv.deploy_scripts_short}" ToolTip="{DynamicResource str.srv.deploy_scripts_btn}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnGenerateDeployScripts"/>
                         <Button Content="{DynamicResource str.srv.check_ports_btn}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnCheckPortsViaBackend"/>
                         <Button x:Name="BtnQuickExportLogs" Content="{DynamicResource str.srv.export_logs_zip}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnExportServerLogsZip"/>
                         <Button Content="{DynamicResource str.srv.open_folder}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnOpenConfigFolder"/>
@@ -466,7 +466,7 @@
                   </Grid>
                 </Border>
 
-                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                <ScrollViewer Grid.Column="2" Style="{StaticResource PageScroll}">
                   <StackPanel>
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                       <StackPanel>
@@ -482,6 +482,7 @@
                           </StackPanel>
                         </StackPanel>
 
+                        <StackPanel x:Name="PanelPlayerEdit" IsEnabled="False">
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="1.6*"/>
@@ -554,6 +555,7 @@
                         </Grid>
 
                         <TextBlock x:Name="TxtPlayerInventory" Text="{DynamicResource str.srv.inventory_empty}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
                       </StackPanel>
                     </Border>
 
@@ -561,8 +563,9 @@
                       <StackPanel>
                         <TextBlock Text="{DynamicResource str.srv.admin_actions_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
                         <TextBlock Text="{DynamicResource str.srv.quick_powers_hdr}" Style="{StaticResource LabelSmall}" Margin="0,0,0,6"/>
+                        <StackPanel x:Name="PanelPlayerActions" IsEnabled="False">
                         <WrapPanel Margin="0,0,0,10">
-                          <Button Content="{DynamicResource str.srv.pwr_heal}" Style="{StaticResource BtnAccent}" Margin="0,0,6,6" Padding="10,5" Click="OnQuickHeal"/>
+                          <Button Content="{DynamicResource str.srv.pwr_heal}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnQuickHeal"/>
                           <Button Content="{DynamicResource str.srv.pwr_god_on}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnQuickGodOn"/>
                           <Button Content="{DynamicResource str.srv.pwr_god_off}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnQuickGodOff"/>
                           <Button Content="{DynamicResource str.srv.pwr_repair}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnQuickRepairVehicle"/>
@@ -576,6 +579,7 @@
                           <Button Content="{DynamicResource str.srv.pwr_pull_coords}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnPullLiveCoords"/>
                         </WrapPanel>
 
+                        <TextBlock Text="{DynamicResource str.srv.lbl_give}" Style="{StaticResource LabelSmall}" Margin="0,2,0,4"/>
                         <ComboBox x:Name="CmbCatalogItem" Margin="0,0,0,8" SelectionChanged="OnAdminCatalogItemSelected"/>
                         <Grid>
                           <Grid.ColumnDefinitions>
@@ -586,11 +590,12 @@
                             <ColumnDefinition Width="Auto"/>
                           </Grid.ColumnDefinitions>
                           <TextBox x:Name="TxtGiveItemName" ToolTip="{DynamicResource str.srv.item_tip}"/>
-                          <TextBox x:Name="TxtGiveItemQty" Grid.Column="2" Text="1"/>
+                          <TextBox x:Name="TxtGiveItemQty" Grid.Column="2" Text="1" ToolTip="{DynamicResource str.srv.lbl_qty}"/>
                           <Button Grid.Column="4" Content="{DynamicResource str.srv.give_item}" Style="{StaticResource Btn}" Click="OnGiveItem"/>
                         </Grid>
 
-                        <ComboBox x:Name="CmbSpawnVehicle" Margin="0,10,0,6" SelectionChanged="OnSpawnVehicleSelected"/>
+                        <TextBlock Text="{DynamicResource str.srv.lbl_spawn}" Style="{StaticResource LabelSmall}" Margin="0,12,0,4"/>
+                        <ComboBox x:Name="CmbSpawnVehicle" Margin="0,0,0,8" SelectionChanged="OnSpawnVehicleSelected"/>
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -601,8 +606,9 @@
                           </Grid.ColumnDefinitions>
                           <TextBox x:Name="TxtSpawnEntity" ToolTip="{DynamicResource str.srv.spawn_tip}"/>
                           <CheckBox x:Name="ChkSpawnWarpInto" Grid.Column="2" Content="{DynamicResource str.srv.spawn_warp}" IsChecked="True" VerticalAlignment="Center"/>
-                          <Button Grid.Column="4" Content="{DynamicResource str.srv.spawn_btn}" Style="{StaticResource BtnAccent}" Click="OnSpawnEntity"/>
+                          <Button Grid.Column="4" Content="{DynamicResource str.srv.spawn_btn}" Style="{StaticResource Btn}" Click="OnSpawnEntity"/>
                         </Grid>
+                        </StackPanel>
 
                         <Grid Margin="0,8,0,0">
                           <Grid.ColumnDefinitions>
@@ -619,6 +625,7 @@
                     <Border Style="{StaticResource Card}">
                       <StackPanel>
                         <TextBlock Text="{DynamicResource str.srv.mod_hdr}" Style="{StaticResource H2}"/>
+                        <StackPanel x:Name="PanelPlayerModeration" IsEnabled="False">
                         <TextBlock Text="{DynamicResource str.srv.mod_reason}" Style="{StaticResource LabelSmall}"/>
                         <TextBox x:Name="TxtModReason"/>
                         <WrapPanel Margin="0,10,0,0">
@@ -628,6 +635,7 @@
                           <Button Content="{DynamicResource str.srv.ban_perm}" Style="{StaticResource BtnDanger}" Margin="0,0,8,6" Click="OnBanSelectedPerm"/>
                           <Button Content="{DynamicResource str.srv.ban_ip}" Style="{StaticResource BtnDanger}" Margin="0,0,0,6" Click="OnBanSelectedIp"/>
                         </WrapPanel>
+                        </StackPanel>
                       </StackPanel>
                     </Border>
                   </StackPanel>
@@ -648,7 +656,7 @@
                   <Button Content="{DynamicResource str.srv.bot_quick_foot}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotFoot"/>
                   <Button Content="{DynamicResource str.srv.bot_quick_driver}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotDriver"/>
                   <Button Content="{DynamicResource str.srv.bot_quick_pass}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotPassenger"/>
-                  <Button Content="{DynamicResource str.srv.bot_quick_squad}" Style="{StaticResource BtnAccent}" Margin="0,0,6,0" Padding="11,5" Click="OnQuickBotSquad"/>
+                  <Button Content="{DynamicResource str.srv.bot_quick_squad}" Style="{StaticResource BtnSm}" Margin="0,0,6,0" Click="OnQuickBotSquad"/>
                   <Button Content="{DynamicResource str.srv.bot_retire_all}" Style="{StaticResource BtnDanger}" Padding="11,5" Click="OnRetireAllBots"/>
                 </WrapPanel>
                 <StackPanel>
@@ -747,7 +755,7 @@
             </Grid>
 
             <!-- PAGE 3: WORLD, ITEMS & WEBHOOKS -->
-            <ScrollViewer x:Name="PageWorld" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <ScrollViewer x:Name="PageWorld" Visibility="Collapsed" Style="{StaticResource PageScroll}">
               <StackPanel>
                 <StackPanel Margin="0,0,0,14">
                   <TextBlock Text="{DynamicResource str.srv.nav_world}" Style="{StaticResource PageTitle}"/>
@@ -764,57 +772,84 @@
                   <StackPanel Grid.Column="0">
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                       <StackPanel>
-                        <TextBlock Text="{DynamicResource str.srv.world_items_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1*"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="1.2*"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="0.9*"/>
-                          </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtItemId" ToolTip="{DynamicResource str.srv.world_item_id_tip}"/>
-                          <TextBox x:Name="TxtItemName" Grid.Column="2" ToolTip="{DynamicResource str.srv.world_item_name_tip}"/>
-                          <TextBox x:Name="TxtItemCategory" Grid.Column="4" Text="general" ToolTip="{DynamicResource str.srv.world_item_cat_tip}"/>
-                        </Grid>
-                        <Grid Margin="0,6,0,8">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="90"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="90"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                          </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtItemWeight" Text="1.0" ToolTip="{DynamicResource str.srv.world_item_weight_tip}"/>
-                          <TextBox x:Name="TxtItemMaxStack" Grid.Column="2" Text="5" ToolTip="{DynamicResource str.srv.world_item_stack_tip}"/>
-                          <Button Grid.Column="4" Content="{DynamicResource str.srv.world_item_add}" Style="{StaticResource BtnAccent}" Click="OnSaveItem"/>
-                        </Grid>
-                        <StackPanel x:Name="ListItemsCards"/>
+                        <TextBlock Text="{DynamicResource str.srv.world_items_hdr}" Style="{StaticResource H2}"/>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="1.2*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                              <TextBlock Text="{DynamicResource str.srv.lbl_name}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtItemName" ToolTip="{DynamicResource str.srv.world_item_name_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_id}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtItemId" ToolTip="{DynamicResource str.srv.world_item_id_tip}"/>
+                            </StackPanel>
+                          </Grid>
+                          <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="74"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="74"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                              <TextBlock Text="{DynamicResource str.srv.lbl_category}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtItemCategory" Text="general" ToolTip="{DynamicResource str.srv.world_item_cat_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_weight}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtItemWeight" Text="1.0" ToolTip="{DynamicResource str.srv.world_item_weight_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_stack}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtItemMaxStack" Text="5" ToolTip="{DynamicResource str.srv.world_item_stack_tip}"/>
+                            </StackPanel>
+                            <Button Grid.Column="6" Content="{DynamicResource str.srv.world_item_add}" Style="{StaticResource Btn}" VerticalAlignment="Bottom" Click="OnSaveItem"/>
+                          </Grid>
+                          <StackPanel x:Name="ListItemsCards"/>
                       </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                       <StackPanel>
-                        <TextBlock Text="{DynamicResource str.srv.world_wp_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
-                        <Grid Margin="0,0,0,8">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.3*"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="70"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="70"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="70"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="Auto"/>
-                          </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtWpName" ToolTip="{DynamicResource str.srv.world_wp_name_tip}"/>
-                          <TextBox x:Name="TxtWpX" Grid.Column="2" Text="0"/>
-                          <TextBox x:Name="TxtWpY" Grid.Column="4" Text="0"/>
-                          <TextBox x:Name="TxtWpZ" Grid.Column="6" Text="20"/>
-                          <Button Grid.Column="8" Content="{DynamicResource str.srv.world_wp_add}" Style="{StaticResource BtnAccent}" Click="OnSaveWaypoint"/>
-                        </Grid>
-                        <StackPanel x:Name="ListWaypointsCards"/>
+                        <TextBlock Text="{DynamicResource str.srv.world_wp_hdr}" Style="{StaticResource H2}"/>
+                          <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="1.3*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="62"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="62"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="62"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                              <TextBlock Text="{DynamicResource str.srv.lbl_name}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWpName" ToolTip="{DynamicResource str.srv.world_wp_name_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_x}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWpX" Text="0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_y}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWpY" Text="0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_z}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWpZ" Text="20"/>
+                            </StackPanel>
+                            <Button Grid.Column="8" Content="{DynamicResource str.srv.world_wp_add}" Style="{StaticResource Btn}" VerticalAlignment="Bottom" Click="OnSaveWaypoint"/>
+                          </Grid>
+                          <StackPanel x:Name="ListWaypointsCards"/>
                       </StackPanel>
                     </Border>
 
@@ -824,68 +859,84 @@
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                       <StackPanel>
                         <TextBlock Text="{DynamicResource str.srv.sync_hdr}" Style="{StaticResource H2}"/>
-                        <Grid Margin="0,8,0,0">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.4*"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="60"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="60"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="70"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="Auto"/>
-                          </Grid.ColumnDefinitions>
-                          <ComboBox x:Name="CmbWorldWeather" SelectedIndex="0">
-                            <ComboBoxItem Content="Clear" Tag="clear"/>
-                            <ComboBoxItem Content="Clouds" Tag="clouds"/>
-                            <ComboBoxItem Content="Rain" Tag="rain"/>
-                            <ComboBoxItem Content="Thunder" Tag="thunder"/>
-                            <ComboBoxItem Content="Fog" Tag="fog"/>
-                            <ComboBoxItem Content="Sunset" Tag="sunset"/>
-                          </ComboBox>
-                          <TextBox x:Name="TxtWorldHour" Grid.Column="2" ToolTip="{DynamicResource str.srv.sync_hour_tip}"/>
-                          <TextBox x:Name="TxtWorldMinute" Grid.Column="4" ToolTip="{DynamicResource str.srv.sync_min_tip}"/>
-                          <TextBox x:Name="TxtWorldTimeScale" Grid.Column="6" ToolTip="{DynamicResource str.srv.sync_scale_tip}"/>
-                          <Button Grid.Column="8" Content="{DynamicResource str.srv.sync_apply}" Style="{StaticResource BtnAccent}" Click="OnApplyWorldState"/>
-                        </Grid>
-                        <Grid Margin="0,8,0,0">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="150"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="90"/>
-                          </Grid.ColumnDefinitions>
-                          <ComboBox x:Name="CmbGameMode" SelectedIndex="0">
-                            <ComboBoxItem Content="Freeroam" Tag="freeroam"/>
-                            <ComboBoxItem Content="Deathmatch" Tag="deathmatch"/>
-                            <ComboBoxItem Content="Race" Tag="race"/>
-                          </ComboBox>
-                          <CheckBox Grid.Column="2" x:Name="ChkFriendlyFire" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_ff}"/>
-                          <TextBox x:Name="TxtScopeMeters" Grid.Column="4" Text="350" ToolTip="{DynamicResource str.srv.sync_scope_tip}"/>
-                        </Grid>
-                        <Grid Margin="0,8,0,0">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="75"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="75"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="Auto"/>
-                          </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtTrafficDensity" Text="1.0" ToolTip="{DynamicResource str.srv.sync_traffic_tip}"/>
-                          <TextBox x:Name="TxtPedDensity" Grid.Column="2" Text="1.0" ToolTip="{DynamicResource str.srv.sync_ped_tip}"/>
-                          <CheckBox Grid.Column="4" x:Name="ChkRandomCops" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_cops}"/>
-                          <CheckBox Grid.Column="6" x:Name="ChkSharedAmbient" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_shared_ambient}"/>
-                          <CheckBox Grid.Column="8" x:Name="ChkVoiceEnabled" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_voice}"/>
-                        </Grid>
-                        <CheckBox x:Name="ChkRequireCreator" Margin="0,6,0,0" VerticalAlignment="Center" IsChecked="True" Content="{DynamicResource str.srv.sync_creator}"/>
-                        <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,8" Text="—"/>
-                        <WrapPanel>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="1.6*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                              <TextBlock Text="{DynamicResource str.srv.lbl_weather}" Style="{StaticResource LabelSmall}"/>
+                              <ComboBox x:Name="CmbWorldWeather" SelectedIndex="0">
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_clear}" Tag="clear"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_clouds}" Tag="clouds"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_rain}" Tag="rain"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_thunder}" Tag="thunder"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_fog}" Tag="fog"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_sunset}" Tag="sunset"/>
+                              </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_hour}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWorldHour" ToolTip="{DynamicResource str.srv.sync_hour_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_minute}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWorldMinute" ToolTip="{DynamicResource str.srv.sync_min_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_clock}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtWorldTimeScale" ToolTip="{DynamicResource str.srv.sync_scale_tip}"/>
+                            </StackPanel>
+                          </Grid>
+                          <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="1.6*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="8"/>
+                              <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                              <TextBlock Text="{DynamicResource str.srv.lbl_mode}" Style="{StaticResource LabelSmall}"/>
+                              <ComboBox x:Name="CmbGameMode" SelectedIndex="0">
+                                <ComboBoxItem Content="{DynamicResource str.srv.mode_freeroam}" Tag="freeroam"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.mode_deathmatch}" Tag="deathmatch"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.mode_race}" Tag="race"/>
+                              </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_scope}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtScopeMeters" Text="350" ToolTip="{DynamicResource str.srv.sync_scope_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_traffic}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtTrafficDensity" Text="1.0" ToolTip="{DynamicResource str.srv.sync_traffic_tip}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                              <TextBlock Text="{DynamicResource str.srv.lbl_peds}" Style="{StaticResource LabelSmall}"/>
+                              <TextBox x:Name="TxtPedDensity" Text="1.0" ToolTip="{DynamicResource str.srv.sync_ped_tip}"/>
+                            </StackPanel>
+                          </Grid>
+                          <UniformGrid Columns="2">
+                            <CheckBox x:Name="ChkFriendlyFire" Margin="0,0,10,8" IsChecked="True" Content="{DynamicResource str.srv.sync_ff}"/>
+                            <CheckBox x:Name="ChkRandomCops" Margin="0,0,10,8" IsChecked="True" Content="{DynamicResource str.srv.sync_cops}"/>
+                            <CheckBox x:Name="ChkSharedAmbient" Margin="0,0,10,8" IsChecked="True" Content="{DynamicResource str.srv.sync_shared_ambient}"/>
+                            <CheckBox x:Name="ChkVoiceEnabled" Margin="0,0,10,8" IsChecked="True" Content="{DynamicResource str.srv.sync_voice}"/>
+                            <CheckBox x:Name="ChkRequireCreator" Margin="0,0,10,8" IsChecked="True" Content="{DynamicResource str.srv.sync_creator}"/>
+                          </UniformGrid>
+                          <DockPanel Margin="0,4,0,14">
+                            <Button DockPanel.Dock="Right" Content="{DynamicResource str.srv.sync_apply}" Style="{StaticResource BtnAccent}" Margin="12,0,0,0" Click="OnApplyWorldState"/>
+                            <TextBlock x:Name="TxtWorldSyncSummary" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Text="—"/>
+                          </DockPanel>
+                          <TextBlock Text="{DynamicResource str.srv.lbl_presets}" Style="{StaticResource LabelSmall}" Margin="0,0,0,6"/>
+                          <WrapPanel>
                           <Button Content="{DynamicResource str.srv.preset_noon}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetNoon"/>
                           <Button Content="{DynamicResource str.srv.preset_sunset}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetSunset"/>
                           <Button Content="{DynamicResource str.srv.preset_midnight}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnWorldPresetMidnight"/>
@@ -979,7 +1030,7 @@
               </Grid.RowDefinitions>
 
               <DockPanel Margin="0,0,0,14">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
                   <Button Content="{DynamicResource str.srv.sync_mods_backend}" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OnSyncModsFromBackend"/>
                   <Button Content="{DynamicResource str.srv.scan_mods}" Style="{StaticResource BtnAccent}" Margin="0,0,8,0" Click="OnScanModsFolder"/>
                   <Button Content="{DynamicResource str.srv.open_mods_folder}" Style="{StaticResource Btn}" Click="OnOpenModsFolder"/>
@@ -1025,14 +1076,14 @@
                     <ColumnDefinition Width="8"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <TextBox x:Name="TxtUrlModName" ToolTip="{DynamicResource str.srv.mod_name_tip}"/>
-                  <TextBox x:Name="TxtUrlModUrl" Grid.Column="2" ToolTip="{DynamicResource str.srv.mod_url_tip}"/>
-                  <TextBox x:Name="TxtUrlModSha" Grid.Column="4" ToolTip="{DynamicResource str.srv.mod_sha_tip}"/>
-                  <Button Grid.Column="6" Content="{DynamicResource str.srv.add_url_mod}" Style="{StaticResource Btn}" Click="OnAddUrlMod"/>
+                  <StackPanel Grid.Column="0"><TextBlock Text="{DynamicResource str.srv.lbl_name}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtUrlModName" ToolTip="{DynamicResource str.srv.mod_name_tip}"/></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource str.srv.lbl_url}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtUrlModUrl" ToolTip="{DynamicResource str.srv.mod_url_tip}"/></StackPanel>
+                  <StackPanel Grid.Column="4"><TextBlock Text="{DynamicResource str.srv.lbl_sha}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtUrlModSha" ToolTip="{DynamicResource str.srv.mod_sha_tip}"/></StackPanel>
+                  <Button Grid.Column="6" Content="{DynamicResource str.srv.add_url_mod}" Style="{StaticResource Btn}" VerticalAlignment="Bottom" Click="OnAddUrlMod"/>
                 </Grid>
               </Border>
 
-              <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+              <ScrollViewer Grid.Row="3" Style="{StaticResource PageScroll}">
                 <StackPanel x:Name="ListServerModsCards"/>
               </ScrollViewer>
             </Grid>
@@ -1061,24 +1112,24 @@
                     <ColumnDefinition Width="8"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <TextBox x:Name="TxtBanIpInput" ToolTip="{DynamicResource str.srv.ban_ip_tip}"/>
-                  <TextBox x:Name="TxtBanIpReason" Grid.Column="2"/>
-                  <ComboBox x:Name="CmbBanIpDuration" Grid.Column="4" SelectedIndex="2">
+                  <StackPanel Grid.Column="0"><TextBlock Text="{DynamicResource str.srv.lbl_ip}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtBanIpInput" ToolTip="{DynamicResource str.srv.ban_ip_tip}"/></StackPanel>
+                  <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource str.srv.lbl_reason}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtBanIpReason"/></StackPanel>
+                  <StackPanel Grid.Column="4"><TextBlock Text="{DynamicResource str.srv.lbl_duration}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><ComboBox x:Name="CmbBanIpDuration" SelectedIndex="2">
                     <ComboBoxItem Content="{DynamicResource str.srv.dur_1h}" Tag="1h"/>
                     <ComboBoxItem Content="{DynamicResource str.srv.dur_24h}" Tag="24h"/>
                     <ComboBoxItem Content="{DynamicResource str.srv.dur_perm}" Tag="perm"/>
-                  </ComboBox>
-                  <Button Grid.Column="6" Content="{DynamicResource str.srv.ban_ip_btn}" Style="{StaticResource BtnAccent}" Click="OnBanIpQuick"/>
+                  </ComboBox></StackPanel>
+                  <Button Grid.Column="6" Content="{DynamicResource str.srv.ban_ip_btn}" Style="{StaticResource BtnDanger}" VerticalAlignment="Bottom" Click="OnBanIpQuick"/>
                 </Grid>
               </Border>
 
-              <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+              <ScrollViewer Grid.Row="2" Style="{StaticResource PageScroll}">
                 <StackPanel x:Name="ListBansCards"/>
               </ScrollViewer>
             </Grid>
 
             <!-- PAGE 6: SECURITY, WHITELIST & BACKUPS -->
-            <ScrollViewer x:Name="PageSecurity" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <ScrollViewer x:Name="PageSecurity" Visibility="Collapsed" Style="{StaticResource PageScroll}">
               <StackPanel>
                 <StackPanel Margin="0,0,0,14">
                   <TextBlock Text="{DynamicResource str.srv.nav_security}" Style="{StaticResource PageTitle}"/>
@@ -1132,9 +1183,9 @@
                             <ColumnDefinition Width="6"/>
                             <ColumnDefinition Width="Auto"/>
                           </Grid.ColumnDefinitions>
-                          <TextBox x:Name="TxtWlPlayerId" ToolTip="{DynamicResource str.srv.sec_wl_id_tip}"/>
-                          <TextBox x:Name="TxtWlNote" Grid.Column="2" ToolTip="{DynamicResource str.srv.sec_wl_note_tip}"/>
-                          <Button Grid.Column="4" Content="{DynamicResource str.srv.add_whitelist_btn}" Style="{StaticResource Btn}" Click="OnAddWhitelist"/>
+                          <StackPanel Grid.Column="0"><TextBlock Text="{DynamicResource str.srv.lbl_player_id}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtWlPlayerId" ToolTip="{DynamicResource str.srv.sec_wl_id_tip}"/></StackPanel>
+                          <StackPanel Grid.Column="2"><TextBlock Text="{DynamicResource str.srv.lbl_note}" Style="{StaticResource LabelSmall}" Margin="0,0,0,4"/><TextBox x:Name="TxtWlNote" ToolTip="{DynamicResource str.srv.sec_wl_note_tip}"/></StackPanel>
+                          <Button Grid.Column="4" Content="{DynamicResource str.srv.add_whitelist_btn}" Style="{StaticResource Btn}" VerticalAlignment="Bottom" Click="OnAddWhitelist"/>
                         </Grid>
                         <StackPanel x:Name="ListWhitelistCards"/>
                       </StackPanel>
@@ -1194,7 +1245,7 @@
 
               <DockPanel Margin="0,0,0,14">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button x:Name="BtnConsoleExportLogs" Content="{DynamicResource str.srv.export_logs_zip}" Style="{StaticResource BtnAccent}" Margin="0,0,8,0" Click="OnExportServerLogsZip"/>
+                  <Button x:Name="BtnConsoleExportLogs" Content="{DynamicResource str.srv.export_logs_zip}" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OnExportServerLogsZip"/>
                   <Button Content="{DynamicResource str.srv.open_logs}" Style="{StaticResource Btn}" Margin="0,0,8,0" Click="OnOpenLogsFolder"/>
                   <Button Content="{DynamicResource str.srv.clear}" Style="{StaticResource Btn}" Click="OnClearLog"/>
                 </StackPanel>
@@ -1213,10 +1264,10 @@
                   </Grid.RowDefinitions>
 
                   <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <RadioButton x:Name="ChipLogAll" Content="ALL" Tag="ALL" Style="{StaticResource FilterChip}" GroupName="loglevel" IsChecked="True" Checked="OnLogLevelChipChecked"/>
+                    <RadioButton x:Name="ChipLogAll" Content="{DynamicResource str.srv.log_all}" Tag="ALL" Style="{StaticResource FilterChip}" GroupName="loglevel" IsChecked="True" Checked="OnLogLevelChipChecked"/>
                     <RadioButton x:Name="ChipLogInfo" Content="INFO" Tag="INFO" Style="{StaticResource FilterChip}" GroupName="loglevel" Checked="OnLogLevelChipChecked"/>
-                    <RadioButton x:Name="ChipLogWarn" Content="WARN" Tag="WARN" Style="{StaticResource FilterChip}" GroupName="loglevel" Checked="OnLogLevelChipChecked"/>
-                    <RadioButton x:Name="ChipLogError" Content="ERROR" Tag="ERROR" Style="{StaticResource FilterChip}" GroupName="loglevel" Checked="OnLogLevelChipChecked"/>
+                    <RadioButton x:Name="ChipLogWarn" Content="{DynamicResource str.srv.log_warn}" Tag="WARN" Style="{StaticResource FilterChip}" GroupName="loglevel" Checked="OnLogLevelChipChecked"/>
+                    <RadioButton x:Name="ChipLogError" Content="{DynamicResource str.srv.log_error}" Tag="ERROR" Style="{StaticResource FilterChip}" GroupName="loglevel" Checked="OnLogLevelChipChecked"/>
                     <RadioButton x:Name="ChipLogAdmin" Content="ADMIN" Tag="ADMIN" Style="{StaticResource FilterChip}" GroupName="loglevel" Checked="OnLogLevelChipChecked"/>
                   </StackPanel>
 
@@ -1286,7 +1337,7 @@
             </Grid>
 
             <!-- PAGE 8: SETTINGS & LANGUAGE -->
-            <ScrollViewer x:Name="PageConfig" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <ScrollViewer x:Name="PageConfig" Visibility="Collapsed" Style="{StaticResource PageScroll}">
               <StackPanel>
                 <DockPanel Margin="0,0,0,14">
                   <Button DockPanel.Dock="Right" Content="{DynamicResource str.srv.save_config}" Style="{StaticResource BtnAccent}" VerticalAlignment="Center" Click="OnSaveConfig"/>

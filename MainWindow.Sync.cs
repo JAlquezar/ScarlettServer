@@ -52,16 +52,20 @@ public partial class MainWindow
     {
         if (TxtWorldSyncSummary is null) return;
         WorldStateSnapshot snap = _apiHost.WorldSync.GetSnapshot();
-        string scopeLabel = snap.ScopeRadiusMeters <= 0 ? "∞" : $"{snap.ScopeRadiusMeters:0}m";
-        (int clusters, int _, int _) = _udpRelay.AreaHost.GetClusterStats();
-        string ambSuffix = snap.SharedAmbient ? $"AreaHost:ON({clusters})" : "AreaHost:OFF";
-        TxtWorldSyncSummary.Text = I18n.F(
-            "str.srv.sync_summary_fmt",
-            snap.Weather.ToUpperInvariant(),
-            $"{snap.GameHour:00}:{snap.GameMinute:00}",
-            snap.TimeScale,
-            snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel} · Trf:{snap.TrafficDensity:0%} · Peds:{snap.PedDensity:0%} · Cops:{(snap.RandomCops ? "ON" : "OFF")} · {ambSuffix} · Voice:{(snap.VoiceEnabled ? "ON" : "OFF")}";
+        (int zones, int _, int _) = _udpRelay.AreaHost.GetClusterStats();
+        TxtWorldSyncSummary.Text = I18n.F("str.srv.sync_summary_fmt", Named("wx", snap.Weather), $"{snap.GameHour:00}:{snap.GameMinute:00}",
+            snap.TimeScale, Named("mode", snap.GameMode), snap.Entities.Count, zones);
     }
+
+    /// <summary>A weather or a mode by the name of its list. A script can set others: those are shown as they are.</summary>
+    private static string Named(string list, string id)
+    {
+        string key = $"str.srv.{list}_{id}", text = I18n.T(key);
+        return text == key ? id : text;
+    }
+
+    private string VisibilityName => I18n.T(string.Equals(_config.Visibility, "public", StringComparison.OrdinalIgnoreCase) ? "str.srv.vis_public_short" : "str.srv.vis_private_short").ToUpperInvariant();
+    private static string YesNo(bool value) => I18n.T(value ? "str.srv.yes" : "str.srv.no");
 
     private void OnApplyWorldState(object sender, RoutedEventArgs e)
     {

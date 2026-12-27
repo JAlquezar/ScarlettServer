@@ -169,7 +169,7 @@ public partial class MainWindow
             });
 
             var actions = new StackPanel { Orientation = Orientation.Horizontal };
-            var btnRes = new Button { Content = I18n.T("str.srv.sec_backup_restore"), Style = (Style)FindResource("BtnAccent"), Margin = new Thickness(0, 0, 6, 0) };
+            var btnRes = new Button { Content = I18n.T("str.srv.sec_backup_restore"), Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 6, 0) };
             btnRes.Click += (_, _) =>
             {
                 if (MessageBox.Show(this, I18n.F("str.srv.sec_backup_confirm_fmt", b.FileName), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)

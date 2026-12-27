@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ScarlettServer.Services;
 
 namespace ScarlettServer;
@@ -13,6 +14,62 @@ public partial class MainWindow
     private HostReleaseInfo? _pendingHostUpdate;
     private CancellationTokenSource? _hostUpdateCts;
     private bool _hostUpdateBusy;
+    private readonly DispatcherTimer _updateTimer = new() { Interval = UpdateNoticeLoop.Every };
+
+    /// <summary>With the program open it only tells: installing would cut the game of whoever is playing.</summary>
+    private void StartUpdateChecks()
+    {
+        _updateTimer.Tick += (_, _) => CheckIfEnabled();
+        _updateTimer.Start();
+        CheckIfEnabled();
+    }
+
+    private void CheckIfEnabled()
+    {
+        if (_config.AutoCheckUpdates)
+            _ = CheckHostUpdateAsync(silent: true);
+    }
+
+    /// <summary>How the update made before opening ended, if there is something to tell.</summary>
+    public void TellStartupUpdate(StartupUpdateResult? update, bool justUpdated)
+    {
+        if (justUpdated)
+        {
+            ShowToast(I18n.F("str.srv.update_done_fmt", ServerUpdater.CurrentTag));
+            AppendLog($"[updater] running {ServerUpdater.CurrentTag} after an update.");
+        }
+        switch (update?.Outcome)
+        {
+            case StartupUpdateOutcome.Unreachable:
+                ShowUnreachable(update.Detail);
+                break;
+            case StartupUpdateOutcome.Failed:
+                string text = I18n.F("str.srv.update_failed_fmt", update.Tag, update.Detail, ServerUpdater.CurrentTag);
+                SetUpdateStatus(text, "Err");
+                ShowToast(text, isError: true);
+                AppendLog($"[updater] {update.Tag} was not installed: {update.Detail}");
+                break;
+            case StartupUpdateOutcome.NotifyOnly:
+                AppendLog($"[updater] {update.Tag} was not installed by itself: {update.Detail}.");
+                break;
+        }
+    }
+
+    private void ShowUnreachable(string reason, bool toast = true)
+    {
+        string text = I18n.F("str.srv.update_unreachable_fmt", reason);
+        SetUpdateStatus(text, "Warn");
+        if (toast) ShowToast(text, isError: true);
+        AppendLog($"[updater] could not check for updates ({reason}).");
+    }
+
+    private void SetUpdateStatus(string text, string brush)
+    {
+        if (TxtHostUpdateStatus is null) return;
+        TxtHostUpdateStatus.Text = text;
+        TxtHostUpdateStatus.Foreground = (Brush)FindResource(brush);
+        TxtHostUpdateStatus.Visibility = Visibility.Visible;
+    }
 
     private void OnOpenWebAdmin(object sender, RoutedEventArgs e)
     {
@@ -35,84 +92,71 @@ public partial class MainWindow
 
         _hostUpdateCts?.Cancel();
         _hostUpdateCts?.Dispose();
-        _hostUpdateCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-        CancellationToken ct = _hostUpdateCts.Token;
+        var mine = _hostUpdateCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
 
-        if (!silent && TxtHostUpdateStatus is not null)
+        if (!silent)
         {
-            TxtHostUpdateStatus.Text = I18n.T("str.srv.update_checking");
-            TxtHostUpdateStatus.Foreground = (System.Windows.Media.Brush)FindResource("Muted");
-            TxtHostUpdateStatus.Visibility = Visibility.Visible;
+            SetUpdateStatus(I18n.T("str.srv.update_checking"), "Muted");
+            if (BtnCheckHostUpdateSettings is not null)
+                BtnCheckHostUpdateSettings.IsEnabled = false;
         }
-        if (!silent && BtnCheckHostUpdateSettings is not null)
-            BtnCheckHostUpdateSettings.IsEnabled = false;
 
         try
         {
-            HostReleaseInfo? release = await ServerUpdater.CheckLatestAsync(_config.MasterServerUrl, ct);
-            if (release is not null && release.IsNewer)
+            HostUpdateCheck found = await ServerUpdater.CheckAsync(_config.MasterServerUrl, mine.Token);
+            switch (found.State)
             {
-                _pendingHostUpdate = release;
-                if (TxtHostUpdateBanner is not null)
-                    TxtHostUpdateBanner.Text = I18n.F("str.srv.update_banner_fmt", release.Tag, ServerUpdater.CurrentTag);
-                if (BorderHostUpdate is not null)
-                    BorderHostUpdate.Visibility = Visibility.Visible;
-                if (BtnHeaderHostUpdate is not null)
-                {
-                    BtnHeaderHostUpdate.Content = I18n.F("str.srv.update_pill_fmt", release.Tag);
-                    BtnHeaderHostUpdate.Visibility = Visibility.Visible;
-                }
-                if (TxtHostUpdateStatus is not null)
-                {
-                    TxtHostUpdateStatus.Text = I18n.F("str.srv.update_banner_fmt", release.Tag, ServerUpdater.CurrentTag);
-                    TxtHostUpdateStatus.Foreground = (System.Windows.Media.Brush)FindResource("Warn");
-                    TxtHostUpdateStatus.Visibility = Visibility.Visible;
-                }
-                AppendLog($"[updater] New host release available: {release.Tag}");
-                if (!silent)
-                    ShowToast(I18n.F("str.srv.update_pill_fmt", release.Tag));
-            }
-            else
-            {
-                _pendingHostUpdate = null;
-                if (BorderHostUpdate is not null) BorderHostUpdate.Visibility = Visibility.Collapsed;
-                if (BtnHeaderHostUpdate is not null) BtnHeaderHostUpdate.Visibility = Visibility.Collapsed;
-
-                if (!silent)
-                {
-                    if (TxtHostUpdateStatus is not null)
-                    {
-                        TxtHostUpdateStatus.Text = I18n.F("str.srv.update_up_to_date_fmt", ServerUpdater.CurrentTag);
-                        TxtHostUpdateStatus.Foreground = (System.Windows.Media.Brush)FindResource("Ok");
-                        TxtHostUpdateStatus.Visibility = Visibility.Visible;
-                    }
-                    ShowToast(I18n.F("str.srv.update_up_to_date_fmt", ServerUpdater.CurrentTag));
-                }
+                case UpdateCheckState.Available:
+                    ShowAvailable(found.Release!, silent);
+                    break;
+                case UpdateCheckState.Unreachable:  // a notice that is already on screen stays
+                    if (!silent) ShowUnreachable(found.Reason);
+                    else AppendLog($"[updater] could not check for updates ({found.Reason}).");
+                    break;
+                default:
+                    ShowUpToDate(silent);
+                    break;
             }
         }
         catch (OperationCanceledException)
         {
-            // Cancelled by newer check or closing window.
-        }
-        catch (Exception ex)
-        {
-            AppendLog($"[updater] check failed: {ex.Message}");
-            if (!silent)
-            {
-                if (TxtHostUpdateStatus is not null)
-                {
-                    TxtHostUpdateStatus.Text = ex.Message;
-                    TxtHostUpdateStatus.Foreground = (System.Windows.Media.Brush)FindResource("Err");
-                    TxtHostUpdateStatus.Visibility = Visibility.Visible;
-                }
-                ShowToast(ex.Message, isError: true);
-            }
+            // Another check took its place, or this one ran out of time.
+            if (ReferenceEquals(mine, _hostUpdateCts) && !silent)
+                ShowUnreachable("timeout");
         }
         finally
         {
             if (BtnCheckHostUpdateSettings is not null)
                 BtnCheckHostUpdateSettings.IsEnabled = !_hostUpdateBusy;
         }
+    }
+
+    private void ShowAvailable(HostReleaseInfo release, bool silent)
+    {
+        bool known = _pendingHostUpdate?.Tag == release.Tag;
+        _pendingHostUpdate = release;
+        string text = I18n.F("str.srv.update_banner_fmt", release.Tag, ServerUpdater.CurrentTag);
+        if (TxtHostUpdateBanner is not null) TxtHostUpdateBanner.Text = text;
+        if (BorderHostUpdate is not null) BorderHostUpdate.Visibility = Visibility.Visible;
+        if (BtnHeaderHostUpdate is not null)
+        {
+            BtnHeaderHostUpdate.Content = I18n.F("str.srv.update_pill_fmt", release.Tag);
+            BtnHeaderHostUpdate.Visibility = Visibility.Visible;
+        }
+        SetUpdateStatus(text, "Warn");
+        if (!known) AppendLog($"[updater] New host release available: {release.Tag}");
+        if (!known || !silent) ShowToast(text);
+    }
+
+    private void ShowUpToDate(bool silent)
+    {
+        _pendingHostUpdate = null;
+        if (BorderHostUpdate is not null) BorderHostUpdate.Visibility = Visibility.Collapsed;
+        if (BtnHeaderHostUpdate is not null) BtnHeaderHostUpdate.Visibility = Visibility.Collapsed;
+        if (silent) return;
+        string text = I18n.F("str.srv.update_up_to_date_fmt", ServerUpdater.CurrentTag);
+        SetUpdateStatus(text, "Ok");
+        ShowToast(text);
     }
 
     private async void OnApplyHostUpdate(object sender, RoutedEventArgs e)
@@ -151,9 +195,11 @@ public partial class MainWindow
 
         try
         {
-            string updatedExe = await ServerUpdater.DownloadAndApplyAsync(release, log, progress, _hostUpdateCts.Token);
+            CancellationToken ct = _hostUpdateCts.Token;
+            string updatedExe = await Task.Run(() => ServerUpdater.DownloadAndApplyAsync(release, log, progress, ct));
+            bool wasRunning = _apiHost.IsRunning;
 
-            if (_apiHost.IsRunning)
+            if (wasRunning)
             {
                 try
                 {
@@ -163,7 +209,7 @@ public partial class MainWindow
                         ["text"] = $"Server updating to {release.Tag} — restarting in a moment."
                     });
                 }
-                catch { /* best effort */ }
+                catch (Exception ex) { AppendLog($"[updater] the players were not told: {ex.Message}"); }
 
                 _udpRelay.Stop();
                 _externalRelay.Stop();
@@ -174,6 +220,7 @@ public partial class MainWindow
             var forwardArgs = new List<string>();
             if (!string.IsNullOrWhiteSpace(_configPath)) { forwardArgs.Add("--config"); forwardArgs.Add(_configPath); }
             if (!string.IsNullOrWhiteSpace(_profileName)) { forwardArgs.Add("--profile"); forwardArgs.Add(_profileName); }
+            if (wasRunning) forwardArgs.Add("--start-server");
 
             ServerUpdater.LaunchUpdatedProcess(updatedExe, Environment.ProcessId, forwardArgs);
             Application.Current.Shutdown();

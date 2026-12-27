@@ -1,11 +1,6 @@
-using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
-using System.Net;
 using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace ScarlettServer.Services;
 
@@ -38,26 +33,6 @@ public static partial class ServerUpdater
 
         if (total <= 0)
             progress?.Report(1.0);
-    }
-
-    private static async Task<string?> FetchShaFromSumsAsync(string url, string assetName, CancellationToken ct)
-    {
-        try
-        {
-            string txt = await ApiHttp.GetStringAsync(url, ct);
-            foreach (string line in txt.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                Match m = Regex.Match(line, @"^([0-9a-fA-F]{64})\s+\*?(.+)$");
-                if (!m.Success)
-                    continue;
-
-                string fileName = Path.GetFileName(m.Groups[2].Value.Trim());
-                if (fileName.Equals(assetName, StringComparison.OrdinalIgnoreCase))
-                    return m.Groups[1].Value;
-            }
-        }
-        catch { /* optional sidecar unavailable */ }
-        return null;
     }
 
     private static void ExtractSafely(string zipPath, string stageDir)

@@ -25,6 +25,9 @@ public static class Program
             return 0;
         }
 
+        if (opts.CheckUpdateOnly)
+            return (await ServerUpdater.CheckFromConsoleAsync(ServerConfigStore.Load(opts.ConfigPath).MasterServerUrl)).Code;
+
         if (opts.ValidateResourcesOnly)
         {
             string resDir = !string.IsNullOrWhiteSpace(opts.ValidateResourcesDir)
@@ -57,6 +60,7 @@ public static class Program
 
         using var host = new HeadlessServerHost(opts);
         using var stopSignal = new ManualResetEventSlim(false);
+        using var closing = new CancellationTokenSource();
 
         Console.CancelKeyPress += (_, e) =>
         {
@@ -75,12 +79,15 @@ public static class Program
             I18n.Apply(host.Config.Language);
             print($"[headless] ScarlettServer v{ServerApiHost.CurrentServerVersion} ready on {host.ApiHost.BoundPrefix} ({host.Config.Visibility}, {host.Config.TransportMode}, storage={host.ApiHost.Storage.BackendName})");
 
+            _ = host.WatchUpdatesAsync(print, closing.Token);
+
             if (!Console.IsInputRedirected)
             {
                 _ = Task.Run(() => RunConsoleInputLoop(host, stopSignal, editor));
             }
 
             stopSignal.Wait();
+            closing.Cancel();
             Console.WriteLine("[headless] Shutting down cleanly...");
             return 0;
         }
@@ -168,6 +175,7 @@ public static class Program
         Console.WriteLine("         --http-port <port> --udp-port <port> --admin-key <key>");
         Console.WriteLine("         --rcon-port <port> --rcon-password <pwd> --public-host <host>");
         Console.WriteLine("         --server-name <name> --with-bot --stress-test [N] --validate-resources [dir] --version --help");
+        Console.WriteLine("Updates: --check-update   (says if there is a new version; it installs nothing)");
         Console.WriteLine("Import:  --analyze <folder of a FiveM or VI-MP server> [--report <file.md>] [--language en|es]   (reads it, runs nothing)");
         Console.WriteLine("Tests:   --entity-sim [players] --seeds <n> --seconds <n> --loss <%> --latency <ms> --entities <off|vehicles|traffic|all> --scripted <n>");
         Console.WriteLine("         --load-test [clients] --seconds <n> --entities <...>   (real UDP against a server in another process)");

@@ -26,6 +26,9 @@ public sealed class HeadlessLaunchOptions
     public bool CheckUpdateOnly { get; init; }
     public bool AutoUpdate { get; init; }
     public bool ForceTour { get; init; }
+
+    /// <summary>The panel opens with the server already started, as it was before updating.</summary>
+    public bool StartServer { get; init; }
 }
 
 /// <summary>
@@ -77,7 +80,7 @@ public sealed class HeadlessServerHost : IDisposable
         string? serverName = Environment.GetEnvironmentVariable("SCARLETT_SERVER_NAME");
         string? visibility = Environment.GetEnvironmentVariable("SCARLETT_VISIBILITY");
         bool withBot = false, stress = false, showVer = false, showHelp = false, validateRes = false;
-        bool checkUpdate = false, autoUpdate = false, forceTour = false;
+        bool checkUpdate = false, autoUpdate = false, forceTour = false, startServer = false;
         string? validateDir = null;
         int stressClients = 60, waitPid = 0;
 
@@ -90,6 +93,7 @@ public sealed class HeadlessServerHost : IDisposable
             else if (a.Equals("--check-update", StringComparison.OrdinalIgnoreCase)) checkUpdate = true;
             else if (a.Equals("--auto-update", StringComparison.OrdinalIgnoreCase)) autoUpdate = true;
             else if (a.Equals("--tour", StringComparison.OrdinalIgnoreCase)) forceTour = true;
+            else if (a.Equals("--start-server", StringComparison.OrdinalIgnoreCase)) startServer = true;
             else if (a.Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) configPath = args[++i];
             else if (a.Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) profile = args[++i];
             else if (a.Equals("--preset", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) preset = args[++i];
@@ -138,6 +142,7 @@ public sealed class HeadlessServerHost : IDisposable
             CheckUpdateOnly = checkUpdate,
             AutoUpdate = autoUpdate,
             ForceTour = forceTour,
+            StartServer = startServer,
         };
     }
 
@@ -165,6 +170,11 @@ public sealed class HeadlessServerHost : IDisposable
         if (withBot)
             ApiHost.Bot.Start(ApiHost, Config);
     }
+
+    /// <summary>Without a window nothing is installed by itself: the console says that there is a new version.</summary>
+    public Task WatchUpdatesAsync(Action<string> say, CancellationToken ct) =>
+        new UpdateNoticeLoop(() => Config.AutoCheckUpdates, stop => ServerUpdater.CheckAsync(Config.MasterServerUrl, stop), say)
+            .RunAsync(UpdateNoticeLoop.Every, ct);
 
     private static void ApplyOverrides(ServerConfig cfg, HeadlessLaunchOptions o)
     {

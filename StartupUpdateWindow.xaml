@@ -1,0 +1,47 @@
+<Window x:Class="ScarlettServer.StartupUpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Scarlett Server"
+        Icon="assets/server.png"
+        Width="460" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI" TextOptions.TextFormattingMode="Display"
+        MouseLeftButtonDown="OnDrag" Closing="OnClosing">
+  <Border BorderBrush="{StaticResource Stroke}" BorderThickness="1">
+    <StackPanel Margin="24,22,24,20">
+      <DockPanel>
+        <Image Source="assets/server.png" Width="40" Height="40" Margin="0,0,14,0" DockPanel.Dock="Left"/>
+        <TextBlock x:Name="TxtVersion" DockPanel.Dock="Right" VerticalAlignment="Center"
+                   FontFamily="Cascadia Code, Consolas" FontSize="11.5" Foreground="{StaticResource Muted}"/>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="SCARLETT" FontFamily="Bahnschrift, Segoe UI" FontSize="17" FontWeight="Bold" Foreground="{StaticResource Scarlet}"/>
+          <TextBlock Text=" SERVER" FontFamily="Bahnschrift, Segoe UI" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+      </DockPanel>
+      <DockPanel Margin="0,20,0,8">
+        <TextBlock x:Name="TxtPercent" DockPanel.Dock="Right" FontFamily="Cascadia Code, Consolas" FontSize="12" Foreground="{StaticResource Muted}"/>
+        <TextBlock x:Name="TxtStatus" FontSize="13" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <Grid Height="6" ClipToBounds="True">
+        <ProgressBar x:Name="Bar" Minimum="0" Maximum="1"/>
+        <!-- While there is nothing to measure, something moves. -->
+        <Border x:Name="Sweep" Width="110" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource Scarlet}">
+          <Border.RenderTransform><TranslateTransform x:Name="SweepShift" X="-110"/></Border.RenderTransform>
+          <Border.Triggers>
+            <EventTrigger RoutedEvent="Loaded">
+              <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever">
+                  <DoubleAnimation Storyboard.TargetName="SweepShift" Storyboard.TargetProperty="X" From="-110" To="412" Duration="0:0:1.3"/>
+                </Storyboard>
+              </BeginStoryboard>
+            </EventTrigger>
+          </Border.Triggers>
+        </Border>
+      </Grid>
+      <Button x:Name="BtnSkip" Content="{DynamicResource str.srv.update_win_skip}" Style="{StaticResource BtnSm}"
+              HorizontalAlignment="Right" Margin="0,16,0,0" Click="OnSkip"/>
+    </StackPanel>
+  </Border>
+</Window>

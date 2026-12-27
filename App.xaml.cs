@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using ScarlettServer.Services;
@@ -6,9 +7,10 @@ namespace ScarlettServer;
 
 public partial class App : Application
 {
+    private readonly CancellationTokenSource _closing = new();
     private HeadlessServerHost? _headlessHost;
 
-    private void OnStartup(object sender, StartupEventArgs e)
+    private async void OnStartup(object sender, StartupEventArgs e)
     {
         I18n.OnResourcesApplied = WpfLocalizationBridge.ApplyToApplication;
         bool headless = e.Args.Any(a => a.Equals("--headless", StringComparison.OrdinalIgnoreCase));
@@ -37,16 +39,16 @@ public partial class App : Application
         if (string.IsNullOrWhiteSpace(configPath) && !string.IsNullOrWhiteSpace(opts.ProfileName))
             configPath = DeploymentTools.ResolveProfileConfigPath(opts.ProfileName);
 
+        // Between one window and the next there is none, and that must not end the program.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
         if (opts.CheckUpdateOnly || opts.AutoUpdate)
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            RunHeadlessUpdater(e.Args, opts);
+            Shutdown(await RunHeadlessUpdaterAsync(e.Args, opts, configPath));
             return;
         }
 
         if (headless)
         {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown;
             StartHeadless(opts);
             return;
         }
@@ -55,9 +57,30 @@ public partial class App : Application
         string? extraLocales = configPath is null ? null : Path.Combine(ServerConfigStore.BaseDirectoryOf(configPath), "locales");
         I18n.Apply(startupCfg.Language, extraLocales);
 
-        var win = new MainWindow(configPath, opts.ProfileName, opts.ForceTour);
+        StartupUpdateResult? update = null;
+        if (StartupUpdateFlow.ShouldRun(startupCfg.AutoCheckUpdates, opts.WaitPid))
+        {
+            update = await StartupUpdateWindow.RunAsync(ServerUpdater.StartupFlow(startupCfg.MasterServerUrl));
+            if (update.Outcome == StartupUpdateOutcome.Restart)
+            {
+                try
+                {
+                    ServerUpdater.LaunchUpdatedProcess(update.ExePath, Environment.ProcessId, e.Args);
+                    Shutdown(0);
+                    return;
+                }
+                catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+                {
+                    update = update with { Outcome = StartupUpdateOutcome.Failed, Detail = ex.Message };
+                }
+            }
+        }
+
+        var win = new MainWindow(configPath, opts.ProfileName, opts.ForceTour, opts.StartServer);
         MainWindow = win;
         win.Show();
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
+        win.TellStartupUpdate(update, justUpdated: opts.WaitPid > 0);
     }
 
     private void StartHeadless(HeadlessLaunchOptions opts)
@@ -73,6 +96,7 @@ public partial class App : Application
             _headlessHost = new HeadlessServerHost(opts);
             _headlessHost.Start(opts.WithBot, Console.WriteLine);
             Console.WriteLine($"[headless] ScarlettServer {ServerUpdater.CurrentTag} ready on {_headlessHost.ApiHost.BoundPrefix} ({_headlessHost.Config.Visibility}, {_headlessHost.Config.TransportMode})");
+            _ = _headlessHost.WatchUpdatesAsync(Console.WriteLine, _closing.Token);
         }
         catch (Exception ex)
         {
@@ -81,42 +105,28 @@ public partial class App : Application
         }
     }
 
-    private void RunHeadlessUpdater(string[] args, HeadlessLaunchOptions opts)
+    private static async Task<int> RunHeadlessUpdaterAsync(string[] args, HeadlessLaunchOptions opts, string? configPath)
     {
         try
         {
-            ServerConfig cfg = ServerConfigStore.Load(opts.ConfigPath);
-            using var metaCts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            HostReleaseInfo? release = ServerUpdater.CheckLatestAsync(cfg.MasterServerUrl, metaCts.Token).GetAwaiter().GetResult();
+            (int code, HostReleaseInfo? release) = await ServerUpdater.CheckFromConsoleAsync(ServerConfigStore.Load(configPath).MasterServerUrl);
+            if (release is null || !opts.AutoUpdate)
+                return code;
 
-            if (release is null || !release.IsNewer)
-            {
-                Console.WriteLine($"[updater] ScarlettServer {ServerUpdater.CurrentTag} is up to date.");
-                Shutdown(0);
-                return;
-            }
-
-            Console.WriteLine($"[updater] Update available: {release.Tag} (current {ServerUpdater.CurrentTag}).");
-            if (opts.CheckUpdateOnly && !opts.AutoUpdate)
-            {
-                Shutdown(0);
-                return;
-            }
-
-            var log = new Progress<string>(Console.WriteLine);
-            string updatedExe = ServerUpdater.DownloadAndApplyAsync(release, log, progress: null, CancellationToken.None).GetAwaiter().GetResult();
+            string updatedExe = await ServerUpdater.DownloadAndApplyAsync(release, new Progress<string>(Console.WriteLine));
             ServerUpdater.LaunchUpdatedProcess(updatedExe, Environment.ProcessId, args);
-            Shutdown(0);
+            return 0;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[updater] failed: {ex.Message}");
-            Shutdown(1);
+            return 1;
         }
     }
 
     private void OnExit(object sender, ExitEventArgs e)
     {
+        _closing.Cancel();
         _headlessHost?.Dispose();
     }
 }

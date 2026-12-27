@@ -19,15 +19,17 @@ public partial class MainWindow : Window
     private readonly RelayProcess _externalRelay = new();
     private readonly DispatcherTimer _statsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly bool _forceTour;
+    private readonly bool _startServer;
     private ServerConfig _config;
     private bool _clearPasswordPending;
     private bool _suppressUiEvents;
 
-    public MainWindow(string? configPath = null, string? profileName = null, bool forceTour = false)
+    public MainWindow(string? configPath = null, string? profileName = null, bool forceTour = false, bool startServer = false)
     {
         _configPath = configPath;
         _profileName = profileName;
         _forceTour = forceTour;
+        _startServer = startServer;
         _config = ServerConfigStore.Load(_configPath);
         if (string.IsNullOrWhiteSpace(_config.RelayExePath))
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
@@ -75,8 +77,9 @@ public partial class MainWindow : Window
 
     private void OnMainWindowLoaded(object sender, RoutedEventArgs e)
     {
-        if (_config.AutoCheckUpdates)
-            _ = CheckHostUpdateAsync(silent: true);
+        StartUpdateChecks();
+        if (_startServer)
+            OnStartServer(sender, e);
 
         if (_forceTour || !_config.OnboardingTourCompleted || _config.OnboardingTourVersion < ServerTourVersion)
         {
@@ -347,6 +350,7 @@ public partial class MainWindow : Window
         I18n.LanguageChanged -= OnLanguageChanged;
         _toastTimer.Stop();
         _statsTimer.Stop();
+        _updateTimer.Stop();
         _udpRelay.Dispose();
         _externalRelay.Dispose();
         _apiHost.Dispose();

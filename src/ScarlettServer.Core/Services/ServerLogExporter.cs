@@ -17,6 +17,7 @@ public static class ServerLogExporter
 {
     private const int MaxTailBytes = 6 * 1024 * 1024;
     private const int MaxAuditBytes = 256 * 1024;
+    private const int MaxWorldFiles = 3;
 
     private static readonly JsonSerializerOptions PrettyJson = new()
     {
@@ -91,6 +92,10 @@ public static class ServerLogExporter
                 foreach (FileInfo fi in logFiles)
                     count += TryAddSharedText(zip, fi.FullName, $"logs/{fi.Name}", MaxTailBytes);
 
+                foreach (FileInfo fi in new DirectoryInfo(logsDir).EnumerateFiles(WorldLogService.FilePattern)
+                    .Where(fi => fi.LastWriteTimeUtc >= cutoffUtc).OrderByDescending(fi => fi.Name, StringComparer.Ordinal).Take(MaxWorldFiles))
+                    count += TryAddWhole(zip, fi.FullName, $"logs/{fi.Name}");
+
                 count += TryAddSharedText(zip, Path.Combine(logsDir, "audit.log"), "logs/audit.log", MaxAuditBytes);
             }
 
@@ -149,6 +154,7 @@ public static class ServerLogExporter
             src.LiveMenus,
             src.Cipher,
             src.NetBatching,
+            src.WorldLog,
             src.ClientScripts,
             src.Nui,
             src.Dialects,
@@ -200,6 +206,22 @@ public static class ServerLogExporter
             return 1;
         }
         catch
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>The log of the world has its own limit of size, and nothing in it is a secret. Cut in half it is of no use.</summary>
+    private static int TryAddWhole(ZipArchive zip, string sourcePath, string entryName)
+    {
+        try
+        {
+            using var from = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using Stream to = zip.CreateEntry(entryName, CompressionLevel.Optimal).Open();
+            from.CopyTo(to);
+            return 1;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return 0;
         }

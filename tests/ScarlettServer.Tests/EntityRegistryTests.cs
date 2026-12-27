@@ -156,7 +156,7 @@ public sealed class EntityRegistryTests
     [Fact]
     public void Spawn_ChecksDistanceModelMetadataAndRate()
     {
-        EntityRegistry r = New();
+        EntityRegistry r = New(options: new EntityRegistryOptions { SpawnsPerSecond = 24 });
         Place(r, "A", 0);
         Assert.Equal(Snet2SpawnPermitResult.Scope, Spawn(r, "A", 26).Result);
         Assert.Equal(Snet2SpawnPermitResult.Scope, Spawn(r, "A", double.NaN, request: 2).Result);

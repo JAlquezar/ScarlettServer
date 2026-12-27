@@ -32,6 +32,19 @@ public sealed partial class EntityRegistry
         return p.Watched is { } id && _peers.TryGetValue(id, out Peer? other) && other.Bucket == p.Bucket ? Math.Min(own, Distance(e, other)) : own;
     }
 
+    /// <summary>
+    /// What comes at speed is told earlier, so that it is there when the player arrives; what was passed is forgotten sooner, and
+    /// leaves its place. "meters" becomes what it is chosen by.
+    /// </summary>
+    private bool SeesTraffic(Entity e, Peer p, bool sees, ref double meters)
+    {
+        if (e.SeenFrom > 0 || p.SeesTo > 0) return meters <= SightOf(e, p, sees);
+        double now = meters, soon = meters = SeenSoonAt(e, p);
+        if (!sees) return soon <= _opt.AmbientEnterMeters && now <= _opt.AmbientFarMeters;
+        return now <= Math.Min(_opt.AmbientUnseenMeters, _opt.AmbientExitMeters)
+            || (soon <= _opt.AmbientExitMeters && now <= Math.Max(_opt.AmbientFarMeters, _opt.AmbientExitMeters) + SightExit);
+    }
+
     private double SightOf(Entity e, Peer p, bool sees)
     {
         double set = e.SeenFrom > 0 ? e.SeenFrom : p.SeesTo;

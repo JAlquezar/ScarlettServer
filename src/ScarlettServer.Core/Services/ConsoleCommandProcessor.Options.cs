@@ -22,6 +22,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"NetBatching -> {(config.NetBatching ? "ON" : "OFF")}");
                 return true;
 
+            case "worldlog":
+                if (arg.Length > 0) Change(() => config.WorldLog = IsOn(arg));
+                Report($"WorldLog -> {apiHost.WorldLog.Format()}");
+                return true;
+
             case "clientscripts":
                 if (arg.Length > 0) Change(() => config.ClientScripts = IsOn(arg));
                 Report($"ClientScripts -> {(config.ClientScripts ? "ON" : "OFF")} {apiHost.FormatScripts()}");

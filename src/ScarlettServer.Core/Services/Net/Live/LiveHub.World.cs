@@ -29,6 +29,8 @@ public sealed partial class LiveHub
             foreach (Peer v in ViewersOf(p, m.X, m.Y, m.Z)) batch.Add(v.Id, Snet2Tag.WorldEvent, wire, reliable: true);
         }
         _events++;
+        if (entities.Journal is { } j)
+            j.Write(j.Begin("act", "event").Id("who", p.Id).Text("why", m.Kind.ToString()).Hex("m", m.Model).Int("what", m.What).Num("x", m.X).Num("y", m.Y).Num("z", m.Z));
         return true;
     }
 

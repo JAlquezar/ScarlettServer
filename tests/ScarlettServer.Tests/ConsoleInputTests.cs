@@ -31,6 +31,7 @@ public sealed class ConsoleInputTests
     [InlineData("/livemenus ", "on,off")]
     [InlineData("/cipher ", "chacha,aes")]
     [InlineData("/netbatch ", "on,off")]
+    [InlineData("/worldlog ", "on,off")]
     [InlineData("/nui ", "on,window,off")]
     [InlineData("/dialect g", "gta6")]
     [InlineData("/bot c", "convoy,combat,clear")]

@@ -24,6 +24,7 @@ public sealed class ServerLogExporterTests
             string todayPath = Path.Combine(logsDir, todayName);
             File.WriteAllText(todayPath, "[2026-12-14 23:00:00.000] [INFO] [server] started\n");
             File.WriteAllText(Path.Combine(logsDir, "audit.log"), "[2026-12-14] actor=host action=kick\n");
+            for (int i = 1; i <= 4; i++) File.WriteAllText(Path.Combine(logsDir, $"world-20261214-23000{i}.jsonl"), $"{{\"t\":{i}}}\n");
             File.WriteAllText(Path.Combine(dataDir, "server-identity.key"), "PRIVATE-ED25519-SERVER-KEY");
 
             var cfg = new ServerConfig
@@ -51,6 +52,9 @@ public sealed class ServerLogExporterTests
             Assert.Contains($"logs/{todayName}", entries);
             Assert.Contains("logs/audit.log", entries);
             Assert.Contains("live-console.log", entries);
+            // The newest ones of the world, whole: a program reads them, so nothing is added to them.
+            Assert.Equal(["logs/world-20261214-230002.jsonl", "logs/world-20261214-230003.jsonl", "logs/world-20261214-230004.jsonl"], entries.Where(e => e.Contains("world")).Order());
+            using (var world = new StreamReader(zip.GetEntry("logs/world-20261214-230004.jsonl")!.Open())) Assert.Equal("{\"t\":4}\n", world.ReadToEnd());
             Assert.DoesNotContain("data/server-identity.key", entries);
 
             using var cfgReader = new StreamReader(zip.GetEntry("server-config.redacted.json")!.Open());

@@ -27,6 +27,7 @@ public sealed partial class EntityRegistry
             {
                 _counters.Denied++;
                 SendPermit(p, req, result, null, batch);
+                NoteRequest(p, req, result, null);
                 return batch;
             }
 
@@ -35,13 +36,14 @@ public sealed partial class EntityRegistry
             p.Requests[req.RequestId] = e.NetId;
             _counters.Granted++;
             SendPermit(p, req, result, e, batch);
+            NoteRequest(p, req, result, e);
             if (e.IsAmbient) return batch;
             Log?.Invoke($"vehicle net=0x{e.NetId:x8} owner={p.Id} model=0x{e.ModelHash:x}");
             // The others already see the driver: do not make them wait for the next pass.
             foreach (Peer viewer in _peers.Values)
                 if (viewer.Capable && viewer.Bucket == e.Bucket && !Same(viewer.Id, p.Id) && Distance(e, viewer) <= _opt.PlayerEnterMeters
                     && e.Scope.Add(viewer.Id))
-                    SendCreate(e, viewer.Id, batch);
+                    Show(e, viewer, batch);
         }
         return batch;
     }
@@ -98,27 +100,26 @@ public sealed partial class EntityRegistry
         bool cellFull = here >= (vehicle ? _opt.AmbientVehiclesPerCell : _opt.AmbientPedsPerCell);
         if (!cellFull && owned < (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner)) return Snet2SpawnPermitResult.Granted;
         if (FarthestAmbient(p, req, cellFull ? cell : null) is not { } far) return Snet2SpawnPermitResult.Quota;
-        DeleteGroup(far, Snet2EntityDespawnReason.AmbientNoScope, batch);
+        DeleteGroup(far, Snet2EntityDespawnReason.AmbientNoScope, batch, "gave its place");
         return Snet2SpawnPermitResult.Granted;
     }
 
     /// <summary>
     /// What went away keeps its place in the quota until it is very far, and then the street around the players would have to wait
     /// for it. The one that everybody is farthest from gives its place to one that is clearly closer. Never one that somebody has near.
+    /// At speed, what counts is where each one will be in a moment: what was left behind goes first, and what comes gets its place.
     /// </summary>
     private Entity? FarthestAmbient(Peer p, Snet2EntitySpawnReq req, (int, int, int)? cell)
     {
-        double limit = Math.Max(_opt.AmbientUnseenMeters, Nearest(req.X, req.Y, req.Z) + _opt.AmbientReplaceMeters);
+        List<Peer> people = _peers.Values.Where(o => o.Capable && o.Bucket == p.Bucket).ToList();
+        double limit = Math.Max(_opt.AmbientUnseenMeters, people.Min(o => Soon(req.X, req.Y, req.Z, 0, 0, o)) + _opt.AmbientReplaceMeters);
         return _entities.Values
             .Where(e => e.IsAmbient && !e.IsPursuit && e.Kind == req.Kind && e.Parent == 0 && e.Players.Count == 0 && Same(e.Owner, p.Id)
                 && (cell is null || CellOf(e.Bucket, e.X, e.Y) == cell))
-            .Select(e => (Entity: e, Meters: Nearest(e.X, e.Y, e.Z)))
-            .Where(c => c.Meters > limit)
-            .OrderByDescending(c => c.Meters).ThenBy(c => c.Entity.NetId)
+            .Select(e => (Entity: e, Soon: people.Min(o => Soon(e, o)), Meters: people.Min(o => Distance(e, o))))
+            .Where(c => c.Soon > limit && c.Meters > (c.Soon > c.Meters + _opt.AmbientReplaceMeters ? _opt.AmbientPassedMeters : _opt.AmbientUnseenMeters))
+            .OrderByDescending(c => c.Soon).ThenBy(c => c.Entity.NetId)
             .Select(c => c.Entity).FirstOrDefault();
-
-        double Nearest(double x, double y, double z) =>
-            _peers.Values.Where(o => o.Capable && o.Bucket == p.Bucket).Min(o => Distance(x, y, z, o.X, o.Y, o.Z));
     }
 
     /// <summary>The police of a player exists only in the game of that player, wherever the chase goes.</summary>

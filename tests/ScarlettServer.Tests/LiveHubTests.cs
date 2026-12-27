@@ -54,6 +54,21 @@ public sealed class LiveHubTests
     private List<string> Act(string from, uint seq, LiveMove move = LiveMove.Normal, double x = 0) => Say(from, Snet2Tag.PlayerAct, Snet2LiveWire.Encode(new LivePlayerAct { Seq = seq, Move = move, X = x }));
 
     [Fact]
+    public void TheLogOfTheWorld_HasEachActionOnce()
+    {
+        var lines = new List<string>();
+        _registry.Journal = new EntityJournal(lines.Add, () => 7);
+        Enter("somebody-1", 0);
+        Enter("B", 10);
+        void Jumped(uint seq, byte jumps) => Say("somebody-1", Snet2Tag.PlayerAct, Snet2LiveWire.Encode(new LivePlayerAct { Seq = seq, Jumps = jumps }));
+        lines.Clear();
+        Jumped(1, 1); Jumped(2, 1); Jumped(3, 1);  // repeated in case it is lost
+        Jumped(4, 2);
+        Assert.Equal(2, lines.Count);
+        Assert.Equal("{\"t\":7,\"at\":\"server\",\"tag\":\"act\",\"ev\":\"relayed\",\"who\":\"somebody\",\"move\":0,\"jumps\":2,\"climbs\":0,\"strikes\":0,\"reloads\":0,\"flags\":0,\"x\":0.00,\"y\":0.00,\"z\":0.00,\"to\":1}", lines[1]);
+    }
+
+    [Fact]
     public void AnActReachesWhoeverIsNear_WithTheNameOfItsAuthor()
     {
         Enter("A", 0); Enter("B", 20); Enter("Far", 900); Enter("Other", 5, bucket: 3); Enter("Old", 8, listens: false);

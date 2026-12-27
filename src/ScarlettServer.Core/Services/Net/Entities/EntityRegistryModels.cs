@@ -7,6 +7,8 @@ public sealed record EntityRegistryOptions
     public double PlayerExitMeters { get; init; } = 400;
     public double AmbientEnterMeters { get; init; } = 220;
     public double AmbientExitMeters { get; init; } = 270;
+    /// <summary>However fast it comes, traffic is not told from farther away than this.</summary>
+    public double AmbientFarMeters { get; init; } = 330;
     /// <summary>Server scope radius. It can only shrink the distances above; 0 means no limit.</summary>
     public double ScopeRadiusMeters { get; init; }
     public double SpawnReachMeters { get; init; } = 25;
@@ -34,6 +36,8 @@ public sealed record EntityRegistryOptions
     public double AmbientReplaceMeters { get; init; } = 40;
     /// <summary>Closer than this to anybody, a vehicle or a pedestrian never leaves to make room.</summary>
     public double AmbientUnseenMeters { get; init; } = 100;
+    /// <summary>The same for what everybody is leaving behind at speed.</summary>
+    public double AmbientPassedMeters { get; init; } = 60;
     /// <summary>Copies of what others simulate. What a player simulates does not count.</summary>
     public int AmbientVehiclesPerViewer { get; init; } = 60;
     public int AmbientPedsPerViewer { get; init; } = 60;
@@ -56,12 +60,14 @@ public sealed record EntityRegistryOptions
     public int FailedRetryMs { get; init; } = 60_000;
     public int UnseatedPedMs { get; init; } = 5000;
 
-    public int SpawnsPerSecond { get; init; } = 24;
+    /// <summary>A game asks for 12 vehicles and 12 of those inside every 0.4 seconds.</summary>
+    public int SpawnsPerSecond { get; init; } = 60;
     public int ClaimsPerSecond { get; init; } = 10;
     /// <summary>One explosion among parked cars is many hits at the same time.</summary>
     public int DamagePerSecond { get; init; } = 60;
     public int StatesPerSecond { get; init; } = 40;
-    public int SnapshotsPerSecond { get; init; } = 1500;
+    /// <summary>64 vehicles, half of them fast (20 poses per second each), and as many pedestrians.</summary>
+    public int SnapshotsPerSecond { get; init; } = 2500;
 }
 
 /// <summary>What the relay knows about a player after each movement.</summary>

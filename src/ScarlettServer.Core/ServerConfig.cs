@@ -68,6 +68,8 @@ public sealed class ServerConfig
     public string Cipher { get; set; } = "chacha";
     /// <summary>Movements leave together a few times each second, near first, instead of one datagram each. See /netbatch.</summary>
     public bool NetBatching { get; set; } = true;
+    /// <summary>Writes what appears, changes hands and goes away in logs/world-*.jsonl, to compare it with what each game wrote. See /worldlog.</summary>
+    public bool WorldLog { get; set; } = true;
     /// <summary>Resources run in the new engine, also in the game of each player. See /clientscripts.</summary>
     public bool ClientScripts { get; set; } = true;
     /// <summary>The pages of the resources (NUI): on, window (never inside the frame of the game) or off. See /nui.</summary>

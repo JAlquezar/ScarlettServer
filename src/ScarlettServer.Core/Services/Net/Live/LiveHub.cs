@@ -48,6 +48,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         public double X, Y, Z;
         public bool HasPos, Listens;
         public uint LastSeq;
+        public LivePlayerAct? LastAct;
         public Window Acts, Events, NpcActs, NpcHits, VehicleActs, ShapeParts, ObjectMoves;
         public readonly Dictionary<string, Window> Hurt = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Which version of each vehicle it was told.</summary>
@@ -173,8 +174,26 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         p.LastSeq = m.Seq;
         _acts++;
         byte[] wire = Snet2LiveWire.Encode(m with { Player = p.Id });
-        foreach (Peer v in ViewersOf(p, p.X, p.Y, p.Z)) batch.Add(v.Id, Snet2Tag.PlayerAct, wire, reliable: false);
+        int told = 0;
+        foreach (Peer v in ViewersOf(p, p.X, p.Y, p.Z))
+        {
+            batch.Add(v.Id, Snet2Tag.PlayerAct, wire, reliable: false);
+            told++;
+        }
+        NoteAct(p, m, told);
         return true;
+    }
+
+    /// <summary>In the log of the world, once for each action: the same is repeated several times in case it is lost.</summary>
+    private void NoteAct(Peer p, LivePlayerAct m, int told)
+    {
+        LivePlayerAct? before = p.LastAct;
+        p.LastAct = m;
+        if (entities.Journal is not { } j) return;
+        if (before is not null && (before.Move, before.Jumps, before.Climbs, before.Strikes, before.Reloads) == (m.Move, m.Jumps, m.Climbs, m.Strikes, m.Reloads)) return;
+        j.Write(j.Begin("act", "relayed").Id("who", p.Id).Int("move", (int)m.Move).Int("jumps", m.Jumps).Int("climbs", m.Climbs)
+            .Int("strikes", m.Strikes).Int("reloads", m.Reloads).Int("flags", (int)m.Flags)
+            .Num("x", p.X, "F2").Num("y", p.Y, "F2").Num("z", p.Z, "F2").Int("to", told));
     }
 
     private bool OnNpc(Peer p, LiveNpcAct m, EntityOutboundBatch batch)

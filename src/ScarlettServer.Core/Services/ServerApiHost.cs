@@ -118,6 +118,8 @@ public sealed partial class ServerApiHost : IDisposable
         Access = new AccessControlService(dataDir);
         Gate = new QueueAndRateLimiter();
         Logs = new ServerLogService(BaseDirectory);
+        WorldLog = new WorldLogService(Logs.LogsDirectory);
+        _journal = new Net.EntityJournal(WorldLog.Write);
         Commands = new AdminCommandQueue();
         World = new WorldCatalogService(dataDir);
         WorldSync = new WorldSyncService { Moved = Bot.Roads.Note };
@@ -133,6 +135,9 @@ public sealed partial class ServerApiHost : IDisposable
     public AccessControlService Access { get; }
     public QueueAndRateLimiter Gate { get; }
     public ServerLogService Logs { get; }
+    /// <summary>What appears, changes hands and goes away. See /worldlog.</summary>
+    public WorldLogService WorldLog { get; }
+    private readonly Net.EntityJournal _journal;
     public ServerSaveTemplateService SaveTemplate { get; }
     public AdminCommandQueue Commands { get; }
     public string ModsDirectory => _modsDir;
@@ -216,6 +221,7 @@ public sealed partial class ServerApiHost : IDisposable
         _cts = null;
         _sessions.Clear();
         Gate.ClearQueue();
+        WorldLog.Close();
         if (wasRunning)
             Webhooks.Enqueue(_config, "stop", "Server Stopped", "Graceful server shutdown.", 0x949BA4);
         StateChanged?.Invoke();

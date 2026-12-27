@@ -64,6 +64,7 @@ public static class ConsoleCatalog
         new("cipher", [Choice("cipher", Explained("cipher", "chacha", "aes")).Maybe()]),
         new("netbatch", [OnOff().Maybe()]),
         new("netstats", None),
+        new("worldlog", [OnOff().Maybe()]),
         new("areahost", None),
         new("clientscripts", [OnOff().Maybe()]),
         new("nui", [Choice("nui", Explained("nui", "on", "window", "off")).Maybe()]),

@@ -439,6 +439,7 @@
     "str.cmd.cipher.chacha": "El de siempre, que tienen todos los clientes",
     "str.cmd.cipher.aes": "AES-GCM del sistema, con los clientes que lo tengan",
     "str.cmd.netbatch": "Agrupa los movimientos por turnos, primero los cercanos. Sin valor, muestra el estado",
+    "str.cmd.worldlog": "Escribe lo que aparece, cambia de dueño y desaparece en logs/world-*.jsonl. Sin valor, muestra el estado y el archivo",
     "str.cmd.nui": "Páginas de los recursos (NUI) en el juego de cada jugador. Sin valor, muestra el estado",
     "str.cmd.nui.on": "Dentro de la imagen del juego",
     "str.cmd.nui.window": "En una ventana sobre el juego, si dentro de la imagen se ven mal",

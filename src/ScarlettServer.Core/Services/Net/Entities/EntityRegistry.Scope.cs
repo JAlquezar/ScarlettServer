@@ -28,6 +28,7 @@ public sealed partial class EntityRegistry
                 foreach (Peer p in _peers.Values)
                     if (p.Capable) UpdateScope(p, nowMs, batch);
             }
+            NoteView(nowMs);
         }
         return batch;
     }
@@ -35,6 +36,7 @@ public sealed partial class EntityRegistry
     private void UpdateScope(Peer p, long nowMs, EntityOutboundBatch batch)
     {
         var wanted = new HashSet<uint>();
+        var inSight = new HashSet<uint>();
         var ambientVehicles = new List<(double Key, Entity Root)>();
         var ambientPeds = new List<(double Key, Entity Root)>();
         int vehicles = 0, peds = 0, ownVehicles = 0, ownPeds = 0, pedRoom = _opt.AmbientPedsPerViewer;
@@ -54,8 +56,13 @@ public sealed partial class EntityRegistry
                 e.BlockedUntil.Remove(p.Id);
             }
             double meters = SeenAt(e, p);
-            if (meters > SightOf(e, p, sees)) continue;
-            if (!e.IsAmbient) { Want(e); continue; }
+            if (!e.IsAmbient)
+            {
+                if (meters <= SightOf(e, p, sees)) Want(e);
+                continue;
+            }
+            if (!SeesTraffic(e, p, sees, ref meters)) continue;
+            inSight.Add(e.NetId);
             // Whatever is already there counts as closer, so two at the edge do not take turns.
             (e.Kind == Snet2EntityKind.Vehicle ? ambientVehicles : ambientPeds).Add((meters - (sees ? _opt.StickyBonusMeters : 0), e));
         }
@@ -77,11 +84,12 @@ public sealed partial class EntityRegistry
                 e.Scope.Remove(p.Id);
                 e.Ready.Remove(p.Id);
                 SendDespawn(e, p.Id, Snet2EntityDespawnReason.ScopeExit, batch);
+                Tell(Note("leave", e, p)?.Text("why", inSight.Contains(RootOf(e).NetId) ? "no room for it" : "far"));
             }
             else if (!sees && want && (!e.IsAmbient || created++ < _opt.CreatesPerPass))
             {
                 e.Scope.Add(p.Id);
-                SendCreate(e, p.Id, batch);
+                Show(e, p, batch);
             }
         }
 
@@ -94,7 +102,9 @@ public sealed partial class EntityRegistry
                 bool mine = Same(m.Owner, p.Id);
                 if (m.IsAmbient && m.Kind == Snet2EntityKind.Ped)
                 {
-                    if (!mine && (peds >= pedRoom || (m.BlockedUntil.TryGetValue(p.Id, out long until) && nowMs < until))) continue;
+                    // Better one more pedestrian than a car that goes on its own.
+                    bool drives = root.PedSeats.TryGetValue(0, out uint driver) && driver == m.NetId;
+                    if (!mine && ((peds >= pedRoom && !drives) || (m.BlockedUntil.TryGetValue(p.Id, out long until) && nowMs < until))) continue;
                     if (mine) ownPeds++;
                     else peds++;
                 }

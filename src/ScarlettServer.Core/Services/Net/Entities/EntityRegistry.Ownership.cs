@@ -51,14 +51,16 @@ public sealed partial class EntityRegistry
                 switch (item.State)
                 {
                     case Snet2EntityStateKind.Ready:
-                        e.Ready.Add(p.Id);
+                        if (e.Ready.Add(p.Id)) Tell(Note("ready", e, p));
                         if (e.Owner.Length == 0 && e.Parent == 0) TryAdopt(e, nowMs, batch);
                         break;
                     case Snet2EntityStateKind.Failed:
+                        Tell(Note("failed", e, p));
                         DropView(e, p, nowMs + _opt.FailedRetryMs, batch);
                         if (isOwner) OwnerLostIt(e, nowMs, batch);
                         break;
                     case Snet2EntityStateKind.Gone:
+                        Tell(Note("gone", e, p)?.Int("mine", isOwner ? 1 : 0));
                         DropView(e, p, nowMs + _opt.FailedRetryMs / 12, batch);
                         if (isOwner) OwnerLostIt(e, nowMs, batch);
                         break;
@@ -195,6 +197,7 @@ public sealed partial class EntityRegistry
             foreach (string id in m.Scope) batch.Add(id, Snet2Tag.OwnerTransfer, payload, reliable: true);
         }
         _counters.Transfers++;
+        Tell(Note("owner", e, _peers.GetValueOrDefault(newOwner))?.Id("before", before).Text("why", reason.ToString()));
         Log?.Invoke($"owner net=0x{e.NetId:x8} {(before.Length == 0 ? "-" : before)} -> {(newOwner.Length == 0 ? "-" : newOwner)} epoch={e.Epoch} reason={reason}");
     }
 
@@ -209,14 +212,16 @@ public sealed partial class EntityRegistry
         child.UnseatedSinceMs = nowMs;
     }
 
-    private void DeleteGroup(Entity root, Snet2EntityDespawnReason reason, EntityOutboundBatch batch)
+    /// <param name="why">For the log, when it says more than the reason.</param>
+    private void DeleteGroup(Entity root, Snet2EntityDespawnReason reason, EntityOutboundBatch batch, string? why = null)
     {
-        foreach (Entity e in GroupOf(root)) Delete(e, reason, batch);
+        foreach (Entity e in GroupOf(root)) Delete(e, reason, batch, why);
     }
 
-    private void Delete(Entity e, Snet2EntityDespawnReason reason, EntityOutboundBatch batch)
+    private void Delete(Entity e, Snet2EntityDespawnReason reason, EntityOutboundBatch batch, string? why = null)
     {
         if (!_entities.Remove(e.NetId)) return;
+        Tell(Note("despawn", e, _peers.GetValueOrDefault(e.Owner))?.Text("why", why ?? reason.ToString()).Int("copies", e.Ready.Count(id => !Same(id, e.Owner))));
         Removed?.Invoke(e.NetId);
         foreach (string id in e.Scope) SendDespawn(e, id, reason, batch);
         if (e.Parent != 0 && _entities.TryGetValue(e.Parent, out Entity? parent))

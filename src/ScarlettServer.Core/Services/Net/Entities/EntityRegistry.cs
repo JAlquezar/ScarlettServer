@@ -56,6 +56,9 @@ public sealed partial class EntityRegistry
         public required string Id { get; init; }
         public int Bucket;
         public double X, Y, Z;
+        public double VelX, VelY, MeasuredX, MeasuredY;
+        public long MeasuredMs;
+        public double Speed => Math.Sqrt(VelX * VelX + VelY * VelY);
         public bool Capable, Offer, Accepted, IsBot;
         public uint SeatNetId;
         public int Seat = -1;
@@ -151,6 +154,7 @@ public sealed partial class EntityRegistry
                 PlayerExitMeters = Math.Min(_base.PlayerExitMeters, cap * 1.15),
                 AmbientEnterMeters = Math.Min(_base.AmbientEnterMeters, cap),
                 AmbientExitMeters = Math.Min(_base.AmbientExitMeters, cap * 1.15),
+                AmbientFarMeters = Math.Min(_base.AmbientFarMeters, cap),
             };
         }
     }
@@ -226,6 +230,12 @@ public sealed partial class EntityRegistry
     private static List<Snet2SeatOccupant> PedSeatList(Entity e) =>
         e.PedSeats.OrderBy(kv => kv.Key)
             .Select(kv => new Snet2SeatOccupant { Seat = (sbyte)kv.Key, OccupantKind = 1, EntityNetId = kv.Value }).ToList();
+
+    private void Show(Entity e, Peer viewer, EntityOutboundBatch batch)
+    {
+        SendCreate(e, viewer.Id, batch);
+        Tell(Note("create", e, viewer));
+    }
 
     private void SendCreate(Entity e, string playerId, EntityOutboundBatch batch)
     {

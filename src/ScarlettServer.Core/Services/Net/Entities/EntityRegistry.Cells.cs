@@ -16,12 +16,16 @@ public sealed partial class EntityRegistry
     private (int Bucket, int X, int Y) CellOf(int bucket, double x, double y) =>
         (bucket, (int)Math.Floor(x / _opt.CellSizeMeters), (int)Math.Floor(y / _opt.CellSizeMeters));
 
+    /// <summary>From the nearest place of the way of that player: at speed, a cell is taken before the game fills it.</summary>
     private double MetersToCell(Peer p, int cx, int cy)
     {
         double size = _opt.CellSizeMeters;
-        double dx = Math.Max(0, Math.Max(cx * size - p.X, p.X - (cx + 1) * size));
-        double dy = Math.Max(0, Math.Max(cy * size - p.Y, p.Y - (cy + 1) * size));
-        return Math.Sqrt(dx * dx + dy * dy);
+        return WayOf(p).Min(at =>
+        {
+            double dx = Math.Max(0, Math.Max(cx * size - at.X, at.X - (cx + 1) * size));
+            double dy = Math.Max(0, Math.Max(cy * size - at.Y, at.Y - (cy + 1) * size));
+            return Math.Sqrt(dx * dx + dy * dy);
+        });
     }
 
     private double MetersToCenter(Peer p, int cx, int cy)
@@ -38,16 +42,20 @@ public sealed partial class EntityRegistry
             {
                 if (!_peers.TryGetValue(kv.Value, out Peer? holder) || !holder.CanSimulate || holder.Bucket != kv.Key.Bucket
                     || MetersToCell(holder, kv.Key.X, kv.Key.Y) > _opt.CellKeepMeters)
+                {
                     _cells.Remove(kv.Key);
+                    NoteCell("leave", kv.Key, kv.Value);
+                }
             }
             int span = (int)Math.Ceiling(_opt.CellTakeMeters / _opt.CellSizeMeters);
             var free = new Dictionary<(int Bucket, int X, int Y), (double Meters, string Id)>();
             foreach (Peer p in _peers.Values.Where(p => p.CanSimulate).OrderBy(p => p.Id, StringComparer.Ordinal))
             {
-                (int bucket, int px, int py) = CellOf(p.Bucket, p.X, p.Y);
-                for (int cx = px - span; cx <= px + span; cx++)
+                var way = WayOf(p).Select(at => CellOf(p.Bucket, at.X, at.Y)).ToList();
+                int bucket = p.Bucket;
+                for (int cx = way.Min(c => c.Item2) - span; cx <= way.Max(c => c.Item2) + span; cx++)
                 {
-                    for (int cy = py - span; cy <= py + span; cy++)
+                    for (int cy = way.Min(c => c.Item3) - span; cy <= way.Max(c => c.Item3) + span; cy++)
                     {
                         if (_cells.ContainsKey((bucket, cx, cy)) || MetersToCell(p, cx, cy) > _opt.CellTakeMeters) continue;
                         double meters = MetersToCenter(p, cx, cy);
@@ -55,10 +63,17 @@ public sealed partial class EntityRegistry
                     }
                 }
             }
-            foreach (var kv in free) _cells[kv.Key] = kv.Value.Id;
+            foreach (var kv in free)
+            {
+                _cells[kv.Key] = kv.Value.Id;
+                NoteCell("take", kv.Key, kv.Value.Id);
+            }
         }
         foreach (Peer p in _peers.Values) SendRules(p, batch);
     }
+
+    private void NoteCell(string what, (int Bucket, int X, int Y) cell, string holder) =>
+        Tell(Journal?.Begin("cell", what).Id("who", holder).Int("cx", cell.X).Int("cy", cell.Y));
 
     /// <summary>Tells a client the mode and its cells. Repeats nothing that has not changed.</summary>
     private void SendRules(Peer p, EntityOutboundBatch batch)

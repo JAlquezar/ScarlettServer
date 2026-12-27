@@ -23,6 +23,7 @@ public sealed partial class EntityRegistry
                 ForgetView(p);
                 p.Bucket = u.Bucket;
             }
+            Measure(p, u.X, u.Y, nowMs);
             p.X = u.X; p.Y = u.Y; p.Z = u.Z;
             p.Offer = u.Offer;
             p.Capable = u.Capable || p.Accepted;

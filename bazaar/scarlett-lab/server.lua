@@ -1,0 +1,157 @@
+-- Scarlett Lab (Apache-2.0). Keeps the answers and writes the report.
+local sessions = {}  -- player -> { name, list, at, answers = { id -> { result, words, notes } }, car }
+local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start' }
+
+local function tell(player, key, ...) TriggerClientEvent('scarlett-lab:tell', player, key, ...) end
+
+local function word(key, ...)
+    return ((Texts[GetConvar('scarlett_language', 'en')] or Texts.en)[key] or Texts.en[key]):format(...)
+end
+
+-- Why a test cannot be done now, or nil.
+local function missing(test)
+    if test.needs and GetResourceState(test.needs) ~= 'started' then return word('needs', test.needs) end
+    if test.two and #GetPlayers() < 2 then return word('needs_two') end
+end
+
+local function clean(session)
+    if session.car and DoesEntityExist(session.car) then DeleteEntity(session.car) end
+    session.car = nil
+end
+
+local function cell(text) return (text:gsub('[%c|]', ' ')) end
+
+-- One report for each time. True and its name when it could be written, and how many answers of each there are.
+local function report(session, part)
+    local count = { yes = 0, no = 0, skip = 0 }
+    local lines = { '# ' .. word('report'), '', '- ' .. word('report_when', os.date('%Y-%m-%d %H:%M')),
+        '- ' .. word('report_server', GetConvar('sv_hostname', '?'), GetConvar('scarlett_version', '?')), '- ' .. word('report_who', session.name), '' }
+    if part then lines[#lines + 1] = word('report_part') .. '\n' end
+    lines[#lines + 1] = word('report_head')
+    lines[#lines + 1] = '|---|---|---|---|'
+    for _, test in ipairs(Tests) do
+        local answer = session.answers[test.id] or { notes = {} }
+        local why = not answer.result and missing(test)
+        if answer.result then count[answer.result] = count[answer.result] + 1 end
+        lines[#lines + 1] = ('| %s | %s | %s | %s |'):format(test.id, word(answer.result or (why and 'impossible') or 'later'), cell(answer.words or why or ''), cell(table.concat(answer.notes, '; ')))
+    end
+    if count.yes + count.no + count.skip == 0 then return nil, nil, count end
+    local file = ('reports/%s_%s.md'):format(os.date('%Y-%m-%d_%H%M%S'), session.number)
+    local ok = SaveResourceFile(GetCurrentResourceName(), file, table.concat(lines, '\n') .. '\n', -1)
+    if ok then print(('%s: %d yes, %d no, %d skipped. %s'):format(session.name, count.yes, count.no, count.skip, file)) end
+    return ok, file, count
+end
+
+local function finish(player)
+    local session = sessions[player]
+    sessions[player] = nil
+    clean(session)
+    TriggerClientEvent('scarlett-lab:show', player, nil)
+    local ok, file, count = report(session, session.at <= #session.list)
+    if ok == nil then tell(player, 'nothing')
+    elseif ok then tell(player, 'saved', count.yes, count.no, count.skip, file)
+    else tell(player, 'not_saved') end
+end
+
+local function note(player, key, ...)
+    local session = sessions[player]
+    local test = session.list[session.at]
+    local answer = session.answers[test.id] or { notes = {} }
+    session.answers[test.id] = answer
+    if #answer.notes < 6 then answer.notes[#answer.notes + 1] = word(key, ...) end
+end
+
+-- What a test needs from the server.
+local prepare = {}
+
+function prepare.car(player, session)
+    local ped = GetPlayerPed(player)
+    local at, side = GetEntityCoords(ped), math.rad(GetEntityHeading(ped))
+    local car = CreateVehicle(Config.car, at.x + math.cos(side) * 4.0, at.y + math.sin(side) * 4.0, at.z + 0.5, GetEntityHeading(ped), true, true)
+    if car == 0 then note(player, 'car_failed') return tell(player, 'car_failed') end
+    SetVehicleNumberPlateText(car, 'LAB')
+    session.car = car
+end
+
+local function show(player)
+    local session = sessions[player]
+    clean(session)
+    local test = session.list[session.at]
+    if not test then return finish(player) end
+    TriggerClientEvent('scarlett-lab:show', player, session.at, #session.list, test.id)
+    if prepare[test.id] then prepare[test.id](player, session) end
+end
+
+local orders = {}
+
+function orders.start(player, id)
+    if sessions[player] then return tell(player, 'already') end
+    local list, names, from = {}, {}, 1
+    for i, test in ipairs(Tests) do
+        names[i] = test.id
+        if not missing(test) then
+            list[#list + 1] = test
+            if test.id == id then from = #list end
+        end
+    end
+    if id ~= '' and list[from].id ~= id then return tell(player, 'no_test', id:sub(1, 24), table.concat(names, ', ')) end
+    sessions[player] = { name = GetPlayerName(player), number = player, list = list, at = from, answers = {} }
+    show(player)
+end
+
+local function answer(result)
+    return function(player, words)
+        local session = sessions[player]
+        local id = session.list[session.at].id
+        local one = session.answers[id] or { notes = {} }
+        one.result, one.words = result, words:sub(1, 300)
+        session.answers[id] = one
+        session.at = session.at + 1
+        show(player)
+    end
+end
+
+orders.yes, orders.no, orders.skip = answer('yes'), answer('no'), answer('skip')
+
+function orders.back(player)
+    sessions[player].at = math.max(1, sessions[player].at - 1)
+    show(player)
+end
+
+orders.stop = finish
+
+RegisterCommand('lab', function(player, args)
+    if player == 0 then return print('/lab is for the players') end
+    local name = (args[1] or ''):lower()
+    local order = orders[SAME[name] or name]
+    if not order then return tell(player, 'help') end
+    if order ~= orders.start and not sessions[player] then return tell(player, 'not_started') end
+    order(player, table.concat(args, ' ', 2))
+end, true)
+
+-- What the game of the player noticed by itself: only the known words, and only of the test that is on.
+local NOTES = { key_came = true, page_pressed = true, page_taken = true, zone_in = true, zone_out = true, thing_failed = true, person_failed = true, no_clothes = true, failed = true }
+
+RegisterNetEvent('scarlett-lab:note', function(id, key, words)
+    local player = tonumber(source)
+    local session = sessions[player]
+    local test = session and session.list[session.at]
+    if test and test.id == id and NOTES[key] then note(player, key, type(words) == 'string' and words:sub(1, 200) or '') end
+end)
+
+AddEventHandler('playerDropped', function()
+    local player = tonumber(source)
+    local session = sessions[player]
+    if not session then return end
+    sessions[player] = nil
+    clean(session)
+    report(session, true)
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    for _, session in pairs(sessions) do
+        clean(session)
+        report(session, true)
+    end
+end)

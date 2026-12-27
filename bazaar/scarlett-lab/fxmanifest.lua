@@ -1,0 +1,15 @@
+fx_version 'cerulean'
+game 'gta6'
+scarlett_dialect 'fivem'
+
+name 'scarlett-lab'
+author 'Scarlett'
+description 'Goes with you through what has to be looked at inside of the game, one thing after another, and writes a report'
+version '1.0.0'
+license 'Apache-2.0'
+
+shared_scripts { 'config.lua', 'tests.lua', 'texts.lua' }
+server_script 'server.lua'
+client_script 'client.lua'
+ui_page 'html/index.html'
+file 'html/index.html'

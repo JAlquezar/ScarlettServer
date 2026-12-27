@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Scarlett Lab (Apache-2.0) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scarlett Lab</title>
+<style>
+  /* On the root, a dark scheme would paint a background over the game. */
+  body { color-scheme: dark; margin: 0; height: 100vh; display: grid; place-items: center; overflow: hidden; font: 17px/1.45 "Segoe UI", sans-serif; color: #f2f4f8; background: transparent; user-select: none; }
+  body:not(.open) main { display: none; }
+  main { width: min(460px, 80vw); box-sizing: border-box; padding: 26px 28px; background: rgba(16, 20, 28, .94); border-top: 4px solid #e23b4e; border-radius: 4px; }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+  p { margin: 0 0 20px; color: #bcc3d0; }
+  button { width: 100%; padding: 12px; font: inherit; color: #fff; background: #a8283a; border: 0; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #c33147; }
+  button:focus-visible { outline: 2px solid #ff9aa8; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main><h1 id="title"></h1><p id="words"></p><button id="button"></button></main>
+<script>
+  const at = id => document.getElementById(id);
+  addEventListener('message', ({ data }) => {
+    document.body.classList.toggle('open', data.open === true);
+    for (const id of ['title', 'words', 'button']) at(id).textContent = data[id] || '';
+    if (data.open) at('button').focus();
+  });
+  at('button').addEventListener('click', () => fetch(`https://${GetParentResourceName()}/pressed`, { method: 'POST', body: '{}' }));
+</script>
+</body>
+</html>

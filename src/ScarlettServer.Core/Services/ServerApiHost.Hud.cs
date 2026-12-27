@@ -20,6 +20,7 @@ public sealed partial class ServerApiHost
             ("onesync", "on", true),
             ("gamename", "gta6", true),
             ("scarlett_language", I18n.CurrentCode, true),
+            ("scarlett_version", CurrentServerVersion, true),
             (GameFunctionOption.Convar, GameFunctionOption.Normalize(_config.Natives), true),
             (GameFunctionOption.OffConvar, _config.NativesOff, true),
             (PvpService.Setting, PvpService.NameOf(Pvp.Rule), true),

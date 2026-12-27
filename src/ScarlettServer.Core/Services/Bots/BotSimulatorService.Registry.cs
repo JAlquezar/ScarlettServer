@@ -186,8 +186,22 @@ public sealed partial class BotSimulatorService
         return to > from ? (from, to) : (from, from);
     }
 
+    /// <summary>A player took its car: it goes on foot for a while, and then it comes with another one.</summary>
+    private static bool Robbed(BotWorker w, ServerApiHost apiHost, long nowMs)
+    {
+        if (w.RegistryOn && w.Driver.Car != 0 && !w.Driver.OwnsCar)
+        {
+            w.Driver.ForgetCar();
+            w.Drive.Forget();
+            (w.Settled, w.PhaseSinceMs) = (false, nowMs + NextHandoffMs);
+            apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' lost its car to a player. It brings another one in {NextHandoffMs / 1000} seconds.");
+        }
+        return nowMs < w.PhaseSinceMs;
+    }
+
     private BotPose StepDrive(BotWorker w, Target who, ServerApiHost apiHost, long nowMs, double dt)
     {
+        if (Robbed(w, apiHost, nowMs)) return FollowOnFoot(w, who, dt);
         if (!TakePlace(w, who, boarded: false, apiHost, nowMs)) return FollowOnFoot(w, who, dt);
         if (w.Drive.Road is { } road)
         {
@@ -200,6 +214,7 @@ public sealed partial class BotSimulatorService
 
     private BotPose StepPickup(BotWorker w, Target who, ServerApiHost apiHost, long nowMs, double dt)
     {
+        if (Robbed(w, apiHost, nowMs)) return FollowOnFoot(w, who, dt);
         bool boarded = CarOf(w) != 0 && who.State?.VehicleNetId == CarOf(w);
         if (!TakePlace(w, who, boarded, apiHost, nowMs)) return FollowOnFoot(w, who, dt);
         // Nobody inside: it brakes and waits where it is, and goes on from there.

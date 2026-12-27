@@ -40,6 +40,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"TrafficLimit -> {config.TrafficLimit} shared cars for each game");
                 return true;
 
+            case "carsteal":
+                if (arg.Length > 0) Change(() => config.CarTheft = IsOn(arg));
+                Report($"CarTheft -> {(config.CarTheft ? "ON" : "OFF")}");
+                return true;
+
             case "worldlog":
                 if (arg.Length > 0) Change(() => config.WorldLog = IsOn(arg));
                 Report($"WorldLog -> {apiHost.WorldLog.Format()}");

@@ -14,6 +14,16 @@ public sealed partial class EntityRegistry
             if (!TryActor(playerId, out Peer p) || !p.CanSimulate || !p.Claims.TryTake(nowMs, _opt.ClaimsPerSecond)
                 || !_entities.TryGetValue(claim.NetId, out Entity? e) || e.Bucket != p.Bucket)
                 return batch;
+            if (claim.Reason == Snet2OwnerClaimReason.Steal)
+            {
+                string? no = Steal(e, p, nowMs, batch);
+                Tell(Note("steal", e, p)?.Text("why", no ?? "yes"));
+                if (no is null) return batch;
+                Log?.Invoke($"steal net=0x{e.NetId:x8} by={p.Id} refused: {no}");
+                p.LastDeniedMs = 0;
+                Deny(e, p, nowMs, batch);
+                return batch;
+            }
             if (Same(e.Owner, p.Id)) return batch;
 
             bool wheelTaken = e.HasDriver || e.PedSeats.ContainsKey(0);

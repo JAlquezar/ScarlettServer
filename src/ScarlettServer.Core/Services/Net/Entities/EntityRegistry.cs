@@ -24,6 +24,8 @@ public sealed partial class EntityRegistry
         public string Creator = "";
         public string Owner = "";
         public string LastDriver = "";
+        public string Thief = "", Robbed = "";
+        public long StolenMs;
         public uint Epoch = 1;
         public uint Sequence;
         public long OwnerSinceMs;
@@ -65,7 +67,7 @@ public sealed partial class EntityRegistry
         public int Wanted;
         public uint MoveSequence;
         public uint OtherVehicleNetId;
-        public long LastDeniedMs, SilentUntilMs;
+        public long LastDeniedMs, SilentUntilMs, HeardMs;
         public string SentRules = "";
         public double SeesTo;
         public string? Watched;

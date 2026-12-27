@@ -63,6 +63,14 @@ public sealed record EntityRegistryOptions
     public int FailedRetryMs { get; init; } = 60_000;
     public int UnseatedPedMs { get; init; } = 5000;
 
+    /// <summary>Metres per second. Nobody is pulled out of a car that goes faster.</summary>
+    public double StealMostSpeed { get; init; } = 6;
+    /// <summary>How long the wheel waits for whoever takes it, and how long whoever drove has to get out.</summary>
+    public int StealHoldMs { get; init; } = 8000;
+    public int GetOutMs { get; init; } = 4000;
+    /// <summary>In the fifth game a player whose network went down kept the wheel for 25 seconds.</summary>
+    public int SeatSilentMs { get; init; } = 5000;
+
     /// <summary>A game asks for 12 vehicles and 12 of those inside every 0.4 seconds, and every 0.25 at speed.</summary>
     public int SpawnsPerSecond { get; init; } = 100;
     public int ClaimsPerSecond { get; init; } = 10;

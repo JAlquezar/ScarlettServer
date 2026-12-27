@@ -159,6 +159,7 @@ public static class ServerLogExporter
             src.SyncHzCars,
             src.SyncHzTraffic,
             src.TrafficLimit,
+            src.CarTheft,
             src.ClientScripts,
             src.Nui,
             src.Dialects,

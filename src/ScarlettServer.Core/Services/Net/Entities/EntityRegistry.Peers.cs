@@ -24,6 +24,7 @@ public sealed partial class EntityRegistry
                 p.Bucket = u.Bucket;
             }
             Measure(p, u.X, u.Y, nowMs);
+            p.HeardMs = nowMs;
             p.X = u.X; p.Y = u.Y; p.Z = u.Z;
             p.Offer = u.Offer;
             p.Capable = u.Capable || p.Accepted;
@@ -115,6 +116,7 @@ public sealed partial class EntityRegistry
             return;
         }
 
+        if (vehicle is not null && KeptForThief(vehicle, p, seat, nowMs, batch)) return;
         bool sameVehicle = vehicle is not null && p.SeatNetId == vehicle.NetId;
         LeaveSeat(p);
         if (vehicle is null) return;
@@ -122,6 +124,7 @@ public sealed partial class EntityRegistry
         // After a cut the car went on in the driver's game: nobody else used it, so its position is the good one.
         bool ownCar = seat == 0 && vehicle.Players.Count == 0 && Same(vehicle.LastDriver, p.Id);
         bool tooFar = !sameVehicle && !ownCar && Distance(vehicle, p) > _opt.SeatReachMeters;
+        if (!foreignWheel && !tooFar) FreeSilentSeat(vehicle, seat, nowMs);
         if (foreignWheel || tooFar || vehicle.Players.ContainsKey(seat))
         {
             Deny(vehicle, p, nowMs, batch);

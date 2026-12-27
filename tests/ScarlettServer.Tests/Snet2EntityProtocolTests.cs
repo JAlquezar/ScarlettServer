@@ -18,6 +18,7 @@ public sealed class Snet2EntityProtocolTests
         Assert.Equal(0x1A, (byte)Snet2Tag.EntitySnapshot);
         Assert.Equal(0x1B, (byte)Snet2Tag.OwnerClaimReq);
         Assert.Equal(0x1C, (byte)Snet2Tag.OwnerTransfer);
+        Assert.Equal((5, 9), ((byte)Snet2OwnerClaimReason.Steal, (byte)Snet2OwnerTransferReason.Stolen));
         Assert.Equal(0x1D, (byte)Snet2Tag.EntityRules);
         Assert.Equal(0x1E, (byte)Snet2Tag.EntityState);
         Assert.Equal(0x1F, (byte)Snet2Tag.EntityDamage);

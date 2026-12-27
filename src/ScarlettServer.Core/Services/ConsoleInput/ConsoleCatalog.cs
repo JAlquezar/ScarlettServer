@@ -67,6 +67,7 @@ public static class ConsoleCatalog
             [Choice("synchz", Explained("synchz", "low", "normal", "high", "max")).Maybe()],
             [Choice("synchzpart", Explained("synchz", "foot", "cars", "traffic")), Number("hz", SyncRates.Least, SyncRates.Most)]),
         new("trafficlimit", [Number("cars", 16, 110).Maybe()]),
+        new("carsteal", [OnOff().Maybe()]),
         new("netstats", None),
         new("worldlog", [OnOff().Maybe()]),
         new("areahost", None),

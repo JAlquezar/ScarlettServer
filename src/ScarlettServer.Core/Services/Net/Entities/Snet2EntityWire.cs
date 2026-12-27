@@ -38,6 +38,8 @@ public enum Snet2OwnerClaimReason : byte
     Script = 3,
     /// <summary>A car that is about to hit it: whoever drives simulates the crash.</summary>
     Impact = 4,
+    /// <summary>The wheel of somebody who drives it: whoever asks pulls them out.</summary>
+    Steal = 5,
 }
 
 public enum Snet2OwnerTransferReason : byte
@@ -53,6 +55,8 @@ public enum Snet2OwnerTransferReason : byte
     Adopted = 7,
     /// <summary>The owner is connected but stopped sending poses.</summary>
     OwnerSilent = 8,
+    /// <summary>Another player takes it by force: whoever is at the wheel gets out.</summary>
+    Stolen = 9,
 }
 
 /// <summary>What the registry takes care of. Each mode includes the previous ones.</summary>

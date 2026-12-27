@@ -76,6 +76,8 @@ public sealed class ServerConfig
     public int SyncHzTraffic { get; set; } = ScarlettServer.Services.Net.SyncRates.Normal.Traffic;
     /// <summary>Cars of the traffic that one game gives to the others, at most. See /trafficlimit.</summary>
     public int TrafficLimit { get; set; } = ScarlettServer.Services.Net.EntityRegistryOptions.NormalTraffic;
+    /// <summary>Holding the key to get in beside the car of another player takes it from them. See /carsteal.</summary>
+    public bool CarTheft { get; set; } = true;
     /// <summary>Resources run in the new engine, also in the game of each player. See /clientscripts.</summary>
     public bool ClientScripts { get; set; } = true;
     /// <summary>The pages of the resources (NUI): on, window (never inside the frame of the game) or off. See /nui.</summary>

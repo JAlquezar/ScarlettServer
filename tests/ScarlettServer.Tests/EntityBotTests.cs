@@ -142,6 +142,29 @@ public sealed partial class EntityBotTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>So that somebody alone can try it: the bot gets out, walks, and brings another car later.</summary>
+    [Fact]
+    public async Task ABotLetsItsCarBeTaken()
+    {
+        (UdpTestServer srv, Person me) = await Enter("all");
+        await using (srv)
+        {
+            ConsoleCommandProcessor.TryExecute("/bot drive", srv.Host, srv.Config);
+            EntityView v = null!;
+            await me.Run(() => CarOf(me, "scarlett-bot-1") is { Ready: true } c && srv.Relay.Entities.TryGet(c.NetId, out v) && v.Players.ContainsKey(0), 10_000);
+            uint car = v.NetId;
+            (me.X, me.Y) = (v.X + 2, v.Y);
+            await me.For(2500);
+            me.Entities.Claim(car, Snet2OwnerClaimReason.Steal);
+            await me.Run(() => me.Entities.Owns(car), 3000);
+            (me.Car, me.Seat) = (car, 0);
+            await me.Run(() => srv.Relay.Entities.TryGet(car, out v) && v.Players.TryGetValue(0, out string? who) && who != "scarlett-bot-1", 3000);
+            await me.For(1500);
+            Assert.Equal(-1, srv.Host.Bot.GetActiveBots()[0].ActiveSeat);
+            Assert.True(me.Entities.Owns(car));
+        }
+    }
+
     [Fact]
     public async Task Mirror_ShowsMeACopyOfMyTraffic()
     {

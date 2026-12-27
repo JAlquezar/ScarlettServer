@@ -1456,7 +1456,7 @@
               </Border.Effect>
               <StackPanel Orientation="Horizontal">
                 <Ellipse x:Name="ToastDot" Width="8" Height="8" Fill="{StaticResource Ok}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock x:Name="TxtToastMsg" Text="Ready." FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                <TextBlock x:Name="TxtToastMsg" Text="Ready." MaxWidth="560" TextWrapping="Wrap" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
               </StackPanel>
             </Border>
           </Grid>

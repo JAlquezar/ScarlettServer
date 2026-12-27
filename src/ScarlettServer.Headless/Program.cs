@@ -26,7 +26,11 @@ public static class Program
         }
 
         if (opts.CheckUpdateOnly)
-            return (await ServerUpdater.CheckFromConsoleAsync(ServerConfigStore.Load(opts.ConfigPath).MasterServerUrl)).Code;
+        {
+            ServerConfig cfg = ServerConfigStore.Load(opts.ConfigPath);
+            I18n.Apply(cfg.Language);
+            return (await ServerUpdater.CheckFromConsoleAsync(cfg.MasterServerUrl)).Code;
+        }
 
         if (opts.ValidateResourcesOnly)
         {

@@ -369,6 +369,11 @@
     "str.srv.update_win_downloading_fmt": "Descargando {0}",
     "str.srv.update_win_installing_fmt": "Instalando {0}. Se abrirá solo.",
     "str.srv.update_win_skip": "Abrir sin actualizar",
+    "str.srv.update_why_offline": "sin conexión con GitHub",
+    "str.srv.update_why_status_fmt": "GitHub ha respondido {0}",
+    "str.srv.update_why_timeout": "GitHub tarda demasiado en responder",
+    "str.srv.update_why_empty": "GitHub no ha dicho qué versión hay",
+    "str.srv.update_why_stalled_fmt": "la descarga lleva {0} segundos parada",
     "str.srv.update_confirm_running_fmt": "El servidor está activo. Se descargará {0} (actual: {1}), se avisará y desconectará limpiamente a los jugadores y el host se reiniciará.\n\n¿Continuar?",
 
     "str.srv.tour_replay_btn": "Repetir guía interactiva",

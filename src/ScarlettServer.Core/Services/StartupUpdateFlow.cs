@@ -69,11 +69,12 @@ public sealed class StartupUpdateFlow(
         }
         catch (OperationCanceledException) when (!skip.IsCancellationRequested)
         {
-            return new HostUpdateCheck(UpdateCheckState.Unreachable, null, "timeout");
+            return new HostUpdateCheck(UpdateCheckState.Unreachable, null, ServerUpdater.TimeoutReason);
         }
     }
 
-    private async Task<string> InstallAsync(HostReleaseInfo release, IProgress<StartupUpdateStep> steps, CancellationToken skip)
+    /// <summary>Downloads and installs, giving up if the download stops. Returns the program to start.</summary>
+    public async Task<string> InstallAsync(HostReleaseInfo release, IProgress<StartupUpdateStep> steps, CancellationToken skip)
     {
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(skip);
         stall.CancelAfter(StallLimit);
@@ -90,7 +91,7 @@ public sealed class StartupUpdateFlow(
         }
         catch (OperationCanceledException) when (!skip.IsCancellationRequested)
         {
-            throw new TimeoutException($"{StallLimit.TotalSeconds:0} s without receiving data");
+            throw new TimeoutException(I18n.F("str.srv.update_why_stalled_fmt", (int)StallLimit.TotalSeconds));
         }
     }
 

@@ -81,6 +81,7 @@ public partial class MainWindow
         ToastBanner.BorderBrush = (Brush)FindResource(isError ? "Err" : "ScarletBorder");
         ToastBanner.Visibility = Visibility.Visible;
         _toastTimer.Stop();
+        _toastTimer.Interval = TimeSpan.FromSeconds(isError ? 9 : 3.5);  // an error takes longer to read
         _toastTimer.Start();
     }
 

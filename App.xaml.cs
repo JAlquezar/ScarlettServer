@@ -94,6 +94,7 @@ public partial class App : Application
         try
         {
             _headlessHost = new HeadlessServerHost(opts);
+            I18n.Apply(_headlessHost.Config.Language);
             _headlessHost.Start(opts.WithBot, Console.WriteLine);
             Console.WriteLine($"[headless] ScarlettServer {ServerUpdater.CurrentTag} ready on {_headlessHost.ApiHost.BoundPrefix} ({_headlessHost.Config.Visibility}, {_headlessHost.Config.TransportMode})");
             _ = _headlessHost.WatchUpdatesAsync(Console.WriteLine, _closing.Token);
@@ -109,7 +110,9 @@ public partial class App : Application
     {
         try
         {
-            (int code, HostReleaseInfo? release) = await ServerUpdater.CheckFromConsoleAsync(ServerConfigStore.Load(configPath).MasterServerUrl);
+            ServerConfig cfg = ServerConfigStore.Load(configPath);
+            I18n.Apply(cfg.Language);
+            (int code, HostReleaseInfo? release) = await ServerUpdater.CheckFromConsoleAsync(cfg.MasterServerUrl);
             if (release is null || !opts.AutoUpdate)
                 return code;
 

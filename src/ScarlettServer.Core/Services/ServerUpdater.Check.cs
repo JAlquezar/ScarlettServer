@@ -20,14 +20,14 @@ public static partial class ServerUpdater
     public static async Task<HostUpdateCheck> CheckAsync(string? hubUrl, CancellationToken ct, HttpClient? http = null)
     {
         http ??= ApiHttp;
-        (HostReleaseInfo? release, string reason) = await AskAsync("GitHub", () => FetchFromGitHubAsync(http, ct), ct);
+        (HostReleaseInfo? release, string reason) = await AskAsync(() => FetchFromGitHubAsync(http, ct), ct);
         if (release is null)
-            (release, _) = await AskAsync("GitHub", () => FetchFromPageAsync(http, ct), ct);
+            (release, _) = await AskAsync(() => FetchFromPageAsync(http, ct), ct);
         if (release is null)
         {
             string? hub = NormalizeHubUrl(string.IsNullOrWhiteSpace(hubUrl) ? DefaultMasterHubUrl : hubUrl);
             if (hub is not null)
-                (release, _) = await AskAsync("hub", () => FetchFromHubAsync(http, hub, ct), ct);
+                (release, _) = await AskAsync(() => FetchFromHubAsync(http, hub, ct), ct);
         }
 
         if (release is null)
@@ -35,24 +35,26 @@ public static partial class ServerUpdater
         return new HostUpdateCheck(release.IsNewer ? UpdateCheckState.Available : UpdateCheckState.UpToDate, release, "");
     }
 
-    private static async Task<(HostReleaseInfo? Release, string Reason)> AskAsync(string who, Func<Task<HostReleaseInfo?>> ask, CancellationToken ct)
+    public static string TimeoutReason => I18n.T("str.srv.update_why_timeout");
+
+    private static async Task<(HostReleaseInfo? Release, string Reason)> AskAsync(Func<Task<HostReleaseInfo?>> ask, CancellationToken ct)
     {
         try
         {
             HostReleaseInfo? release = await ask();
-            return (release, release is null ? $"{who}: no release" : "");
+            return (release, release is null ? I18n.T("str.srv.update_why_empty") : "");
         }
         catch (HttpRequestException ex)
         {
-            return (null, ex.StatusCode is { } code ? $"{who}: {(int)code}" : $"{who}: {ex.Message}");
+            return (null, ex.StatusCode is { } code ? I18n.F("str.srv.update_why_status_fmt", (int)code) : I18n.T("str.srv.update_why_offline"));
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return (null, $"{who}: timeout");
+            return (null, TimeoutReason);
         }
         catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException)
         {
-            return (null, $"{who}: {ex.Message}");
+            return (null, I18n.T("str.srv.update_why_empty"));
         }
     }
 

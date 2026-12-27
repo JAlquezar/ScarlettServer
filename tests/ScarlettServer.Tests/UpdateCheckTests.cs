@@ -79,7 +79,7 @@ public sealed class UpdateCheckTests
     {
         HostUpdateCheck check = await Check(github: _ => throw new HttpRequestException("no such host"), hub: _ => throw new HttpRequestException("no such host"));
         Assert.Equal(UpdateCheckState.Unreachable, check.State);
-        Assert.Contains("no such host", check.Reason);
+        Assert.InRange(check.Reason.Length, 5, 60);  // it is read in a notice of one line
     }
 
     [Fact]

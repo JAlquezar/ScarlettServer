@@ -18,7 +18,7 @@ public static partial class ServerUpdater
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(25));
         HostUpdateCheck found;
         try { found = await CheckAsync(hubUrl, limit.Token); }
-        catch (OperationCanceledException) { found = new HostUpdateCheck(UpdateCheckState.Unreachable, null, "timeout"); }
+        catch (OperationCanceledException) { found = new HostUpdateCheck(UpdateCheckState.Unreachable, null, TimeoutReason); }
 
         switch (found.State)
         {

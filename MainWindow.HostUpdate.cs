@@ -55,11 +55,11 @@ public partial class MainWindow
         }
     }
 
-    private void ShowUnreachable(string reason, bool toast = true)
+    private void ShowUnreachable(string reason)
     {
         string text = I18n.F("str.srv.update_unreachable_fmt", reason);
         SetUpdateStatus(text, "Warn");
-        if (toast) ShowToast(text, isError: true);
+        ShowToast(text, isError: true);
         AppendLog($"[updater] could not check for updates ({reason}).");
     }
 
@@ -122,7 +122,7 @@ public partial class MainWindow
         {
             // Another check took its place, or this one ran out of time.
             if (ReferenceEquals(mine, _hostUpdateCts) && !silent)
-                ShowUnreachable("timeout");
+                ShowUnreachable(ServerUpdater.TimeoutReason);
         }
         finally
         {
@@ -186,17 +186,17 @@ public partial class MainWindow
             BarHostUpdate.Value = 0;
         }
 
-        var log = new Progress<string>(AppendLog);
-        var progress = new Progress<double>(v =>
+        var steps = new Progress<StartupUpdateStep>(step =>
         {
             if (BarHostUpdate is not null)
-                BarHostUpdate.Value = Math.Clamp(v, 0.0, 1.0);
+                BarHostUpdate.Value = step.Fraction;
         });
+        AppendLog($"[updater] downloading {release.Tag}...");
 
         try
         {
             CancellationToken ct = _hostUpdateCts.Token;
-            string updatedExe = await Task.Run(() => ServerUpdater.DownloadAndApplyAsync(release, log, progress, ct));
+            string updatedExe = await Task.Run(() => ServerUpdater.StartupFlow(_config.MasterServerUrl).InstallAsync(release, steps, ct));
             bool wasRunning = _apiHost.IsRunning;
 
             if (wasRunning)

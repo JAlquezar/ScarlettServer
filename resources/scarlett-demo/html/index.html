@@ -5,8 +5,9 @@
 <meta charset="utf-8">
 <title>Scarlett: demostración</title>
 <style>
-  :root { color-scheme: dark; font: 16px/1.45 "Segoe UI", sans-serif; }
-  body { margin: 0; height: 100vh; overflow: hidden; color: #f4eef0; background: transparent; user-select: none; }
+  :root { font: 16px/1.45 "Segoe UI", sans-serif; }
+  /* On the root, a dark scheme would paint a background over the game. */
+  body { color-scheme: dark; margin: 0; height: 100vh; overflow: hidden; color: #f4eef0; background: transparent; user-select: none; }
   body:not(.open) main { display: none; }
   main { position: absolute; left: 6vw; top: 50%; width: 400px; transform: translateY(-50%); padding: 26px 28px; box-sizing: border-box;
          background: rgba(20, 13, 17, .9); border-left: 4px solid #e8384f; border-radius: 4px 14px 14px 4px; }

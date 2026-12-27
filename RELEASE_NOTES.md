@@ -1,40 +1,40 @@
-# Scarlett Server v2.7.0
+# Scarlett Server v2.8.0
 
-El servidor se pone al día solo al abrirlo. Úsalo con Scarlett Launcher v2.6.2 o v2.6.3: la partida no cambia.
+Un bazar de recursos ya revisados: se instalan con un clic y tus jugadores los reciben al entrar. Úsalo con Scarlett Launcher v2.6.2 o v2.6.3: la partida no cambia.
 
 ## Nuevo
 
-- **Actualización al abrir:** una ventana con barra busca la versión nueva, la descarga, la comprueba con SHA-256, la instala y abre el panel. Si no hay red o algo falla, se abre la versión que tenías y te dice por qué. "Abrir sin actualizar" la salta.
-- **Aviso cada 30 minutos** con el programa abierto. Solo avisa: nunca corta una partida.
-- **El servidor vuelve a arrancar solo** si estaba en marcha cuando pulsaste "Actualizar ahora".
-- **Servidores sin ventana:** la consola avisa de las versiones nuevas, y `ScarlettServer.Headless --check-update` lo pregunta en el momento.
+- **Página "Recursos"**, con lo que tienes instalado y el bazar. Cada ficha dice autor, licencia, versión y lo que no funciona en Scarlett.
+- **Instalar, actualizar y quitar con un clic**, sin reiniciar el servidor. Si un recurso necesita otro, se instala antes.
+- **Tus cambios se respetan.** Al actualizar se quedan los archivos que hayas tocado, y el nuevo se deja al lado. Al quitar un recurso se guarda una copia.
+- **Desde la consola:** `/bazaar`, `/bazaar install <nombre>`, `/bazaar update all` y `/bazaar remove <nombre>`.
+- **Un recurso que paras sigue parado** al reiniciar el servidor. Antes volvía a arrancar solo.
 
-## Arreglado
+## Qué conviene saber
 
-- **Decía "está actualizado" sin haber podido comprobarlo.** Ahora dice que no ha podido y el motivo. Además, si GitHub agota las consultas de tu conexión, lo mira por otra vía.
-- `--check-update` y `--auto-update` se quedaban colgados.
+- El catálogo lo sirve tu hub, que debe tener Scarlett Backend v0.8.0. Con uno anterior, la página lo dice.
+- Empieza con 20 recursos de la comunidad de VI:MP. "Compatible" quiere decir que arrancan sin errores en Scarlett. "Probado en partida" lo marca el dueño del hub, y hoy no lo tiene ninguno.
+- "Allow list" se instala parado: su lista empieza vacía y, en marcha, no dejaría entrar a nadie.
+- Antes de instalar se comprueban la firma del catálogo y el SHA-256 del paquete.
 
-## Cuándo no se instala solo
+## Si algo falla
 
-| Caso | Qué hace |
-|---|---|
-| Hay otro Scarlett Server abierto desde la misma carpeta | Avisa, para no tocar los archivos de una partida |
-| La versión la ofrece tu hub, no GitHub | Avisa y decides tú |
-| Has quitado la casilla de actualizaciones en Configuración | Ni instala ni avisa |
+Para el recurso en su ficha, o con `/resource stop <nombre>`.
 
 ## English
 
-- New: the server updates itself when you open it, with a progress bar. If there is no network or something fails, your installed version opens and tells you why.
-- New: while it is open it checks every 30 minutes and only tells you. It never interrupts a game.
-- New: if the server was running when you pressed "Update now", it starts again by itself.
-- Fixed: it said "up to date" when it had not been able to check.
-- Fixed: `--check-update` and `--auto-update` never finished.
+- New: a Resources page with a bazaar of reviewed resources. One click installs them and your players receive them when they join.
+- New: each card shows author, licence and what does not work yet in Scarlett.
+- New: updates keep the files that you changed, and removing a resource leaves a copy.
+- New: `/bazaar` does the same from the console, for servers without a window.
+- Changed: a resource that you stop stays stopped after a restart.
+- It needs a hub with Scarlett Backend v0.8.0. No resource is marked as tested in game yet.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 609 de 609 |
-| Ensayo real: una copia antigua se actualiza sola a la release publicada | Sí |
-| Validado en partida | No hace falta: la partida no cambia |
+| Tests automáticos | Sí, 646 de 646 |
+| Ensayo real: 20 recursos instalados desde un hub, arrancan sin errores y se descargan íntegros | Sí |
+| Validado en partida | Pendiente |

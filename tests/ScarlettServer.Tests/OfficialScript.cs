@@ -57,7 +57,7 @@ internal sealed class OfficialScript : IAsyncDisposable
     /// <summary>The player writes an order in the chat and waits for the answer with this key. Returns what came with it.</summary>
     public async Task<string> Ask(ScriptClient c, string order, string key)
     {
-        await Task.Delay(260);  // the scripts do not listen to somebody who writes without stopping
+        if (_id == "scarlett-garage") await Task.Delay(260);  // it does not listen to somebody who writes without stopping
         int before = c.Got.Count;
         c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: order));
         return await Hear(c, key, before);
@@ -69,6 +69,22 @@ internal sealed class OfficialScript : IAsyncDisposable
         try { await c.Until(() => Told().Any(t => t.Split('|')[0] == key), $"'{key}' was not said"); }
         catch (Exception ex) when (ex is not OperationCanceledException) { Assert.Fail($"'{key}' was not said, but: {string.Join(" / ", Told())}\n{string.Join("\n", Complaints)}"); }
         return Told().Last(t => t.Split('|')[0] == key);
+    }
+
+    /// <summary>The player drives a car, that goes where the test says. It tells its position as often as a game does.</summary>
+    public sealed class Driver
+    {
+        private uint _sequence = 1000;
+        public double X, Y;
+        public uint Car;
+
+        public Driver(OfficialScript s, ScriptClient c, string id, double x = 0, double y = 0)
+        {
+            (X, Y) = (x, y);
+            Car = s.Server.Relay.CreateScriptEntity("test", Snet2EntityKind.Vehicle, 0x1234567890ABCDEF, x, y, 0, 0, 0);
+            Assert.NotEqual(0u, Car);
+            c.Extra = () => [(UdpTestServer.Movement(id, ++_sequence, X, Y, car: Car), false)];
+        }
     }
 
     /// <summary>The arguments of an event, "bought|Emperor Sultan|1".</summary>

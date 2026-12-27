@@ -1,0 +1,17 @@
+-- Scarlett Races (Apache-2.0). Change what you want: when the resource is updated, your file stays.
+Config = {
+    -- 'auto' is the language of each player. Or 'en', or 'es', for everybody.
+    language = 'auto',
+    -- Meters between two points while a track is recorded, and how many it has.
+    gap = 90.0, fewest = 4, most = 80,
+    -- How close to a point its center has to be passed, in meters.
+    reach = 18.0,
+    -- Seconds to join before a race starts, and the most laps.
+    wait = 30, laps = 10,
+    -- When the first one arrives, the rest have these seconds. A race never lasts more than an hour.
+    after = 120,
+    -- Money for the first three, or 0. It is new money, so be careful with what you put.
+    prizes = { 0, 0, 0 },
+    -- True: anybody records tracks. False: only who has permission (add_ace group.admin scarlett.races allow).
+    anybody_records = false,
+}

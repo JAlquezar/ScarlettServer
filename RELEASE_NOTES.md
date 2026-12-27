@@ -1,40 +1,41 @@
-# Scarlett Server v2.8.0
+# Scarlett Server v2.9.0
 
-Un bazar de recursos ya revisados: se instalan con un clic y tus jugadores los reciben al entrar. Úsalo con Scarlett Launcher v2.6.2 o v2.6.3: la partida no cambia.
+Cuatro scripts oficiales de Scarlett, que se instalan desde el bazar. Úsalo con Scarlett Launcher v2.6.2 o v2.6.3: la partida no cambia.
 
 ## Nuevo
 
-- **Página "Recursos"**, con lo que tienes instalado y el bazar. Cada ficha dice autor, licencia, versión y lo que no funciona en Scarlett.
-- **Instalar, actualizar y quitar con un clic**, sin reiniciar el servidor. Si un recurso necesita otro, se instala antes.
-- **Tus cambios se respetan.** Al actualizar se quedan los archivos que hayas tocado, y el nuevo se deja al lado. Al quitar un recurso se guarda una copia.
-- **Desde la consola:** `/bazaar`, `/bazaar install <nombre>`, `/bazaar update all` y `/bazaar remove <nombre>`.
-- **Un recurso que paras sigue parado** al reiniciar el servidor. Antes volvía a arrancar solo.
+- **Laboratorio** (`/lab start`): te pone delante, una a una, las cosas que hay que mirar dentro del juego, y guarda un informe con lo que respondes. Solo para administradores.
+- **Carreras** (`/race`): graba un circuito conduciéndolo y compite en él, con vueltas, puestos, cuenta atrás y los diez mejores tiempos.
+- **Garaje** (`/garage`): compra coches con el dinero del servidor, sácalos, guárdalos, ciérralos y véndelos.
+- **Grupos** (`/group` y `/g`): invita a tus amigos, habla solo con ellos, míralos en el mapa y no os hagáis daño.
+- **Para quien escribe scripts:** `GetPlayerMoney`, `TakePlayerMoney` y `GivePlayerMoney`, con motivo y registro, e `IsPlayerChatMuted`. Las variables `scarlett_pvp` y `scarlett_version` ya dicen la verdad desde el arranque.
 
 ## Qué conviene saber
 
-- El catálogo lo sirve tu hub, que debe tener Scarlett Backend v0.8.0. Con uno anterior, la página lo dice.
-- Empieza con 20 recursos de la comunidad de VI:MP. "Compatible" quiere decir que arrancan sin errores en Scarlett. "Probado en partida" lo marca el dueño del hub, y hoy no lo tiene ninguno.
-- "Allow list" se instala parado: su lista empieza vacía y, en marcha, no dejaría entrar a nadie.
-- Antes de instalar se comprueban la firma del catálogo y el SHA-256 del paquete.
+- Los cuatro están en español y en inglés, y cada jugador los ve en su idioma. Cada uno tiene un `config.lua`, que se conserva al actualizar.
+- Aparecen en el bazar si tu hub tiene Scarlett Backend v0.9.0.
+- Grabar o borrar circuitos pide permiso: `add_ace group.mod scarlett.races allow`, o `anybody_records = true` en su `config.lua`.
+- Grupos evita el daño entre compañeros en los ocho primeros grupos, y solo si el PvP del servidor está encendido.
+- El dibujo en pantalla, las marcas del mapa y la página del Laboratorio aún no se han visto en el juego real. Todo se puede usar también desde el chat.
 
 ## Si algo falla
 
-Para el recurso en su ficha, o con `/resource stop <nombre>`.
+Para el script en su ficha de "Recursos", o con `/resource stop <nombre>`. Al pararse se lleva sus coches y sus marcas.
 
 ## English
 
-- New: a Resources page with a bazaar of reviewed resources. One click installs them and your players receive them when they join.
-- New: each card shows author, licence and what does not work yet in Scarlett.
-- New: updates keep the files that you changed, and removing a resource leaves a copy.
-- New: `/bazaar` does the same from the console, for servers without a window.
-- Changed: a resource that you stop stays stopped after a restart.
-- It needs a hub with Scarlett Backend v0.8.0. No resource is marked as tested in game yet.
+- New: four official scripts, ready to install from the bazaar: Lab, Races, Garage and Groups.
+- New: Races records a track while you drive it, with laps, places and best times.
+- New: Garage sells cars for the money of the server, and keeps, locks and calls them back.
+- New: Groups has invitations, a chat of its own, friends on the map and no damage between them.
+- New: Lab takes an admin through what has to be checked inside of the game, and writes a report.
+- They need a hub with Scarlett Backend v0.9.0. They have not been tested in game yet.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 646 de 646 |
-| Ensayo real: 20 recursos instalados desde un hub, arrancan sin errores y se descargan íntegros | Sí |
+| Tests automáticos | Sí, 663 de 663 |
+| Los cuatro scripts con un servidor y un cliente reales, y un juego inventado | Sí, sin fallos |
 | Validado en partida | Pendiente |

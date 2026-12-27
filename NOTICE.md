@@ -152,3 +152,7 @@ The bazaar (v2.8.0):
 - 2026-12-27: The resources of the bazaar are the work of their authors, each one under its own licence. The server includes none:
   its owner chooses them, and they are downloaded from the hub. Author and licence are shown before installing. Putting them in a
   group folder (`[bazaar]`) follows the way in which FiveM orders resources. `Services/Bazaar/*` is an original Apache-2.0 implementation.
+
+The official scripts (v2.9.0):
+- 2026-12-27: `bazaar/scarlett-*` are original Apache-2.0 resources, written for the functions that Scarlett has. The ideas of a garage,
+  of races through points, of a party of players and of a list of checks are common to many games. No code, text or assets of others are included.

@@ -14,7 +14,7 @@ Cuatro scripts oficiales de Scarlett, que se instalan desde el bazar. Úsalo con
 
 - Los cuatro están en español y en inglés, y cada jugador los ve en su idioma. Cada uno tiene un `config.lua`, que se conserva al actualizar.
 - Aparecen en el bazar si tu hub tiene Scarlett Backend v0.9.0.
-- Grabar o borrar circuitos es cosa de los administradores. Para alguien más: `add_ace group.mod scarlett.races allow`, o `anybody_records = true` en su `config.lua`.
+- Grabar o borrar circuitos es cosa de los administradores. Para alguien más: `add_ace group.mod command.racetracks allow`, o `anybody_records = true` en su `config.lua`.
 - Grupos evita el daño entre compañeros en los ocho primeros grupos, y solo si el PvP del servidor está encendido.
 - El dibujo en pantalla, las marcas del mapa y la página del Laboratorio aún no se han visto en el juego real. Todo se puede usar también desde el chat.
 

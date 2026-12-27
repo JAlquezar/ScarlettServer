@@ -44,7 +44,8 @@ local function long(track)
 end
 
 local function mayRecord(player)
-    if Config.anybody_records or IsPlayerAceAllowed(player, 'scarlett.races') or IsPlayerAceAllowed(player, 'command.race') then return true end
+    -- The admins have every command.*, and nobody else has this one: "command.race" is of everybody, because everybody may write /race.
+    if Config.anybody_records or IsPlayerAceAllowed(player, 'command.racetracks') then return true end
     tell(player, 'not_allowed')
 end
 

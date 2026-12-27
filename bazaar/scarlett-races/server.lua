@@ -44,7 +44,7 @@ local function long(track)
 end
 
 local function mayRecord(player)
-    if Config.anybody_records or IsPlayerAceAllowed(player, 'scarlett.races') or IsPlayerAceAllowed(player, 'command') then return true end
+    if Config.anybody_records or IsPlayerAceAllowed(player, 'scarlett.races') or IsPlayerAceAllowed(player, 'command.race') then return true end
     tell(player, 'not_allowed')
 end
 

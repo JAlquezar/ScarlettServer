@@ -72,6 +72,8 @@ public sealed class OfficialRacesTests
         ScriptClient a = await s.EnterAsync("a", "Ana");
         await s.Ask(a, "race record one", "not_allowed");
         await s.Ask(a, "race delete one", "not_allowed");
+        s.Server.Host.Access.SetRole("a", "admin");
+        await s.Ask(a, "race delete one", "no_track");
         Assert.Empty(s.Complaints);
     }
 

@@ -12,6 +12,6 @@ Config = {
     after = 120,
     -- Money for the first three, or 0. It is new money, so be careful with what you put.
     prizes = { 0, 0, 0 },
-    -- True: anybody records tracks. False: only who has permission (add_ace group.admin scarlett.races allow).
+    -- True: anybody records tracks. False: the admins, and who has permission (add_ace group.mod scarlett.races allow).
     anybody_records = false,
 }

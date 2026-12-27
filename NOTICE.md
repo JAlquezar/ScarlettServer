@@ -142,3 +142,8 @@ Compatibility with resources of FiveM and VI-MP (v2.6.0):
   behave, so that a resource finds what it expects. The database client follows the public documentation of the MySQL protocol.
   `ResourceDialect`, `ManifestRunner`, `Door`, `Services/Database/*`, `BaseResources/*`, `ScriptWorld.*`, `Services/Import/*`, `resource_compat.h` and `tools/compat` are an
   original Apache-2.0 implementation. No code, text, constants or assets were copied, and no resource of others is included.
+
+Taking the car of another player (v2.6.2):
+- 2026-12-27: Conceptual review of VI-MP 0.3.9 (GPL-3.0). Idea considered: the server tells whoever drove, and their own game takes
+  them out. The checks of the server, keeping the wheel for whoever takes it, freeing the seat of a silent connection and the rates of
+  `/synchz` are our own and come from the logs of our own sessions. No code, text, constants or assets were copied.

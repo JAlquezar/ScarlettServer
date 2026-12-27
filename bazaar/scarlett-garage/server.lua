@@ -1,0 +1,150 @@
+-- Scarlett Garage (Apache-2.0). The server decides everything: what somebody has, what they pay and which car is theirs.
+local outside = {}  -- player -> { car = entity, number = place in the garage, name, locked }
+local lately = {}   -- player -> when they asked for something, so that nobody does it a hundred times a second
+
+local function tell(player, key, ...) TriggerClientEvent('scarlett-garage:tell', player, key, ...) end
+
+local function owner(player) return GetPlayerIdentifierByType(player, 'license') or GetPlayerIdentifier(player, 0) end
+
+local function load(player)
+    local saved = GetResourceKvpString('cars:' .. owner(player))
+    return saved and json.decode(saved) or {}
+end
+
+local function save(player, cars) SetResourceKvp('cars:' .. owner(player), json.encode(cars)) end
+
+local function offered(model)
+    for _, one in ipairs(Config.shop) do if one.model == model then return one end end
+end
+
+-- Eight letters and numbers, that no other car of this garage has.
+local function plate()
+    local symbols, out = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789', {}
+    repeat
+        for i = 1, 8 do local n = math.random(#symbols) out[i] = symbols:sub(n, n) end
+    until not GetResourceKvpString('plate:' .. table.concat(out))
+    return table.concat(out)
+end
+
+-- The car that a player has outside. One that the game lost, or that was wrecked, is back in the garage.
+local function current(player)
+    local mine = outside[player]
+    if not mine then return nil end
+    if DoesEntityExist(mine.car) and GetEntityHealth(mine.car) > 0 then return mine end
+    if DoesEntityExist(mine.car) then DeleteEntity(mine.car) end
+    outside[player] = nil
+    tell(player, 'wrecked', mine.name)
+end
+
+local function takeBack(player)
+    local mine = outside[player]
+    outside[player] = nil
+    if mine and DoesEntityExist(mine.car) then DeleteEntity(mine.car) end
+end
+
+local function distance(player, car) return #(GetEntityCoords(GetPlayerPed(player)) - GetEntityCoords(car)) end
+
+local function somebodyInside(car)
+    for _, player in ipairs(GetPlayers()) do if GetVehiclePedIsIn(GetPlayerPed(player), false) == car then return true end end
+    return false
+end
+
+local orders = {}
+
+function orders.help(player) tell(player, 'help') end
+
+function orders.list(player)
+    local cars, mine = load(player), current(player)
+    if #cars == 0 then return tell(player, 'empty') end
+    for i, car in ipairs(cars) do tell(player, 'car', i, car.name, car.plate, mine and mine.number == i and { key = 'car_out' } or '') end
+end
+
+function orders.shop(player)
+    for _, one in ipairs(Config.shop) do tell(player, 'shop', one.name, one.price, one.model) end
+    tell(player, 'money', GetPlayerMoney(player))
+end
+
+function orders.buy(player, model)
+    local one, cars = offered(model:lower()), load(player)
+    if not one then return tell(player, 'unknown', model:sub(1, 24)) end
+    if #cars >= Config.most then return tell(player, 'full', #cars) end
+    if not TakePlayerMoney(player, one.price, 'garage: ' .. one.model) then return tell(player, 'poor', one.price) end
+    cars[#cars + 1] = { model = one.model, name = one.name, price = one.price, plate = plate() }
+    SetResourceKvp('plate:' .. cars[#cars].plate, owner(player))
+    save(player, cars)
+    tell(player, 'bought', one.name, #cars)
+end
+
+function orders.out(player, which)
+    local number, cars = math.tointeger(tonumber(which)), load(player)
+    local car = number and cars[number]
+    if not car then return tell(player, 'which') end
+    if current(player) then return tell(player, 'already') end
+    local ped = GetPlayerPed(player)
+    if GetVehiclePedIsIn(ped, false) ~= 0 then return tell(player, 'on_foot') end
+    local at, heading = GetEntityCoords(ped), GetEntityHeading(ped)
+    local side = math.rad(heading)
+    local made = CreateVehicle(car.model, at.x + math.cos(side) * 3.5, at.y + math.sin(side) * 3.5, at.z + 0.5, heading, true, true)
+    if made == 0 then return tell(player, 'failed') end
+    SetVehicleNumberPlateText(made, car.plate)
+    outside[player] = { car = made, number = number, name = car.name, locked = false }
+    Entity(made).state:set('garage', { owner = tonumber(player), locked = false }, true)
+    tell(player, 'is_out', car.name, car.plate)
+end
+
+function orders.store(player)
+    local mine = current(player)
+    if not mine then return tell(player, 'none_out') end
+    if distance(player, mine.car) > Config.reach then return tell(player, 'far') end
+    if somebodyInside(mine.car) then return tell(player, 'in_use') end
+    takeBack(player)
+    tell(player, 'stored', mine.name)
+end
+
+function orders.lock(player)
+    local mine = current(player)
+    if not mine then return tell(player, 'none_out') end
+    if distance(player, mine.car) > Config.reach then return tell(player, 'far') end
+    mine.locked = not mine.locked
+    Entity(mine.car).state:set('garage', { owner = tonumber(player), locked = mine.locked }, true)
+    tell(player, mine.locked and 'locked' or 'unlocked')
+end
+
+function orders.find(player)
+    local mine = current(player)
+    if not mine then return tell(player, 'none_out') end
+    local at = GetEntityCoords(mine.car)
+    TriggerClientEvent('scarlett-garage:mark', player, at.x, at.y, at.z)
+    tell(player, 'found', math.floor(distance(player, mine.car)))
+end
+
+function orders.sell(player, which)
+    local number, cars, mine = math.tointeger(tonumber(which)), load(player), current(player)
+    local car = number and cars[number]
+    if not car then return tell(player, 'which') end
+    if mine and mine.number == number then return tell(player, 'sell_in') end
+    local back = math.floor(car.price * Config.resale)
+    table.remove(cars, number)
+    save(player, cars)
+    DeleteResourceKvp('plate:' .. car.plate)
+    if mine and mine.number > number then mine.number = mine.number - 1 end
+    if back >= 1 then GivePlayerMoney(player, back, 'garage: sold ' .. car.model) end
+    tell(player, 'sold', car.name, back)
+end
+
+RegisterCommand('garage', function(player, args)
+    if player == 0 then return print('/garage is for the players') end
+    if GetGameTimer() - (lately[player] or -1000) < 250 then return tell(player, 'later') end
+    lately[player] = GetGameTimer()
+    local order = args[1] == nil and orders.list or orders[args[1]:lower()] or orders.help
+    order(player, args[2] or '')
+end, false)
+
+AddEventHandler('playerDropped', function()
+    takeBack(source)
+    lately[source] = nil
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then for player in pairs(outside) do takeBack(player) end end
+end)

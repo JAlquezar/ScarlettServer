@@ -1,0 +1,89 @@
+using System.IO;
+using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Scripting;
+using Xunit;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>A server with some of the scripts of the folder "bazaar", as its owner has them after installing them.</summary>
+internal sealed class OfficialScript : IAsyncDisposable
+{
+    private readonly List<string> _log = [];
+    private readonly string _id;
+
+    public OfficialScript(string id, Action<ServerConfig>? configure = null, Action<ServerApiHost>? prepare = null)
+    {
+        _id = id;
+        Server = new UdpTestServer(c => { c.EntityAuthority = "vehicles"; configure?.Invoke(c); }, host =>
+        {
+            host.Log += line => { lock (_log) _log.Add(line); };
+            Copy(Path.Combine(Repo, "bazaar", id), Path.Combine(host.Resources.DirectoryPath, id));
+            prepare?.Invoke(host);
+        });
+    }
+
+    public UdpTestServer Server { get; }
+
+    public static string Repo
+    {
+        get
+        {
+            string repo = AppContext.BaseDirectory;
+            while (!File.Exists(Path.Combine(repo, "locales", "en.json")) || !Directory.Exists(Path.Combine(repo, "src"))) repo = Path.GetDirectoryName(repo)!;
+            return repo;
+        }
+    }
+
+    private static void Copy(string from, string to)
+    {
+        foreach (string file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            string target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+    }
+
+    public string Folder => Path.Combine(Server.Host.Resources.DirectoryPath, _id);
+    public string[] Log { get { lock (_log) return [.. _log]; } }
+    /// <summary>What a script of the server complained about.</summary>
+    public string[] Complaints => [.. Log.Where(l => l.Contains("[script:") && (l.Contains("WARN") || l.Contains("ERROR")))];
+
+    public void Do(string line) => Assert.True(ConsoleCommandProcessor.TryExecute(line, Server.Host, Server.Config), line);
+
+    public Task<ScriptClient> EnterAsync(string id, string name, double x = 0) => ScriptClient.EnterAsync(Server, id, name, x: x);
+
+    /// <summary>The player writes an order in the chat and waits for the answer with this key. Returns what came with it.</summary>
+    public async Task<string> Ask(ScriptClient c, string order, string key)
+    {
+        await Task.Delay(260);  // the scripts do not listen to somebody who writes without stopping
+        int before = c.Got.Count;
+        c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: order));
+        return await Hear(c, key, before);
+    }
+
+    public async Task<string> Hear(ScriptClient c, string key, int since = 0)
+    {
+        IEnumerable<string> Told() => c.Got.Skip(since).Where(m => m.Kind == ScriptMessageKind.Event && m.Name == _id + ":tell").Select(m => Words(m.Data));
+        try { await c.Until(() => Told().Any(t => t.Split('|')[0] == key), $"'{key}' was not said"); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Assert.Fail($"'{key}' was not said, but: {string.Join(" / ", Told())}\n{string.Join("\n", Complaints)}"); }
+        return Told().Last(t => t.Split('|')[0] == key);
+    }
+
+    /// <summary>The arguments of an event, "bought|Emperor Sultan|1".</summary>
+    public static string Words(byte[] data)
+    {
+        var a = new MpReader(data);
+        var words = new List<string>();
+        int count = a.ReadArrayHeader();
+        for (int i = 0; i < count; i++)
+        {
+            if (a.TryReadMapHeader(out int pairs)) { for (int p = 0; p < pairs; p++) { a.ReadRaw(); words.Add(a.ReadAsText()); } }
+            else words.Add(a.ReadAsText());
+        }
+        return string.Join('|', words);
+    }
+
+    public ValueTask DisposeAsync() => Server.DisposeAsync();
+}

@@ -113,6 +113,7 @@ GetPlayerIdentifier
 GetPlayerIdentifierByType
 GetPlayerIdentifiers
 GetPlayerLastMsg
+GetPlayerMoney
 GetPlayerName
 GetPlayerPed
 GetPlayerPing
@@ -136,6 +137,7 @@ GetStateBagValue
 GetVehicleNumberPlateText
 GetVehiclePedIsIn
 GetVimpServerTime
+GivePlayerMoney
 GlobalState
 IsAceAllowed
 IsColshapeCircle
@@ -212,6 +214,7 @@ StartFindKvp
 StartResource
 StateBagHasKey
 StopResource
+TakePlayerMoney
 TempBanPlayer
 TriggerClientCallback
 TriggerClientCallbackAwait

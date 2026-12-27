@@ -98,6 +98,13 @@ public sealed partial class ServerApiHost
             MuteVoice = (id, on) => { if (on) UdpRelay?.MuteVoice(id); else UdpRelay?.UnmuteVoice(id); },
             IsVoiceMuted = id => UdpRelay?.IsVoiceMuted(id) ?? false,
             TempBan = (id, reason) => BanPlayer(id, UdpRelay?.FindPlayer(id)?.Name, null, reason, TimeSpan.FromMinutes(10), includeIp: false, actor: "script"),
+            MoneyOf = id => Players.GetById(id) is { } rec ? (rec.Stats.Money, rec.Stats.Bank) : null,
+            MoveMoney = (id, amount, resource, why) =>
+            {
+                if (!Players.TryMoveMoney(id, amount)) return false;
+                Logs.WriteAudit(resource, amount < 0 ? "money_take" : "money_give", id, $"{Math.Abs(amount)} {why}");
+                return true;
+            },
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,

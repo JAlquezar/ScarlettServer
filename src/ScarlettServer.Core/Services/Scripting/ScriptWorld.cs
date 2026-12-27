@@ -44,6 +44,9 @@ public sealed record ScriptWorldServices
     public Func<string, bool> IsVoiceMuted { get; init; } = _ => false;
     /// <summary>(player, reason). For ten minutes, as in FiveM.</summary>
     public Action<string, string> TempBan { get; init; } = (_, _) => { };
+    public Func<string, (long Cash, long Bank)?> MoneyOf { get; init; } = _ => null;
+    /// <summary>(player, how much, which resource, why). Below zero it takes, and it is false when there is not enough.</summary>
+    public Func<string, long, string, string, bool> MoveMoney { get; init; } = (_, _, _, _) => false;
     /// <summary>For so many milliseconds, where this player appears is not suspicious.</summary>
     public Action<string, int> AllowJumps { get; init; } = (_, _) => { };
     /// <summary>(player, the one that they watch or null).</summary>

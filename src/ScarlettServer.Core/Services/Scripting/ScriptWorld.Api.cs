@@ -23,6 +23,7 @@ public sealed partial class ScriptWorld
         DefineDoor();
         DefineDatabase();
         DefineHud();
+        DefineMoney();
         DefineResources();
         DefineStorage();
         DefineEntities();

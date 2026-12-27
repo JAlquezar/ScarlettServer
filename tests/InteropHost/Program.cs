@@ -58,4 +58,16 @@ using var p = Process.Start(new ProcessStartInfo(exe, run) { UseShellExecute = f
 } })!;
 await p.WaitForExitAsync();
 Console.WriteLine($"SERVER entities={srv.Relay.Entities.Count} exit={p.ExitCode}");
+if (Environment.GetEnvironmentVariable("SCARLETT_LOGS") is { Length: > 0 } keep)
+{
+    // One folder for each run, with the names that the exported ones have.
+    string to = Path.Combine(keep, $"{Path.GetFileNameWithoutExtension(exe)}-{mode}-{Path.GetFileName(dir)}");
+    srv.Host.WorldLog.Close();
+    var files = Enumerable.Range(0, count).Select(i => ($"native{i}", Path.Combine(dir, $"native{i}", "scarlett_world.jsonl"))).Append(("server", srv.Host.WorldLog.CurrentFile ?? ""));
+    foreach ((string who, string from) in files.Where(f => File.Exists(f.Item2)))
+    {
+        Directory.CreateDirectory(Path.Combine(to, who));
+        File.Copy(from, Path.Combine(to, who, Path.GetFileName(from)), overwrite: true);
+    }
+}
 return p.ExitCode;

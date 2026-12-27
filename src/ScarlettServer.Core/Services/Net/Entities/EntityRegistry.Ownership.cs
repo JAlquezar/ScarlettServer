@@ -105,7 +105,7 @@ public sealed partial class EntityRegistry
         else if (e.IsAmbient && e.Players.Values.All(id => Same(id, e.Owner)))
         {
             foreach (uint id in e.Children.ToList()) if (_entities.TryGetValue(id, out Entity? child)) Detach(child, nowMs);
-            Delete(e, Snet2EntityDespawnReason.Destroyed, batch);
+            Delete(e, Snet2EntityDespawnReason.Destroyed, batch, "its game removed it");
         }
         else
             SetOwner(e, "", Snet2OwnerTransferReason.OutOfRange, nowMs, batch);

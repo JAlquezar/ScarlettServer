@@ -1,61 +1,40 @@
-# Scarlett Server v2.6.0
+# Scarlett Server v2.6.1
 
-Páginas en el juego y compatibilidad con recursos de FiveM y de VI-MP. Necesita Scarlett Launcher v2.6.0 en todos los PCs. Todo viene encendido.
+Arreglos tras la cuarta partida entre dos (25 de diciembre) y un registro nuevo de todo lo que aparece y desaparece. Úsalo con Scarlett Launcher v2.6.1 en todos los PCs.
+
+## Arreglado
+
+- **Tráfico en autopista:** el servidor tiene en cuenta hacia dónde va cada jugador. Lo que viene de frente se avisa antes, y lo que se queda atrás deja su sitio. Simulado a 200 km/h con el cupo lleno: los coches que llegan a tiempo a la otra pantalla pasan del 59 % al 100 %.
+- **Coches sin conductor en la pantalla del otro:** el conductor viaja aunque haya muchos coches a la vez.
+- **Zonas de tráfico:** a velocidad se reparten antes de llegar, así cada juego no pone coches que luego hay que quitar.
 
 ## Nuevo
 
-- **Páginas (NUI):** un recurso puede traer su interfaz web y su pantalla de carga, como en FiveM. Mayús+Escape devuelve siempre el control al jugador.
-- **Recursos de FiveM y de VI-MP:** se leen sus manifiestos (`fxmanifest.lua`, `__resource.lua`), `server.cfg`, permisos y carpetas entre corchetes. Cada recurso habla en sus unidades: grados en los de FiveM, radianes en los de VI-MP (`game 'gta6'`).
-- **Base de datos incluida:** `oxmysql` y `mysql-async` funcionan sin instalar nada. Para usar MySQL o MariaDB, pon `set mysql_connection_string` en `server.cfg`.
-- **Recursos que vienen con el servidor:** chat, lista de jugadores, nombres, marcas en el mapa, voz, PvP, `spawnmanager`, `sessionmanager`, `hardcap` y administración. Si pones uno con el mismo nombre en `resources`, ocupa su lugar.
-- **Cola y formularios al entrar:** `playerConnecting` puede hacer esperar, preguntar o rechazar a quien entra.
-- **Unas 2.000 funciones del juego** para los scripts, antes 357, y unas 460 de FiveM y VI-MP.
-- **`/import "<carpeta>"`** lee un servidor de FiveM o de VI-MP y deja un informe de lo que funcionaría aquí. No ejecuta nada de esa carpeta.
-- **`scarlett-demo` ampliado:** `/demo copia`, `objeto`, `dibujo`, `ropa`, `datos` y `pantalla`. En la consola, `/demo puerta` enseña la cola y el formulario.
-
-## Cambia
-
-- Un recurso con `game 'gta6'` recibe ahora los ángulos en radianes. Si el tuyo esperaba grados: `/dialect <recurso> fivem`.
-- Arrancan todos los recursos de la carpeta `resources`, salvo los que `server.cfg` pare con `stop`.
-- **Con mala conexión, menos retrasos largos:** un mensaje que se pierde varias veces seguidas se repite antes. Medido sin el juego, con un 10 % de pérdida: el peor retraso baja de 3,5 a 1,4 segundos.
-
-## Lo que no hay
-
-- En el juego, los scripts solo pueden estar en Lua. En el servidor, en Lua o JavaScript, sin módulos de Node.js.
-- No se cargan mapas ni modelos propios (`stream`), ni páginas sobre objetos del mundo.
-- `SetPedBodyShape` y otras funciones que dependen de memoria del juego sin verificar. Al llamarlas, el error dice que no están.
+- **Registro del mundo**, en `logs/world-*.jsonl`: quién pidió cada coche o NPC, qué se contestó, a quién se avisó y a qué distancia, cambios de dueño, por qué desapareció, y las acciones de los jugadores. Lleva la misma hora y los mismos nombres que el registro de cada juego. Va en el ZIP de logs.
+- Como mucho ocupa 48 MB por archivo, y se guardan 8. Con 64 jugadores simulados, el servidor sigue dentro de su presupuesto (13 % de un núcleo).
 
 ## Si algo falla
 
-Cada sistema se apaga desde la consola, con la gente dentro:
-
 | Sistema | Orden |
 |---|---|
-| Páginas | `/nui off`, o `/nui window` si dentro del juego se ven mal |
-| Funciones del juego sin repasar una a una | `/natives checked`, o `/natives off <Nombre>` |
-| Base de datos | `/db off` |
-| Recursos que vienen con el servidor | `/base off`, o `/base <nombre> off` |
-| Web de los recursos | `/web off` |
-| Unidades de los recursos | `/dialect fivem`, `/dialect gta6` o `/dialect auto` |
-| PvP | `/pvp on`, `opt-in`, `teams` u `off` |
-| Todos los scripts en el juego | `/clientscripts off` |
+| Registro del mundo | `/worldlog off` |
+| Tráfico y NPC compartidos | `/entities vehicles`, u `off` |
+| Sincronización total | `/fullsync off` |
 
 ## English
 
-Use it with Scarlett Launcher v2.6.0 on every PC. Tested with 53 public resources, a real server and the real script engine of the client, not yet inside the game.
+Use it with Scarlett Launcher v2.6.1 on every PC. Tested without the game: a simulated highway, and the real client against the real server on a bad network.
 
-- New: resources can bring web pages (NUI) and a loading screen. Shift+Escape always gives the control back to the player.
-- New: resources made for FiveM or VI-MP are understood: manifests, server.cfg, permissions, events, exports and their units.
-- New: a database is included. `oxmysql` and `mysql-async` work without installing anything, or with your own MySQL or MariaDB.
-- New: chat, player list, names, map marks, voice, PvP and admin commands come with the server, and any of them can be replaced.
-- New: `/import "<folder>"` reads a FiveM or VI-MP server and tells you what would work here, without running it.
-- Not yet: custom maps and models, JavaScript or C# in the client, and Node.js modules.
+- Fixed: traffic on highways. The server looks at where each player is going, so the cars ahead arrive in time and the ones left behind give up their place.
+- Fixed: many cars had no driver on the other player's screen when the road was full.
+- New: a log of everything that appears, changes hands or disappears, with exact times and distances, to compare it with the one of each game.
+- `/worldlog off` turns the log off.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 538 de 538 |
-| Recursos ajenos, sin el juego | Sí, arrancan los 30 del catálogo de VI-MP y los 23 de `server-data` |
+| Tests automáticos | Sí, 558 de 558 |
+| Cliente real y servidor real, sin el juego | Sí, 12 ensayos con pérdida y retraso |
 | Validado en partida | Pendiente |

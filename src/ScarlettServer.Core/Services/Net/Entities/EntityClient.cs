@@ -44,8 +44,6 @@ public sealed class EntityClient(string selfId)
         public bool Moving => VelX * VelX + VelY * VelY > 0.01;
     }
 
-    private const int PlayerPoseMs = 50;
-    private const int AmbientPoseMs = 100;
     private const int ParkedPoseMs = 1000;
     // A stop is told at the usual pace a few times: without it the others would see the car go past for a second.
     private const int StopPoses = 3;
@@ -65,6 +63,7 @@ public sealed class EntityClient(string selfId)
     public EntityAuthorityMode Mode { get; private set; }
     public uint Generation { get; private set; }
     public bool ShareAmbient { get; private set; }
+    public SyncRates Rates { get; private set; } = SyncRates.Normal;
     public int CellSizeMeters { get; private set; } = 160;
     public IReadOnlyList<Snet2EntityCell> OwnCells { get; private set; } = [];
     public IReadOnlyDictionary<uint, Copy> Copies => _copies;
@@ -186,7 +185,7 @@ public sealed class EntityClient(string selfId)
 
     private void SendPoseIfDue(Copy c, long nowMs)
     {
-        int every = !c.Moving && c.RestPosesSent >= StopPoses ? ParkedPoseMs : c.Origin == Snet2EntityOrigin.Ambient ? AmbientPoseMs : PlayerPoseMs;
+        int every = !c.Moving && c.RestPosesSent >= StopPoses ? ParkedPoseMs : 1000 / (c.Origin == Snet2EntityOrigin.Ambient ? Rates.Traffic : Rates.Cars);
         if (nowMs - c.LastSentMs < every) return;
         c.LastSentMs = nowMs;
         c.RestPosesSent = c.Moving ? 0 : c.RestPosesSent + 1;
@@ -217,6 +216,7 @@ public sealed class EntityClient(string selfId)
         Generation = r.Generation;
         if (Mode != EntityAuthorityMode.Off) _states.Add(new Snet2EntityStateItem(0, Generation, Snet2EntityStateKind.Ready)); // accepts the offer
         ShareAmbient = r.ShareAmbient;
+        if (r.Rates != default) Rates = r.Rates;
         OwnCells = r.OwnCells;
         if (r.CellSizeMeters > 0) CellSizeMeters = r.CellSizeMeters;
     }

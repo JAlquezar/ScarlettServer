@@ -68,6 +68,7 @@ public sealed partial class EntityRegistry
             string.Create(CultureInfo.InvariantCulture, $"[\"{EntityJournal.Short(p.Id)}\",{p.X:F1},{p.Y:F1},{p.Z:F1},{p.Speed:F1}]")));
         j.Write(j.Begin("server", "view")
             .Raw("players", $"[{players}]").Raw("owners", $"[{string.Join(",", owners.Select(o => $"\"{EntityJournal.Short(o)}\""))}]")
+            .Raw("hz", $"[{_rates.Foot},{_rates.Cars},{_rates.Traffic}]")
             .Raw("cars", $"[{all[Snet2EntityKind.Vehicle]}]").Raw("npcs", $"[{all[Snet2EntityKind.Ped]}]"));
     }
 }

@@ -70,6 +70,12 @@ public sealed class ServerConfig
     public bool NetBatching { get; set; } = true;
     /// <summary>Writes what appears, changes hands and goes away in logs/world-*.jsonl, to compare it with what each game wrote. See /worldlog.</summary>
     public bool WorldLog { get; set; } = true;
+    /// <summary>Times per second that each game tells how its player, the cars and the traffic go. See /synchz.</summary>
+    public int SyncHzFoot { get; set; } = ScarlettServer.Services.Net.SyncRates.Normal.Foot;
+    public int SyncHzCars { get; set; } = ScarlettServer.Services.Net.SyncRates.Normal.Cars;
+    public int SyncHzTraffic { get; set; } = ScarlettServer.Services.Net.SyncRates.Normal.Traffic;
+    /// <summary>Cars of the traffic that one game gives to the others, at most. See /trafficlimit.</summary>
+    public int TrafficLimit { get; set; } = ScarlettServer.Services.Net.EntityRegistryOptions.NormalTraffic;
     /// <summary>Resources run in the new engine, also in the game of each player. See /clientscripts.</summary>
     public bool ClientScripts { get; set; } = true;
     /// <summary>The pages of the resources (NUI): on, window (never inside the frame of the game) or off. See /nui.</summary>
@@ -216,6 +222,7 @@ public static class ServerConfigStore
                 cfg.Cipher = ScarlettServer.Services.CipherOption.Normalize(cfg.Cipher);
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
                 cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
+                cfg.TrafficLimit = Math.Clamp(cfg.TrafficLimit, 16, 110);
                 cfg.VoiceProximityMeters = Math.Clamp(double.IsFinite(cfg.VoiceProximityMeters) ? cfg.VoiceProximityMeters : 35.0, 10.0, 120.0);
                 if (Math.Abs(cfg.CreatorSpawnX - 1752.0) < 0.5 &&
                     Math.Abs(cfg.CreatorSpawnY - (-199.9)) < 0.5 &&

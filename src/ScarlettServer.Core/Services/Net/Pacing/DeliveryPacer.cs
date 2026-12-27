@@ -71,7 +71,8 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
 
     private readonly Func<long> _clock = clock ?? (() => Stopwatch.GetTimestamp() * 1000 / Stopwatch.Frequency);
     private readonly object _gate = new();
-    private readonly DeliveryPacerOptions _opt = options ?? new DeliveryPacerOptions();
+    private readonly DeliveryPacerOptions _base = options ?? new DeliveryPacerOptions();
+    private DeliveryPacerOptions _opt = options ?? new DeliveryPacerOptions();
     private readonly Dictionary<string, Player> _players = new(StringComparer.OrdinalIgnoreCase);
     private readonly SpatialGrid<Player> _grid = new();
     private readonly List<Player> _near = [];
@@ -80,6 +81,13 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
 
     /// <summary>Messages that had to wait because the receiver had already used its share.</summary>
     public long Postponed { get; private set; }
+
+    /// <summary>One is the usual. With more movements each second, the ones from far away wait less and more of them fit.</summary>
+    public void SetPace(double times)
+    {
+        lock (_gate)
+            _opt = _base with { MidMs = (int)(_base.MidMs / times), FarMs = (int)(_base.FarMs / times), BytesPerSecond = (int)(_base.BytesPerSecond * times) };
+    }
 
     /// <summary>The newest movement of a player, ready to be sent. One that was overtaken on the way is ignored.</summary>
     public void OfferMovement(string playerId, int bucket, double x, double y, double z, uint sequence, byte[] payload)

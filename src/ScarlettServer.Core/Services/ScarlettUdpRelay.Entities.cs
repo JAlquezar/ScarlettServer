@@ -20,6 +20,18 @@ public sealed partial class ScarlettUdpRelay
         RunEntities(_ => _entities.SetMode(mode));
     }
 
+    /// <summary>The rates in use. They change at once, also with players inside.</summary>
+    public SyncRates Rates { get; private set; } = SyncRates.Normal;
+
+    public void SetRates(SyncRates rates)
+    {
+        if (Rates == rates.Valid) return;
+        Rates = rates.Valid;
+        _pacer.SetPace(Rates.Load);
+        RunEntities(_ => _entities.SetRates(Rates));
+        Line?.Invoke($"[entity] rates: {Rates}");
+    }
+
     private void RunEntities(Func<long, EntityOutboundBatch> action)
     {
         long nowMs = Environment.TickCount64;

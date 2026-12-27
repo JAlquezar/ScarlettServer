@@ -161,6 +161,12 @@ public static partial class Snet2EntityCodecs
             w.I16(n.OwnCells[i].X);
             w.I16(n.OwnCells[i].Y);
         }
+        if (n.Rates != default)
+        {
+            w.U8((byte)n.Rates.Foot);
+            w.U8((byte)n.Rates.Cars);
+            w.U8((byte)n.Rates.Traffic);
+        }
         return w.ToArray();
     }
 

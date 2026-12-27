@@ -24,6 +24,7 @@ public sealed partial class EntityRegistry
             {
                 _nextScopeMs = nowMs + ScopePassMs;
                 CheckOwnership(nowMs, batch);
+                TrimOwners(batch);
                 DropStrayPeds(nowMs, batch);
                 foreach (Peer p in _peers.Values)
                     if (p.Capable) UpdateScope(p, nowMs, batch);

@@ -107,6 +107,8 @@ public sealed record Snet2EntityRules
     public ushort CellSizeMeters { get; init; }
     public uint Generation { get; init; }
     public Snet2EntityCell[] OwnCells { get; init; } = [];
+    /// <summary>Zeros when the server does not say them. They go at the end, where an older game does not look.</summary>
+    public SyncRates Rates { get; init; }
     public bool ShareAmbient => (Flags & FlagShareAmbient) != 0;
 }
 

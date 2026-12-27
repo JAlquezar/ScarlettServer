@@ -11,7 +11,7 @@ public sealed partial class EntityRegistry
         var batch = new EntityOutboundBatch();
         lock (_gate)
         {
-            if (!TryActor(playerId, out Peer p) || !p.Poses.TryTake(nowMs, _opt.SnapshotsPerSecond)
+            if (!TryActor(playerId, out Peer p) || !p.Poses.TryTake(nowMs, (int)(_opt.SnapshotsPerSecond * _rates.Load))
                 || !_entities.TryGetValue(s.NetId, out Entity? e))
                 return batch;
             if (!Same(e.Owner, p.Id)) { _counters.SnapshotsFromOthers++; return batch; }

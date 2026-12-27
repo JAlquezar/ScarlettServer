@@ -232,9 +232,15 @@ public static partial class Snet2EntityCodecs
             if (!r.I16(out short x) || !r.I16(out short y)) return false;
             cells[i] = new Snet2EntityCell(x, y);
         }
+        SyncRates rates = default;
+        if (r.U8(out byte foot))
+        {
+            if (!r.U8(out byte cars) || !r.U8(out byte traffic)) return false;
+            rates = new SyncRates(foot, cars, traffic).Valid;
+        }
         n = new Snet2EntityRules
         {
-            Mode = (EntityAuthorityMode)mode, Flags = flags, CellSizeMeters = cell, Generation = generation, OwnCells = cells,
+            Mode = (EntityAuthorityMode)mode, Flags = flags, CellSizeMeters = cell, Generation = generation, OwnCells = cells, Rates = rates,
         };
         return true;
     }

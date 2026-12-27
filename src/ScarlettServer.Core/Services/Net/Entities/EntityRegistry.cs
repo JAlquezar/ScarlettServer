@@ -87,12 +87,13 @@ public sealed partial class EntityRegistry
     }
 
     private readonly object _gate = new();
-    private readonly EntityRegistryOptions _base;
+    private EntityRegistryOptions _base;
     private readonly Dictionary<uint, Entity> _entities = [];
     private readonly Dictionary<string, Peer> _peers = new(StringComparer.OrdinalIgnoreCase);
     private readonly EntityRegistryCounters _counters = new();
     private EntityRegistryOptions _opt;
     private EntityAuthorityMode _mode;
+    private SyncRates _rates = SyncRates.Normal;
     private uint _generation;
     private uint _nextNetId = FirstNetId;
 
@@ -156,6 +157,16 @@ public sealed partial class EntityRegistry
                 AmbientExitMeters = Math.Min(_base.AmbientExitMeters, cap * 1.15),
                 AmbientFarMeters = Math.Min(_base.AmbientFarMeters, cap),
             };
+        }
+    }
+
+    /// <summary>Cars of the traffic that one game may give to the others, and that may be shown to it.</summary>
+    public void SetTrafficLimit(int cars)
+    {
+        lock (_gate)
+        {
+            _base = _base with { AmbientVehiclesPerOwner = cars, AmbientVehiclesPerViewer = cars };
+            _opt = _opt with { AmbientVehiclesPerOwner = cars, AmbientVehiclesPerViewer = cars };
         }
     }
 

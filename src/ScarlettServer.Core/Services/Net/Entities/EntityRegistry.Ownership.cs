@@ -3,6 +3,8 @@ namespace ScarlettServer.Services.Net;
 /// <summary>Changes of owner and removal. The only reasons to change are the ones listed in the contract.</summary>
 public sealed partial class EntityRegistry
 {
+    private const int TrimPerPass = 12;
+
     /// <summary>A client asks for a vehicle that nobody drives, because it pushes it or hooks it.</summary>
     public EntityOutboundBatch HandleClaim(string playerId, Snet2OwnerClaimReq claim, long nowMs)
     {
@@ -145,6 +147,23 @@ public sealed partial class EntityRegistry
             }
             if (Distance(e, owner) > (e.IsAmbient ? _opt.AmbientExitMeters : _opt.PlayerExitMeters) && !owner.IsBot)
                 ReleaseOwner(e, Snet2OwnerTransferReason.OutOfRange, nowMs, batch);
+        }
+    }
+
+    /// <summary>
+    /// Whoever inherits the traffic of somebody that went silent can end up with more than fits in a game, which then refuses to
+    /// make anything else. What nobody has near goes away first, a few at a time.
+    /// </summary>
+    private void TrimOwners(EntityOutboundBatch batch)
+    {
+        foreach (var group in _entities.Values.Where(e => e.IsAmbient && !e.IsPursuit && e.Owner.Length > 0).GroupBy(e => (e.Owner, e.Kind)).ToList())
+        {
+            int over = group.Count() - (group.Key.Kind == Snet2EntityKind.Vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner);
+            if (over <= 0) continue;
+            var unseen = group.Where(e => e.Parent == 0 && e.Players.Count == 0)
+                .Select(e => (Entity: e, Meters: _peers.Values.Where(p => p.Capable && p.Bucket == e.Bucket).Select(p => Distance(e, p)).DefaultIfEmpty(double.MaxValue).Min()))
+                .Where(c => c.Meters > _opt.AmbientUnseenMeters).OrderByDescending(c => c.Meters).ThenBy(c => c.Entity.NetId).Take(Math.Min(over, TrimPerPass)).ToList();
+            foreach ((Entity e, _) in unseen) DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch, "too many for one game");
         }
     }
 

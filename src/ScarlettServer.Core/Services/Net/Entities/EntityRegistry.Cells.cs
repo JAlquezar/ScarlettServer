@@ -75,7 +75,20 @@ public sealed partial class EntityRegistry
     private void NoteCell(string what, (int Bucket, int X, int Y) cell, string holder) =>
         Tell(Journal?.Begin("cell", what).Id("who", holder).Int("cx", cell.X).Int("cy", cell.Y));
 
-    /// <summary>Tells a client the mode and its cells. Repeats nothing that has not changed.</summary>
+    /// <summary>How often each game tells what it simulates. Takes effect at once.</summary>
+    public EntityOutboundBatch SetRates(SyncRates rates)
+    {
+        var batch = new EntityOutboundBatch();
+        lock (_gate)
+        {
+            if (rates.Valid == _rates) return batch;
+            _rates = rates.Valid;
+            foreach (Peer p in _peers.Values) SendRules(p, batch);
+        }
+        return batch;
+    }
+
+    /// <summary>Tells a client the mode, its cells and the rates. Repeats nothing that has not changed.</summary>
     private void SendRules(Peer p, EntityOutboundBatch batch)
     {
         // Whoever has not answered yet gets the offer once per mode, and never hears that the registry is off.
@@ -88,7 +101,7 @@ public sealed partial class EntityRegistry
         byte[] payload = Snet2EntityCodecs.EncodeEntityRules(new Snet2EntityRules
         {
             Mode = _mode, Generation = _generation, CellSizeMeters = (ushort)_opt.CellSizeMeters, OwnCells = own,
-            Flags = audience ? Snet2EntityRules.FlagShareAmbient : (byte)0,
+            Flags = audience ? Snet2EntityRules.FlagShareAmbient : (byte)0, Rates = _rates,
         });
         string signature = Convert.ToHexString(payload);
         if (signature == p.SentRules) return;

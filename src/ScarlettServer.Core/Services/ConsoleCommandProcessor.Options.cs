@@ -22,6 +22,24 @@ public static partial class ConsoleCommandProcessor
                 Report($"NetBatching -> {(config.NetBatching ? "ON" : "OFF")}");
                 return true;
 
+            case "synchz":
+                var hz = new SyncRates(config.SyncHzFoot, config.SyncHzCars, config.SyncHzTraffic).Valid;
+                if (arg.Length > 0)
+                {
+                    SyncRates? wantedHz = SyncRates.Preset(arg) ?? (int.TryParse(value, out int times) ? hz.With(arg, times) : null);
+                    if (wantedHz is not { } chosen) { apiHost.EmitLog("WARN", "cmd", "Usage: /synchz [low|normal|high|max]  or  /synchz <foot|cars|traffic> <times per second>"); return true; }
+                    hz = chosen;
+                    Change(() => (config.SyncHzFoot, config.SyncHzCars, config.SyncHzTraffic) = (hz.Foot, hz.Cars, hz.Traffic));
+                }
+                Report($"SyncHz -> {hz}");
+                if (config.EntityAuthority.Equals("off", StringComparison.OrdinalIgnoreCase)) Report("SyncHz: the games only hear about it with /entities all");
+                return true;
+
+            case "trafficlimit":
+                if (int.TryParse(arg, out int cars)) Change(() => config.TrafficLimit = Math.Clamp(cars, 16, 110));
+                Report($"TrafficLimit -> {config.TrafficLimit} shared cars for each game");
+                return true;
+
             case "worldlog":
                 if (arg.Length > 0) Change(() => config.WorldLog = IsOn(arg));
                 Report($"WorldLog -> {apiHost.WorldLog.Format()}");

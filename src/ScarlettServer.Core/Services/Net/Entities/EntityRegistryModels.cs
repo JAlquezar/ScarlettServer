@@ -3,6 +3,8 @@ namespace ScarlettServer.Services.Net;
 /// <summary>Limits of the entity registry. Distances in meters, times in milliseconds.</summary>
 public sealed record EntityRegistryOptions
 {
+    public const int NormalTraffic = 90;
+
     public double PlayerEnterMeters { get; init; } = 340;
     public double PlayerExitMeters { get; init; } = 400;
     public double AmbientEnterMeters { get; init; } = 220;
@@ -26,7 +28,8 @@ public sealed record EntityRegistryOptions
     public int ScriptEntitiesPerBot { get; init; } = 24;
     public int ScriptEntities { get; init; } = 512;
     public int ScriptEntitiesPerResource { get; init; } = 128;
-    public int AmbientVehiclesPerOwner { get; init; } = 64;
+    /// <summary>In the fifth game the quota of 64 refused two of each three cars that the game made while driving. See /trafficlimit.</summary>
+    public int AmbientVehiclesPerOwner { get; init; } = NormalTraffic;
     public int AmbientPedsPerOwner { get; init; } = 64;
     public int PursuitVehiclesPerOwner { get; init; } = 10;
     public int PursuitPedsPerOwner { get; init; } = 20;
@@ -39,9 +42,9 @@ public sealed record EntityRegistryOptions
     /// <summary>The same for what everybody is leaving behind at speed.</summary>
     public double AmbientPassedMeters { get; init; } = 60;
     /// <summary>Copies of what others simulate. What a player simulates does not count.</summary>
-    public int AmbientVehiclesPerViewer { get; init; } = 60;
+    public int AmbientVehiclesPerViewer { get; init; } = NormalTraffic;
     public int AmbientPedsPerViewer { get; init; } = 60;
-    /// <summary>Of each kind, own and copies together: more than this is too much for one game.</summary>
+    /// <summary>Of each kind, own and copies together. Measured: from some 115 on, the game cancels most of the cars that it is asked for.</summary>
     public int AmbientPerGame { get; init; } = 110;
     /// <summary>Of each kind. Somebody whose own traffic fills the budget must still see what the others have nearby.</summary>
     public int AmbientCopiesMin { get; init; } = 16;
@@ -60,8 +63,8 @@ public sealed record EntityRegistryOptions
     public int FailedRetryMs { get; init; } = 60_000;
     public int UnseatedPedMs { get; init; } = 5000;
 
-    /// <summary>A game asks for 12 vehicles and 12 of those inside every 0.4 seconds.</summary>
-    public int SpawnsPerSecond { get; init; } = 60;
+    /// <summary>A game asks for 12 vehicles and 12 of those inside every 0.4 seconds, and every 0.25 at speed.</summary>
+    public int SpawnsPerSecond { get; init; } = 100;
     public int ClaimsPerSecond { get; init; } = 10;
     /// <summary>One explosion among parked cars is many hits at the same time.</summary>
     public int DamagePerSecond { get; init; } = 60;

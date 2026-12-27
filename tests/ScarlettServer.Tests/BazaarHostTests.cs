@@ -163,6 +163,25 @@ public sealed class BazaarHostTests
     }
 
     [Fact]
+    public void WithTheServerClosed_StoppingOneKeepsTheRestOfTheConfig()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "scarlett-closed-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            string cfgPath = Path.Combine(root, "server-config.json");
+            ServerConfigStore.Save(new ServerConfig { ServerName = "Mine", MasterServerUrl = FakeHub.Url }, cfgPath);
+            using var host = new ServerApiHost(cfgPath);  // as the panel opens it: nobody has pressed Start
+            host.Resources.CreateSampleResource();
+            string id = host.Resources.GetAll()[^1].Id;
+            Assert.True(host.SetResourceWanted(id, false));
+            ServerConfig saved = ServerConfigStore.Load(cfgPath);
+            Assert.Equal(("Mine", FakeHub.Url, id), (saved.ServerName, saved.MasterServerUrl, saved.StoppedResources));
+        }
+        finally { TestFolder.Delete(root); }
+    }
+
+    [Fact]
     public async Task HubDown_SaysWhy_AndWhatIsInstalledGoesOn()
     {
         Put("notes");

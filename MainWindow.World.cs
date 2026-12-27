@@ -35,7 +35,6 @@ public partial class MainWindow
         RefreshWaypointsList();
         PopulateAdminCatalogCombo();
         PopulateVehicleSpawnerCombo();
-        RefreshResourcesList();
         RefreshWorldSyncSummary();
     }
 

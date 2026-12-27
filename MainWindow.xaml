@@ -1,6 +1,7 @@
 <Window x:Class="ScarlettServer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ScarlettServer"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Scarlett Server Host v1.9.0"
         Icon="assets/server.png"
@@ -141,6 +142,17 @@
                   <DockPanel LastChildFill="True">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE774;" FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock Text="{DynamicResource str.srv.nav_world}" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </RadioButton>
+
+                <RadioButton x:Name="TabResources" Style="{StaticResource NavRailItem}" GroupName="srvnav" Checked="OnNavTab">
+                  <DockPanel LastChildFill="True">
+                    <Border x:Name="BadgeResourcesWrap" DockPanel.Dock="Right" Background="{StaticResource ScarletTint}" BorderBrush="{StaticResource ScarletBorder}"
+                            BorderThickness="1" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Visibility="Collapsed">
+                      <TextBlock x:Name="BadgeResourcesCount" Text="0" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="#FFD0D6"/>
+                    </Border>
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE719;" FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="{DynamicResource str.srv.nav_resources}" VerticalAlignment="Center"/>
                   </DockPanel>
                 </RadioButton>
 
@@ -806,17 +818,6 @@
                       </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}">
-                      <StackPanel>
-                        <TextBlock Text="{DynamicResource str.srv.res_hdr}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
-                        <WrapPanel Margin="0,0,0,8">
-                          <Button Content="{DynamicResource str.srv.res_reload}" Style="{StaticResource BtnAccent}" Margin="0,0,6,4" Click="OnReloadResources"/>
-                          <Button Content="{DynamicResource str.srv.res_sample}" Style="{StaticResource Btn}" Margin="0,0,6,4" Click="OnCreateSampleResource"/>
-                          <Button Content="{DynamicResource str.srv.res_open}" Style="{StaticResource Btn}" Margin="0,0,0,4" Click="OnOpenResourcesDir"/>
-                        </WrapPanel>
-                        <StackPanel x:Name="ListResourcesCards"/>
-                      </StackPanel>
-                    </Border>
                   </StackPanel>
 
                   <StackPanel Grid.Column="2">
@@ -967,6 +968,8 @@
             </ScrollViewer>
 
             <!-- PAGE 4: SERVER MODS -->
+            <local:ResourcesPage x:Name="PageResources" Visibility="Collapsed"/>
+
             <Grid x:Name="PageServerMods" Visibility="Collapsed">
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

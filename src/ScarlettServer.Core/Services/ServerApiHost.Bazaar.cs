@@ -32,6 +32,9 @@ public sealed partial class ServerApiHost
     /// <summary>The last list that was read, for the completion of the console.</summary>
     public IReadOnlyList<BazaarRow> KnownBazaar => _bazaarRows;
 
+    /// <summary>The ones that this server brought from the bazaar. It is read from the disk.</summary>
+    public HashSet<string> FromBazaar() => new(_bazaarFiles.Installed().Select(i => i.Id), StringComparer.OrdinalIgnoreCase);
+
     /// <summary>With another way to reach the hub, for the tests.</summary>
     public void UseBazaar(HttpClient? http = null)
     {
@@ -98,7 +101,7 @@ public sealed partial class ServerApiHost
         CoreEconomy.ReloadFromResources(Resources);
         foreach (BazaarItem one in done.Where(d => d.Starts)) SetResourceRunning(one.Id, true);
 
-        string text = I18n.F(item.Starts ? "str.bz.installed_fmt" : "str.bz.installed_stopped_fmt", item.Id, item.Version);
+        string text = I18n.F(!item.Starts ? "str.bz.installed_stopped_fmt" : IsRunning ? "str.bz.installed_fmt" : "str.bz.installed_closed_fmt", item.Id, item.Version);
         return done.Count > 1 ? $"{text} {I18n.F("str.bz.also_fmt", string.Join(", ", done.Where(d => d != item).Select(d => d.Id)))}" : text;
     }
 
@@ -137,7 +140,7 @@ public sealed partial class ServerApiHost
     private async Task<string> RemoveAsync(string id)
     {
         bool ran = Resources.IsRunning(id);
-        if (ran && _bazaarFiles.Installed().Any(i => i.Id.Equals(id, StringComparison.OrdinalIgnoreCase))) await StopAndWaitAsync(id);
+        if (ran && FromBazaar().Contains(id)) await StopAndWaitAsync(id);
         BazaarChange change;
         try { change = _bazaarFiles.Remove(id); }
         catch when (ran)

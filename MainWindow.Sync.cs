@@ -63,76 +63,6 @@ public partial class MainWindow
             snap.Entities.Count) + $" · {snap.GameMode.ToUpperInvariant()} · FF:{(snap.FriendlyFire ? "ON" : "OFF")} · Scope:{scopeLabel} · Trf:{snap.TrafficDensity:0%} · Peds:{snap.PedDensity:0%} · Cops:{(snap.RandomCops ? "ON" : "OFF")} · {ambSuffix} · Voice:{(snap.VoiceEnabled ? "ON" : "OFF")}";
     }
 
-    private void RefreshResourcesList()
-    {
-        if (ListResourcesCards is null) return;
-        ListResourcesCards.Children.Clear();
-
-        IReadOnlyList<ResourceInfo> list = _apiHost.Resources.GetAll();
-        if (list.Count == 0)
-        {
-            ListResourcesCards.Children.Add(new TextBlock
-            {
-                Text = I18n.T("str.srv.res_empty"),
-                FontSize = 11.5,
-                Foreground = (Brush)FindResource("Muted"),
-            });
-            return;
-        }
-
-        foreach (ResourceInfo res in list)
-        {
-            var left = new StackPanel();
-            string stateLabel = res.Running ? I18n.T("str.srv.res_running") : I18n.T("str.srv.res_stopped");
-            left.Children.Add(new TextBlock
-            {
-                Text = $"{res.Name} v{res.Version} [{stateLabel}]",
-                FontWeight = FontWeights.SemiBold,
-                FontSize = 13,
-                Foreground = (Brush)FindResource(res.Running ? "Ok" : "Muted"),
-            });
-            string shaShort = string.IsNullOrEmpty(res.Sha256) ? "no-entry" : res.Sha256[..Math.Min(12, res.Sha256.Length)];
-            left.Children.Add(new TextBlock
-            {
-                Text = $"{res.EntryFile} · {shaShort}… · {res.SizeBytes} B",
-                FontSize = 11,
-                Foreground = (Brush)FindResource("Muted"),
-            });
-
-            var btnToggle = new Button
-            {
-                Content = I18n.T(res.Running ? "str.srv.res_stop_btn" : "str.srv.res_start_btn"),
-                Style = (Style)FindResource(res.Running ? "Btn" : "BtnAccent"),
-                Padding = new Thickness(9, 3, 9, 3),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            string resId = res.Id;
-            bool nextState = !res.Running;
-            btnToggle.Click += (_, _) =>
-            {
-                _apiHost.SetResourceWanted(resId, nextState);
-                AppendLog($"[resources] {resId} -> {(nextState ? "started" : "stopped")}");
-                RefreshResourcesList();
-            };
-
-            var dock = new DockPanel();
-            DockPanel.SetDock(btnToggle, Dock.Right);
-            dock.Children.Add(btnToggle);
-            dock.Children.Add(left);
-
-            ListResourcesCards.Children.Add(new Border
-            {
-                Background = (Brush)FindResource("Panel"),
-                BorderBrush = (Brush)FindResource("Stroke"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(10, 7, 10, 7),
-                Margin = new Thickness(0, 0, 0, 6),
-                Child = dock,
-            });
-        }
-    }
-
     private void OnApplyWorldState(object sender, RoutedEventArgs e)
     {
         string weather = (CmbWorldWeather.SelectedItem as ComboBoxItem)?.Tag as string ?? "clear";
@@ -227,26 +157,6 @@ public partial class MainWindow
         PopulateSyncFields();
         RefreshUiState();
         ShowToast(I18n.F("str.srv.toast_rule_preset_fmt", mode.ToUpperInvariant()));
-    }
-
-    private void OnReloadResources(object sender, RoutedEventArgs e)
-    {
-        IReadOnlyList<ResourceInfo> reloaded = _apiHost.Resources.ScanAndReload();
-        RefreshResourcesList();
-        AppendLog($"[resources] Hot-reloaded ({reloaded.Count}).");
-    }
-
-    private void OnCreateSampleResource(object sender, RoutedEventArgs e)
-    {
-        ResourceInfo sample = _apiHost.Resources.CreateSampleResource();
-        RefreshResourcesList();
-        AppendLog($"[resources] Created sample resource '{sample.Name}'.");
-    }
-
-    private void OnOpenResourcesDir(object sender, RoutedEventArgs e)
-    {
-        Directory.CreateDirectory(_apiHost.Resources.DirectoryPath);
-        Process.Start(new ProcessStartInfo(_apiHost.Resources.DirectoryPath) { UseShellExecute = true });
     }
 
     private void OnGenerateDeployScripts(object sender, RoutedEventArgs e)

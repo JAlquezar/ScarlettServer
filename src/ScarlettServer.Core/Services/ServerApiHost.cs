@@ -107,6 +107,7 @@ public sealed partial class ServerApiHost : IDisposable
     public ServerApiHost(string? configPath = null)
     {
         ConfigFilePath = configPath;
+        if (File.Exists(configPath)) _config = ServerConfigStore.Load(configPath);  // before the first Start there are already things to read and to save
         BaseDirectory = ServerConfigStore.BaseDirectoryOf(configPath);
         string dataDir = ServerConfigStore.DataDirectory(configPath);
         _modsDir = ServerConfigStore.ServerModsDirectory(configPath);

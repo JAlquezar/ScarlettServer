@@ -36,6 +36,7 @@ public partial class MainWindow : Window
 
         _apiHost = new ServerApiHost(_configPath);
         _apiHost.AttachUdpRelay(_udpRelay);
+        _apiHost.UpdateConfig(_config);  // the same object, so what one changes the other does not lose
 
         InitializeComponent();
         InitChromeHelpers();
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
             RefreshUiState();
             RefreshPlayersList();
             RefreshBansList();
+            if (PageResources.IsVisible) PageResources.Refresh();
         });
         _udpRelay.Line += line => Dispatcher.BeginInvoke(() => AppendLog(line));
         _externalRelay.Line += line => Dispatcher.BeginInvoke(() => AppendLog($"[relay] {line}"));
@@ -69,6 +71,8 @@ public partial class MainWindow : Window
         RefreshBansList();
         RefreshSecurityViews();
         RefreshWorldViews();
+        PageResources.UpdatesKnown += ShowResourceUpdates;
+        PageResources.Attach(_apiHost);
         ApplyEssentialsModeLayout();
         RefreshUiState();
         Loaded += OnMainWindowLoaded;
@@ -78,6 +82,7 @@ public partial class MainWindow : Window
     private void OnMainWindowLoaded(object sender, RoutedEventArgs e)
     {
         StartUpdateChecks();
+        _ = PageResources.LookForUpdatesAsync();
         if (_startServer)
             OnStartServer(sender, e);
 
@@ -90,6 +95,12 @@ public partial class MainWindow : Window
                     StartServerTour();
             }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
+    }
+
+    private void ShowResourceUpdates(int count)
+    {
+        BadgeResourcesCount.Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        BadgeResourcesWrap.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private string? ExtraLocalesDir =>
@@ -110,6 +121,7 @@ public partial class MainWindow : Window
         RefreshBansList();
         RefreshSecurityViews();
         RefreshWorldViews();
+        PageResources.Refresh();
         ApplyEssentialsModeLayout();
         RefreshServerTourLocalization();
         if (!string.IsNullOrWhiteSpace(_selectedPlayerId))
@@ -171,6 +183,7 @@ public partial class MainWindow : Window
         PageAdmin.Visibility = TabAdmin.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBots.Visibility = TabBots.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageWorld.Visibility = TabWorld.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageResources.Visibility = TabResources.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageServerMods.Visibility = TabServerMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageBans.Visibility = TabBans.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSecurity.Visibility = TabSecurity.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -178,6 +191,7 @@ public partial class MainWindow : Window
         PageConfig.Visibility = TabConfig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (TabAdmin.IsChecked == true) RefreshPlayersList();
         if (TabBots.IsChecked == true) RefreshBotsView();
+        if (TabResources.IsChecked == true) PageResources.Open();
         if (TabServerMods.IsChecked == true) RefreshModsList();
         if (TabBans.IsChecked == true) RefreshBansList();
         if (TabSecurity.IsChecked == true) RefreshSecurityViews();

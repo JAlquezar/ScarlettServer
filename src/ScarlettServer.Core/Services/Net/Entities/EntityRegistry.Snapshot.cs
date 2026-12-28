@@ -111,7 +111,7 @@ public sealed partial class EntityRegistry
             return;
         }
         if (!_entities.TryGetValue(towedBy, out Entity? truck) || truck.Kind != Snet2EntityKind.Vehicle || truck.Bucket != trailer.Bucket
-            || GroupOf(trailer).Contains(truck) || DepthOf(truck) + 1 >= MaxGroupDepth || trailer.HasDriver)
+            || GroupOf(trailer).Contains(truck) || DepthOf(truck) + 1 >= MaxGroupDepth || trailer.HasDriver || !CanTow(truck, trailer))
         {
             _counters.RelationsIgnored++;
             return;
@@ -121,6 +121,14 @@ public sealed partial class EntityRegistry
         truck.Children.Add(trailer.NetId);
         if (truck.Owner.Length > 0 && !Same(truck.Owner, trailer.Owner)) SetOwner(trailer, truck.Owner, Snet2OwnerTransferReason.Claim, nowMs, batch);
     }
+
+    /// <summary>
+    /// A trailer goes to whoever simulates its truck only if that game has it. One that its game removed came back with each pose of
+    /// its new owner, 30 times a second.
+    /// </summary>
+    private static bool CanTow(Entity truck, Entity trailer) =>
+        truck.Owner.Length == 0 || Same(truck.Owner, trailer.Owner)
+        || (trailer.Ready.Contains(truck.Owner) && (truck.HasDriver || !trailer.GivenUpBy.Contains(truck.Owner)));
 
     private int DepthOf(Entity e)
     {

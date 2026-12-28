@@ -758,6 +758,25 @@ public sealed class EntityRegistryTests
         Assert.All(new[] { truck, ped, trailer }, id => Assert.Equal(("B", 2u), (See(r, id).Owner, See(r, id).OwnerEpoch)));
     }
 
+    /// <summary>In the sixth game a trailer changed hands 248 times in eight seconds: the game with the truck had removed the trailer.</summary>
+    [Fact]
+    public void Trailer_StaysWithWhoeverHasIt_WhenTheGameOfItsTruckRemovedIt()
+    {
+        (EntityRegistry r, uint truck) = TrafficOfA();
+        uint trailer = Spawn(r, "A", 55, origin: Snet2EntityOrigin.Ambient, request: 3, flags: Snet2SpawnFlags.Trailer).NetId;
+        Pose(r, "A", trailer, 1, 1, 55, link: truck);
+        Tick(r);
+        Say(r, "B", trailer, Snet2EntityStateKind.Ready);
+        Say(r, "A", trailer, Snet2EntityStateKind.Gone);
+        EntityView left = See(r, trailer);
+        Assert.Equal("B", left.Owner);
+
+        // The copy of B is still hitched to the copy of the truck, and B says so in each pose.
+        for (uint i = 1; i <= 5; i++) Pose(r, "B", trailer, left.OwnerEpoch, i, 55, link: truck);
+        Assert.Equal(("B", left.OwnerEpoch), (See(r, trailer).Owner, See(r, trailer).OwnerEpoch));
+        Assert.Equal("A", See(r, truck).Owner);
+    }
+
     [Fact]
     public void SeatedPed_NamesItsVehicle_WhenItAppearsAndInEveryPose()
     {

@@ -1,0 +1,98 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using ScarlettServer.Services;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Scripting;
+using Xunit;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>docs/RESOURCES.md and docs/RECURSOS.md: what they teach has to work.</summary>
+public sealed class GuideTests
+{
+    private static string Docs => Path.Combine(OfficialScript.Repo, "docs");
+    private static string Read(string name) => File.ReadAllText(Path.Combine(Docs, name)).Replace("\r\n", "\n");
+    private static string[] Blocks(string guide) => [.. Regex.Matches(guide, "```(\\w*)\n(.*?)\n```", RegexOptions.Singleline).Select(m => m.Groups[2].Value)];
+    private static Dictionary<string, string> Files(string guide) => Blocks(guide)
+        .Select(b => (Code: b, Path: Regex.Match(b, @"\A(?:--|<!--) (my-gift/[\w./]+)")))
+        .Where(b => b.Path.Success).ToDictionary(b => b.Path.Groups[1].Value, b => b.Code);
+
+    [Fact]
+    public void TheTwoLanguages_HaveTheSameCodeAndTheSameParts()
+    {
+        string en = Read("RESOURCES.md"), es = Read("RECURSOS.md");
+        Assert.Equal(Blocks(en), Blocks(es));
+        Assert.Equal(Regex.Count(en, "^##? ", RegexOptions.Multiline), Regex.Count(es, "^##? ", RegexOptions.Multiline));
+        Assert.Equal(Regex.Count(en, "^\\|", RegexOptions.Multiline), Regex.Count(es, "^\\|", RegexOptions.Multiline));
+        foreach (string guide in new[] { en, es })
+            foreach (Match link in Regex.Matches(guide, @"\]\((?!https?:)([^)#]+)\)"))
+                Assert.True(Path.Exists(Path.Combine(Docs, link.Groups[1].Value)), link.Value);
+    }
+
+    [Fact]
+    public void EveryFunctionThatItNames_Exists()
+    {
+        static HashSet<string> List(string side) => [.. Read($"compat/functions-{side}.txt").Split('\n', ' ')];
+        HashSet<string> server = List("server"), client = List("client");
+        string guide = Read("RESOURCES.md");
+        int seen = 0;
+        foreach (Match row in Regex.Matches(guide, @"^\| [^|]+ \| ([^|]+) \| (Both|Server|Player)", RegexOptions.Multiline))
+            foreach (Match name in Regex.Matches(row.Groups[1].Value, "`([A-Za-z]+)`"))
+            {
+                string f = name.Groups[1].Value;
+                if (f == "true") continue;
+                seen++;
+                bool there = row.Groups[2].Value switch { "Server" => server.Contains(f), "Player" => client.Contains(f), _ => server.Contains(f) || client.Contains(f) };
+                Assert.True(there, $"{f} does not exist in: {row.Groups[2].Value}");
+            }
+        Assert.True(seen > 30, $"only {seen} were read");
+        // And the ones that the examples call.
+        foreach ((string path, string code) in Files(guide).Where(f => f.Key.EndsWith("server.lua") || f.Key.EndsWith("client.lua")))
+            foreach (Match call in Regex.Matches(code, @"(?<![\w.:'])([A-Z][A-Za-z]+)\("))
+                Assert.True((path.EndsWith("server.lua") ? server : client).Contains(call.Groups[1].Value), $"{path}: {call.Groups[1].Value}");
+    }
+
+    [Fact]
+    public async Task TheGift_Works_AndSavingAFileStartsItAgain()
+    {
+        var log = new List<string>();
+        bool Said(string text, int times = 1) { lock (log) return log.Count(l => l.Contains(text)) >= times; }
+        await using var server = new UdpTestServer(null, host =>
+        {
+            host.Log += line => { lock (log) log.Add(line); };
+            foreach ((string path, string code) in Files(Read("RESOURCES.md")))
+            {
+                string to = Path.Combine(host.Resources.DirectoryPath, path);
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.WriteAllText(to, code);
+            }
+        });
+        ScriptClient a = await ScriptClient.EnterAsync(server, "a", "Ana");
+        long Money() => server.Host.Players.GetById("a")!.Stats is var m ? m.Money + m.Bank : 0;
+        string? Told() => a.Of(ScriptMessageKind.Event).LastOrDefault(m => m.Name == "my-gift:say") is { } m ? OfficialScript.Words(m.Data) : null;
+
+        long before = Money();
+        a.Emit("my-gift:take", new MpWriter().Array(0));
+        await a.Until(() => Told() == "Here is your $250", "the gift did not come");
+        a.Emit("my-gift:take", new MpWriter().Array(0));
+        await a.Until(() => Told() == "Come back tomorrow", "it was given twice");
+        Assert.Equal(before + 250, Money());
+
+        Assert.True(Said("[script:my-gift] started"));
+        string script = Path.Combine(server.Host.Resources.DirectoryPath, "my-gift", "server.lua");
+        File.WriteAllText(script, File.ReadAllText(script).Replace("Come back tomorrow", "Not today"));
+        await a.Until(() => Said("[script:my-gift] started", 2), "saving does not start it again", 10000);
+        a.Emit("my-gift:take", new MpWriter().Array(0));
+        await a.Until(() => Told() == "Not today", "the new code does not run");
+        lock (log) Assert.DoesNotContain(log, l => l.Contains("[script:my-gift]") && (l.Contains("WARN") || l.Contains("ERROR")));
+    }
+
+    [Fact]
+    public async Task ThePhone_StartsAndEveryFileThatItNamesIsThere()
+    {
+        await using var s = new OfficialScript("scarlett-phone");
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        await a.Until(() => a.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "scarlett-phone"), "the phone does not reach the player");
+        Assert.Empty(s.Complaints);
+    }
+}

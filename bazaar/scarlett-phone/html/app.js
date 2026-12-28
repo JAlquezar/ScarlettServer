@@ -74,7 +74,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !phone.hidden) tell
 // Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20 and ?inside=1 change it.
 if (!window.GetParentResourceName) {
   const ask = new URLSearchParams(location.search), hour = Number(ask.get('hour') ?? 19);
-  document.body.style.background = '#6f8a86';
+  if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   window.GetParentResourceName = () => 'scarlett-phone';
   draw({
     shown: true, inside: ask.has('inside'), bar: '#123139', hour, minute: 24, language: 'en', words: { empty: 'No applications yet. The resources of the server put them here', close: 'Close the phone' },

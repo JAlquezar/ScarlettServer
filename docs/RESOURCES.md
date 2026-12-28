@@ -1,0 +1,232 @@
+# Make a resource for Scarlett
+
+A resource is a folder with scripts, and a page if it needs one. The server sends the players what they need when they come in: nobody installs anything.
+It is written in Lua with the names of FiveM. Whoever comes from there will find most of what they know.
+
+This guide makes a small resource from nothing, and then takes apart a bigger one that you can install: the garage.
+Versión en español: [RECURSOS.md](RECURSOS.md).
+
+## The first one: a gift each day
+
+`/gift` opens a page with a button. The server gives $250, once a day. Make the folder `my-gift` inside of `resources`, next to the server, with these four files.
+
+**What there is in the folder.** What is not in this list does not reach the players.
+
+```lua
+-- my-gift/fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+scarlett_dialect 'fivem'
+
+name 'my-gift'
+version '1.0.0'
+
+server_script 'server.lua'
+client_script 'client.lua'
+
+ui_page 'html/index.html'
+files { 'html/index.html' }
+```
+
+`scarlett_dialect 'fivem'` makes angles go in degrees, as in FiveM. Without that line, `game 'gta6'` means the units of GTA VI: radians, and health from 0 to 1.
+
+**The server decides.** It knows who asks, whether they already had it, and it moves the money.
+
+```lua
+-- my-gift/server.lua
+local AMOUNT = 250
+
+local function gift(player)
+    local key = 'last:' .. (GetPlayerIdentifierByType(player, 'license') or GetPlayerIdentifier(player, 0))
+    local today = os.date('%Y-%m-%d')
+    if GetResourceKvpString(key) == today then
+        return TriggerClientEvent('my-gift:say', player, 'Come back tomorrow')
+    end
+    SetResourceKvp(key, today)
+    GivePlayerMoney(player, AMOUNT, 'daily gift')
+    TriggerClientEvent('my-gift:say', player, ('Here is your $%d'):format(AMOUNT))
+end
+
+RegisterNetEvent('my-gift:take', function() gift(source) end)
+```
+
+**The side of the player** opens the page and carries the messages.
+
+```lua
+-- my-gift/client.lua
+local function page(open)
+    SendNUIMessage({ open = open, text = 'One gift each day' })
+    SetNuiFocus(open, open)
+end
+
+RegisterCommand('gift', function() page(true) end, false)
+RegisterKeyMapping('gift', 'Open the daily gift', 'keyboard', 'F6')
+
+RegisterNUICallback('take', function(_, cb) cb(true) TriggerServerEvent('my-gift:take') end)
+RegisterNUICallback('close', function(_, cb) cb(true) page(false) end)
+
+RegisterNetEvent('my-gift:say', function(text) SendNUIMessage({ open = true, text = text }) end)
+
+AddEventHandler('scarlett:focusTaken', function(name)
+    if name == GetCurrentResourceName() then page(false) end
+end)
+```
+
+**The page** is HTML like any other.
+
+```html
+<!-- my-gift/html/index.html -->
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: transparent; font: 2vh sans-serif; }
+  main { padding: 4vh; background: #fff; border-radius: 1vh; }
+</style>
+<main hidden><p></p><button id="take">Take it</button> <button id="close">Close</button></main>
+<script>
+  const box = document.querySelector('main'), words = document.querySelector('p');
+  const tell = name => fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: '{}' });
+  addEventListener('message', ({ data }) => {
+    box.hidden = !data.open;
+    if (data.text) words.textContent = data.text;
+  });
+  for (const button of document.querySelectorAll('button')) button.onclick = () => tell(button.id);
+  addEventListener('keydown', e => { if (e.key === 'Escape') tell('close'); });
+</script>
+```
+
+Write `/resource reload` and `/resource start my-gift` in the console of the server. Inside of the game, `/gift` or F6. From then on, saving a file restarts the resource by itself.
+
+## Who does what
+
+| | Server | Player |
+|---|---|---|
+| Runs in | The computer of the server, once | The game of each player |
+| Good for | Money, permissions, what is kept, who has what | The page, the keys, the map, what is seen |
+| Files | `server_script`, `server_scripts` | `client_script`, `client_scripts`, `ui_page`, `files` |
+| Can anybody read or change it? | No | Yes. Never trust what comes from here |
+
+`shared_scripts` run on both sides. It is the place for the settings and the texts. A password never goes there.
+
+## What Scarlett gives you
+
+| For | Functions | Side |
+|---|---|---|
+| Orders | `RegisterCommand`, `ExecuteCommand`, `RegisterKeyMapping` | Both; the keys, only the player |
+| Talking between the sides | `RegisterNetEvent`, `TriggerServerEvent`, `TriggerClientEvent` | Both |
+| Money, the same of the panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Server |
+| Keeping things | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Both, each one its own |
+| Who is who | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Server |
+| Permissions | `IsPlayerAceAllowed`, and `true` as the last value of `RegisterCommand` | Server |
+| State that everybody sees | `GlobalState`, `Player`, `Entity` | Both |
+| Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
+| Map | `AddBlipForCoord`, `RemoveBlip` | Player |
+| Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
+| Language of the player | `GetPlayerLanguage` | Player |
+| Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
+| Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
+
+`TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before.
+All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
+
+## Pages
+
+- The background is transparent: what you do not paint is the game. Do not put `color-scheme` on `html`; if you want dark controls, put it on `body`.
+- Measure in `vh`. The page has the size of the screen, and so it looks the same at 1080p and at 4K.
+- `SetNuiFocus(true, true)` gives the page the keyboard and the mouse. Give them back when you close it.
+- **Shift+Escape** takes the control back from any page. Listen to `scarlett:focusTaken` and close yours.
+- Every `RegisterNUICallback` calls `cb`, even with nothing to say.
+- Write with `textContent`, not with `innerHTML`: the name of a player may have anything in it.
+- A page reads the files of its resource, and only calls its resource.
+- A player may have the pages off (`/nui off` does it for everybody). `page.lua` of the garage waits three seconds for its page to say that it is there. If it does not, it gives the keyboard back and uses the chat.
+
+You do not need the game to design. The pages of the garage and of the phone have sample data for when there is no game: open [index.html](../bazaar/scarlett-garage/html/index.html) in a browser, or `index.html?phone=1`.
+
+## An icon in the phone
+
+`scarlett-phone` is an official resource. It draws the phone and the icons; what each icon does belongs to the resource that adds it.
+
+```lua
+local function addIcon()
+    if GetResourceState('scarlett-phone') ~= 'started' then return end
+    exports['scarlett-phone']:AddApp({
+        id = 'gift', label = 'Gift', icon = 'money', color = '#8A6A1F', event = 'my-gift:phone',
+    })
+end
+AddEventHandler('scarlett-phone:ready', addIcon)  -- the phone started after this resource
+addIcon()                                         -- it was already there
+```
+
+`icon` is a name of the list in its `app.js` (`car`, `flag`, `people`, `money`, `chat`, `map`) or the path of an SVG of 24 x 24.
+
+When somebody touches it, the phone lets go of the keyboard and tells your event where to draw. Your page goes in that place, in hundredths of the height of the screen:
+
+```lua
+AddEventHandler('my-gift:phone', function(place)
+    SetNuiZindex(10)  -- over the page of the phone
+    SendNUIMessage({ open = true, place = place })
+    SetNuiFocus(true, true)
+end)
+```
+
+```js
+for (const [name, size] of Object.entries(data.place)) document.documentElement.style.setProperty('--' + name, size + 'vh');
+```
+
+```css
+main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); }
+```
+
+| To | Use |
+|---|---|
+| Go back to the icons | `exports['scarlett-phone']:Back()`, after closing your page |
+| Put the phone away | `exports['scarlett-phone']:Close()` |
+| Take your icon off | `exports['scarlett-phone']:RemoveApp('gift')`. If your resource stops, it goes by itself |
+| Know that the phone went away | The event `scarlett-phone:closed`, with the `id` of the application |
+| Paint the bar of the clock | `bar = '#123139'` in `AddApp` |
+
+An icon that only writes an order needs no code. The owner of the server adds it in `shortcuts`, in the `config.lua` of the phone.
+
+## The garage, from the inside
+
+![The shop on the screen](img/garage.png) ![The same page in the phone](img/garage-phone.png)
+
+Install it from the page "Resources" of the server, or read it in [bazaar/scarlett-garage](../bazaar/scarlett-garage).
+
+| File | What to look at |
+|---|---|
+| `config.lua` | The settings. The owner keeps their file when the resource is updated, so a new setting must work when it is missing: `Config.page == false`, not `not Config.page` |
+| `server.lua` | `orders`: one function for each thing that can be done. The chat and the page end in the same ones |
+| `page.lua` | Opening, closing, what the page asks for, and the icon in the phone |
+| `client.lua` | The doors of a locked car, with the state of the entity |
+| `html/app.js` | The page: it shows what the server says, and never decides a price |
+| `html/preview.js` | The sample data for the browser. It is not in the manifest, so it does not reach the players |
+
+This is what happens when somebody buys a car:
+
+```
+app.js      order('buy', 'sultan')            the button is off until there is an answer
+page.lua    RegisterNUICallback('order')      passes it on, decides nothing
+server.lua  scarlett-garage:order             is it one of the orders? is it text? too soon?
+            orders.buy                        is it in the shop? is there room? TakePlayerMoney
+            scarlett-garage:tell, :state      what happened, and how the garage is now
+page.lua    SendNUIMessage                    to the page if it is open; if not, to the chat
+app.js      told.notice, told.state           draws it again
+```
+
+## Before you share it
+
+1. **Check in the server everything that comes from a player.** Any event can come with anything inside. Take who sent it from `source`, and never from the message.
+2. **Do not send prices or amounts from the page.** Send what they want, and let the server look for the price.
+3. **Put a limit.** The garage does not listen twice in a quarter of a second.
+4. **Tidy up when it stops**, with `onResourceStop`: the cars that you made, the marks on the map, the keyboard.
+5. **Work without the others.** Ask with `GetResourceState` before using another resource. If you cannot do without it, declare it with `dependency`.
+6. **Say what went wrong and what to do.** "Put away the one outside before you take this one" helps; "Error" does not.
+
+## Finding what is wrong
+
+- The console of the server shows the errors of the server with their file and line, and also the scripts that do not load in the game of a player.
+- What `print` and the page (`console.log`) write on the side of the player goes to the file `scarlett_net.log` of that player.
+- `ScarlettServer.Headless --validate-resources resources` checks the manifests without opening the server.
+
+The code of this guide runs in the tests of the server (`GuideTests`), so it is not only an example.

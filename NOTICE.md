@@ -163,3 +163,8 @@ The bazaar (v2.8.0):
 The official scripts (v2.9.0):
 - 2026-12-27: `bazaar/scarlett-*` are original Apache-2.0 resources, written for the functions that Scarlett has. The ideas of a garage,
   of races through points, of a party of players and of a list of checks are common to many games. No code, text or assets of others are included.
+
+The garage with its page, and the phone (v2.11.0):
+- 2026-12-28: `bazaar/scarlett-phone` and the page of `bazaar/scarlett-garage` are original Apache-2.0 work. The drawings of the cars and
+  the icons were made for them: nothing of the game is included. A phone where other resources put their applications is a common idea;
+  from `vimp-phone` (VI-MP) only its key, M, was considered. The font is the one that Windows has (Bahnschrift), and it is not included.

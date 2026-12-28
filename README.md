@@ -1,4 +1,4 @@
-# Scarlett Server Host (`v2.4.0`)
+# Scarlett Server Host (`v2.11.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
@@ -28,6 +28,11 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
     ```bash
     dotnet run --project src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -- --preset freeroam
     ```
+
+## Make a resource
+
+[docs/RESOURCES.md](docs/RESOURCES.md) makes one from nothing, with a page and an icon in the phone, and takes apart the official garage. En español: [docs/RECURSOS.md](docs/RECURSOS.md).
+The official resources are in [bazaar](bazaar).
 
 ## HTTP Endpoints
 

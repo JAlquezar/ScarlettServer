@@ -1,36 +1,43 @@
-# Scarlett Server v2.10.0
+# Scarlett Server v2.11.0
 
-Un repaso al panel, con el mismo estilo de siempre. Úsalo con Scarlett Launcher v2.6.2 o v2.6.3: la partida no cambia.
+El garaje tiene página propia, hay un móvil con iconos y una guía para que hagas tus recursos. Úsalo con Scarlett Launcher v2.6.5.
 
-## Mejoras
+## Nuevo
 
-- **Todas las casillas dicen para qué son.** En Mundo, Mods, Moderación, Seguridad y Jugadores había casillas sin nombre.
-- **Las casillas miden lo mismo que los desplegables** que tienen al lado, y las filas quedan alineadas.
-- **Mundo y Economía, más ordenada:** clima, hora, modo de juego, alcance y tráfico tienen cada uno su nombre, y el clima y los modos salen en tu idioma.
-- **Títulos y textos más claros.** Por ejemplo, "CATÁLOGO DE ÍTEMS (DATA/ITEMS.JSON)" ahora es "CATÁLOGO DE OBJETOS".
-- **Las acciones sobre un jugador se activan al elegir a uno.** El anuncio para todos se puede enviar siempre.
-- **Menos botones rojos:** el color fuerte queda para la acción principal de cada tarjeta.
+- **Garaje 1.1.0, con página.** `/garage shop` abre la tienda en mitad de la pantalla: lista, precio, lo que te queda y comprar. `/garage` abre tus coches, cada uno con su matrícula: sacar, guardar, cerrar, buscar y vender.
+- **Scarlett Phone.** Un móvil que se abre con M, con la hora del juego. El garaje pone su icono y se ve dentro. Las Carreras y los Grupos también salen si los tienes, y puedes añadir iconos que escriban una orden sin programar.
+- **Guía para hacer recursos**, en español y en inglés: `docs/RECURSOS.md`. Empieza por uno de cuatro archivos y termina desmontando el garaje. Sus ejemplos se ejecutan en nuestros tests.
+- **Quien no tiene permiso para una orden lo lee en el chat.** Antes, `/lab` sin ser administrador no contestaba nada.
+
+El garaje y el móvil se instalan o se actualizan en la página "Recursos". Si cambiaste el `config.lua` del garaje, tu archivo se queda.
 
 ## Arreglos
 
-- Textos cortados en Mundo y en Configuración.
-- El margen derecho cambiaba de una página a otra según hubiera barra de desplazamiento.
-- En el Resumen, el clima y la hora tocaban el icono de su tarjeta.
+- Un remolque podía cambiar de dueño decenas de veces por segundo cuando el juego de quien llevaba el camión ya lo había quitado.
+- El panel usa una fotografía real de Miami como fondo, la misma del launcher.
+
+## Si algo falla
+
+| Para | Haz |
+|---|---|
+| Volver al garaje solo por chat | `page = false` en su `config.lua` |
+| Cerrar una página que no suelta el ratón | Mayús + Escape |
+| Apagar todas las páginas | `/nui off` en la consola |
 
 ## English
 
-- Every box in the panel now says what it is for.
-- Boxes and lists have the same height, and every page has the same margins.
-- Clearer titles and texts, with weather and game modes in your language.
-- The actions for a player turn on when you choose one.
-- Fewer red buttons: the strong colour is for the main action of each card.
-- Fixed: texts that were cut in World and Settings.
+- The garage has a page of its own: `/garage shop` to browse and buy on the screen, `/garage` for your cars.
+- New: Scarlett Phone. Press M to open it; the garage is inside, and any resource can add its icon.
+- New guide to make your own resources, with examples that run in our tests: `docs/RESOURCES.md`.
+- Whoever is not allowed to use a command now reads why in the chat.
+- Fixed: a trailer that changed owner many times each second.
+- Real photo of Miami in the background of the panel.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 663 de 663 |
-| Todas las páginas miradas en español y en inglés | Sí |
-| Validado en partida | No hace falta: solo cambia el panel |
+| Tests automáticos | Sí, 671 de 671 |
+| Páginas dibujadas y pulsadas en el navegador real del juego (WebView2) | Sí |
+| Validado en partida | Pendiente |

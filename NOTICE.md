@@ -4,6 +4,13 @@ Copyright 2026 JAlquezar
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 All code and UI in Scarlett Server Host are original clean-room implementations.
 
+The photograph of the panel:
+- 2026-12-28: `assets/backdrop.jpg` comes from a photograph of Miami taken from Dodge Island on 2019-01-01 by Joe deSousa,
+  released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/):
+  https://commons.wikimedia.org/wiki/File:Miami_Sunset_(45863661094).jpg
+  Changes: cropped, colours graded, a slightly blurred night version, and company signs on the buildings removed.
+  It is not an image of the game.
+
 External relay binary notice:
 - menyoo-relay.exe (MIT License, joeplenty/menyoo-dx12) is not bundled inside this
   repository; the host points to the user's installed menyoo-relay.exe binary

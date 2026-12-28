@@ -20,8 +20,8 @@
 
   <Border x:Name="BorderWindowFrame" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
     <Grid x:Name="ServerRootGrid">
-      <!-- Atmospheric GTA VI inspired backdrop + ambient radial glows -->
-      <Image Source="assets/backdrop.png" Stretch="UniformToFill" Opacity="0.54" IsHitTestVisible="False"/>
+      <!-- Miami at night (CC0 photograph, see NOTICE.md) + ambient radial glows -->
+      <Image Source="assets/backdrop.jpg" Stretch="UniformToFill" Opacity="0.88" IsHitTestVisible="False"/>
       <Rectangle IsHitTestVisible="False">
         <Rectangle.Fill>
           <RadialGradientBrush Center="0.88,0.1" GradientOrigin="0.88,0.1" RadiusX="0.55" RadiusY="0.55">

@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <Resource Include="assets\server.png" />
-    <Resource Include="assets\backdrop.png" />
+    <Resource Include="assets\backdrop.jpg" />
     <None Include="locales\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -193,6 +193,7 @@ public sealed class DoorTests
         await Say("may\tfalse\ttrue");
         await Type("boss one");
         await Say("Wo is not allowed to use /boss");
+        await c.Until(() => c.Got.Any(m => m.Name == "chat:addMessage" && System.Text.Encoding.UTF8.GetString(m.Data).Contains("/boss")), "whoever may not is not told");
         await Type("hire");
         await Say("needs: add_ace resource.jobs command.add_principal allow");
         srv.Host.TryRunScriptCommand("add_ace resource.jobs command.add_principal allow");

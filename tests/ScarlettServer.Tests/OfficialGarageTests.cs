@@ -1,3 +1,6 @@
+using System.IO;
+using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Scripting;
 using Xunit;
 
 namespace ScarlettServer.Tests;
@@ -14,13 +17,13 @@ public sealed class OfficialGarageTests
     {
         await using OfficialScript s = Open();
         ScriptClient a = await s.EnterAsync("a", "Ana");
-        await s.Ask(a, "garage", "empty");
-        Assert.Equal("money|5000|15000", await s.Ask(a, "garage shop", "money"));
+        await s.Ask(a, "garage list", "empty");
+        Assert.Equal("money|5000|15000", await s.Ask(a, "garage prices", "money"));
         Assert.Equal("bought|Emperor Sultan|1", await s.Ask(a, "garage buy SULTAN", "bought"));
         Assert.Equal(8000, Money(s, "a"));
         Assert.Equal("poor|12000", await s.Ask(a, "garage buy sultan", "poor"));
         Assert.Equal(8000, Money(s, "a"));
-        Assert.StartsWith("car|1|Emperor Sultan|", await s.Ask(a, "garage", "car"));
+        Assert.StartsWith("car|1|Emperor Sultan|", await s.Ask(a, "garage list", "car"));
         await s.Ask(a, "garage buy ../../x", "unknown");
         await s.Ask(a, "garage out x", "which");
         await s.Ask(a, "garage out 1.5", "which");
@@ -28,7 +31,7 @@ public sealed class OfficialGarageTests
 
         Assert.Equal("sold|Emperor Sultan|6000", await s.Ask(a, "garage sell 1", "sold"));
         Assert.Equal(14000, Money(s, "a"));
-        await s.Ask(a, "garage", "empty");
+        await s.Ask(a, "garage list", "empty");
         Assert.Empty(s.Complaints);
     }
 
@@ -70,5 +73,85 @@ public sealed class OfficialGarageTests
         await b.Quiet(300);
         await s.Ask(b, "garage out 1", "is_out");
         Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>What app.js asks for, through the script of the player.</summary>
+    private static async Task<string> FromPage(OfficialScript s, ScriptClient c, Action<MpWriter> args, string answer = "state")
+    {
+        await Task.Delay(260);
+        int before = c.Got.Count;
+        var w = new MpWriter();
+        args(w);
+        c.Emit("scarlett-garage:order", w);
+        return await s.Event(c, answer, before);
+    }
+
+    [Fact]
+    public async Task ThePage_KnowsWhatThereIs_AndItsOrdersFollowTheSameRules()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "garage shop"));
+        string open = await s.Event(a, "open");
+        Assert.StartsWith("[shop,{", open);
+        Assert.Contains("cash:5000", open);
+        Assert.Contains("bank:15000", open);
+        Assert.Contains("most:10", open);
+        Assert.Contains("cars:[]", open);
+
+        string state = await FromPage(s, a, w => w.Array(2).Text("buy").Text("sultan"));
+        Assert.Contains("name:Emperor Sultan", state);
+        Assert.Contains("back:6000", state);
+        Assert.Equal(8000, Money(s, "a"));
+        state = await FromPage(s, a, w => w.Array(2).Text("out").Text("1"));
+        Assert.Contains("out:true", state);
+        Assert.Contains("locked:false", state);
+        Assert.Contains("locked:true", await FromPage(s, a, w => w.Array(2).Text("lock").Text("")));
+
+        // Two clicks at once buy one car, and with no money for it, none.
+        int before = a.Got.Count;
+        await Task.Delay(260);
+        for (int i = 0; i < 2; i++) a.Emit("scarlett-garage:order", new MpWriter().Array(2).Text("buy").Text("bmx"));
+        await s.Hear(a, "later", before);
+        Assert.Equal(7600, Money(s, "a"));
+        await FromPage(s, a, w => w.Array(2).Text("buy").Text("infernus2"));
+        Assert.Equal(7600, Money(s, "a"));
+
+        // Whoever writes their own events gets nothing out of it.
+        await Task.Delay(260);
+        before = a.Got.Count;
+        a.Emit("scarlett-garage:order", new MpWriter().Array(2).Text("look2").Text("1"));
+        a.Emit("scarlett-garage:order", new MpWriter().Array(1).Array(0));
+        a.Emit("scarlett-garage:order", new MpWriter().Array(0));
+        a.Emit("scarlett-garage:order", new MpWriter().Array(2).Text("cars").Text("1"));
+        await a.Quiet(300);
+        Assert.DoesNotContain(a.Got.Skip(before), m => m.Kind == ScriptMessageKind.Event && m.Name.StartsWith("scarlett-garage"));
+        await FromPage(s, a, w => w.Array(2).Text("sell").Array(1).Int(1));
+        await FromPage(s, a, w => w.Array(2).Text("buy").Text(new string('x', 5000)));
+        Assert.Equal(7600, Money(s, "a"));
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task TheConfigOfVersion100_KeepsWorking_AndThePageCanBeTurnedOff()
+    {
+        // The owner keeps their own config.lua when the resource is updated: it knows nothing of what came later.
+        const string old = "Config = { language = 'auto', most = 1, resale = 0.5, reach = 15.0, shop = { { model = 'bmx', name = 'Tuff BMX', price = 400 } } }";
+        await using (OfficialScript s = new("scarlett-garage", prepare: host => File.WriteAllText(Path.Combine(host.Resources.DirectoryPath, "scarlett-garage", "config.lua"), old)))
+        {
+            ScriptClient a = await s.EnterAsync("a", "Ana");
+            a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "garage"));
+            Assert.StartsWith("[cars,{", await s.Event(a, "open"));
+            await s.Ask(a, "garage buy bmx", "bought");
+            await s.Ask(a, "garage buy bmx", "full");
+            Assert.Empty(s.Complaints);
+        }
+        await using (OfficialScript s = new("scarlett-garage", prepare: host => File.AppendAllText(Path.Combine(host.Resources.DirectoryPath, "scarlett-garage", "config.lua"), "\nConfig.page = false\n")))
+        {
+            ScriptClient a = await s.EnterAsync("a", "Ana");
+            await s.Ask(a, "garage", "empty");
+            await s.Ask(a, "garage shop", "money");
+            Assert.Empty(s.Complaints);
+        }
     }
 }

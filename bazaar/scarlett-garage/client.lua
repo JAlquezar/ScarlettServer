@@ -1,16 +1,19 @@
--- Scarlett Garage (Apache-2.0). The side of the player: the texts, the mark on the map and the closed doors.
+-- Scarlett Garage (Apache-2.0). The side of the player: the texts, the mark on the map and the closed doors. The page is in page.lua.
 local mark
 local LOCKED, OPEN = 2, 1
 
+Language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
+
 local function text(key, ...)
-    local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
     local words = {}
     for i, value in ipairs({ ... }) do words[i] = type(value) == 'table' and text(value.key) or value end
-    return ((Texts[language] or Texts.en)[key] or Texts.en[key] or key):format(table.unpack(words))
+    return ((Texts[Language] or Texts.en)[key] or Texts.en[key] or key):format(table.unpack(words))
 end
 
+-- What the server answers goes to the page if it is open. If not, to the chat.
 RegisterNetEvent('scarlett-garage:tell', function(key, ...)
-    TriggerEvent('chat:addMessage', { args = { text('title'), text(key, ...) } })
+    local words = text(key, ...)
+    if not PageTells(key, words) then TriggerEvent('chat:addMessage', { args = { text('title'), words } }) end
 end)
 
 local function unmark()

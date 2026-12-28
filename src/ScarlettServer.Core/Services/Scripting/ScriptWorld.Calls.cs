@@ -197,6 +197,7 @@ public sealed partial class ScriptWorld
         if (who is not null && c.Restricted && !May(who, $"command.{c.Name}"))
         {
             _s.Log("WARN", $"script:{r.Vm.Name}", $"{who.Name} is not allowed to use /{c.Name}");
+            Answer(who, I18n.F("str.chat.not_allowed", c.Name));
             return true;
         }
         var args = new MpWriter().Array(4).Text(c.Name).Int(source).Array(words.Count - 1);

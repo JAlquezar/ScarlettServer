@@ -102,5 +102,32 @@ internal sealed class OfficialScript : IAsyncDisposable
         return string.Join('|', words);
     }
 
+    /// <summary>The last event with this name, with everything inside: [shop,{cash:5000,cars:[]}].</summary>
+    public async Task<string> Event(ScriptClient c, string name, int since = 0)
+    {
+        ScriptMessage? Last() => c.Got.Skip(since).LastOrDefault(m => m.Kind == ScriptMessageKind.Event && m.Name == _id + ":" + name);
+        await c.Until(() => Last() is not null, $"'{name}' did not come");
+        return Whole(Last()!.Data);
+    }
+
+    private static string Whole(byte[] data)
+    {
+        var reader = new MpReader(data);
+        return Whole(ref reader);
+    }
+
+    private static string Whole(ref MpReader a)
+    {
+        var parts = new List<string>();
+        if (a.TryReadMapHeader(out int pairs))
+        {
+            for (int i = 0; i < pairs; i++) parts.Add(a.ReadAsText() + ":" + Whole(ref a));
+            return "{" + string.Join(',', parts) + "}";
+        }
+        if (!a.NextIsArray) return a.ReadAsText();
+        for (int i = a.ReadArrayHeader(); i > 0; i--) parts.Add(Whole(ref a));
+        return "[" + string.Join(',', parts) + "]";
+    }
+
     public ValueTask DisposeAsync() => Server.DisposeAsync();
 }

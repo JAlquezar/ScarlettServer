@@ -546,6 +546,7 @@
     "str.pvp.passive": "Passive mode: nobody can hurt you, and you hurt nobody. /pvp to come back.",
     "str.pvp.coming": "You will be back in the fights in {0} s.",
     "str.pvp.active": "You are in the fights. /passive to stay out.",
+    "str.chat.not_allowed": "You are not allowed to use /{0}. The owner of the server can make you an administrator.",
     "str.chat.unknown": "There is no /{0} in this server.",
     "str.cmd.pvp": "Who may hurt whom. Without a value it shows the state",
     "str.cmd.pvp.on": "Everybody, except whoever writes /passive",

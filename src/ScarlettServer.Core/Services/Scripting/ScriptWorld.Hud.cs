@@ -68,7 +68,13 @@ public sealed partial class ScriptWorld
     {
         if (!Deliver("chatMessage", new MpWriter().Array(3).Int(m.Number).Text(m.Name).Text("/" + line).ToArray(), m.Number, net: false)) return;
         _s.Log("INFO", "scripts", $"{m.Name}: unknown command '{line}'");
-        if (m.Listening) Send(m, new ScriptMessage(ScriptMessageKind.Event, "chat:addMessage") { Data = ChatLine(null, I18n.F("str.chat.unknown", line.Split(' ')[0])) });
+        Answer(m, I18n.F("str.chat.unknown", line.Split(' ')[0]));
+    }
+
+    /// <summary>What the server itself says to somebody about what they wrote.</summary>
+    private void Answer(Member m, string text)
+    {
+        if (m.Listening) Send(m, new ScriptMessage(ScriptMessageKind.Event, "chat:addMessage") { Data = ChatLine(null, text) });
     }
 
     private void DefineHud()

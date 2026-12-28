@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Scarlett Garage (Apache-2.0). Open this file in a browser to see it without the game; with ?phone=1, as it is inside of the phone. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scarlett Garage</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="garage" hidden>
+  <header>
+    <nav>
+      <button type="button" id="to-shop" data-view="shop"></button>
+      <button type="button" id="to-cars" data-view="cars"></button>
+    </nav>
+    <p id="money"></p>
+    <button type="button" id="close"></button>
+  </header>
+  <div id="list"></div>
+  <section id="stage">
+    <p id="price"></p>
+    <svg id="shape" viewBox="0 0 240 80" preserveAspectRatio="xMidYMax" aria-hidden="true"></svg>
+    <p id="plate"></p>
+    <div id="about">
+      <h1 id="name"></h1>
+      <p id="note"></p>
+      <div id="orders"></div>
+    </div>
+  </section>
+  <p id="notice" role="status"></p>
+  <button type="button" id="home"></button>
+</main>
+<script src="cars.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

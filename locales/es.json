@@ -546,6 +546,7 @@
     "str.pvp.passive": "Modo pasivo: nadie puede hacerte daño, y tú no haces daño a nadie. /pvp para volver.",
     "str.pvp.coming": "Volverás a las peleas dentro de {0} s.",
     "str.pvp.active": "Estás en las peleas. /passive para quedarte fuera.",
+    "str.chat.not_allowed": "No tienes permiso para usar /{0}. El dueño del servidor puede hacerte administrador.",
     "str.chat.unknown": "No hay ningún /{0} en este servidor.",
     "str.cmd.pvp": "Quién puede hacer daño a quién. Sin valor, muestra el estado",
     "str.cmd.pvp.on": "Todos, menos quien escriba /passive",

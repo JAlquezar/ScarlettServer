@@ -49,9 +49,28 @@ local function somebodyInside(car)
     return false
 end
 
+-- What a page needs to draw the garage of somebody. The page only shows it: each order is checked again here.
+local function look(player)
+    local mine, cars = current(player), {}
+    for i, car in ipairs(load(player)) do
+        local out = mine ~= nil and mine.number == i
+        cars[i] = { name = car.name, model = car.model, plate = car.plate, back = math.floor(car.price * Config.resale), out = out, locked = out and mine.locked }
+    end
+    local cash, bank = GetPlayerMoney(player)
+    return { cash = cash, bank = bank, most = Config.most, cars = cars }
+end
+
+local function open(player, view) TriggerClientEvent('scarlett-garage:open', player, view, look(player)) end
+
+-- One function for each order. The chat and the page end in the same ones, so there is only one place with the rules.
 local orders = {}
 
 function orders.help(player) tell(player, 'help') end
+
+function orders.cars(player)
+    if Config.page == false then return orders.list(player) end
+    open(player, 'cars')
+end
 
 function orders.list(player)
     local cars, mine = load(player), current(player)
@@ -60,6 +79,11 @@ function orders.list(player)
 end
 
 function orders.shop(player)
+    if Config.page == false then return orders.prices(player) end
+    open(player, 'shop')
+end
+
+function orders.prices(player)
     for _, one in ipairs(Config.shop) do tell(player, 'shop', one.name, one.price, one.model) end
     tell(player, 'money', GetPlayerMoney(player))
 end
@@ -132,13 +156,31 @@ function orders.sell(player, which)
     tell(player, 'sold', car.name, back)
 end
 
+local function tooSoon(player)
+    if GetGameTimer() - (lately[player] or -1000) < 250 then return true end
+    lately[player] = GetGameTimer()
+    return false
+end
+
 RegisterCommand('garage', function(player, args)
     if player == 0 then return print('/garage is for the players') end
-    if GetGameTimer() - (lately[player] or -1000) < 250 then return tell(player, 'later') end
-    lately[player] = GetGameTimer()
-    local order = args[1] == nil and orders.list or orders[args[1]:lower()] or orders.help
+    if tooSoon(player) then return tell(player, 'later') end
+    local order = args[1] == nil and orders.cars or orders[args[1]:lower()] or orders.help
     order(player, args[2] or '')
 end, false)
+
+-- The same from the page. Anybody can send an event with anything inside of it: only these orders, and only text of a reasonable size.
+-- 'look' does nothing but ask how the garage is.
+local fromPage = { look = function() end, prices = orders.prices, list = orders.list, buy = orders.buy, out = orders.out, store = orders.store, lock = orders.lock, find = orders.find, sell = orders.sell }
+
+RegisterNetEvent('scarlett-garage:order', function(name, about)
+    local player = source  -- who sent it, said by the server. Never take it from what comes inside
+    local order = type(name) == 'string' and fromPage[name]
+    if not order then return end
+    if tooSoon(player) then return tell(player, 'later') end
+    order(player, type(about) == 'string' and about:sub(1, 24) or '')
+    TriggerClientEvent('scarlett-garage:state', player, look(player))
+end)
 
 AddEventHandler('playerDropped', function()
     takeBack(source)

@@ -81,6 +81,27 @@ public sealed class OfficialLabTests
         Assert.Empty(s.Complaints);
     }
 
+    /// <summary>The icons in the phone of the game. The answers go back to the player too, so that one log has it all.</summary>
+    [Fact]
+    public async Task TheIconsOfThePhone_AreInTheReportAndInTheLogOfThePlayer()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        await Say(a, "lab start apps", "apps");
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("apps").Text("apps_info").Text("15 icons"));
+        a.Emit("scarlett-lab:note", new MpWriter().Array(2).Text("apps").Text("apps_touched"));
+        await Say(a, "lab yes", "icons");
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("icons").Text("apps_gone").Text("Phone (0x0000000B)"));
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("icons").Text("apps_locked").Text("Map (0x0000000C)"));
+        await Say(a, "lab no it opens", "phone");
+        await a.Until(() => a.Of(ScriptMessageKind.Event).Count(m => m.Name == "scarlett-lab:answered") == 2, "the answers do not go back to the player");
+        await s.Ask(a, "lab stop", "saved");
+        string text = File.ReadAllText(Assert.Single(Reports(s)));
+        foreach (string line in new[] { "| apps | Yes |  | icons: 15 icons; the icon was touched |", "| icons | No | it opens | this icon goes away: Phone (0x0000000B); this icon is locked: Map (0x0000000C) |" })
+            Assert.Contains(line, text);
+        Assert.Empty(s.Complaints);
+    }
+
     [Fact]
     public async Task LeavingHalfWay_KeepsWhatWasDone()
     {

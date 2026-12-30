@@ -1,7 +1,8 @@
 -- Scarlett Phone (Apache-2.0). It draws the phone and its icons. What each icon does belongs to the resource that added it.
 --
 -- For the resources, all of it on the side of the player:
---   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, event })   an icon. Returns whether it was added
+--   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, event })   an icon, here and in the phone of the game
+--                                                                 picture: its drawing in the one of the game. Returns whether it was added
 --   exports['scarlett-phone']:RemoveApp(id)
 --   exports['scarlett-phone']:Back()                                      the application ends: the icons again
 --   exports['scarlett-phone']:Close()                                     the application ends, and the phone goes away
@@ -9,9 +10,10 @@
 --   event of the application         somebody touched the icon. It receives where to draw: { right, bottom, width, height }
 --   event 'scarlett-phone:closed'    the phone went away by itself, with the id of the application that was on it
 local HOME = nil
-local apps = {}           -- in the order in which they came: { id, label, icon, color, bar, event or command, owner }
+local apps = {}           -- in the order in which they came: { id, label, icon, color, bar, picture, event or command, owner }
 local shown = false       -- whether the phone is on the screen
 local inside = HOME       -- the application that is on it
+local alone = false       -- it was touched in the phone of the game, and there it goes back
 
 local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
 local words = Texts[language] or Texts.en
@@ -39,7 +41,7 @@ end
 local function close()
     if not shown then return end
     local was = inside
-    shown, inside = false, HOME
+    shown, inside, alone = false, HOME, false
     SetNuiFocus(false, false)
     paint()
     if was ~= HOME then TriggerEvent('scarlett-phone:closed', was) end
@@ -47,30 +49,88 @@ end
 
 local function home()
     if not shown then return end
+    if alone then return close() end
     inside = HOME
     SetNuiFocus(true, true)
     paint()
 end
 
-local function open()
-    if shown or IsNuiFocused() then return end  -- another page has the keyboard
+local function appear()
     shown = true
-    home()
     CreateThread(function() while shown do Wait(2000) paint() end end)  -- the clock
 end
 
-local function touch(id)
-    local _, app = find(id)
-    if not app or not shown or inside ~= HOME then return end
+local function open()
+    if shown or IsNuiFocused() then return end  -- another page has the keyboard
+    appear()
+    home()
+end
+
+local function start(app)
     if app.command then
         close()
         return ExecuteCommand(app.command)
     end
-    inside = id
+    inside = app.id
     SetNuiFocus(false, false)  -- the keyboard and the mouse are for the page of the application now
     paint()
     TriggerEvent(app.event, hole)
 end
+
+local function touch(id)
+    local _, app = find(id)
+    if app and shown and inside == HOME then start(app) end
+end
+
+-- ---- the phone of the game ----
+-- Our icons come with its own the next time that it is taken out. What the player touches there is opened here.
+local MORE = 'scarlett-phone:more'
+local game = Config.game or {}
+local placed = {}  -- the icons that it has of ours
+
+-- It takes 40 bytes, and reads orders between some signs.
+local function short(label)
+    label = label:gsub('[%c~<>]', '')
+    while #label > 40 do label = label:sub(1, utf8.offset(label, -1) - 1) end
+    return label
+end
+
+local function place()
+    if game.icons == false or not ScarlettPhoneAdd then return end
+    local _, out, room = ScarlettPhoneState()
+    if out then return end  -- the player has it in the hand: when it is put away
+    room = room or 2 + #(game.hide or {})  -- until it has been out once
+    local want = {}
+    if #apps > room then want[1] = { id = MORE, label = words.more } end
+    for i = 1, math.min(#apps, room - #want) do want[#want + 1] = apps[i] end
+    for _, id in ipairs(placed) do ScarlettPhoneRemove(id) end
+    placed = {}
+    for _, app in ipairs(want) do
+        local ok, done, why = pcall(ScarlettPhoneAdd, app.id, short(app.label), 'scarlett-phone:touched', app.picture)
+        if ok and done then placed[#placed + 1] = app.id
+        else print(("'%s' is not in the phone of the game: %s"):format(app.id, ok and why or done)) end
+    end
+end
+
+AddEventHandler('scarlett:gamePhone', function(out) if not out then place() end end)
+AddEventHandler('scarlett-phone:touched', function(id)
+    if shown or IsNuiFocused() then return end
+    if id == MORE then return open() end
+    local _, app = find(id)
+    if not app then return end
+    if app.event then
+        appear()
+        alone = true
+    end
+    start(app)
+end)
+
+if ScarlettPhoneAdd and game.icons ~= false then
+    for _, id in ipairs(game.hide or {}) do ScarlettPhoneHide(id, true) end
+    for _, id in ipairs(game.lock or {}) do ScarlettPhoneLock(id, true) end
+end
+
+-- ---- the icons ----
 
 local function text(value) return type(value) == 'string' and #value > 0 and value end
 
@@ -86,8 +146,9 @@ local function add(app, owner)
     end
     apps[at or #apps + 1] = {
         id = app.id, label = app.label, icon = text(app.icon) or 'square', color = text(app.color) or '#5B6770',
-        bar = text(app.bar) or '#20262B', event = app.event, command = app.command, owner = owner,
+        bar = text(app.bar) or '#20262B', picture = app.picture, event = app.event, command = app.command, owner = owner,
     }
+    place()
     if shown then paint() end
     return true
 end
@@ -96,6 +157,8 @@ local function remove(id)
     local at = find(id)
     if not at then return end
     table.remove(apps, at)
+    if ScarlettPhoneRemove then ScarlettPhoneRemove(id) end  -- now, also if it is in the hand
+    place()
     if inside == id then home() elseif shown then paint() end
 end
 

@@ -106,6 +106,7 @@ local function answer(result)
         local one = session.answers[id] or { notes = {} }
         one.result, one.words = result, words:sub(1, 300)
         session.answers[id] = one
+        TriggerClientEvent('scarlett-lab:answered', player, id, result, one.words)
         session.at = session.at + 1
         show(player)
     end
@@ -130,7 +131,7 @@ RegisterCommand('lab', function(player, args)
 end, true)
 
 -- What the game of the player noticed by itself: only the known words, and only of the test that is on.
-local NOTES = { key_came = true, page_pressed = true, page_taken = true, zone_in = true, zone_out = true, thing_failed = true, person_failed = true, no_clothes = true, failed = true, phone_info = true, phone_failed = true }
+local NOTES = { key_came = true, page_pressed = true, page_taken = true, zone_in = true, zone_out = true, thing_failed = true, person_failed = true, no_clothes = true, failed = true, phone_info = true, apps_touched = true, apps_info = true, apps_gone = true, apps_locked = true, apps_failed = true, phone_failed = true }
 
 RegisterNetEvent('scarlett-lab:note', function(id, key, words)
     local player = tonumber(source)

@@ -14,6 +14,7 @@ RegisterNetEvent('scarlett-lab:tell', function(key, ...) say(text(key, ...)) end
 local function note(test, key, words)
     if now ~= test then return end
     say(text('noted', text(key, words)))
+    print(('%s: %s'):format(test.id, text(key, words)))
     TriggerServerEvent('scarlett-lab:note', test.id, key, words)
 end
 
@@ -108,6 +109,51 @@ function shows.zone(test)
     later(test, function() DeleteColshape(test.zone) end)
 end
 
+-- An icon of ours in the phone of the game.
+AddEventHandler('scarlett-lab:touched', function() if now and (now.id == 'apps' or now.id == 'icons') then note(now, 'apps_touched') end end)
+
+local function app(test, dot)
+    if not ScarlettPhoneAdd then return note(test, 'apps_failed', 'this launcher is older than the test') end
+    local ready, _, _, words = ScarlettPhoneState()
+    if not ready then return note(test, 'apps_failed', words) end
+    later(test, function() ScarlettPhoneRemove('lab') end)
+    local ok, why = ScarlettPhoneAdd('lab', 'SCARLETT', 'scarlett-lab:touched', nil, dot)
+    if not ok then return note(test, 'apps_failed', why) end
+    return true
+end
+
+local function phoneOut(test)
+    while now == test do
+        local _, out = ScarlettPhoneState()
+        if out then
+            Wait(1500)  -- its icons come a little later, and their names one after another
+            return now == test
+        end
+        Wait(200)
+    end
+end
+
+function shows.apps(test)
+    if not app(test, true) or not phoneOut(test) then return end
+    local _, _, _, words = ScarlettPhoneState()
+    note(test, 'apps_info', words)
+end
+
+function shows.icons(test)
+    if not app(test, false) or not phoneOut(test) then return end
+    local first, second = table.unpack(ScarlettPhoneIcons())
+    if not second then return note(test, 'apps_failed', 'its icons are not known') end
+    later(test, function()
+        ScarlettPhoneHide(first.id, false)
+        ScarlettPhoneLock(second.id, false)
+    end)
+    ScarlettPhoneHide(first.id, true)
+    ScarlettPhoneLock(second.id, true)
+    local function named(icon) return ('%s (0x%08X)'):format(icon.name, icon.id) end
+    note(test, 'apps_gone', named(first))
+    note(test, 'apps_locked', named(second))
+end
+
 -- The phone of the game, one step more in each test: if something fails, it is known where.
 local function phone(test)
     local ok, why = Phone.open()
@@ -163,6 +209,9 @@ RegisterNetEvent('scarlett-lab:show', function(at, of, id)
         if not ok then note(test, 'failed', tostring(why):sub(1, 200)) end
     end)
 end)
+
+-- The report is in the server. This leaves the answers also in the log of the player.
+RegisterNetEvent('scarlett-lab:answered', function(id, result, words) print(('%s: %s %s'):format(id, result, words)) end)
 
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then stop() end end)
 

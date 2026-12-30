@@ -187,6 +187,36 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 
 Un icono que solo escribe una orden no necesita código. El dueño del servidor lo añade en `shortcuts`, en el `config.lua` del móvil.
 
+## El móvil del juego
+
+Desde Scarlett Launcher v2.7.0, el icono de `AddApp` sale también en el móvil que saca el personaje, después de los del juego. No tienes que cambiar nada. Si lo tocan ahí, tu página se abre en el mismo sitio, y al cerrarla o llamar a `Back()` se vuelve a ese móvil.
+
+Esta parte es nueva y todavía no se ha comprobado en muchas partidas. `setr scarlett_phone off` en la consola del servidor deja ese móvil como estaba, sin reiniciar.
+
+- **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Más", que abre `scarlett-phone` con todos.
+- **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`).
+- **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
+- **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, el de los ajustes. Todavía no se pueden usar dibujos propios.
+
+Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del lado del jugador. Empiezan por `Scarlett` porque son nuevas y pueden cambiar:
+
+| Función | Qué hace |
+|---|---|
+| `ScarlettPhoneAdd(id, nombre, evento, dibujo, punto)` | Un icono. El nombre tiene 40 bytes como máximo, sin `~`, `<` ni `>`. `dibujo` y `punto` pueden faltar. Devuelve `true`, o `false` y por qué. Con el mismo `id`, lo cambia |
+| `ScarlettPhoneRemove(id)` | Lo quita. Si tu recurso se para, se va solo |
+| `ScarlettPhoneDot(id, sí)` | El punto de que hay algo nuevo |
+| `ScarlettPhoneIcons()` | Los iconos del juego: `{ id, name, picture }`. Vacía hasta que el móvil haya salido una vez |
+| `ScarlettPhoneHide(id, sí)`, `ScarlettPhoneLock(id, sí)` | Un icono del juego se quita, o se queda sin hacer nada |
+| `ScarlettPhoneState()` | Si se puede usar, si está fuera, cuántos iconos de los recursos caben (`nil` hasta que haya salido una vez), y todo en una línea para el registro |
+
+```lua
+ScarlettPhoneAdd('bank', 'Bank', 'my-bank:touched')
+AddEventHandler('my-bank:touched', function(id) print(id .. ' was touched') end)
+AddEventHandler('scarlett:gamePhone', function(out) print(out and 'the phone is out' or 'the phone is away') end)
+```
+
+Cuando varios recursos añaden iconos, el primero de cada uno va antes que el segundo de cualquiera.
+
 ## El garaje por dentro
 
 ![La tienda en la pantalla](img/garage.png) ![La misma página en el móvil](img/garage-phone.png)

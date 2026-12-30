@@ -187,6 +187,36 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 
 An icon that only writes an order needs no code. The owner of the server adds it in `shortcuts`, in the `config.lua` of the phone.
 
+## The phone of the game
+
+From Scarlett Launcher v2.7.0 on, the icon of `AddApp` is also in the phone that the character takes out, after the icons of the game. You change nothing. Touched there, your page opens in the same place, and `Back()` or closing it goes back to that phone.
+
+This part is new and has not been checked in many games yet. `setr scarlett_phone off` in the console of the server leaves that phone as it was, with no restart.
+
+- **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "More", which opens `scarlett-phone` with all of them.
+- **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`).
+- **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
+- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, the one of the settings. Drawings of your own cannot be used yet.
+
+If you do not want to depend on `scarlett-phone`, these are the functions, all of them of the player. They begin with `Scarlett` because they are new and may still change:
+
+| Function | What it does |
+|---|---|
+| `ScarlettPhoneAdd(id, name, event, picture, dot)` | An icon. The name has up to 40 bytes, without `~`, `<` or `>`. `picture` and `dot` can be missing. Returns `true`, or `false` and why. With the same `id`, it changes it |
+| `ScarlettPhoneRemove(id)` | Takes it away. If your resource stops, it goes by itself |
+| `ScarlettPhoneDot(id, on)` | The dot of something new |
+| `ScarlettPhoneIcons()` | The icons of the game: `{ id, name, picture }`. Empty until the phone has been out once |
+| `ScarlettPhoneHide(id, on)`, `ScarlettPhoneLock(id, on)` | An icon of the game goes away, or stays and does nothing |
+| `ScarlettPhoneState()` | Whether it can be used, whether it is out, how many icons of the resources fit (`nil` until it has been out once), and all of it in one line for the log |
+
+```lua
+ScarlettPhoneAdd('bank', 'Bank', 'my-bank:touched')
+AddEventHandler('my-bank:touched', function(id) print(id .. ' was touched') end)
+AddEventHandler('scarlett:gamePhone', function(out) print(out and 'the phone is out' or 'the phone is away') end)
+```
+
+When several resources add icons, the first one of each goes before the second one of any.
+
 ## The garage, from the inside
 
 ![The shop on the screen](img/garage.png) ![The same page in the phone](img/garage-phone.png)

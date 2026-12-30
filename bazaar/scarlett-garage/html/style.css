@@ -66,7 +66,7 @@ h1 { font-size: 3.4vh; font-weight: 600; line-height: 1.15; }
 
 /* Inside of the phone: one column, in the place that the phone gives. */
 #garage.phone {
-  inset: auto var(--right) var(--bottom) auto; margin: 0; width: var(--width); max-width: none; height: var(--height); border-radius: 0 0 3.4vh 3.4vh; font-size: 1.6vh;
+  inset: auto var(--right) var(--bottom) auto; margin: 0; width: var(--width); max-width: none; height: var(--height); border-radius: 0 0 var(--round, 3.4vh) var(--round, 3.4vh); font-size: 1.6vh;
   grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); grid-template-areas: "top" "list" "stage" "notice" "home";
 }
 .phone header { flex-wrap: wrap; height: auto; padding: 0 1vh; }

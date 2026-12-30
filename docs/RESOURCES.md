@@ -159,7 +159,7 @@ addIcon()                                         -- it was already there
 
 `icon` is a name of the list in its `app.js` (`car`, `flag`, `people`, `money`, `chat`, `map`) or the path of an SVG of 24 x 24.
 
-When somebody touches it, the phone lets go of the keyboard and tells your event where to draw. Your page goes in that place, in hundredths of the height of the screen:
+When somebody touches it, the phone lets go of the keyboard and tells your event where to draw. Your page goes in that place, in hundredths of the height of the screen. `round` is how round its lower corners are:
 
 ```lua
 AddEventHandler('my-gift:phone', function(place)
@@ -174,7 +174,7 @@ for (const [name, size] of Object.entries(data.place)) document.documentElement.
 ```
 
 ```css
-main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); }
+main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); border-radius: 0 0 var(--round) var(--round); }
 ```
 
 | To | Use |
@@ -189,15 +189,27 @@ An icon that only writes an order needs no code. The owner of the server adds it
 
 ## The phone of the game
 
-From Scarlett Launcher v2.7.0 on, the icon of `AddApp` is also in the phone that the character takes out, after the icons of the game. You change nothing. Touched there, your page opens in the same place, and `Back()` or closing it goes back to that phone.
+From Scarlett Launcher v2.7.0 on, the icon of `AddApp` is also in the phone that the character takes out, after the icons of the game. You change nothing.
 
-This part is new and has not been checked in many games yet. `setr scarlett_phone off` in the console of the server leaves that phone as it was, with no restart.
+From v2.8.0 on, when it is touched there your page is seen **in the screen of that phone**. You receive a place as always and draw in it: the launcher cuts it out and copies it to the phone, and it is seen nowhere else. The mouse stays in it, with a dot as its cursor. `Back()` or closing it goes back to the icons of the game, and if the character puts the phone away, your resource receives `scarlett-phone:closed`.
+
+This part is new and has not been checked in many games yet. In the console of the server, with no restart:
+
+| Order | What it does |
+|---|---|
+| `setr scarlett_phone icons` | Only the icons: the pages open on a corner of the screen |
+| `setr scarlett_phone off` | That phone, as the game made it |
+| `setr scarlett_phone on` | As it comes |
+
+- **Size.** In that phone your page is 34 wide and about 57 high. Use letters of 1.6vh or more: the phone looks small in the hand.
+- **When it cannot be.** With an older launcher, or if the game does not show that screen, the page opens on the corner. The log of the player says why.
+- **Without a mouse.** The pads do not move the cursor of a page yet.
 
 - **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "More", which opens on the screen the phone of `scarlett-phone`, with all of them. When no resource has put its own, there is one, "Apps", that says it.
 - **The M key.** It opens the phone of the screen only when the one of the game cannot have icons, as with an old launcher. With `both = true` in `game` it always does.
 - **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
-- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, the one of the settings. Drawings of your own cannot be used yet.
+- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, `car`, `people`, `flag` and `chat` have one of the game that goes with them, and the rest the one of the settings. Drawings of your own cannot be used yet.
 
 If you do not want to depend on `scarlett-phone`, these are the functions, all of them of the player. They begin with `Scarlett` because they are new and may still change:
 
@@ -208,6 +220,7 @@ If you do not want to depend on `scarlett-phone`, these are the functions, all o
 | `ScarlettPhoneDot(id, on)` | The dot of something new |
 | `ScarlettPhoneIcons()` | The icons of the game: `{ id, name, picture }`. Empty until the phone has been out once |
 | `ScarlettPhoneHide(id, on)`, `ScarlettPhoneLock(id, on)` | An icon of the game goes away, or stays and does nothing |
+| `ScarlettPhoneGlass(right, bottom, width, height)` | What your pages draw in that place, in vh, is seen in the screen of the phone. With nothing it ends, and it also ends by itself when the phone is put away. Returns `true`, or `false` and why. The shape of that screen is 9 x 16 |
 | `ScarlettPhoneState()` | Whether it can be used, whether it is out, how many icons of the resources fit (`nil` until it has been out once), and all of it in one line for the log |
 
 ```lua

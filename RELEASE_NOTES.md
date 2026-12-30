@@ -1,31 +1,34 @@
-# Scarlett Server v2.12.0
+# Scarlett Server v2.13.0
 
-Las aplicaciones de tus recursos salen en el móvil del juego sin instalar ni actualizar nada más que el servidor. Úsalo con Scarlett Launcher v2.7.0.
+Al tocar un icono de un recurso en el móvil del juego, su página se abre en la pantalla de ese móvil, y no en una esquina. Necesita Scarlett Launcher v2.8.0.
 
 ## Nuevo
 
-- **Scarlett Phone viene dentro del servidor, encendido.** Al sacar el móvil de siempre, los iconos de los recursos están después de los del juego. Si aún no hay ninguno, sale uno, "Apps", que lo dice.
-- **Los scripts oficiales se actualizan solos.** Si instalaste el garaje, las carreras, los grupos, el Laboratorio o el móvil desde "Recursos", al arrancar esta versión pasan a la que trae el servidor. Lo que cambiaste en su `config.lua` se queda, y la versión anterior se guarda en `resources/.bazaar/backup`.
+- **La página va dentro del móvil.** El garaje, la tienda y "Más" llenan la pantalla del móvil que lleva el personaje. El ratón se queda dentro, con un punto como cursor. La raya de abajo o Escape vuelven a los iconos.
+- **Dibujos distintos.** Garaje, Grupo y Carreras usan otros que tiene el juego, en vez del engranaje de Ajustes. "Más" lo sigue llevando.
+- **Para quien hace recursos:** no hay que cambiar nada. Tu página recibe dónde dibujar, como hasta ahora. La guía cuenta las medidas y la función nueva, `ScarlettPhoneGlass`.
 
 ## Cambios
 
-- La tecla M ya no abre otro móvil si el del juego tiene los iconos: el chat dice dónde están. Con un launcher antiguo, sigue abriendo el de la pantalla. Para que lo abra siempre, `both = true` en su `config.lua`.
-- El Laboratorio explica que el móvil de sus tres últimas pruebas es solo de la prueba y no se desbloquea.
+- Si el personaje guarda el móvil con una página abierta, la página se cierra.
+- Grupo y Carreras siguen escribiendo su orden en el chat: todavía no tienen página.
+- Los mandos no mueven el cursor de una página. Hace falta el ratón.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
+| Que las páginas se abran en la esquina, como en la v2.12.0 | `setr scarlett_phone icons` |
 | Dejar el móvil del juego como el original | `setr scarlett_phone off` |
-| Apagar Scarlett Phone, si es el que viene con el servidor | `/base scarlett-phone off` |
-| Pararlo, si lo instalaste desde "Recursos" | `/resource stop scarlett-phone` |
+
+Si el launcher no encuentra la pantalla del móvil, la página se abre sola en la esquina. El registro del jugador dice por qué, en las líneas `[phone]`.
 
 ## English
 
-- Scarlett Phone comes inside the server, turned on: the icons of the resources are in the phone of the game, with nothing to install.
-- The official scripts that you installed update themselves when the new server starts. Your changes in `config.lua` stay.
-- The M key does not open a second phone any more when the one of the game has the icons.
-- It needs Scarlett Launcher v2.7.0. This part has not been checked in a game yet: `setr scarlett_phone off` leaves the phone of the game as it was.
+- Touch an icon of a resource in the phone of the game, and its page opens in the screen of that phone, not on a corner.
+- The mouse stays in the phone while a page is there. Escape goes back to the icons.
+- The garage, the group and the races have drawings of their own now, not the one of the settings.
+- It needs Scarlett Launcher v2.8.0. It has not been checked in a game yet: `setr scarlett_phone icons` brings the corner back.
 
 ## Estado
 
@@ -33,5 +36,5 @@ Las aplicaciones de tus recursos salen en el móvil del juego sin instalar ni ac
 |---|---|
 | Compilado | Sí |
 | Tests automáticos | Sí, 682 de 682 |
-| El launcher lee el móvil del juego: 14 iconos y 2 huecos | Sí, en partida |
-| Ver un icono de un recurso en ese móvil | Pendiente |
+| Los iconos de los recursos en el móvil del juego | Sí, en partida |
+| La página dentro de ese móvil | Pendiente |

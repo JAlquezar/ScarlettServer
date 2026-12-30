@@ -159,7 +159,7 @@ addIcon()                                         -- it was already there
 
 `icon` es un nombre de la lista de su `app.js` (`car`, `flag`, `people`, `money`, `chat`, `map`) o el trazo de un SVG de 24 x 24.
 
-Cuando alguien lo toca, el móvil suelta el teclado y le dice a tu evento dónde dibujar. Tu página va en ese sitio, en centésimas del alto de la pantalla:
+Cuando alguien lo toca, el móvil suelta el teclado y le dice a tu evento dónde dibujar. Tu página va en ese sitio, en centésimas del alto de la pantalla. `round` es lo que se redondean las esquinas de abajo:
 
 ```lua
 AddEventHandler('my-gift:phone', function(place)
@@ -174,7 +174,7 @@ for (const [name, size] of Object.entries(data.place)) document.documentElement.
 ```
 
 ```css
-main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); }
+main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); border-radius: 0 0 var(--round) var(--round); }
 ```
 
 | Para | Usa |
@@ -189,15 +189,27 @@ Un icono que solo escribe una orden no necesita código. El dueño del servidor 
 
 ## El móvil del juego
 
-Desde Scarlett Launcher v2.7.0, el icono de `AddApp` sale también en el móvil que saca el personaje, después de los del juego. No tienes que cambiar nada. Si lo tocan ahí, tu página se abre en el mismo sitio, y al cerrarla o llamar a `Back()` se vuelve a ese móvil.
+Desde Scarlett Launcher v2.7.0, el icono de `AddApp` sale también en el móvil que saca el personaje, después de los del juego. No tienes que cambiar nada.
 
-Esta parte es nueva y todavía no se ha comprobado en muchas partidas. `setr scarlett_phone off` en la consola del servidor deja ese móvil como estaba, sin reiniciar.
+Desde la v2.8.0, si lo tocan ahí, tu página se ve **en la pantalla de ese móvil**. Recibes un sitio como siempre y dibujas en él: el launcher lo recorta y lo copia al móvil, y no se ve en ninguna otra parte. El ratón se queda dentro, con un punto como cursor. Al cerrarla o llamar a `Back()` se vuelve a los iconos del juego, y si el personaje guarda el móvil, tu recurso recibe `scarlett-phone:closed`.
+
+Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la consola del servidor, sin reiniciar:
+
+| Orden | Efecto |
+|---|---|
+| `setr scarlett_phone icons` | Solo los iconos: las páginas se abren en la esquina de la pantalla |
+| `setr scarlett_phone off` | Ese móvil, como lo hizo el juego |
+| `setr scarlett_phone on` | De fábrica |
+
+- **Tamaño.** En ese móvil tu página tiene 34 de ancho y unos 57 de alto. Usa letras de 1,6vh o más: el móvil se ve pequeño en la mano.
+- **Si no se puede.** Con un launcher anterior, o si el juego no enseña esa pantalla, la página se abre en la esquina. El registro del jugador dice por qué.
+- **Sin ratón.** Los mandos todavía no mueven el cursor de una página.
 
 - **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Más", que abre en pantalla el móvil de `scarlett-phone` con todos. Si ningún recurso ha puesto el suyo, hay uno, "Apps", que lo dice.
 - **La tecla M.** Abre el móvil de la pantalla solo si el del juego no puede tener iconos, por ejemplo con un launcher antiguo. Con `both = true` en `game` lo abre siempre.
 - **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
-- **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, el de los ajustes. Todavía no se pueden usar dibujos propios.
+- **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, `car`, `people`, `flag` y `chat` llevan uno del juego que les pega, y el resto el de los ajustes. Todavía no se pueden usar dibujos propios.
 
 Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del lado del jugador. Empiezan por `Scarlett` porque son nuevas y pueden cambiar:
 
@@ -208,6 +220,7 @@ Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del l
 | `ScarlettPhoneDot(id, sí)` | El punto de que hay algo nuevo |
 | `ScarlettPhoneIcons()` | Los iconos del juego: `{ id, name, picture }`. Vacía hasta que el móvil haya salido una vez |
 | `ScarlettPhoneHide(id, sí)`, `ScarlettPhoneLock(id, sí)` | Un icono del juego se quita, o se queda sin hacer nada |
+| `ScarlettPhoneGlass(derecha, abajo, ancho, alto)` | Lo que tus páginas dibujan en ese sitio, en vh, se ve en la pantalla del móvil. Sin nada, termina; también termina solo al guardarse el móvil. Devuelve `true`, o `false` y por qué. La forma de esa pantalla es 9 x 16 |
 | `ScarlettPhoneState()` | Si se puede usar, si está fuera, cuántos iconos de los recursos caben (`nil` hasta que haya salido una vez), y todo en una línea para el registro |
 
 ```lua

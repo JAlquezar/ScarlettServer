@@ -2,28 +2,34 @@
 --
 -- For the resources, all of it on the side of the player:
 --   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, event })   an icon, here and in the phone of the game
---                                                                 picture: its drawing in the one of the game. Returns whether it was added
+--                                                                 picture: its drawing in the one of the game. Without it, one that goes
+--                                                                 with its icon. Returns whether it was added
 --   exports['scarlett-phone']:RemoveApp(id)
 --   exports['scarlett-phone']:Back()                                      the application ends: the icons again
 --   exports['scarlett-phone']:Close()                                     the application ends, and the phone goes away
 --   event 'scarlett-phone:ready'     the phone has just started: add your icon now
---   event of the application         somebody touched the icon. It receives where to draw: { right, bottom, width, height }
+--   event of the application         somebody touched the icon. It receives where to draw: { right, bottom, width, height, round }, in vh.
+--                                    It is the same when it was touched in the phone of the game: what is drawn there is seen in its screen
 --   event 'scarlett-phone:closed'    the phone went away by itself, with the id of the application that was on it
 local HOME = nil
 local apps = {}           -- in the order in which they came: { id, label, icon, color, bar, picture, event or command, owner }
 local shown = false       -- whether the phone is on the screen
 local inside = HOME       -- the application that is on it
 local alone = false       -- it was touched in the phone of the game, and there it goes back
+local inGame = false      -- what is drawn here is seen in the screen of the phone of the game, and nowhere else
 
 local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
 local words = Texts[language] or Texts.en
 
 -- The phone, and the hole that an application has: under the bar of the clock. Both in hundredths of the height of the screen (vh).
-local frame = { right = Config.right, bottom = Config.bottom, height = Config.height, width = Config.height * 0.48, edge = 1.1, bar = 3.6 }
-local hole = {
-    right = frame.right + frame.edge, bottom = frame.bottom + frame.edge,
-    width = frame.width - 2 * frame.edge, height = frame.height - 2 * frame.edge - frame.bar,
-}
+local frame = { right = Config.right, bottom = Config.bottom, height = Config.height, width = Config.height * 0.48, edge = 1.1, bar = 3.6, round = 3.4 }
+-- The same for the phone of the game: no edge, because it has its own, and the shape of its screen, 9 x 16, so that nothing is stretched.
+local glass = { right = 4, bottom = 4, height = 34 * 16 / 9, width = 34, edge = 0, bar = 3.2, round = 0 }
+
+local function hole()
+    local f = inGame and glass or frame
+    return { right = f.right + f.edge, bottom = f.bottom + f.edge, width = f.width - 2 * f.edge, height = f.height - 2 * f.edge - f.bar, round = f.round }
+end
 
 local function find(id) for i, app in ipairs(apps) do if app.id == id then return i, app end end end
 
@@ -33,7 +39,8 @@ local function paint()
     for i, app in ipairs(apps) do icons[i] = { id = app.id, label = app.label, icon = app.icon, color = app.color } end
     local _, app = find(inside)
     SendNUIMessage({
-        type = 'phone', shown = shown, inside = inside ~= HOME, icons = icons, frame = frame, words = words, language = language,
+        type = 'phone', shown = shown, inside = inside ~= HOME, icons = icons, words = words, language = language,
+        frame = inGame and glass or frame, glass = inGame,
         bar = app and app.bar, hour = GetClockHours(), minute = GetClockMinutes(),
     })
 end
@@ -41,7 +48,8 @@ end
 local function close()
     if not shown then return end
     local was = inside
-    shown, inside, alone = false, HOME, false
+    if inGame then ScarlettPhoneGlass() end
+    shown, inside, alone, inGame = false, HOME, false, false
     SetNuiFocus(false, false)
     paint()
     if was ~= HOME then TriggerEvent('scarlett-phone:closed', was) end
@@ -74,7 +82,7 @@ local function start(app)
     inside = app.id
     SetNuiFocus(false, false)  -- the keyboard and the mouse are for the page of the application now
     paint()
-    TriggerEvent(app.event, hole)
+    TriggerEvent(app.event, hole())
 end
 
 local function touch(id)
@@ -83,10 +91,25 @@ local function touch(id)
 end
 
 -- ---- the phone of the game ----
--- Our icons come with its own the next time that it is taken out. What the player touches there is opened here.
+-- Our icons come with its own the next time that it is taken out. What the player touches there is opened in its screen. If the launcher
+-- cannot do it, it is opened on this one.
 local MORE = 'scarlett-phone:more'
 local game = Config.game or {}
 local placed = {}  -- the icons that it has of ours
+
+-- Drawings that the game has, for the icons of html/app.js that go with them. The rest have the one of its settings.
+local DRAWINGS = { car = 0xDA894B11C537CEA3, people = 0x904F71E17BE02FFC, flag = 0x45A89A7F0A26424B, chat = 0xCD6D915AFE40B53A }
+
+local why  -- the last reason that was told
+local function enter()
+    if game.inside == false or not ScarlettPhoneGlass then return false end
+    local done, reason = ScarlettPhoneGlass(glass.right, glass.bottom, glass.width, glass.height)
+    if not done and reason ~= why then
+        why = reason
+        print(('the page is on the screen, and not in the phone of the game: %s'):format(reason))
+    end
+    return done
+end
 
 -- It takes 40 bytes, and reads orders between some signs.
 local function short(label)
@@ -113,13 +136,21 @@ local function place()
     end
 end
 
-AddEventHandler('scarlett:gamePhone', function(out) if not out then place() end end)
+AddEventHandler('scarlett:gamePhone', function(out)
+    if out then return end
+    if inGame then close() end  -- it was put away with a page in it
+    place()
+end)
 AddEventHandler('scarlett-phone:touched', function(id)
     if shown or IsNuiFocused() then return end
-    if id == MORE then return open() end
+    if id == MORE then
+        inGame = enter()
+        return open()
+    end
     local _, app = find(id)
     if not app then return end
     if app.event then
+        inGame = enter()
         appear()
         alone = true
     end
@@ -147,7 +178,7 @@ local function add(app, owner)
     end
     apps[at or #apps + 1] = {
         id = app.id, label = app.label, icon = text(app.icon) or 'square', color = text(app.color) or '#5B6770',
-        bar = text(app.bar) or '#20262B', picture = app.picture, event = app.event, command = app.command, owner = owner,
+        bar = text(app.bar) or '#20262B', picture = app.picture or DRAWINGS[app.icon], event = app.event, command = app.command, owner = owner,
     }
     place()
     if shown then paint() end

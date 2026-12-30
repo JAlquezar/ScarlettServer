@@ -9,6 +9,8 @@ body { height: 100vh; overflow: hidden; background: transparent; color: #fff; fo
   background: #20262b; border-radius: 4.4vh; box-shadow: 0 0 0 .2vh #59646c, 0 1.6vh 4vh rgba(0, 0, 0, .45);
 }
 #phone.arrives { animation: arrives .26s cubic-bezier(.2, .8, .3, 1); }
+#phone.glass { border-radius: 0; box-shadow: none; animation: none; }
+.glass #screen { border-radius: 0; }
 @keyframes arrives { from { transform: translateY(calc(var(--height) * .35)); opacity: 0; } }
 
 /* The wallpaper is the sky of the game at this hour. app.js mixes the two colours. */

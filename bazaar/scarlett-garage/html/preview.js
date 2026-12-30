@@ -23,7 +23,7 @@ function preview(ask) {
     if (order === 'find') answer('Your car is 84 meters away. It is on the map for a minute');
   };
   told.open({
-    language: 'en', view: ask.get('view') ?? 'shop', shop: cars, state: structuredClone(state), place: ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2 } : null,
+    language: 'en', view: ask.get('view') ?? 'shop', shop: cars, state: structuredClone(state), place: ask.has('glass') ? { right: 4, bottom: 4, width: 34, height: 57.24, round: 0 } : ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2, round: 3.4 } : null,
     words: {
       shop: 'Shop', cars: 'My cars {0}/{1}', money: 'Cash {0}, bank {1}', close: 'Close', home: 'Back to the phone', outside: 'Outside', buy: 'Buy for {0}', left: 'You keep {0}', short: 'You are {0} short', full: 'Your garage is full: {0} cars',
       out: 'Take out', store: 'Put away', lock: 'Lock', unlock: 'Unlock', find: 'Find', sell: 'Sell for {0}', sell_sure: 'Yes, sell for {0}', inside: 'In the garage', one_out: 'In the garage. Put away the one outside before you take this one', is_open: 'Outside and open', is_locked: 'Outside and locked',

@@ -168,3 +168,5 @@ The garage with its page, and the phone (v2.11.0):
 - 2026-12-28: `bazaar/scarlett-phone` and the page of `bazaar/scarlett-garage` are original Apache-2.0 work. The drawings of the cars and
   the icons were made for them: nothing of the game is included. A phone where other resources put their applications is a common idea;
   from `vimp-phone` (VI-MP) only its key, M, was considered. The font is the one that Windows has (Bahnschrift), and it is not included.
+- 2026-12-30: in `scarlett-phone` 1.3.0 the page of an application goes to the screen of the phone of the game. The numbers of `DRAWINGS`
+  are names of drawings that the game already has, read from it while it ran. No drawing is included.

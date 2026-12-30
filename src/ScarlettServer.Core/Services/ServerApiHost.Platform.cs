@@ -51,6 +51,7 @@ public sealed partial class ServerApiHost
         WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
         WorldSync.LiveMenus = _config.LiveMenus;
         WriteBaseResources();
+        UpdateOfficials();
         Resources.Forget();
         Resources.ScanAndReload();
         TellReplaced();

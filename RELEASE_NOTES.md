@@ -1,31 +1,37 @@
-# Scarlett Server v2.11.1
+# Scarlett Server v2.12.0
 
-Acompaña a una prueba: un móvil en la mano del personaje con una imagen nuestra en su pantalla. Úsalo con Scarlett Launcher v2.6.6.
+Las aplicaciones de tus recursos salen en el móvil del juego sin instalar ni actualizar nada más que el servidor. Úsalo con Scarlett Launcher v2.7.0.
 
 ## Nuevo
 
-- **Laboratorio 1.1.0, con tres pruebas del móvil del juego.** `/lab start phone` lo saca, le pone una pantalla nuestra y dibuja en ella, un paso en cada prueba. El informe guarda lo que el juego contesta. Se actualiza en la página "Recursos".
-- **Nueve funciones más del juego para tus recursos**, las del móvil y las de pantallas en objetos. El importador ya las reconoce.
+- **Scarlett Phone viene dentro del servidor, encendido.** Al sacar el móvil de siempre, los iconos de los recursos están después de los del juego. Si aún no hay ninguno, sale uno, "Apps", que lo dice.
+- **Los scripts oficiales se actualizan solos.** Si instalaste el garaje, las carreras, los grupos, el Laboratorio o el móvil desde "Recursos", al arrancar esta versión pasan a la que trae el servidor. Lo que cambiaste en su `config.lua` se queda, y la versión anterior se guarda en `resources/.bazaar/backup`.
 
-Es un experimento: todavía no hay un móvil nuevo. El de siempre, con M, no cambia.
+## Cambios
+
+- La tecla M ya no abre otro móvil si el del juego tiene los iconos: el chat dice dónde están. Con un launcher antiguo, sigue abriendo el de la pantalla. Para que lo abra siempre, `both = true` en su `config.lua`.
+- El Laboratorio explica que el móvil de sus tres últimas pruebas es solo de la prueba y no se desbloquea.
 
 ## Si algo falla
 
-| Para | Haz |
+| Para | Haz, en la consola del servidor |
 |---|---|
-| Quitar el móvil de la mano | `/lab stop` en el chat |
-| Pararlo del todo | `/resource stop scarlett-lab` en la consola |
+| Dejar el móvil del juego como el original | `setr scarlett_phone off` |
+| Apagar Scarlett Phone, si es el que viene con el servidor | `/base scarlett-phone off` |
+| Pararlo, si lo instalaste desde "Recursos" | `/resource stop scarlett-phone` |
 
 ## English
 
-- Scarlett Lab 1.1.0 has three new checks: the phone of the game in the hand of your character, with a picture of ours on its screen. `/lab start phone`.
-- Nine more functions of the game for your resources: its phone, and screens on objects.
-- This is an experiment. Scarlett Phone, the one that opens with M, does not change.
+- Scarlett Phone comes inside the server, turned on: the icons of the resources are in the phone of the game, with nothing to install.
+- The official scripts that you installed update themselves when the new server starts. Your changes in `config.lua` stay.
+- The M key does not open a second phone any more when the one of the game has the icons.
+- It needs Scarlett Launcher v2.7.0. This part has not been checked in a game yet: `setr scarlett_phone off` leaves the phone of the game as it was.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 672 de 672 |
-| Validado en partida | Pendiente |
+| Tests automáticos | Sí, 682 de 682 |
+| El launcher lee el móvil del juego: 14 iconos y 2 huecos | Sí, en partida |
+| Ver un icono de un recurso en ese móvil | Pendiente |

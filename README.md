@@ -1,4 +1,4 @@
-# Scarlett Server Host (`v2.11.1`)
+# Scarlett Server Host (`v2.12.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 

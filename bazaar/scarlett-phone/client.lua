@@ -101,7 +101,8 @@ local function place()
     if out then return end  -- the player has it in the hand: when it is put away
     room = room or 2 + #(game.hide or {})  -- until it has been out once
     local want = {}
-    if #apps > room then want[1] = { id = MORE, label = words.more } end
+    -- With none yet, the icon is there too: it opens the phone of the screen, that says where they come from.
+    if #apps > room or #apps == 0 then want[1] = { id = MORE, label = #apps == 0 and words.apps or words.more } end
     for i = 1, math.min(#apps, room - #want) do want[#want + 1] = apps[i] end
     for _, id in ipairs(placed) do ScarlettPhoneRemove(id) end
     placed = {}
@@ -199,8 +200,16 @@ end)
 local other = GetResourceState('vimp-phone') ~= 'missing'
 local command = other and 'apps' or 'phone'
 if other then TriggerEvent('chat:addMessage', { args = { words.twice:format(command) } }) end
-RegisterCommand(command, function() if shown then close() else open() end end, false)
+local told = false
+RegisterCommand(command, function()
+    if shown then return close() end
+    if game.icons == false or game.both or not ScarlettPhoneAdd or not ScarlettPhoneState() then return open() end
+    if told then return end  -- the key may be of another resource too: once is enough
+    told = true
+    TriggerEvent('chat:addMessage', { args = { words.there } })
+end, false)
 RegisterKeyMapping(command, words.key, 'keyboard', other and 'F6' or Config.key)
 
 shortcuts()
 TriggerEvent('scarlett-phone:ready')
+place()

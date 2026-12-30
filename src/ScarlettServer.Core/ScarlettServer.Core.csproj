@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ScarlettServer.Core</AssemblyName>
     <RootNamespace>ScarlettServer</RootNamespace>
-    <Version>2.11.1</Version>
+    <Version>2.12.0</Version>
     <Authors>JAlquezar</Authors>
     <Company>Scarlett</Company>
     <Product>Scarlett Server Core</Product>
@@ -25,6 +25,8 @@
   <ItemGroup>
     <!-- The resources that every server has. They travel inside the program: updating it updates them. -->
     <EmbeddedResource Include="BaseResources\**\*" LogicalName="base/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The scripts of Scarlett: for the servers that brought them from the bazaar, and the phone for all. See OfficialResources and BaseResources. -->
+    <EmbeddedResource Include="..\..\bazaar\*\**\*" LogicalName="official/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

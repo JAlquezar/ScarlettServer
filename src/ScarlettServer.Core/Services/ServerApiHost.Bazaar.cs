@@ -49,9 +49,35 @@ public sealed partial class ServerApiHost
     {
         BazaarCatalog catalog = await _bazaarHub.FetchAsync(await HubUrlAsync(ct), ct);
         Dictionary<string, string> here = _bazaarFiles.Installed().ToDictionary(i => i.Id, i => i.Version, StringComparer.OrdinalIgnoreCase);
-        BazaarRow[] rows = catalog.Items.Select(i => new BazaarRow(i, here.GetValueOrDefault(i.Id))).ToArray();
+        // One that comes with the server is not offered: there is nothing to install.
+        BazaarRow[] rows = catalog.Items.Where(i => here.ContainsKey(i.Id) || !Resources.IsBase(i.Id)).Select(i => new BazaarRow(i, here.GetValueOrDefault(i.Id))).ToArray();
         if (catalog.State == BazaarState.Ok) _bazaarRows = rows;
         return new BazaarView(catalog.State, catalog.Reason, rows, here.Where(h => rows.All(r => !r.Item.Id.Equals(h.Key, StringComparison.OrdinalIgnoreCase))).Select(h => (h.Key, h.Value)).ToList());
+    }
+
+    /// <summary>Before the resources are read: the scripts of Scarlett that were installed are the ones of this server, if it brings newer ones.</summary>
+    private void UpdateOfficials()
+    {
+        foreach ((string id, string version) in _bazaarFiles.Installed().Where(i => OfficialResources.IsNewer(OfficialResources.VersionOf(i.Id), i.Version)))
+        {
+            string zip = Path.Combine(ServerConfigStore.DataDirectory(ConfigFilePath), $"{id}-{Guid.NewGuid():N}.zip");
+            try
+            {
+                BazaarChange change = _bazaarFiles.Update(OfficialResources.Pack(id, zip), zip);
+                EmitLog("INFO", "bazaar", $"[bazaar] {Told(change)}");
+            }
+            catch (Exception ex) when (ex is BazaarRefusedException or IOException or UnauthorizedAccessException)
+            {
+                EmitLog("WARN", "bazaar", $"[bazaar] {I18n.F("str.bz.failed_fmt", id, ex.Message)}");  // the one of before goes on
+            }
+            finally { File.Delete(zip); }
+        }
+    }
+
+    private static string Told(BazaarChange change)
+    {
+        string text = I18n.F("str.bz.updated_fmt", change.Id, change.Version);
+        return change.KeptFiles.Count == 0 ? text : $"{text} {I18n.F("str.bz.kept_fmt", string.Join(", ", change.KeptFiles), string.Join(", ", change.KeptFiles.Select(f => f + ".new")))}";
     }
 
     private async Task<string> HubUrlAsync(CancellationToken ct) => await MasterBackendClient.ResolveEffectiveBackendUrlAsync(_config.MasterServerUrl, ct);
@@ -133,8 +159,7 @@ public sealed partial class ServerApiHost
             }
         });
         CoreEconomy.ReloadFromResources(Resources);
-        string text = I18n.F("str.bz.updated_fmt", change.Id, change.Version);
-        return change.KeptFiles.Count == 0 ? text : $"{text} {I18n.F("str.bz.kept_fmt", string.Join(", ", change.KeptFiles), string.Join(", ", change.KeptFiles.Select(f => f + ".new")))}";
+        return Told(change);
     }
 
     private async Task<string> RemoveAsync(string id)

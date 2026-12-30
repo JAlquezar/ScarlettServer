@@ -9,7 +9,7 @@ namespace ScarlettServer.Services.Resources;
 /// </summary>
 public static class BaseResources
 {
-    private const string Prefix = "base/";
+    private const string Prefix = "base/", Phone = "scarlett-phone/";
 
     /// <summary>The ones for databases that people know are written for Node.js, that does not exist here: ours answers in their place.</summary>
     private static readonly string[] Databases = ["oxmysql", "mysql-async", "ghmattimysql"];
@@ -17,7 +17,9 @@ public static class BaseResources
     public static IReadOnlyList<string> Names { get; } = [.. Files().Select(f => f.Path.Split('/')[0]).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     private static IEnumerable<(string Resource, string Path)> Files() =>
-        Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(n => n.StartsWith(Prefix, StringComparison.Ordinal)).Select(n => (n, n[Prefix.Length..].Replace('\\', '/')));
+        Assembly.GetExecutingAssembly().GetManifestResourceNames().Select(n => (Name: n, Path: n.Replace('\\', '/')))
+            .Where(n => n.Path.StartsWith(Prefix, StringComparison.Ordinal) || n.Path.StartsWith(Bazaar.OfficialResources.Prefix + Phone, StringComparison.Ordinal))
+            .Select(n => (n.Name, n.Path[(n.Path.IndexOf('/') + 1)..]));
 
     /// <summary>Writes them in a folder where they are read as any other. What somebody changed there is lost: the note says where to do it.</summary>
     public static void WriteTo(string folder)

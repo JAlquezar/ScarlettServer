@@ -48,6 +48,20 @@ public sealed class BaseResourcesTests
         return lines;
     }
 
+    /// <summary>The phone needs nothing: any server has it, it reaches the player whole, and one order turns it off.</summary>
+    [Fact]
+    public async Task ThePhone_IsInEveryServer()
+    {
+        await using UdpTestServer srv = Open();
+        Assert.True(srv.Host.Resources.IsBase("scarlett-phone"));
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        await a.Until(() => a.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "scarlett-phone"), "the phone does not reach the player");
+        foreach (string file in new[] { "client.lua", "config.lua", "texts.lua", "html/index.html", "html/app.js", "html/style.css" })
+            Assert.NotNull(srv.Host.Resources.ResolveResourceFile("scarlett-phone", file));
+        Do(srv, "/base scarlett-phone off");
+        await a.Until(() => a.Of(ScriptMessageKind.ResourceStop).Any(m => m.Name == "scarlett-phone"), "it does not go");
+    }
+
     [Fact]
     public async Task AllOfThemRun_AndDecideWhatTheGameDraws()
     {

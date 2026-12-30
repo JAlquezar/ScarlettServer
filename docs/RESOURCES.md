@@ -144,7 +144,7 @@ You do not need the game to design. The pages of the garage and of the phone hav
 
 ## An icon in the phone
 
-`scarlett-phone` is an official resource. It draws the phone and the icons; what each icon does belongs to the resource that adds it.
+`scarlett-phone` comes inside the server since v2.12.0, turned on. `/base scarlett-phone off` turns it off. It draws the phone and the icons; what each icon does belongs to the resource that adds it.
 
 ```lua
 local function addIcon()
@@ -193,8 +193,9 @@ From Scarlett Launcher v2.7.0 on, the icon of `AddApp` is also in the phone that
 
 This part is new and has not been checked in many games yet. `setr scarlett_phone off` in the console of the server leaves that phone as it was, with no restart.
 
-- **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "More", which opens `scarlett-phone` with all of them.
-- **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`).
+- **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "More", which opens on the screen the phone of `scarlett-phone`, with all of them. When no resource has put its own, there is one, "Apps", that says it.
+- **The M key.** It opens the phone of the screen only when the one of the game cannot have icons, as with an old launcher. With `both = true` in `game` it always does.
+- **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
 - **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, the one of the settings. Drawings of your own cannot be used yet.
 

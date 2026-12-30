@@ -144,7 +144,7 @@ Para diseñar no hace falta el juego. Las páginas del garaje y del móvil traen
 
 ## Un icono en el móvil
 
-`scarlett-phone` es un recurso oficial. Dibuja el móvil y los iconos; lo que hace cada icono es cosa del recurso que lo añade.
+`scarlett-phone` viene dentro del servidor desde la v2.12.0, encendido. Se apaga con `/base scarlett-phone off`. Dibuja el móvil y los iconos; lo que hace cada icono es cosa del recurso que lo añade.
 
 ```lua
 local function addIcon()
@@ -193,8 +193,9 @@ Desde Scarlett Launcher v2.7.0, el icono de `AddApp` sale también en el móvil 
 
 Esta parte es nueva y todavía no se ha comprobado en muchas partidas. `setr scarlett_phone off` en la consola del servidor deja ese móvil como estaba, sin reiniciar.
 
-- **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Más", que abre `scarlett-phone` con todos.
-- **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`).
+- **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Más", que abre en pantalla el móvil de `scarlett-phone` con todos. Si ningún recurso ha puesto el suyo, hay uno, "Apps", que lo dice.
+- **La tecla M.** Abre el móvil de la pantalla solo si el del juego no puede tener iconos, por ejemplo con un launcher antiguo. Con `both = true` en `game` lo abre siempre.
+- **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
 - **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, el de los ajustes. Todavía no se pueden usar dibujos propios.
 

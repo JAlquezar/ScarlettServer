@@ -130,13 +130,13 @@ RegisterCommand('lab', function(player, args)
 end, true)
 
 -- What the game of the player noticed by itself: only the known words, and only of the test that is on.
-local NOTES = { key_came = true, page_pressed = true, page_taken = true, zone_in = true, zone_out = true, thing_failed = true, person_failed = true, no_clothes = true, failed = true }
+local NOTES = { key_came = true, page_pressed = true, page_taken = true, zone_in = true, zone_out = true, thing_failed = true, person_failed = true, no_clothes = true, failed = true, phone_info = true, phone_failed = true }
 
 RegisterNetEvent('scarlett-lab:note', function(id, key, words)
     local player = tonumber(source)
     local session = sessions[player]
     local test = session and session.list[session.at]
-    if test and test.id == id and NOTES[key] then note(player, key, type(words) == 'string' and words:sub(1, 200) or '') end
+    if test and test.id == id and NOTES[key] then note(player, key, type(words) == 'string' and words:sub(1, 400) or '') end
 end)
 
 AddEventHandler('playerDropped', function()

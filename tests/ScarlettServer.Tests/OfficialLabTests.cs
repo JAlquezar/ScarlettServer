@@ -61,6 +61,26 @@ public sealed class OfficialLabTests
         Assert.Empty(s.Complaints);
     }
 
+    /// <summary>What the game says about its phone is long, and it is why the test exists.</summary>
+    [Fact]
+    public async Task ThePhone_TellsWhatItKnows_InThreeSteps()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        string state = "on 542x1174, texture found, " + new string('x', 300) + " end";
+        await Say(a, "lab start phone", "phone");
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("phone").Text("phone_info").Text("state 9"));
+        await Say(a, "lab yes", "screen");
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("screen").Text("phone_failed").Text("the game does not give a texture"));
+        await Say(a, "lab no", "picture");
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("picture").Text("phone_info").Text(state));
+        await s.Ask(a, "lab yes", "saved");  // the ones that follow need other resources
+        string text = File.ReadAllText(Assert.Single(Reports(s)));
+        foreach (string line in new[] { "| phone | Yes |  | phone: state 9 |", "| screen | No |  | the phone failed: the game does not give a texture |", $"| picture | Yes |  | phone: {state} |" })
+            Assert.Contains(line, text);
+        Assert.Empty(s.Complaints);
+    }
+
     [Fact]
     public async Task LeavingHalfWay_KeepsWhatWasDone()
     {

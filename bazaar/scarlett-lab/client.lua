@@ -108,6 +108,45 @@ function shows.zone(test)
     later(test, function() DeleteColshape(test.zone) end)
 end
 
+-- The phone of the game, one step more in each test: if something fails, it is known where.
+local function phone(test)
+    local ok, why = Phone.open()
+    later(test, Phone.close)
+    if not ok then return note(test, 'phone_failed', why) end
+    Wait(4000)
+    Phone.raise()
+    Wait(1500)
+    return now == test
+end
+
+local function screen(test)
+    local ok, words = Phone.screen()
+    note(test, ok and 'phone_info' or 'phone_failed', words)
+    return ok
+end
+
+function shows.phone(test) if phone(test) then note(test, 'phone_info', Phone.state()) end end
+
+function shows.screen(test) if phone(test) then screen(test) end end
+
+function shows.picture(test)
+    if not phone(test) then return end
+    local ok, why = Phone.paint(0)
+    if not ok then return note(test, 'phone_failed', why) end
+    Wait(500)
+    if not screen(test) then return end
+    local seconds = 0
+    while now == test do
+        seconds = seconds + 1
+        Phone.paint(seconds)
+        if seconds == 10 then
+            local _, words = ScarlettScreenState()
+            note(test, 'phone_info', words)
+        end
+        Wait(1000)
+    end
+end
+
 AddEventHandler('onColshapeEnter', function(zone) if now and now.zone == zone then note(now, 'zone_in') end end)
 AddEventHandler('onColshapeExit', function(zone) if now and now.zone == zone then note(now, 'zone_out') end end)
 

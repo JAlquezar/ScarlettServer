@@ -205,6 +205,7 @@ CreateGravityWell
 CreateGuardZoneForEntity
 CreateItemset
 CreateLawDispatchResponseForCoords
+CreateMobilePhoneForPed
 CreateNewScriptedConversation
 CreateObject
 CreateObjectNoOffset
@@ -214,6 +215,7 @@ CreatePersistentCharacter
 CreatePickUpRopeForCargobob
 CreateScenarioPointHash
 CreateScenarioPointHashAttachedToEntity
+CreateScriptRenderTarget
 CreateThread
 CreateThreadNow
 CreateTrackedPoint
@@ -258,11 +260,13 @@ DeletePerschar
 DeletePropSet
 DeleteResourceKvp
 DeleteResourceKvpNoSync
+DeleteScriptRenderTarget
 DeleteVehicle
 DeleteVolume
 DestroyCam
 DestroyDui
 DestroyItemset
+DestroyMobilePhoneForPed
 DestroyTrackedPoint
 DetachCam
 DetachCarriableEntity
@@ -585,6 +589,8 @@ GetMaxAmmoInClip
 GetMaxWantedLevel
 GetMeleeTargetForPed
 GetMillisecondsPerGameMinute
+GetMobilePhoneModelForPed
+GetMobilePhoneStateForPed
 GetModelDimensions
 GetModelKey
 GetMusicPlaytime
@@ -704,6 +710,7 @@ GetRainLevel
 GetRatioOfClosestPointOnLine
 GetRealWorldTime
 GetRelationshipBetweenPeds
+GetRenderTargetHashOfEntity
 GetRenderingCam
 GetResourceByFindIndex
 GetResourceKvpFloat
@@ -1716,6 +1723,7 @@ SetMinimapFowShouldUpdate
 SetMinimapHideFow
 SetMinimapZone
 SetMissionTrainCoords
+SetMobilePhoneStateForPed
 SetModelAsNoLongerNeeded
 SetMountedWeaponTarget
 SetNextDesiredMoveState
@@ -1920,6 +1928,7 @@ SetRichPresence
 SetScenarioGroupEnabledHash
 SetScenarioPedDensityMultiplierThisFrame
 SetScriptGfxDrawOrder
+SetScriptRenderTargetOnEntity
 SetScriptedAnimSeatOffset
 SetSequenceToRepeat
 SetShowInfoCard

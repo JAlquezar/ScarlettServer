@@ -17,13 +17,16 @@ internal sealed class OfficialScript : IAsyncDisposable
         _id = id;
         Server = new UdpTestServer(c => { c.EntityAuthority = "vehicles"; configure?.Invoke(c); }, host =>
         {
-            host.Log += line => { lock (_log) _log.Add(line); };
+            Listen(host);
             Copy(Path.Combine(Repo, "bazaar", id), Path.Combine(host.Resources.DirectoryPath, id));
             prepare?.Invoke(host);
         });
     }
 
     public UdpTestServer Server { get; }
+
+    /// <summary>The log of a server that restarts is the same one.</summary>
+    public void Listen(ServerApiHost host) => host.Log += line => { lock (_log) _log.Add(line); };
 
     public static string Repo
     {
@@ -71,6 +74,25 @@ internal sealed class OfficialScript : IAsyncDisposable
         return Told().Last(t => t.Split('|')[0] == key);
     }
 
+    private int _marks;
+
+    /// <summary>What a page asks for with kit.lua. Each one has its own mark, except when the test says it. "about" writes a map.</summary>
+    public void Order(ScriptClient c, string name, Action<MpWriter>? about = null, string? mark = null)
+    {
+        var w = new MpWriter().Array(3).Text(name);
+        if (about is null) w.Map(0); else about(w);
+        c.Emit(_id + ":order", w.Text(mark ?? $"mark-{++_marks}"));
+    }
+
+    /// <summary>The same, and what the page draws after it.</summary>
+    public async Task<string> State(ScriptClient c, string name, Action<MpWriter>? about = null, string? mark = null, int wait = 0)
+    {
+        await c.Quiet(Math.Max(60, wait));  // what others did is already here, and does not look like the answer
+        int before = c.Got.Count;
+        Order(c, name, about, mark);
+        return await Event(c, "state", before);
+    }
+
     /// <summary>The player drives a car, that goes where the test says. It tells its position as often as a game does.</summary>
     public sealed class Driver
     {
@@ -95,7 +117,7 @@ internal sealed class OfficialScript : IAsyncDisposable
         int count = a.ReadArrayHeader();
         for (int i = 0; i < count; i++)
         {
-            if (a.TryReadMapHeader(out int pairs)) { for (int p = 0; p < pairs; p++) { a.ReadRaw(); words.Add(a.ReadAsText()); } }
+            if (a.TryReadMapHeader(out int pairs)) { for (int p = 0; p < pairs; p++) { a.ReadRaw(); words.Add(a.ReadAsText()); } }  // { money = 250 } is "250"
             else if (a.NextIsArray) { a.ReadRaw(); words.Add("[]"); }
             else words.Add(a.ReadAsText());
         }

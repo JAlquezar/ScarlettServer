@@ -106,6 +106,18 @@ public sealed partial class ServerApiHost
                 Logs.WriteAudit(resource, amount < 0 ? "money_take" : "money_give", id, $"{Math.Abs(amount)} {why}");
                 return true;
             },
+            SendMoney = (from, to, amount, resource, why) =>
+            {
+                if (!Players.TrySendMoney(from, to, amount)) return false;
+                Logs.WriteAudit(resource, "money_send", from, $"{amount} to {to} {why}");
+                return true;
+            },
+            BankMoney = (id, amount, resource, why) =>
+            {
+                if (!Players.TryBankMoney(id, amount)) return false;
+                Logs.WriteAudit(resource, amount < 0 ? "bank_withdraw" : "bank_deposit", id, $"{Math.Abs(amount)} {why}");
+                return true;
+            },
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,

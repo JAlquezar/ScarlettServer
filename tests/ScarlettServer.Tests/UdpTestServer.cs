@@ -28,6 +28,21 @@ internal sealed class UdpTestServer : IAsyncDisposable
         Http = new HttpClient { BaseAddress = new Uri($"http://localhost:{Config.InfoPort}") };
     }
 
+    /// <summary>The server closes and opens again with the same folder, as when its owner restarts it. Everybody is out.</summary>
+    public async Task RestartAsync(Action<ServerApiHost>? prepare = null)
+    {
+        foreach (Snet2UdpClient c in _clients) c.Dispose();
+        _clients.Clear();
+        Http.Dispose();
+        Relay.Dispose();
+        Host.Dispose();
+        await Task.Delay(50);
+        Relay = new ScarlettUdpRelay();
+        ServerConfig before = Config;
+        Start(c => { foreach (var p in typeof(ServerConfig).GetProperties().Where(p => p.CanWrite && p.Name is not (nameof(c.InfoPort) or nameof(c.RelayPort)))) p.SetValue(c, p.GetValue(before)); }, prepare);
+        Http = new HttpClient { BaseAddress = new Uri($"http://localhost:{Config.InfoPort}") };
+    }
+
     [MemberNotNull(nameof(Config), nameof(Host))]
     private void Start(Action<ServerConfig>? configure, Action<ServerApiHost>? prepare)
     {
@@ -49,8 +64,8 @@ internal sealed class UdpTestServer : IAsyncDisposable
 
     public ServerConfig Config { get; private set; }
     public ServerApiHost Host { get; private set; }
-    public ScarlettUdpRelay Relay { get; } = new();
-    public HttpClient Http { get; }
+    public ScarlettUdpRelay Relay { get; private set; } = new();
+    public HttpClient Http { get; private set; }
     public IPEndPoint RelayEndPoint => new(IPAddress.Loopback, Config.RelayPort);
 
     public async Task<string> JoinAsync(string playerId, string name, byte[]? identitySeed = null, byte[]? sessionSeed = null)

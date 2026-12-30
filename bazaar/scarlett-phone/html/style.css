@@ -23,10 +23,11 @@ body { height: 100vh; overflow: hidden; background: transparent; color: #fff; fo
 #clock { font-size: 12.5vh; font-weight: 300; font-stretch: 75%; line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 #empty { margin-top: 3vh; max-width: 24vh; font-size: 1.9vh; }
 
-#icons { list-style: none; padding: 0; margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vh 1vh; overflow-y: auto; }
-#icons button { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.35vh; cursor: pointer; }
+#icons { list-style: none; padding: 0; margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vh 1vh; padding-top: .8vh; overflow-y: auto; }
+#icons button { position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.35vh; cursor: pointer; }
 #icons span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #icons svg { display: block; width: 6.2vh; height: 6.2vh; margin: 0 auto .7vh; padding: 1.35vh; border-radius: 1.5vh; background: var(--color); fill: currentColor; }
+#icons b { position: absolute; top: -.6vh; left: calc(50% + 1.5vh); min-width: 2.2vh; padding: .1vh .5vh; border-radius: 1.1vh; background: #e23b4e; font-size: 1.4vh; font-weight: 600; text-align: center; }
 #icons button:hover svg { filter: brightness(1.18); }
 #icons button:active svg { transform: scale(.93); }
 

@@ -1,18 +1,22 @@
 -- Scarlett Phone (Apache-2.0). It draws the phone and its icons. What each icon does belongs to the resource that added it.
 --
 -- For the resources, all of it on the side of the player:
---   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, event })   an icon, here and in the phone of the game
+--   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, order, event })   an icon, here and in the phone of the game
 --                                                                 picture: its drawing in the one of the game. Without it, one that goes
---                                                                 with its icon. Returns whether it was added
+--                                                                 with its icon. order: the lower ones go first, and without it, at the
+--                                                                 end. Returns whether it was added
+--   exports['scarlett-phone']:Dot(id, many)                               how many new things there are in it: a number, or 0 for none
+--   exports['scarlett-phone']:Open(id, about)                             from an application, another one. False if there is no such one
 --   exports['scarlett-phone']:RemoveApp(id)
 --   exports['scarlett-phone']:Back()                                      the application ends: the icons again
 --   exports['scarlett-phone']:Close()                                     the application ends, and the phone goes away
 --   event 'scarlett-phone:ready'     the phone has just started: add your icon now
---   event of the application         somebody touched the icon. It receives where to draw: { right, bottom, width, height, round }, in vh.
+--   event of the application         somebody touched the icon. It receives where to draw: { right, bottom, width, height, round }, in vh,
+--                                    and what Open was told, if it was opened from another application.
 --                                    It is the same when it was touched in the phone of the game: what is drawn there is seen in its screen
 --   event 'scarlett-phone:closed'    the phone went away by itself, with the id of the application that was on it
 local HOME = nil
-local apps = {}           -- in the order in which they came: { id, label, icon, color, bar, picture, event or command, owner }
+local apps = {}           -- as they are seen: { id, label, icon, color, bar, picture, order, event or command, owner, dot }
 local shown = false       -- whether the phone is on the screen
 local inside = HOME       -- the application that is on it
 local alone = false       -- it was touched in the phone of the game, and there it goes back
@@ -36,7 +40,7 @@ local function find(id) for i, app in ipairs(apps) do if app.id == id then retur
 -- The page never receives more than it draws.
 local function paint()
     local icons = {}
-    for i, app in ipairs(apps) do icons[i] = { id = app.id, label = app.label, icon = app.icon, color = app.color } end
+    for i, app in ipairs(apps) do icons[i] = { id = app.id, label = app.label, icon = app.icon, color = app.color, dot = app.dot } end
     local _, app = find(inside)
     SendNUIMessage({
         type = 'phone', shown = shown, inside = inside ~= HOME, icons = icons, words = words, language = language,
@@ -74,7 +78,7 @@ local function open()
     home()
 end
 
-local function start(app)
+local function start(app, about)
     if app.command then
         close()
         return ExecuteCommand(app.command)
@@ -82,12 +86,23 @@ local function start(app)
     inside = app.id
     SetNuiFocus(false, false)  -- the keyboard and the mouse are for the page of the application now
     paint()
-    TriggerEvent(app.event, hole())
+    TriggerEvent(app.event, hole(), about)
 end
 
 local function touch(id)
     local _, app = find(id)
     if app and shown and inside == HOME then start(app) end
+end
+
+-- From an application to another. The first one hears that it is not there any more, as when the phone goes away.
+local function go(id, about)
+    local _, app = find(id)
+    if not shown or not app or not app.event or inside == id then return false end
+    local was = inside
+    inside = HOME
+    if was ~= HOME then TriggerEvent('scarlett-phone:closed', was) end
+    start(app, about)
+    return true
 end
 
 -- ---- the phone of the game ----
@@ -118,6 +133,17 @@ local function short(label)
     return label
 end
 
+-- The icon that opens the rest has the dot of any of them.
+local function dots()
+    if not ScarlettPhoneDot then return end
+    local there, rest = {}, false
+    for _, id in ipairs(placed) do there[id] = true end
+    for _, app in ipairs(apps) do
+        if there[app.id] then ScarlettPhoneDot(app.id, app.dot > 0) else rest = rest or app.dot > 0 end
+    end
+    if there[MORE] then ScarlettPhoneDot(MORE, rest) end
+end
+
 local function place()
     if game.icons == false or not ScarlettPhoneAdd then return end
     local _, out, room = ScarlettPhoneState()
@@ -125,7 +151,7 @@ local function place()
     room = room or 2 + #(game.hide or {})  -- until it has been out once
     local want = {}
     -- With none yet, the icon is there too: it opens the phone of the screen, that says where they come from.
-    if #apps > room or #apps == 0 then want[1] = { id = MORE, label = #apps == 0 and words.apps or words.more } end
+    if #apps > room or #apps == 0 then want[1] = { id = MORE, label = words.apps } end
     for i = 1, math.min(#apps, room - #want) do want[#want + 1] = apps[i] end
     for _, id in ipairs(placed) do ScarlettPhoneRemove(id) end
     placed = {}
@@ -134,6 +160,7 @@ local function place()
         if ok and done then placed[#placed + 1] = app.id
         else print(("'%s' is not in the phone of the game: %s"):format(app.id, ok and why or done)) end
     end
+    dots()
 end
 
 AddEventHandler('scarlett:gamePhone', function(out)
@@ -176,10 +203,14 @@ local function add(app, owner)
         print(("%s: '%s' is already an application of %s"):format(owner, app.id, before.owner))
         return false
     end
-    apps[at or #apps + 1] = {
+    if at then table.remove(apps, at) end
+    local order, last = tonumber(app.order) or 100, #apps
+    while last > 0 and apps[last].order > order do last = last - 1 end
+    table.insert(apps, at and before.order == order and at or last + 1, {
         id = app.id, label = app.label, icon = text(app.icon) or 'square', color = text(app.color) or '#5B6770',
         bar = text(app.bar) or '#20262B', picture = app.picture or DRAWINGS[app.icon], event = app.event, command = app.command, owner = owner,
-    }
+        order = order, dot = before and before.dot or 0,
+    })
     place()
     if shown then paint() end
     return true
@@ -198,6 +229,15 @@ exports('AddApp', function(app) return add(app, GetInvokingResource() or GetCurr
 exports('RemoveApp', remove)
 exports('Back', home)
 exports('Close', close)
+exports('Open', go)
+exports('Dot', function(id, many)
+    local _, app = find(id)
+    many = many == true and 1 or math.tointeger(tonumber(many)) or 0
+    if not app or app.dot == many then return end
+    app.dot = many
+    dots()
+    if shown then paint() end
+end)
 
 RegisterNUICallback('touch', function(data, cb) cb(true) touch(data.id) end)
 RegisterNUICallback('close', function(_, cb) cb(true) close() end)

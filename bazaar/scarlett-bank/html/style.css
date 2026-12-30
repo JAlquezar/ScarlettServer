@@ -1,0 +1,24 @@
+/* Scarlett Bank (Apache-2.0). The green of the ink of a note, and one thing of paper: the cheque. */
+:root { --ground: #17342a; --raised: #21493b; --line: #2f5c4c; --ink: #eef6ef; --quiet: #a9c6b6; --accent: #d3e8b8; --on-accent: #17342a; --paper: #f3f1e2; --pen: #1c3a5e; }
+.view-home .big { margin-top: .4vh; }
+.view-home .buttons { margin-bottom: .6vh; }
+.more { color: var(--accent); }
+.wrong { margin-top: 1.2vh; color: #ffb3a7; }
+.cheque + .note { margin-top: 1.2vh; }
+
+.cheque { position: relative; margin-top: 1vh; padding: 1.8vh 1.8vh 2vh; border-radius: .5vh; background: repeating-linear-gradient(115deg, #e9ebd6 0 .12vh, transparent .12vh .7vh) var(--paper); color: var(--pen); }
+.cheque small, .cheque .field > span { display: block; margin: 0; font-size: 1.6vh; color: #55684f; }
+.cheque strong { display: block; font-size: 2.6vh; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: .15vh solid #8fa287; }
+.cheque .sum { display: flex; align-items: baseline; gap: .6vh; height: 10vh; font-weight: 600; font-stretch: 75%; letter-spacing: -.02em; }
+.cheque .sum .field { flex: 1; min-width: 0; margin: 0; }
+.cheque .sum input { height: 9.6vh; padding: 0; font: inherit; font-size: inherit; letter-spacing: inherit; font-variant-numeric: tabular-nums; }
+.cheque input { background: none; border-radius: 0; }
+.cheque label.field { margin: 1vh 0 0; }
+.cheque label.field input { height: 3.6vh; padding: 0; border-bottom: .15vh solid #8fa287; font-weight: 600; }
+.cheque input::placeholder { color: #55684f; opacity: .65; font-weight: 400; }
+.cheque :focus-visible { outline: none; }
+.cheque label.field input:focus { border-bottom: .3vh solid var(--pen); }
+.cheque .sum:focus-within { box-shadow: 0 .3vh 0 var(--pen); }
+.stamp { position: absolute; right: 1.6vh; top: 8vh; padding: .3vh 1.2vh; border: .4vh solid #b8323f; border-radius: .6vh; color: #b8323f; font-size: 3.4vh; font-weight: 700; font-stretch: 75%; transform: rotate(-11deg); mix-blend-mode: multiply; animation: stamped .22s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes stamped { from { transform: rotate(-11deg) scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stamp { animation: none; } }

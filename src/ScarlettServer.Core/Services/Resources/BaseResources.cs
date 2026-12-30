@@ -9,7 +9,10 @@ namespace ScarlettServer.Services.Resources;
 /// </summary>
 public static class BaseResources
 {
-    private const string Prefix = "base/", Phone = "scarlett-phone/";
+    private const string Prefix = "base/";
+
+    /// <summary>The ones of the bazaar that every server has: the phone and what a phone always has.</summary>
+    private static readonly string[] FromBazaar = ["scarlett-phone", "scarlett-bank", "scarlett-contacts"];
 
     /// <summary>The ones for databases that people know are written for Node.js, that does not exist here: ours answers in their place.</summary>
     private static readonly string[] Databases = ["oxmysql", "mysql-async", "ghmattimysql"];
@@ -18,7 +21,7 @@ public static class BaseResources
 
     private static IEnumerable<(string Resource, string Path)> Files() =>
         Assembly.GetExecutingAssembly().GetManifestResourceNames().Select(n => (Name: n, Path: n.Replace('\\', '/')))
-            .Where(n => n.Path.StartsWith(Prefix, StringComparison.Ordinal) || n.Path.StartsWith(Bazaar.OfficialResources.Prefix + Phone, StringComparison.Ordinal))
+            .Where(n => n.Path.StartsWith(Prefix, StringComparison.Ordinal) || FromBazaar.Any(id => n.Path.StartsWith($"{Bazaar.OfficialResources.Prefix}{id}/", StringComparison.Ordinal)))
             .Select(n => (n.Name, n.Path[(n.Path.IndexOf('/') + 1)..]));
 
     /// <summary>Writes them in a folder where they are read as any other. What somebody changed there is lost: the note says where to do it.</summary>
@@ -52,7 +55,8 @@ public static class BaseResources
     // ---------------------------------------------------------------- which ones are on: "" for all, "off" for none, or "-chat,-pvp"
 
     public static bool IsOff(string setting) => setting.Trim().Equals("off", StringComparison.OrdinalIgnoreCase);
-    public static bool IsOn(string setting, string name) => !IsOff(setting) && !Off(setting).Contains(name);
+    public static bool IsOn(string setting, string name) => !IsOff(setting) && !Off(setting).Contains(name) && !(NeedsThePhone(name) && Off(setting).Contains(FromBazaar[0]));
+    private static bool NeedsThePhone(string name) => FromBazaar.Skip(1).Contains(name, StringComparer.OrdinalIgnoreCase);
 
     public static string With(string setting, string name, bool on)
     {

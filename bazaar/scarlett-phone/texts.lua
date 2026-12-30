@@ -2,7 +2,6 @@
 Texts = {
     en = {
         key = 'Open the phone',
-        more = 'More',
         apps = 'Apps',
         there = 'Your applications are in the phone of the game: take it out as always',
         close = 'Close the phone',
@@ -11,7 +10,6 @@ Texts = {
     },
     es = {
         key = 'Abrir el móvil',
-        more = 'Más',
         apps = 'Apps',
         there = 'Tus aplicaciones están en el móvil del juego: sácalo como siempre',
         close = 'Cerrar el móvil',

@@ -36,6 +36,11 @@ function iconOf(app) {
   name.textContent = app.label;  // textContent and never innerHTML: what others write is only text
   button.type = 'button';
   button.style.setProperty('--color', app.color);
+  if (app.dot) {
+    const dot = document.createElement('b');
+    dot.textContent = app.dot > 99 ? '99+' : app.dot;
+    button.append(dot);
+  }
   button.append(svg, name);
   button.addEventListener('click', () => tell('touch', { id: app.id }));
   item.append(button);
@@ -83,7 +88,7 @@ if (!window.GetParentResourceName) {
     frame: ask.has('glass') ? { right: 4, bottom: 4, height: 60.44, width: 34, edge: 0, bar: 3.2 } : { right: 4, bottom: 4, height: 76, width: 36.48, edge: 1.1, bar: 3.6 },
     icons: ask.has('none') ? [] : [
       { id: 'garage', label: 'Garage', icon: 'car', color: '#C93A4B' }, { id: 'a', label: 'Races', icon: 'flag', color: '#2C7A4B' },
-      { id: 'b', label: 'Group', icon: 'people', color: '#3A5FB0' }, { id: 'c', label: 'Bank', icon: 'money', color: '#8A6A1F' }, { id: 'd', label: 'Messages', icon: 'chat', color: '#5B6770' },
+      { id: 'b', label: 'Group', icon: 'people', color: '#3A5FB0' }, { id: 'c', label: 'Bank', icon: 'money', color: '#8A6A1F' }, { id: 'd', label: 'Messages', icon: 'chat', color: '#5B6770', dot: 3 },
     ],
   });
 }

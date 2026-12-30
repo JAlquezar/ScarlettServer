@@ -33,7 +33,7 @@ public sealed class OfficialResourcesTests : IDisposable
     [Fact]
     public void All_CanBePacked_AndOpenedAsAnyOther()
     {
-        Assert.Equal(["scarlett-garage", "scarlett-groups", "scarlett-lab", "scarlett-phone", "scarlett-races"], OfficialResources.Names.Order());
+        Assert.Equal(["scarlett-bank", "scarlett-contacts", "scarlett-garage", "scarlett-groups", "scarlett-lab", "scarlett-phone", "scarlett-races"], OfficialResources.Names.Order());
         foreach (string id in OfficialResources.Names)
         {
             string zip = Path.Combine(_dir, id + ".zip"), folder = Path.Combine(_dir, "open", id);

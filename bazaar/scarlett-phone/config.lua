@@ -14,6 +14,9 @@ Config = {
     --   hide: icons of the game that are not there, which makes room    lock: they are there, and do nothing
     -- Each icon is a number. Take the phone out once, and they are in scarlett_net.log with their names: [phone] the game has 0x...
     game = { icons = true, inside = true, both = false, hide = {}, lock = {} },
+    -- Who the applications may show to a player that does not have their number. 'all': everybody that is playing. 'near': only the ones
+    -- that are so many meters away. 'auto': everybody, or only the ones near if ESX or QBCore are running, where each one plays a character.
+    people = 'auto', near = 8.0,
     -- Icons that write an order for the player. No code is needed for these.
     --   label: a text, or one for each language    icon: one of the names in html/app.js, or the path of an SVG of 24 x 24
     --   command: what it writes, without the bar    needs: the resource that has to be on. Without it there is no icon

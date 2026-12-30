@@ -181,22 +181,6 @@ public sealed partial class PlayerDatabase
         }
     }
 
-    /// <summary>For the scripts. Giving goes to the cash; taking uses the cash and then the bank, and takes nothing when there is not enough.</summary>
-    public bool TryMoveMoney(string playerId, long amount)
-    {
-        lock (_gate)
-        {
-            if (!_players.TryGetValue(playerId, out PlayerRecord? rec)) return false;
-            long cash = Math.Max(0, rec.Stats.Money), bank = Math.Max(0, rec.Stats.Bank);
-            if (amount < 0 && cash + bank < -amount) return false;
-            long fromCash = amount < 0 ? Math.Min(cash, -amount) : 0;
-            rec.Stats.Money = amount < 0 ? cash - fromCash : cash + amount;
-            rec.Stats.Bank = amount < 0 ? bank - (-amount - fromCash) : bank;
-            SaveUnlocked();
-            return true;
-        }
-    }
-
     public PlayerRecord? SetCharacterModel(string playerId, string model)
     {
         lock (_gate)

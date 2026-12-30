@@ -1,0 +1,6 @@
+-- Scarlett Bank (Apache-2.0). The side of the player: the icon, and what the page needs to know when it opens. The rest is in kit.lua.
+local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
+if not Texts[language] then language = 'en' end
+local words = Texts[language]
+
+PhoneApp({ id = 'bank', label = words.app, icon = 'money', color = '#3E7D5A', bar = '#17342A', order = 3, words = words, language = language })

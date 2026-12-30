@@ -34,6 +34,55 @@ public sealed class OfficialGroupsTests
         Assert.Equal("joined|" + name, await s.Ask(other, "group accept", "joined"));
     }
 
+    private static Action<MpWriter> Who(ScriptClient c) => w => w.Map(1).Text("player").Int(c.Number);
+
+    /// <summary>All that the orders do, with the buttons of the page.</summary>
+    [Fact]
+    public async Task ThePage_DoesTheSame_WithTheSameRules()
+    {
+        await using OfficialScript s = Open();
+        s.Do("/base on");
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea Luz", 5), c = await s.EnterAsync("c", "Carl", 900);
+        string state = await s.State(a, "look");
+        Assert.Contains("members:[]", state);
+        Assert.Contains("name:Bea Luz", state);
+        Assert.Contains("name:Carl", state);
+        Assert.Contains("waiting:true", await s.State(a, "invite", Who(b)));
+        Assert.Contains("invitation:Ana", await s.State(b, "look"));
+        await s.State(b, "decline");
+        Assert.Equal("declined|Bea Luz", await s.Hear(a, "declined"));
+        Assert.DoesNotContain("invitation:", await s.State(b, "look"));
+        await s.State(a, "invite", Who(b), wait: 320);
+        state = await s.State(b, "accept", wait: 320);
+        Assert.Contains($"leader:{a.Number}", state);
+        Assert.Contains("safe:true", state);
+        Assert.Contains("x:5", state);
+        Assert.False(Hurts(s, "a", "b"));
+
+        // Only who leads. The number of another one, or something that is not one, does nothing.
+        await s.State(b, "invite", Who(c), wait: 320);
+        await s.Hear(b, "only_leader");
+        await s.State(b, "kick", Who(a), wait: 320);
+        foreach (Action<MpWriter> about in new Action<MpWriter>[] { Who(c), w => w.Map(0), w => w.Map(1).Text("player").Text("Bea Luz"), w => w.Map(1).Text("player").Number(1.5), w => w.Array(0), w => w.Map(1).Text("player").Int(-1) })
+            await s.State(a, "kick", about, wait: 320);
+        Assert.Contains($"leader:{a.Number}", await s.State(b, "look"));
+
+        state = await s.State(a, "say", w => w.Map(1).Text("text").Text(" <i>hello</i> \n you "), wait: 320);
+        Assert.Contains("x:<i>hello</i>   you", state);
+        await b.Until(() => Heard(b, "say").Any(), "the group does not hear what the page says");
+        await s.State(a, "say", w => w.Map(1).Text("text").Text(new string('x', 5000)), wait: 750);
+        Assert.Contains("x:" + new string('x', 200) + "}", (await s.State(b, "look")).Replace(",", "}"));
+        s.Do($"/hush {b.Number}");
+        await s.State(b, "say", w => w.Map(1).Text("text").Text("from the silence"), wait: 320);
+        await s.Hear(b, "muted");
+
+        await s.State(a, "leader", Who(b), wait: 320);
+        Assert.Contains("members:[]", await s.State(a, "leave", wait: 320));
+        Assert.Contains("members:[]", await s.State(b, "look"));
+        Assert.True(Hurts(s, "a", "b"));
+        Assert.Empty(s.Complaints);
+    }
+
     [Fact]
     public async Task AGroup_NeedsAnInvitation_AndOnlyItHearsItsOwn()
     {

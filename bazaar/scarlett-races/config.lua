@@ -14,4 +14,6 @@ Config = {
     prizes = { 0, 0, 0 },
     -- True: anybody records tracks. False: the admins, and who has permission (add_ace group.mod command.racetracks allow).
     anybody_records = false,
+    -- The icon in the phone (scarlett-phone). The orders of the chat work the same without it.
+    phone = true,
 }

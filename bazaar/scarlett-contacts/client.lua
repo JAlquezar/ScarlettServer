@@ -2,7 +2,7 @@
 local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
 if not Texts[language] then language = 'en' end
 local words = Texts[language]
-local ORDER = GetCurrentResourceName() .. ':order'
+local ORDER = GetCurrentResourceName() .. ':page:order'
 local mark
 
 local function left() TriggerServerEvent(ORDER, 'closed') end

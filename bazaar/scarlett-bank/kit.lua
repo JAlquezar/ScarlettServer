@@ -10,12 +10,13 @@
 --   PhoneAppDot(id, many)    the number that its icon has
 --
 -- With the server it is always the same, <r> being the name of the resource:
---   the page asks       order('buy', { model = 'bmx' })     TriggerServerEvent('<r>:order', 'buy', { model = 'bmx' }, mark)
+--   the page asks       order('buy', { model = 'bmx' })     TriggerServerEvent('<r>:page:order', 'buy', { model = 'bmx' }, mark)
 --   the page opens      it asks 'look', with what the other application said
---   the server says     '<r>:state' (state)                 how everything is now. The page is drawn again
---                       '<r>:tell' (key, good, ...)         what happened: words[key], in the page if it is open and in the chat if not.
+--   the server says     '<r>:page:state' (state)            how everything is now. The page is drawn again
+--                       '<r>:page:tell' (key, good, ...)    what happened: words[key], in the page if it is open and in the chat if not.
 --                                                           Money is { money = 250 }, and each language writes it in its way
 local PHONE, ME = 'scarlett-phone', GetCurrentResourceName()
+local ORDER = ME .. ':page:order'
 local apps, open = {}, nil  -- open = { app, seen = whether the page said that it is there }
 
 local function close()
@@ -41,7 +42,7 @@ local function show(app, place, about)
     SetNuiZindex(10)  -- over the page of the phone, that draws the frame
     SendNUIMessage({ type = 'open', app = app.id, place = place, about = about, words = app.words, language = app.language, data = app.data and app.data() or nil })
     SetNuiFocus(true, true)
-    TriggerServerEvent(ME .. ':order', 'look', about)
+    TriggerServerEvent(ORDER, 'look', about)
     if app.opened then app.opened() end
     -- The player may have no browser to draw the pages. Then the keyboard goes back to them.
     SetTimeout(3000, function()
@@ -86,17 +87,17 @@ AddEventHandler('scarlett:focusTaken', function(name) if name == ME then close()
 
 RegisterNUICallback('opened', function(_, cb) cb(true) if open then open.seen = true end end)
 RegisterNUICallback('close', function(_, cb) cb(true) if open then close() phone('Back') end end)
-RegisterNUICallback('order', function(data, cb) cb(true) TriggerServerEvent(ME .. ':order', data.order, data.about, data.mark) end)
+RegisterNUICallback('order', function(data, cb) cb(true) TriggerServerEvent(ORDER, data.order, data.about, data.mark) end)
 RegisterNUICallback('go', function(data, cb) cb(phone('Open', data.app, data.about) == true) end)
 
-RegisterNetEvent(ME .. ':state', function(state) PhoneAppSay('state', { state = state }) end)
+RegisterNetEvent(ME .. ':page:state', function(state) PhoneAppSay('state', { state = state }) end)
 local function written(value, language)
     if type(value) ~= 'table' then return tostring(value) end
     local text = tostring(value.money):reverse():gsub('(%d%d%d)', language == 'es' and '%1.' or '%1,'):reverse():gsub('^[.,]', '')
     return language == 'es' and text .. ' $' or '$' .. text
 end
 
-RegisterNetEvent(ME .. ':tell', function(key, good, ...)
+RegisterNetEvent(ME .. ':page:tell', function(key, good, ...)
     local _, app = next(apps)
     if not app then return end
     if open then app = open.app end

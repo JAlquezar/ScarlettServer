@@ -1,0 +1,63 @@
+/* The kit of the applications of Scarlett Phone (Apache-2.0). Everything is measured in vh. An application chooses its colours in :root, in its own file.
+     --ground  behind everything      --raised  what can be touched      --line  between two things
+     --ink     the text               --quiet   the text that matters less
+     --accent  the one thing that stands out, and --on-accent, what is written on it */
+:root { --ground: #1c2a33; --raised: #283a45; --line: #3a4f5c; --ink: #f2f5f4; --quiet: #aebfc6; --accent: #f0b27a; --on-accent: #16232b; --alert: #d8404f; }
+* { box-sizing: border-box; margin: 0; }
+body { height: 100vh; overflow: hidden; background: transparent; color: var(--ink); font: 1.8vh/1.35 Bahnschrift, "Segoe UI", sans-serif; user-select: none; }
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; color: inherit; border: 0; background: none; }
+button { cursor: pointer; text-align: left; padding: 0; }
+button:disabled { cursor: default; }
+:focus-visible { outline: .3vh solid var(--accent); outline-offset: -.3vh; }
+
+/* scarlett-phone says where the page goes, in the phone of the screen or in the one of the game. */
+#app {
+  position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); border-radius: 0 0 var(--round) var(--round);
+  display: flex; flex-direction: column; overflow: hidden; background: var(--ground);
+}
+#head { flex: none; display: flex; align-items: center; gap: 1vh; min-height: 5.6vh; padding: 0 1.8vh; }
+#head h1 { flex: 1; min-width: 0; font-size: 2.3vh; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#head button { flex: none; height: 4.2vh; padding: 0 1.2vh; border-radius: .8vh; color: var(--accent); font-weight: 600; }
+#head button:hover { background: var(--raised); }
+#head .back { width: 4.2vh; margin-left: -1vh; padding: 0; }
+#head .back::before { content: ""; display: block; width: 1.2vh; height: 1.2vh; margin: 0 auto; border: solid var(--accent); border-width: 0 0 .32vh .32vh; transform: translateX(.3vh) rotate(45deg); }
+
+#body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 1.8vh 1.6vh; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#body > * { flex: none; }
+#foot { flex: none; padding: 1vh 1.8vh; }
+#foot:empty { display: none; }
+#notice { flex: none; padding: .9vh 1.8vh; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#notice.no { background: var(--alert); color: #fff; }
+#notice:empty { display: none; }
+#home { flex: none; height: 3.4vh; cursor: pointer; }
+#home::before { content: ""; display: block; width: 13vh; height: .5vh; margin: auto; border-radius: 1vh; background: var(--quiet); }
+#home:hover::before { background: #fff; }
+
+/* ---- the pieces of kit.js ---- */
+.big { font-weight: 600; font-stretch: 75%; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { color: var(--quiet); }
+.part { margin: 2vh 0 .4vh; font-size: 1.7vh; font-weight: 600; color: var(--quiet); }
+.empty { margin: auto 0; padding: 2vh 0; font-size: 2.1vh; line-height: 1.3; color: var(--quiet); text-wrap: balance; }
+
+.row { width: 100%; min-height: 5.4vh; padding: .8vh 0; display: flex; align-items: center; gap: 1.2vh; border-bottom: .12vh solid var(--line); }
+button.row:hover:enabled { background: var(--raised); box-shadow: -1.8vh 0 var(--raised), 1.8vh 0 var(--raised); }
+.row > span { flex: 1; min-width: 0; }
+.row strong, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row strong { font-weight: 600; }
+.row small { font-size: 1.6vh; color: var(--quiet); }
+.row > b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row > .dot { min-width: 2.4vh; padding: .1vh .6vh; border-radius: 1.2vh; background: var(--accent); color: var(--on-accent); text-align: center; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: .9vh; margin-top: 1.4vh; }
+.press { flex: 1 1 auto; min-height: 4.8vh; padding: .6vh 1.6vh; border-radius: .8vh; background: var(--raised); font-weight: 600; text-align: center; }
+.press:hover:enabled { filter: brightness(1.15); }
+.press.main { background: var(--accent); color: var(--on-accent); }
+.press.sure { background: var(--alert); color: #fff; }
+.press:disabled { opacity: .45; }
+.press.main:focus-visible, .press.sure:focus-visible { outline-color: var(--ink); }
+
+.field { display: block; margin-top: 1.4vh; }
+.field > span { display: block; margin-bottom: .5vh; font-size: 1.6vh; color: var(--quiet); }
+.field input { width: 100%; height: 4.8vh; padding: 0 1.2vh; border-radius: .8vh; background: var(--raised); user-select: text; }
+.field input::placeholder { color: var(--quiet); opacity: .8; }

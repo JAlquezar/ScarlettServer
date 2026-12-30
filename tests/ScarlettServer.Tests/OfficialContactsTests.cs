@@ -109,7 +109,7 @@ public sealed class OfficialContactsTests
         int before = b.Got.Count;
         await s.State(b, "look", Chat(ana));
         await s.State(a, "send", To(bea, "Now you see it"), wait: Pause);
-        await b.Until(() => b.Got.Skip(before).Count(m => m.Name == "scarlett-contacts:state") >= 2, "the open conversation does not move");
+        await b.Until(() => b.Got.Skip(before).Count(m => m.Name == "scarlett-contacts:page:state") >= 2, "the open conversation does not move");
         Assert.Equal("0", Dot(b));
         Assert.Single(Events(b, "arrived"));  // with the conversation open there is no line in the chat
         Assert.Contains("x:Now you see it", await s.State(b, "look", Chat(ana)));

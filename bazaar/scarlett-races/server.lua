@@ -1,4 +1,5 @@
 -- Scarlett Races (Apache-2.0). The server keeps the tracks, says who passes each point and measures the time.
+-- The page, in page.lua, is made with what the end of this file leaves in Races.
 local recording = {}  -- player -> { name, points, last }
 local race            -- the one that is open or running: { track, points, laps, loop, racers = { player -> racer }, state, began, order }
 local READY, RUNNING = 'ready', 'running'
@@ -43,9 +44,10 @@ local function long(track)
     return track.loop and meters + #(at(points[1]) - at(points[#points])) or meters
 end
 
+local function records(player) return Config.anybody_records == true or IsPlayerAceAllowed(player, 'command.racetracks') end
 local function mayRecord(player)
     -- The admins have every command.*, and nobody else has this one: "command.race" is of everybody, because everybody may write /race.
-    if Config.anybody_records or IsPlayerAceAllowed(player, 'command.racetracks') then return true end
+    if records(player) then return true end
     tell(player, 'not_allowed')
 end
 
@@ -229,7 +231,7 @@ function orders.start(player, name, laps)
     laps = track.loop and lapsOf(laps) or 1
     -- After the start: the other points, and in a circuit the start again to close the lap.
     local around = track.loop and #track.points or #track.points - 1
-    race = { track = name, points = track.points, laps = laps, total = around * laps, racers = {}, state = READY, places = 0 }
+    race = { track = name, points = track.points, laps = laps, total = around * laps, racers = {}, state = READY, places = 0, by = GetPlayerName(player), starts = GetGameTimer() + Config.wait * 1000 }
     if not join(player) then race = nil return end
     tell(-1, 'open', GetPlayerName(player), name, laps, Config.wait)
     local mine = race
@@ -290,6 +292,12 @@ RegisterNetEvent('scarlett-races:passed', function(count)
     if count >= race.total then arrive(player, racer, now) end
     if race then show() end
 end)
+
+Races = {
+    orders = orders, records = records, names = names, load = load, long = long, best = best, clock = clock, standings = standings,
+    now = function() return race end,
+    recording = function(player) return recording[player] end,
+}
 
 RegisterCommand('race', function(player, args)
     if player == 0 then return print('/race is for the players') end

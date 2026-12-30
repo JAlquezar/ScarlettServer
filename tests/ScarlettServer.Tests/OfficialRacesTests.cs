@@ -42,6 +42,69 @@ public sealed class OfficialRacesTests
 
     private static int Passed(ScriptClient c) => c.Got.Where(m => m.Kind == ScriptMessageKind.Event && m.Name == "scarlett-races:state").Select(m => int.Parse(OfficialScript.Words(m.Data).Split('|')[0])).LastOrDefault();
 
+    private static Action<MpWriter> Track(string name, int laps = 1) => w => w.Map(2).Text("track").Text(name).Text("laps").Int(laps);
+
+    /// <summary>All that the orders do, with the buttons of the page: record, save, start, join, leave, the times and delete.</summary>
+    [Fact]
+    public async Task ThePage_DoesTheSame_WithTheSameRules()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea", 3);
+        Action<MpWriter> all = w => w.Map(1).Text("all").Bool(true);
+        string state = await s.State(a, "look", all);
+        Assert.Contains("tracks:[]", state);
+        Assert.Contains("may:true", state);
+        await s.State(a, "record", Track("one"));
+        await s.Hear(a, "in_car");
+        var car = new OfficialScript.Driver(s, a, "a");
+        var other = new OfficialScript.Driver(s, b, "b");
+        await a.Quiet(320);
+        foreach (string name in new[] { "", "../x", "a b", new string('x', 4000) }) await s.State(a, "record", Track(name), wait: 320);
+        Assert.DoesNotContain("recording:", await s.State(a, "look"));
+        Assert.Contains("recording:{", await s.State(a, "record", Track("one"), wait: 320));
+        foreach ((double x, double y) in new[] { (100.0, 0.0), (100, 100), (0, 100), (0, 0) }) await Go(s, a, car, x, y);
+        Assert.Contains("points:5", await s.State(a, "look"));
+        state = await s.State(a, "save", wait: 320);
+        Assert.Contains("name:one", state);
+        Assert.Contains("loop:true", state);
+        Assert.Contains("shape:[[0,0],[100,0],[100,100],[0,100]]", state);
+
+        Assert.Contains("open:true", await s.State(a, "start", Track("one", 1), wait: 320));
+        await b.Quiet(100);
+        state = await s.State(b, "join");
+        Assert.Contains("name:Bea", state);
+        Assert.Contains("by:Ana", state);
+        await s.State(b, "leave", wait: 320);
+        await s.Hear(a, "go");
+        foreach ((double x, double y, int point) in new[] { (100.0, 0.0, 1), (100, 100, 2), (0, 100, 3), (0, 0, 4) })
+        {
+            await Go(s, a, car, x, y);
+            for (int i = 0; i < 40 && Passed(a) < point && !a.Got.Any(m => m.Name == "scarlett-races:end"); i++) { Pass(a, point); await a.Quiet(100); }
+        }
+        await s.Hear(a, "finished");
+        state = await s.State(a, "look", Track("one"));
+        Assert.Contains("best:{", state);
+        Assert.Contains("name:Ana", state);
+        Assert.DoesNotContain("race:{", state);
+        Assert.Contains("tracks:[]", await s.State(a, "delete", Track("one"), wait: 320));
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task ThePage_DoesNotRecord_ForWhoMayNot()
+    {
+        await using var s = new OfficialScript("scarlett-races");
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        _ = new OfficialScript.Driver(s, a, "a");
+        Assert.Contains("may:false", await s.State(a, "look", w => w.Map(1).Text("all").Bool(true)));
+        foreach (string order in new[] { "record", "delete" })
+        {
+            await s.State(a, order, Track("one"), wait: 320);
+            await s.Hear(a, "not_allowed");
+        }
+        Assert.Empty(s.Complaints);
+    }
+
     [Fact]
     public async Task ATrack_IsRecordedByDrivingIt_AndDeleted()
     {

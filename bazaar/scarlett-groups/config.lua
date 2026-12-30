@@ -10,4 +10,6 @@ Config = {
     friendly_fire = false,
     -- The names and distances of the group on the screen.
     panel = true,
+    -- The icon in the phone (scarlett-phone). The orders of the chat work the same without it.
+    phone = true,
 }

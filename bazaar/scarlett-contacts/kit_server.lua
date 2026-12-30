@@ -11,11 +11,11 @@
 local ME = GetCurrentResourceName()
 local lately, done, state = {}, {}, nil
 
-function PhoneTell(player, key, good, ...) TriggerClientEvent(ME .. ':tell', player, key, good, ...) end
+function PhoneTell(player, key, good, ...) TriggerClientEvent(ME .. ':page:tell', player, key, good, ...) end
 
 function PhoneShow(player)
     local now = state(player)
-    if now then TriggerClientEvent(ME .. ':state', player, now) end
+    if now then TriggerClientEvent(ME .. ':page:state', player, now) end
 end
 
 function PhoneClean(text, most)
@@ -29,7 +29,7 @@ end
 
 function PhoneOrders(orders, how)
     state = how.state
-    RegisterNetEvent(ME .. ':order', function(name, about, mark)
+    RegisterNetEvent(ME .. ':page:order', function(name, about, mark)
         local player = source  -- who sent it, said by the server. Never take it from what comes inside
         local order = type(name) == 'string' and orders[name]
         if not order then return end

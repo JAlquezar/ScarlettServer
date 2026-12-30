@@ -20,8 +20,8 @@ Config = {
     -- Icons that write an order for the player. No code is needed for these.
     --   label: a text, or one for each language    icon: one of the names in html/app.js, or the path of an SVG of 24 x 24
     --   command: what it writes, without the bar    needs: the resource that has to be on. Without it there is no icon
+    --   A resource that already puts its own icon does not get another one from here
     shortcuts = {
-        { label = { en = 'Races', es = 'Carreras' }, icon = 'flag', color = '#2C7A4B', command = 'race', needs = 'scarlett-races' },
-        { label = { en = 'Group', es = 'Grupo' }, icon = 'people', color = '#3A5FB0', command = 'group', needs = 'scarlett-groups' },
+        -- { label = { en = 'Help', es = 'Ayuda' }, icon = 'chat', color = '#2C7A4B', command = 'help' },
     },
 }

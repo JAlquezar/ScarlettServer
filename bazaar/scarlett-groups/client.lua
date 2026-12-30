@@ -2,6 +2,9 @@
 local places = {}  -- the others: { number, name, x, y, z, bucket }
 local marks = {}
 local WHITE, DARK = 0xFFFFFF, 0x10141C
+-- What is said because something could not be done. The page writes it in another colour.
+local NO = {}
+for key in ('alone who yourself full only_leader has_group already_invited no_invitation not_member say slowly muted kicked_you over'):gmatch('%S+') do NO[key] = true end
 
 local function text(key, ...)
     local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
@@ -9,10 +12,14 @@ local function text(key, ...)
 end
 
 RegisterNetEvent('scarlett-groups:tell', function(key, ...)
+    if key == 'invitation' then PhoneAppDot('group', 1) end
+    -- With the page open it is said there: who is looking at it does not look at the chat.
+    if PhoneAppSay('notice', { key = key, text = text(key, ...), good = not NO[key] }) then return end
     TriggerEvent('chat:addMessage', { args = { text('title'), text(key, ...) } })
 end)
 
 RegisterNetEvent('scarlett-groups:say', function(name, words)
+    if PhoneAppSay('said') then return end  -- the page is open: it asks for the conversation again
     TriggerEvent('chat:addMessage', { color = { 110, 200, 255 }, args = { ('[%s] %s'):format(text('title'), name), words } })
 end)
 
@@ -71,3 +78,11 @@ end)
 
 TriggerEvent('chat:addSuggestion', '/group', text('help'))
 TriggerEvent('chat:addSuggestion', '/g', text('say'))
+
+-- The page, in the phone. Everything that it does is one of the orders of the chat.
+if Config.phone ~= false then
+    local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
+    if not Texts[language] then language = 'en' end
+    local words = Texts[language].page or Texts.en.page
+    PhoneApp({ id = 'group', label = words.app, icon = 'people', color = '#3A5FB0', bar = '#14284A', order = 10, words = words, language = language, opened = function() PhoneAppDot('group', 0) end })
+end

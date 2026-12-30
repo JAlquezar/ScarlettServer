@@ -2,6 +2,9 @@
 local track          -- { points, laps, total, passed, place, racers, began }
 local marks = {}
 local counting = 0
+-- What is said because something could not be done. The page writes it in another colour.
+local NO = {}
+for key in ('not_allowed bad_name taken no_track in_car not_recording too_short too_long busy no_race already far not_in nobody no_records'):gmatch('%S+') do NO[key] = true end
 local WHITE, RED, DARK = 0xFFFFFF, 0xE23B4E, 0x10141C
 
 local function text(key, ...)
@@ -33,7 +36,8 @@ end
 
 RegisterNetEvent('scarlett-races:tell', function(key, ...)
     if key == 'go' and track then track.began = GetGameTimer() mark() end
-    say(text(key, ...))
+    -- With the page open it is said there: who is looking at it does not look at the chat.
+    if not PhoneAppSay('notice', { key = key, text = text(key, ...), good = not NO[key] }) then say(text(key, ...)) end
 end)
 
 RegisterNetEvent('scarlett-races:track', function(points, laps, total)
@@ -118,3 +122,11 @@ end)
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then unmark() end end)
 
 TriggerEvent('chat:addSuggestion', '/race', text('help'))
+
+-- The page, in the phone. Everything that it does is one of the orders of the chat.
+if Config.phone ~= false then
+    local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
+    if not Texts[language] then language = 'en' end
+    local words = Texts[language].page or Texts.en.page
+    PhoneApp({ id = 'races', label = words.app, icon = 'flag', color = '#A87C12', bar = '#2A2B2E', order = 11, words = words, language = language })
+end

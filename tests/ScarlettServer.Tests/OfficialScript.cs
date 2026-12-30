@@ -68,7 +68,7 @@ internal sealed class OfficialScript : IAsyncDisposable
 
     public async Task<string> Hear(ScriptClient c, string key, int since = 0)
     {
-        IEnumerable<string> Told() => c.Got.Skip(since).Where(m => m.Kind == ScriptMessageKind.Event && m.Name == _id + ":tell").Select(m => Words(m.Data));
+        IEnumerable<string> Told() => c.Got.Skip(since).Where(m => m.Kind == ScriptMessageKind.Event && (m.Name == _id + ":tell" || m.Name == _id + ":page:tell")).Select(m => Words(m.Data));
         try { await c.Until(() => Told().Any(t => t.Split('|')[0] == key), $"'{key}' was not said"); }
         catch (Exception ex) when (ex is not OperationCanceledException) { Assert.Fail($"'{key}' was not said, but: {string.Join(" / ", Told())}\n{string.Join("\n", Complaints)}"); }
         return Told().Last(t => t.Split('|')[0] == key);
@@ -81,7 +81,7 @@ internal sealed class OfficialScript : IAsyncDisposable
     {
         var w = new MpWriter().Array(3).Text(name);
         if (about is null) w.Map(0); else about(w);
-        c.Emit(_id + ":order", w.Text(mark ?? $"mark-{++_marks}"));
+        c.Emit(_id + ":page:order", w.Text(mark ?? $"mark-{++_marks}"));
     }
 
     /// <summary>The same, and what the page draws after it.</summary>
@@ -90,7 +90,7 @@ internal sealed class OfficialScript : IAsyncDisposable
         await c.Quiet(Math.Max(60, wait));  // what others did is already here, and does not look like the answer
         int before = c.Got.Count;
         Order(c, name, about, mark);
-        return await Event(c, "state", before);
+        return await Event(c, "page:state", before);
     }
 
     /// <summary>The player drives a car, that goes where the test says. It tells its position as often as a game does.</summary>

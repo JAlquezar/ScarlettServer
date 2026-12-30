@@ -191,6 +191,7 @@ end
 
 -- ---- the icons ----
 
+local dropShortcuts
 local function text(value) return type(value) == 'string' and #value > 0 and value end
 
 local function add(app, owner)
@@ -211,6 +212,7 @@ local function add(app, owner)
         bar = text(app.bar) or '#20262B', picture = app.picture or DRAWINGS[app.icon], event = app.event, command = app.command, owner = owner,
         order = order, dot = before and before.dot or 0,
     })
+    if owner ~= GetCurrentResourceName() then dropShortcuts(owner) end
     place()
     if shown then paint() end
     return true
@@ -223,6 +225,11 @@ local function remove(id)
     if ScarlettPhoneRemove then ScarlettPhoneRemove(id) end  -- now, also if it is in the hand
     place()
     if inside == id then home() elseif shown then paint() end
+end
+
+-- The groups and the races had an icon from config.lua before they had their own page, and the owner may still have that file.
+function dropShortcuts(resource)
+    for i, one in ipairs(Config.shortcuts or {}) do if one.needs == resource then remove('shortcut-' .. i) end end
 end
 
 exports('AddApp', function(app) return add(app, GetInvokingResource() or GetCurrentResourceName()) end)
@@ -249,9 +256,10 @@ AddEventHandler('scarlett:focusTaken', function(name)
 end)
 
 -- The icons of a resource come and go with it, also the ones of config.lua.
+local function hasOwn(resource) for _, app in ipairs(apps) do if app.owner == resource then return true end end return false end
 local function shortcuts()
     for i, one in ipairs(Config.shortcuts or {}) do
-        local id, on = 'shortcut-' .. i, not one.needs or GetResourceState(one.needs) == 'started'
+        local id, on = 'shortcut-' .. i, not one.needs or (GetResourceState(one.needs) == 'started' and not hasOwn(one.needs))
         if on and not find(id) then
             local label = type(one.label) == 'table' and (one.label[language] or one.label.en) or one.label
             add({ id = id, label = label, icon = one.icon, color = one.color, command = one.command }, GetCurrentResourceName())
@@ -264,7 +272,7 @@ AddEventHandler('onClientResourceStart', shortcuts)
 AddEventHandler('onClientResourceStop', function(name)
     if name == GetCurrentResourceName() then return close() end
     for i = #apps, 1, -1 do if apps[i] and apps[i].owner == name then remove(apps[i].id) end end
-    for i, one in ipairs(Config.shortcuts or {}) do if one.needs == name then remove('shortcut-' .. i) end end
+    dropShortcuts(name)
 end)
 
 -- Two phones with the same key and the same order would open at once.

@@ -58,7 +58,7 @@ public sealed class OfficialBankTests
         Assert.Contains("w:Dinner", after);
         Assert.Equal("sent|true|250|Bea", await s.Hear(a, "sent"));
         Assert.Equal("got|true|250|Ana", await s.Hear(b, "got", before));
-        Assert.Contains("bank:15250", await s.Event(b, "state", before));
+        Assert.Contains("bank:15250", await s.Event(b, "page:state", before));
         Assert.Equal(((5000L, 14750L), (5000L, 15250L)), (Money(s, "a"), Money(s, "b")));
         string got = await s.State(b, "look");
         Assert.Contains("a:250", got);
@@ -127,12 +127,12 @@ public sealed class OfficialBankTests
         // Without a mark, with a strange one, or with an order that does not exist, there is no answer at all.
         await Task.Delay(Pause);
         int before = a.Got.Count;
-        a.Emit("scarlett-bank:order", new MpWriter().Array(2).Text("send").Map(2).Text("to").Text(to).Text("amount").Int(10));
+        a.Emit("scarlett-bank:page:order", new MpWriter().Array(2).Text("send").Map(2).Text("to").Text(to).Text("amount").Int(10));
         s.Order(a, "send", To(to, 10), "x");
         s.Order(a, "send", To(to, 10), new string('m', 500));
         s.Order(a, "state");
-        a.Emit("scarlett-bank:order", new MpWriter().Array(0));
-        a.Emit("scarlett-bank:order", new MpWriter().Array(1).Array(0));
+        a.Emit("scarlett-bank:page:order", new MpWriter().Array(0));
+        a.Emit("scarlett-bank:page:order", new MpWriter().Array(1).Array(0));
         a.Emit("scarlett:moneyMoved", new MpWriter().Array(6).Int(b.Number).Int(0).Int(5000).Text("forged").Text("x").Raw(MpWriter.Nil));
         await a.Quiet();
         Assert.DoesNotContain(a.Got.Skip(before), m => m.Kind == ScriptMessageKind.Event && m.Name.StartsWith("scarlett-bank"));
@@ -211,7 +211,8 @@ public sealed class OfficialBankTests
     [Fact]
     public async Task ThePhone_HasThemInEveryServer()
     {
-        await using var srv = new UdpTestServer(c => c.BaseResources = "");
+        var log = new List<string>();
+        await using var srv = new UdpTestServer(c => c.BaseResources = "", host => host.Log += line => { lock (log) log.Add(line); });
         ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
         bool Runs(string id) => srv.Host.Resources.IsRunning(id) && srv.Host.Resources.IsBase(id);
         foreach (string id in new[] { "scarlett-phone", "scarlett-bank", "scarlett-contacts" }) Assert.True(Runs(id), id);
@@ -223,6 +224,11 @@ public sealed class OfficialBankTests
         await a.Until(() => !Runs("scarlett-bank") && !Runs("scarlett-phone") && !Runs("scarlett-contacts"), "the applications stay without their phone");
         Do("/base scarlett-phone on");
         await a.Until(() => Runs("scarlett-bank") && Runs("scarlett-phone") && Runs("scarlett-contacts"), "and with it they come back");
+        Do("/base off");
+        await a.Until(() => !Runs("scarlett-phone"), "all of them off");
+        Do("/base on");
+        await a.Until(() => Runs("scarlett-bank") && Runs("scarlett-contacts"), "all of them on");
+        lock (log) Assert.DoesNotContain(log, l => l.Contains("it needs"));  // each one starts after the ones that it needs
     }
 
     /// <summary>The applications carry a copy of the kit. A change goes to all of them.</summary>

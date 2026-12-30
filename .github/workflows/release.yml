@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   release:
-    runs-on: windows-latest
+    # WINDOWS_RUNNER: a variable of the repository, for when GitHub gives no machine. Never for a pull request.
+    runs-on: ${{ github.event_name != 'pull_request' && vars.WINDOWS_RUNNER || 'windows-latest' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4

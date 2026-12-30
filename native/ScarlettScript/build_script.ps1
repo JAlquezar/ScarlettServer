@@ -93,7 +93,7 @@ link.exe /nologo /DLL /OUT:`"$dllOut`" `"$objDir\*.obj`" || exit /b 1
         New-Item -ItemType Directory -Force -Path $CopyToDir | Out-Null
         Copy-Item $dllOut (Join-Path $CopyToDir 'scarlett_script.dll') -Force
     }
-    $launcherPlugins = 'D:\GTA 6\ScarlettLauncher\plugins'
+    $launcherPlugins = Join-Path $root '..\..\..\ScarlettLauncher\plugins'
     if (Test-Path $launcherPlugins) {
         Copy-Item $dllOut (Join-Path $launcherPlugins 'scarlett_script.dll') -Force
     }

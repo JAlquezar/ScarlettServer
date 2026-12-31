@@ -12,6 +12,14 @@ const ICONS = {
   money: 'M3 6h18v12H3zm9 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM5 8v2a2 2 0 0 0 2-2zm14 0h-2a2 2 0 0 0 2 2zM5 16h2a2 2 0 0 0-2-2zm14 0v-2a2 2 0 0 0-2 2z',
   chat: 'M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17h-8l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4z',
   map: 'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  group: 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm14 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 20c0-4 2.4-7 6-7s6 3 6 7zM1 18.5C1 16 2.7 14 5 14c.6 0 1.1.1 1.6.3A8 8 0 0 0 4.4 18.5zm22 0c0-2.5-1.7-4.5-4-4.5-.6 0-1.1.1-1.6.3a8 8 0 0 1 2.2 4.2z',
+  house: 'M12 3l9 8h-2.5v9H14v-6h-4v6H5.5v-9H3z',
+  sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1.5h2v3.5h-2zm0 17.5h2v3.5h-2zM1.5 11H5v2H1.5zM19 11h3.5v2H19zM4 5.4 5.4 4l2.5 2.5-1.4 1.4zM16.1 17.5l1.4-1.4 2.5 2.5-1.4 1.4zM4 18.6l2.5-2.5 1.4 1.4L5.4 20zM16.1 6.5 18.6 4 20 5.4l-2.5 2.5z',
+  news: 'M3 4h14v14a2 2 0 0 0 2 2H5a2 2 0 0 1-2-2zm15 4h3v10a1.5 1.5 0 0 1-3 0zM5.5 6.5v4h4v-4zm5.5 0V8h3.5V6.5zm0 2.5v1.5h3.5V9zM5.5 12.5V14h9v-1.5zm0 3V17h9v-1.5z',
+  camera: 'M9 4h6l1.5 2.5H20A1.5 1.5 0 0 1 21.5 8v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V8A1.5 1.5 0 0 1 4 6.5h3.5zm3 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
+  photos: 'M3 4h18v16H3zm2 2v9.5l4-4 4 4 2.5-2.5 3.5 3.5V6zm10 1.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5z',
+  sport: 'M2 10h2V7h3v4h10V7h3v3h2v4h-2v3h-3v-4H7v4H4v-3H2z',
+  gear: 'M10.5 2h3l.6 2.7 1.7.7 2.3-1.5 2.1 2.1-1.5 2.3.7 1.7 2.6.5v3l-2.6.6-.7 1.7 1.5 2.3-2.1 2.1-2.3-1.5-1.7.7-.6 2.6h-3l-.6-2.6-1.7-.7-2.3 1.5-2.1-2.1 1.5-2.3-.7-1.7L2 13.5v-3l2.6-.5.7-1.7-1.5-2.3 2.1-2.1 2.3 1.5 1.7-.7zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   square: 'M5 5h14v14H5z',
 };
 
@@ -88,18 +96,19 @@ addEventListener('keydown', e => {
   steering = true;
 });
 
-// Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20, ?inside=1 and ?glass=1 change it.
+// Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20, ?inside=1, ?glass=1, ?none=1, ?all=1 and ?lang=es change it.
 if (!window.GetParentResourceName) {
-  const ask = new URLSearchParams(location.search), hour = Number(ask.get('hour') ?? 19);
+  const ask = new URLSearchParams(location.search), hour = Number(ask.get('hour') ?? 19), es = ask.get('lang') === 'es';
   if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   window.GetParentResourceName = () => 'scarlett-phone';
   draw({
-    shown: true, inside: ask.has('inside'), bar: '#123139', hour, minute: 24, language: 'en', words: { empty: 'No applications yet. The resources of the server put them here', close: 'Close the phone' },
+    shown: true, inside: ask.has('inside'), bar: '#123139', hour, minute: 24, language: es ? 'es' : 'en', words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone' },
     glass: ask.has('glass'),
     frame: ask.has('glass') ? { right: 4, bottom: 4, height: 60.44, width: 34, edge: 0, bar: 3.2 } : { right: 4, bottom: 4, height: 76, width: 36.48, edge: 1.1, bar: 3.6 },
-    icons: ask.has('none') ? [] : [
-      { id: 'garage', label: 'Garage', icon: 'car', color: '#C93A4B' }, { id: 'a', label: 'Races', icon: 'flag', color: '#2C7A4B' },
-      { id: 'b', label: 'Group', icon: 'people', color: '#3A5FB0' }, { id: 'c', label: 'Bank', icon: 'money', color: '#8A6A1F' }, { id: 'd', label: 'Messages', icon: 'chat', color: '#5B6770', dot: 3 },
+    icons: ask.has('none') ? [] : ask.has('all') ? Object.keys(ICONS).map((icon, i) => ({ id: icon, label: icon, icon, color: ['#3E7D5A', '#6A5BB5', '#C93A4B', '#A87C12'][i % 4], dot: i % 5 ? 0 : i * 11 })) : [
+      { id: 'messages', label: es ? 'Mensajes' : 'Messages', icon: 'chat', color: '#D9694A', dot: 3 }, { id: 'contacts', label: es ? 'Contactos' : 'Contacts', icon: 'people', color: '#6A5BB5' },
+      { id: 'bank', label: es ? 'Banco' : 'Bank', icon: 'money', color: '#3E7D5A' }, { id: 'group', label: es ? 'Grupo' : 'Group', icon: 'group', color: '#3A5FB0', dot: 1 },
+      { id: 'races', label: es ? 'Carreras' : 'Races', icon: 'flag', color: '#A87C12' }, { id: 'garage', label: es ? 'Garaje' : 'Garage', icon: 'car', color: '#C93A4B' },
     ],
   });
 }

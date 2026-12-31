@@ -23,7 +23,7 @@ body { height: 100vh; overflow: hidden; background: transparent; color: #fff; fo
 #clock { font-size: 12.5vh; font-weight: 300; font-stretch: 75%; line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 #empty { margin-top: 3vh; max-width: 24vh; font-size: 1.9vh; }
 
-#icons { list-style: none; padding: 0; margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vh 1vh; padding-top: .8vh; overflow-y: auto; }
+#icons { list-style: none; margin: auto -1vh 0; padding: .8vh 1vh 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vh 1vh; overflow-y: auto; }
 #icons button { position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.35vh; cursor: pointer; }
 #icons span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #icons svg { display: block; width: 6.2vh; height: 6.2vh; margin: 0 auto .7vh; padding: 1.35vh; border-radius: 1.5vh; background: var(--color); fill: currentColor; }

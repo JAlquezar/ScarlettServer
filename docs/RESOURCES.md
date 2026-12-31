@@ -115,6 +115,7 @@ Write `/resource reload` and `/resource start my-gift` in the console of the ser
 | Orders | `RegisterCommand`, `ExecuteCommand`, `RegisterKeyMapping` | Both; the keys, only the player |
 | Talking between the sides | `RegisterNetEvent`, `TriggerServerEvent`, `TriggerClientEvent` | Both |
 | Money, the same of the panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Server |
+| Money from one player to another, and between their cash and their bank | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Server |
 | Keeping things | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Both, each one its own |
 | Who is who | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Server |
 | Permissions | `IsPlayerAceAllowed`, and `true` as the last value of `RegisterCommand` | Server |
@@ -126,7 +127,8 @@ Write `/resource reload` and `/resource start my-gift` in the console of the ser
 | Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
 | Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
 
-`TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before.
+`TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
+Each movement made by a resource fires the event of server `scarlett:moneyMoved`, with the player, what changed in the cash, what changed in the bank, why, the resource and the other player if there is one.
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 
 ## Pages
@@ -138,6 +140,7 @@ All the names are in [functions-server.txt](compat/functions-server.txt) and [fu
 - Every `RegisterNUICallback` calls `cb`, even with nothing to say.
 - Write with `textContent`, not with `innerHTML`: the name of a player may have anything in it.
 - A page reads the files of its resource, and only calls its resource.
+- With a controller: the left stick moves the pointer and A clicks. The directional pad is the arrow keys, and after it A is Enter. The right stick is the wheel and B is Escape. View and Menu, held for a second, take the control back from any page. Your page gets keys and clicks like any others: if it works with the keyboard, it works like this. To write, the player needs a keyboard.
 - A player may have the pages off (`/nui off` does it for everybody). `page.lua` of the garage waits three seconds for its page to say that it is there. If it does not, it gives the keyboard back and uses the chat.
 
 You do not need the game to design. The pages of the garage and of the phone have sample data for when there is no game: open [index.html](../bazaar/scarlett-garage/html/index.html) in a browser, or `index.html?phone=1`.
@@ -157,7 +160,7 @@ AddEventHandler('scarlett-phone:ready', addIcon)  -- the phone started after thi
 addIcon()                                         -- it was already there
 ```
 
-`icon` is a name of the list in its `app.js` (`car`, `flag`, `people`, `money`, `chat`, `map`) or the path of an SVG of 24 x 24.
+`icon` is a name of the list in its `app.js` (`car`, `flag`, `people`, `group`, `money`, `chat`, `map`, `house`, `sun`, `news`, `camera`, `photos`, `sport`, `gear`) or the path of an SVG of 24 x 24. With `order`, the lower ones go first: the ones of the server have from 1 to 3, and without it yours is 100.
 
 When somebody touches it, the phone lets go of the keyboard and tells your event where to draw. Your page goes in that place, in hundredths of the height of the screen. `round` is how round its lower corners are:
 
@@ -184,6 +187,8 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 | Take your icon off | `exports['scarlett-phone']:RemoveApp('gift')`. If your resource stops, it goes by itself |
 | Know that the phone went away | The event `scarlett-phone:closed`, with the `id` of the application |
 | Paint the bar of the clock | `bar = '#123139'` in `AddApp` |
+| Say that there is something new | `exports['scarlett-phone']:Dot('gift', 3)`. With 0 it goes away |
+| Open another application | `exports['scarlett-phone']:Open('messages')`. It returns whether it is there |
 
 An icon that only writes an order needs no code. The owner of the server adds it in `shortcuts`, in the `config.lua` of the phone.
 
@@ -203,13 +208,11 @@ This part is new and has not been checked in many games yet. In the console of t
 
 - **Size.** In that phone your page is 34 wide and about 57 high. Use letters of 1.6vh or more: the phone looks small in the hand.
 - **When it cannot be.** With an older launcher, or if the game does not show that screen, the page opens on the corner. The log of the player says why.
-- **Without a mouse.** The pads do not move the cursor of a page yet.
-
-- **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "More", which opens on the screen the phone of `scarlett-phone`, with all of them. When no resource has put its own, there is one, "Apps", that says it.
+- **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "Apps", which opens in the same screen the phone of `scarlett-phone`, with all of them.
 - **The M key.** It opens the phone of the screen only when the one of the game cannot have icons, as with an old launcher. With `both = true` in `game` it always does.
 - **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
-- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, `car`, `people`, `flag` and `chat` have one of the game that goes with them, and the rest the one of the settings. Drawings of your own cannot be used yet.
+- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings. Drawings of your own can only be seen in the phone of `scarlett-phone`: the game does not take them in its icons yet.
 
 If you do not want to depend on `scarlett-phone`, these are the functions, all of them of the player. They begin with `Scarlett` because they are new and may still change:
 
@@ -230,6 +233,38 @@ AddEventHandler('scarlett:gamePhone', function(out) print(out and 'the phone is 
 ```
 
 When several resources add icons, the first one of each goes before the second one of any.
+
+## An application like the ones of the server
+
+The bank, the contacts, the messages, the group and the races are made with the same four files. Copy them from [bazaar/scarlett-bank](../bazaar/scarlett-bank) to your resource, and you have the icon, the opening and closing, the orders to the server and the pieces to draw with.
+
+| File | What it does |
+|---|---|
+| `kit.lua` | The side of the player. `PhoneApp({ id, label, icon, color, words })` makes the icon and carries what goes between the page and the server |
+| `kit_server.lua` | The side of the server. `PhoneOrders(orders, { state })`: a function for each thing that can be asked, and one that says how everything is for a player |
+| `html/kit.js` | The page. `views.home = state => ({ title, body, foot })` is what is seen, and `order('buy', { model: 'bmx' })` asks the server |
+| `html/kit.css` | The sizes and the pieces: rows, buttons, fields. You put the colors in your own file |
+
+At the top of each one there is what it gives. The kit takes care of what is easy to forget: a request that arrives twice is done once, there is a pause between two orders of the same player, nothing is written as HTML, and it can be used with the arrows, the mouse and the controller.
+
+Open `html/index.html` of the bank in a browser to see it with sample data. `?lang=es`, `?view=cheque` and the others are at the end of its `app.js`.
+
+### Who has the phone, and their money
+
+Ask `scarlett-phone`, from the server, and your application works the same whatever keeps the characters of that server:
+
+```lua
+local phone = exports['scarlett-phone']
+print(phone:GetNumber(source), phone:GetName(source))
+```
+
+| Export of the server | What it gives |
+|---|---|
+| `GetOwner(player)` | Whose phone it is. Keep things with this, not with the number of the player, that changes each time. `nil` if they are not in yet |
+| `GetNumber(player)`, `GetPlayerByNumber(number)`, `HasOwner(number)` | The number, always the same. The second gives the player that has it, if they are playing |
+| `GetName(player)`, `GetPeople(player)`, `SeesEverybody()` | The name to show, and who can be seen without knowing their number: `{ { name, number, near } }` |
+| `GetMoney(player)` | `{ cash, bank }` |
+| `SendMoney(from, to, amount, why)`, `DepositMoney(player, amount, why)` | From bank to bank, and from the cash to the bank. They return whether it was done |
 
 ## The garage, from the inside
 

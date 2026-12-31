@@ -115,6 +115,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Órdenes | `RegisterCommand`, `ExecuteCommand`, `RegisterKeyMapping` | Los dos; las teclas, solo el jugador |
 | Hablar entre los dos lados | `RegisterNetEvent`, `TriggerServerEvent`, `TriggerClientEvent` | Los dos |
 | Dinero, el mismo del panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Servidor |
+| Dinero de un jugador a otro, y entre su efectivo y su banco | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Servidor |
 | Guardar cosas | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Los dos, cada uno lo suyo |
 | Quién es quién | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Servidor |
 | Permisos | `IsPlayerAceAllowed`, y `true` como último valor de `RegisterCommand` | Servidor |
@@ -126,7 +127,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Tiempo | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Los dos |
 | Otros recursos | `exports`, `GetResourceState`, `GetInvokingResource` | Los dos |
 
-`TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes.
+`TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.
+Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyMoved`, con el jugador, lo que ha cambiado en el efectivo, lo que ha cambiado en el banco, el motivo, el recurso y el otro jugador si lo hay.
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 
 ## Páginas
@@ -138,6 +140,7 @@ Todos los nombres están en [functions-server.txt](compat/functions-server.txt) 
 - Cada `RegisterNUICallback` llama a `cb`, aunque no tenga nada que decir.
 - Escribe con `textContent`, no con `innerHTML`: el nombre de un jugador puede llevar cualquier cosa.
 - Una página lee los archivos de su recurso y solo llama a su recurso.
+- Con mando: la palanca izquierda mueve el puntero y A hace clic. La cruceta son las flechas, y después de usarla A es Intro. La palanca derecha es la rueda y B es Escape. View y Menu, mantenidos un segundo, quitan el control a cualquier página. A tu página le llegan teclas y clics como los demás: si funciona con el teclado, funciona así. Para escribir hace falta un teclado.
 - Un jugador puede no tener páginas (`/nui off` las apaga para todos). `page.lua` del garaje espera tres segundos a que su página diga que está. Si no lo dice, devuelve el teclado y usa el chat.
 
 Para diseñar no hace falta el juego. Las páginas del garaje y del móvil traen datos de muestra para cuando no hay juego: abre [index.html](../bazaar/scarlett-garage/html/index.html) en un navegador, o `index.html?phone=1`.
@@ -157,7 +160,7 @@ AddEventHandler('scarlett-phone:ready', addIcon)  -- the phone started after thi
 addIcon()                                         -- it was already there
 ```
 
-`icon` es un nombre de la lista de su `app.js` (`car`, `flag`, `people`, `money`, `chat`, `map`) o el trazo de un SVG de 24 x 24.
+`icon` es un nombre de la lista de su `app.js` (`car`, `flag`, `people`, `group`, `money`, `chat`, `map`, `house`, `sun`, `news`, `camera`, `photos`, `sport`, `gear`) o el trazo de un SVG de 24 x 24. Con `order`, los más bajos van primero: los del servidor tienen del 1 al 3, y sin él el tuyo es 100.
 
 Cuando alguien lo toca, el móvil suelta el teclado y le dice a tu evento dónde dibujar. Tu página va en ese sitio, en centésimas del alto de la pantalla. `round` es lo que se redondean las esquinas de abajo:
 
@@ -184,6 +187,8 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 | Quitar tu icono | `exports['scarlett-phone']:RemoveApp('gift')`. Si tu recurso se para, se va solo |
 | Saber que el móvil se ha ido | El evento `scarlett-phone:closed`, con el `id` de la aplicación |
 | Pintar la barra del reloj | `bar = '#123139'` en `AddApp` |
+| Decir que hay algo nuevo | `exports['scarlett-phone']:Dot('gift', 3)`. Con 0 se quita |
+| Abrir otra aplicación | `exports['scarlett-phone']:Open('messages')`. Devuelve si está |
 
 Un icono que solo escribe una orden no necesita código. El dueño del servidor lo añade en `shortcuts`, en el `config.lua` del móvil.
 
@@ -203,13 +208,11 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 
 - **Tamaño.** En ese móvil tu página tiene 34 de ancho y unos 57 de alto. Usa letras de 1,6vh o más: el móvil se ve pequeño en la mano.
 - **Si no se puede.** Con un launcher anterior, o si el juego no enseña esa pantalla, la página se abre en la esquina. El registro del jugador dice por qué.
-- **Sin ratón.** Los mandos todavía no mueven el cursor de una página.
-
-- **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Más", que abre en pantalla el móvil de `scarlett-phone` con todos. Si ningún recurso ha puesto el suyo, hay uno, "Apps", que lo dice.
+- **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Apps", que abre en esa misma pantalla el móvil de `scarlett-phone` con todos.
 - **La tecla M.** Abre el móvil de la pantalla solo si el del juego no puede tener iconos, por ejemplo con un launcher antiguo. Con `both = true` en `game` lo abre siempre.
 - **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
-- **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, `car`, `people`, `flag` y `chat` llevan uno del juego que les pega, y el resto el de los ajustes. Todavía no se pueden usar dibujos propios.
+- **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, cada nombre de la lista de `icon` lleva el del juego que le pega, y el resto el de los ajustes. Los dibujos propios solo se ven en el móvil de `scarlett-phone`: el juego todavía no los admite en sus iconos.
 
 Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del lado del jugador. Empiezan por `Scarlett` porque son nuevas y pueden cambiar:
 
@@ -230,6 +233,38 @@ AddEventHandler('scarlett:gamePhone', function(out) print(out and 'the phone is 
 ```
 
 Cuando varios recursos añaden iconos, el primero de cada uno va antes que el segundo de cualquiera.
+
+## Una aplicación como las del servidor
+
+El banco, los contactos, los mensajes, el grupo y las carreras están hechos con los mismos cuatro archivos. Cópialos de [bazaar/scarlett-bank](../bazaar/scarlett-bank) a tu recurso y tienes el icono, abrir y cerrar, los pedidos al servidor y las piezas para dibujar.
+
+| Archivo | Qué hace |
+|---|---|
+| `kit.lua` | El lado del jugador. `PhoneApp({ id, label, icon, color, words })` crea el icono y lleva lo que va entre la página y el servidor |
+| `kit_server.lua` | El lado del servidor. `PhoneOrders(orders, { state })`: una función por cada cosa que se puede pedir, y una que dice cómo está todo para un jugador |
+| `html/kit.js` | La página. `views.home = state => ({ title, body, foot })` es lo que se ve, y `order('buy', { model: 'bmx' })` pide al servidor |
+| `html/kit.css` | Las medidas y las piezas: filas, botones, campos. Los colores los pones en tu archivo |
+
+Arriba de cada uno está lo que ofrece. El kit se ocupa de lo que es fácil olvidar: un pedido que llega dos veces se hace una, hay una pausa entre dos órdenes del mismo jugador, nada se escribe como HTML, y se maneja con las flechas, el ratón y el mando.
+
+Abre `html/index.html` del banco en un navegador para verlo con datos de muestra. `?lang=es`, `?view=cheque` y los demás están al final de su `app.js`.
+
+### De quién es el móvil, y su dinero
+
+Pregúntaselo a `scarlett-phone`, desde el servidor, y tu aplicación funciona igual use lo que use ese servidor para guardar los personajes:
+
+```lua
+local phone = exports['scarlett-phone']
+print(phone:GetNumber(source), phone:GetName(source))
+```
+
+| Export del servidor | Qué da |
+|---|---|
+| `GetOwner(player)` | De quién es el móvil. Guarda las cosas con esto, y no con el número del jugador, que cambia cada vez. `nil` si todavía no ha entrado |
+| `GetNumber(player)`, `GetPlayerByNumber(number)`, `HasOwner(number)` | El número, siempre el mismo. El segundo da el jugador que lo tiene, si está jugando |
+| `GetName(player)`, `GetPeople(player)`, `SeesEverybody()` | El nombre que se enseña, y a quién se puede ver sin saber su número: `{ { name, number, near } }` |
+| `GetMoney(player)` | `{ cash, bank }` |
+| `SendMoney(from, to, amount, why)`, `DepositMoney(player, amount, why)` | De banco a banco, y del efectivo al banco. Devuelven si se ha hecho |
 
 ## El garaje por dentro
 

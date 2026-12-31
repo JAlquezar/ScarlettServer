@@ -112,8 +112,13 @@ local MORE = 'scarlett-phone:more'
 local game = Config.game or {}
 local placed = {}  -- the icons that it has of ours
 
--- Drawings that the game has, for the icons of html/app.js that go with them. The rest have the one of its settings.
-local DRAWINGS = { car = 0xDA894B11C537CEA3, people = 0x904F71E17BE02FFC, flag = 0x45A89A7F0A26424B, chat = 0xCD6D915AFE40B53A }
+-- The drawings of the applications of the game, for the icons of html/app.js that go with them. The rest have the one of its settings.
+-- They were read in the game, build 1.0.2.1: a picture of a resource cannot be there yet.
+local DRAWINGS = {
+    car = 0xDA894B11C537CEA3, people = 0x904F71E17BE02FFC, flag = 0x45A89A7F0A26424B, chat = 0xCD6D915AFE40B53A, money = 0x16449CA7523986A1,
+    group = 0xF697BDD61881D527, house = 0x60DED01BD56F4A89, sun = 0x45259314ED0862B0, news = 0x7B83E24910C3369E, camera = 0xC25D6A6B7CA1E49F,
+    photos = 0xFBC21C2FEC307055, sport = 0x69DAF42E4BEC0869, gear = 0x6FC7906F07CE87BA,
+}
 
 local why  -- the last reason that was told
 local function enter()

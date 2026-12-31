@@ -170,3 +170,6 @@ The garage with its page, and the phone (v2.11.0):
   from `vimp-phone` (VI-MP) only its key, M, was considered. The font is the one that Windows has (Bahnschrift), and it is not included.
 - 2026-12-30: in `scarlett-phone` 1.3.0 the page of an application goes to the screen of the phone of the game. The numbers of `DRAWINGS`
   are names of drawings that the game already has, read from it while it ran. No drawing is included.
+- 2026-12-31: `scarlett-bank`, `scarlett-contacts` and the pages of `scarlett-groups` and `scarlett-races` are original Apache-2.0 work, with
+  their icons. `qbcore-framework/qb-phone` (GPL-3.0) and `esx-framework/esx_core` (GPL-3.0) were read to know what players expect from a phone
+  and how those two keep the money. No code, text or drawing of them is included.

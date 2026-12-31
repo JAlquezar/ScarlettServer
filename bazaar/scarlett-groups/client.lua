@@ -84,5 +84,5 @@ if Config.phone ~= false then
     local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
     if not Texts[language] then language = 'en' end
     local words = Texts[language].page or Texts.en.page
-    PhoneApp({ id = 'group', label = words.app, icon = 'people', color = '#3A5FB0', bar = '#14284A', order = 10, words = words, language = language, opened = function() PhoneAppDot('group', 0) end })
+    PhoneApp({ id = 'group', label = words.app, icon = 'group', color = '#3A5FB0', bar = '#14284A', order = 10, words = words, language = language, opened = function() PhoneAppDot('group', 0) end })
 end

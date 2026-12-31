@@ -1,40 +1,44 @@
-# Scarlett Server v2.13.0
+# Scarlett Server v2.14.0
 
-Al tocar un icono de un recurso en el móvil del juego, su página se abre en la pantalla de ese móvil, y no en una esquina. Necesita Scarlett Launcher v2.8.0.
+El móvil trae aplicaciones: Banco, Contactos y Mensajes vienen con el servidor, encendidas. Grupo y Carreras tienen ya su página. Úsalo con Scarlett Launcher v2.9.0.
 
 ## Nuevo
 
-- **La página va dentro del móvil.** El garaje, la tienda y "Más" llenan la pantalla del móvil que lleva el personaje. El ratón se queda dentro, con un punto como cursor. La raya de abajo o Escape vuelven a los iconos.
-- **Dibujos distintos.** Garaje, Grupo y Carreras usan otros que tiene el juego, en vez del engranaje de Ajustes. "Más" lo sigue llevando.
-- **Para quien hace recursos:** no hay que cambiar nada. Tu página recibe dónde dibujar, como hasta ahora. La guía cuenta las medidas y la función nueva, `ScarlettPhoneGlass`.
+- **Banco.** Tu saldo, tus movimientos, ingresar el efectivo y enviar dinero a quien esté conectado. El servidor lo comprueba todo, y un envío que llega dos veces solo se paga una.
+- **Contactos y Mensajes.** Cada jugador tiene un número, siempre el mismo. Los mensajes se guardan aunque el otro no esté, y el icono avisa. Se puede compartir el contacto, enviar dónde estás y bloquear a alguien.
+- **Grupo 1.1.0 y Carreras 1.1.0** se manejan desde el móvil. Sus órdenes del chat siguen. Se actualizan solos si los tenías.
+- **Las páginas se manejan con el mando**, con Scarlett Launcher v2.9.0. Para escribir hace falta un teclado.
+- **Para quien hace recursos:** los cuatro archivos con los que están hechas estas aplicaciones se pueden copiar, y la guía los explica. Funciones nuevas: `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` y el evento `scarlett:moneyMoved`.
 
 ## Cambios
 
-- Si el personaje guarda el móvil con una página abierta, la página se cierra.
-- Grupo y Carreras siguen escribiendo su orden en el chat: todavía no tienen página.
-- Los mandos no mueven el cursor de una página. Hace falta el ratón.
+- "Más" se llama ahora "Apps". Abre todas las aplicaciones cuando no caben en el móvil del juego.
+- Se quitan los atajos de fábrica de Grupo y Carreras: ya ponen su propio icono. Los que escribiera el dueño siguen.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Que las páginas se abran en la esquina, como en la v2.12.0 | `setr scarlett_phone icons` |
+| Quitar el Banco | `/base scarlett-bank off` |
+| Quitar Contactos y Mensajes | `/base scarlett-contacts off` |
+| Que Grupo o Carreras vuelvan a ser solo órdenes | `Config.phone = false` en su `config.lua` |
+| Que las páginas se abran en la esquina | `setr scarlett_phone icons` |
 | Dejar el móvil del juego como el original | `setr scarlett_phone off` |
-
-Si el launcher no encuentra la pantalla del móvil, la página se abre sola en la esquina. El registro del jugador dice por qué, en las líneas `[phone]`.
 
 ## English
 
-- Touch an icon of a resource in the phone of the game, and its page opens in the screen of that phone, not on a corner.
-- The mouse stays in the phone while a page is there. Escape goes back to the icons.
-- The garage, the group and the races have drawings of their own now, not the one of the settings.
-- It needs Scarlett Launcher v2.8.0. It has not been checked in a game yet: `setr scarlett_phone icons` brings the corner back.
+- The phone comes with applications: a bank, contacts and messages. They are part of the server and they are on.
+- The bank shows your balance and your movements, and sends money to anybody that is playing.
+- Messages are kept when the other player is not there, and the icon tells you that there is something new.
+- The groups and the races are used from the phone now. Their chat commands still work.
+- Pages can be used with a controller, with Scarlett Launcher v2.9.0.
+- It has not been checked in a game yet: `/base scarlett-bank off` and `/base scarlett-contacts off` take them away.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 682 de 682 |
-| Los iconos de los recursos en el móvil del juego | Sí, en partida |
-| La página dentro de ese móvil | Pendiente |
+| Tests automáticos | Sí, 699 de 699 |
+| Las páginas en el móvil del juego | Sí, en partida, con el garaje de la v2.13.0 |
+| Las aplicaciones nuevas | Pendiente de partida. Probadas con páginas y mensajes reales, fuera del juego |

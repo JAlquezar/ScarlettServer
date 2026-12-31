@@ -1,23 +1,34 @@
-/* Scarlett Bank (Apache-2.0). The green of a note behind its title. The rest is of the kit. */
-:root { --tint: #1f7a5c; --ground: #10201f; --on-accent: #0e2a1e; --accent: #7ee8b0; }
-.view-home .big { margin-top: .2vh; }
-.view-home .buttons { margin-bottom: .2vh; }
-.more { color: var(--accent); }
-.wrong { color: #ffb0ac; }
-.payee { display: flex; align-items: center; gap: 1.3vh; font-size: 2.2vh; min-width: 0; }
-.payee strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Scarlett Bank (Apache-2.0). The green of a note, at night. The balance is drawn as a city: each movement is a building. The rest is of the kit. */
+:root { --tint: #0b3b2e; --ground: #061a15; --accent: #57e39f; --on-accent: #04231a; --raised: rgb(170 255 215 / .1); --line: rgb(170 255 215 / .13); --quiet: rgb(222 255 240 / .66); --good: #57e39f; --on-chosen: #04231a; --quiet-chosen: rgb(4 35 26 / .7); }
+.view-home .big { position: relative; z-index: 1; }
+.view-home .line { width: calc(100% + 3.6vh); margin: .2vh -1.8vh 0; }
+.view-home .line .area { opacity: .2; }
+.view-home .line .way { stroke-width: .3vh; stroke-linejoin: miter; }
+.view-home .line + .stats { margin-top: 1vh; }
+.wrong { color: #ffb4ae; }
+
+.payee { display: flex; align-items: center; gap: 1.3vh; min-width: 0; }
+.payee span { min-width: 0; }
+.payee small { display: block; font-size: 1.6vh; line-height: 1.2; color: var(--quiet); }
+.payee strong { display: block; font-size: 2.2vh; line-height: 1.2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* How much: the first thing that is seen, and the first that is written. */
-.sum.field { display: flex; align-items: center; justify-content: center; height: 11vh; margin: 1.4vh -1.8vh 1vh; padding: 0 1.8vh; border-radius: 0; font-size: var(--size); line-height: 1; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; }
-.sum > i { font-size: .55em; margin-right: .06em; opacity: .75; }
+.sum.field { display: flex; align-items: center; justify-content: center; height: 11vh; margin: 1.4vh 0 0; padding: 0 1.4vh; border-radius: var(--corner) var(--corner) 0 0; font-size: var(--size); line-height: 1; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+.sum > i { font-size: .55em; margin-right: .06em; opacity: .7; }
 .sum input { flex: none; max-width: 90%; height: 1.15em; font: inherit; line-height: 1; }
-.sum + .note { text-align: center; }
-.quick { display: flex; gap: .7vh; margin-top: 1.2vh; }
-.quick .press { flex: 1 1 0; min-width: 0; min-height: 4.4vh; padding: 0 .4vh; font-size: 1.8vh; font-stretch: 85%; white-space: nowrap; }
+.rest { height: .7vh; margin-bottom: 1vh; border-radius: 0 0 var(--corner) var(--corner); background: rgb(0 0 0 / .35); overflow: hidden; }
+.rest i { display: block; width: var(--left); height: 100%; background: var(--accent); }
+.rest.none { background: var(--alert); }
+.rest + .note { text-align: center; }
+.quick { display: flex; gap: .7vh; margin-top: 1.4vh; }
+.quick .press { flex: 1 1 0; min-width: 0; min-height: 4.4vh; padding: 0 .4vh; border-radius: 2.2vh; font-size: 1.8vh; font-stretch: 85%; white-space: nowrap; }
 
-.done { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 1vh; text-align: center; }
-.done strong { font-size: 2.6vh; font-weight: 600; overflow-wrap: anywhere; }
-.tick { width: 10vh; height: 10vh; margin-bottom: 1.4vh; border-radius: 50%; background: var(--accent); display: grid; place-items: center; animation: done .3s cubic-bezier(.3, 1.5, .5, 1); }
-.tick::before { content: ""; width: 4.6vh; height: 2.4vh; border: solid var(--on-accent); border-width: 0 0 .8vh .8vh; transform: translateY(-.6vh) rotate(-45deg); }
-@keyframes done { from { transform: scale(.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tick { animation: none; } }
+/* The paper, with its lower edge cut by the machine. */
+.receipt { margin: 1vh 0 auto; padding: 2.4vh 2vh 3.2vh; background: #f3faf5; color: #0c2a20; border-radius: .6vh .6vh 0 0; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 1.8vh 100% repeat-x; clip-path: inset(0 0 .25vh); }
+.receipt .big { margin-bottom: 1.6vh; text-align: center; }
+.receipt p:not(.big) { display: flex; justify-content: space-between; gap: 2vh; padding: 1vh 0; border-top: .12vh dashed rgb(12 42 32 / .3); }
+.receipt p span { flex: none; color: rgb(12 42 32 / .68); }
+.receipt p strong { min-width: 0; font-weight: 600; text-align: right; overflow-wrap: break-word; }
+.view-pay .receipt { animation: printed .45s cubic-bezier(.3, .8, .4, 1); }
+@keyframes printed { from { clip-path: inset(0 0 100% 0); transform: translateY(-1vh); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .view-pay .receipt { animation: none; } }

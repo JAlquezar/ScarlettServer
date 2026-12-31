@@ -6,7 +6,7 @@ local sending  -- { from, to }: these two movements are written by whoever sends
 
 local function dollars(amount) return { money = amount } end  -- the game of each player writes it in its language
 
--- ---------------------------------------------------------------- the movements: { t = when, a = how much, n = with whom, w = why, k = kind }
+-- ---------------------------------------------------------------- the movements: { t = when, a = how much, n = with whom, w = why, k = kind, b = what is left in the bank }
 
 local function key(player)
     local owner = phone:GetOwner(player)
@@ -23,7 +23,8 @@ local function write(player, one)
     local at = key(player)
     if not at then return end
     local list = movements(player)
-    one.t = os.time()
+    local _, bank = phone:GetMoney(player)
+    one.t, one.b = os.time(), bank
     table.insert(list, 1, one)
     while #list > (Config.movements or 40) do table.remove(list) end
     SetResourceKvp(at, json.encode(list))

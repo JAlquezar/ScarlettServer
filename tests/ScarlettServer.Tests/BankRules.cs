@@ -88,6 +88,7 @@ public abstract class BankRules(string place)
         string after = await s.State(a, "send", To(theirs, 250, "Dinner"));
         Assert.Contains("bank:14750", after);
         Assert.Contains("a:-250", after);
+        Assert.Contains("b:14750", after);  // what is left, to draw how it has changed
         Assert.Contains("n:" + Bea, after);
         Assert.Contains("w:Dinner", after);
         Assert.Equal("sent|true|250|" + Bea, await s.Hear(a, "sent"));

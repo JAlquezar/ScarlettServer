@@ -33,6 +33,11 @@
       "resource": "qb-shops",
       "text": "client/main.lua:188",
       "why": "Fallo suyo: usa `qb-target` nada más arrancar, sin esperarlo. Según el orden, sus dependientes no llevan menú hasta reiniciarlo. En FiveM pasa igual"
+    },
+    {
+      "resource": "qb-core",
+      "text": "qb-apartments/client/main.lua:420",
+      "why": "Fallo suyo, de `qb-apartments`: mientras espera al servidor vuelve a buscar la casa más cercana, y a veces la deja vacía justo antes de usarla. Quien sale de su casa y vuelve puede no entrar en ella a la primera. Depende del momento, aquí y en FiveM"
     }
   ],
   "steps": {

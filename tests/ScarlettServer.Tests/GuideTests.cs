@@ -88,6 +88,35 @@ public sealed class GuideTests
     }
 
     [Fact]
+    public async Task TheGift_WorksToo_WithItsServerInJavaScript()
+    {
+        var log = new List<string>();
+        string script = Assert.Single(Blocks(Read("RESOURCES.md")), b => b.StartsWith("// my-gift/server.js"));
+        await using var server = new UdpTestServer(null, host =>
+        {
+            host.Log += line => { lock (log) log.Add(line); };
+            string folder = Path.Combine(host.Resources.DirectoryPath, "my-gift");
+            foreach ((string path, string code) in Files(Read("RESOURCES.md")).Where(f => !f.Key.EndsWith("server.lua")))
+            {
+                string to = Path.Combine(host.Resources.DirectoryPath, path);
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.WriteAllText(to, code.Replace("server_script 'server.lua'", "server_script 'server.js'"));
+            }
+            File.WriteAllText(Path.Combine(folder, "server.js"), script);
+        });
+        ScriptClient a = await ScriptClient.EnterAsync(server, "a", "Ana");
+        long Money() => server.Host.Players.GetById("a")!.Stats is var m ? m.Money + m.Bank : 0;
+        string? Told() => a.Of(ScriptMessageKind.Event).LastOrDefault(m => m.Name == "my-gift:say") is { } m ? OfficialScript.Words(m.Data) : null;
+        long before = Money();
+        a.Emit("my-gift:take", new MpWriter().Array(0));
+        await a.Until(() => Told() == "Here is your $250", "the gift did not come");
+        a.Emit("my-gift:take", new MpWriter().Array(0));
+        await a.Until(() => Told() == "Come back tomorrow", "it was given twice");
+        Assert.Equal(before + 250, Money());
+        lock (log) Assert.DoesNotContain(log, l => l.Contains("[script:my-gift]") && (l.Contains("WARN") || l.Contains("ERROR")));
+    }
+
+    [Fact]
     public async Task ThePhone_StartsAndEveryFileThatItNamesIsThere()
     {
         await using var s = new OfficialScript("scarlett-phone");

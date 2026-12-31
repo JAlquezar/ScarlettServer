@@ -56,7 +56,9 @@ public sealed partial class ResourceVmTests
             const evil = same(JSON.parse('{"__proto__": {"admin": true}, "x": 1}')); console.log(evil.admin, Object.keys(evil).sort().join(), ({}).admin);
             const loop = { n: 1 }; loop.again = loop; console.log(JSON.stringify(same(loop)));
             let deep = {}; for (let i = 0; i < 200; i++) deep = { deep }; try { same(deep); } catch (e) { console.log(e.message); }
-            console.log(same([1, , 3]).length, kind({ f: () => 1 }).startsWith('table'));
+            // A table of Lua with a hole is not a list any more. Without Lua between them, it stays as it was.
+            exports('mine', (v) => v);
+            console.log(JSON.stringify(same([1, , 3])), JSON.stringify(exports.js.mine([1, , 3])), kind({ f: () => 1 }).startsWith('table'));
             """);
         Assert.Equal(new[]
         {
@@ -69,7 +71,7 @@ public sealed partial class ResourceVmTests
             "undefined __proto__,x undefined",
             "{\"n\":1}",
             "an object is nested too deep",
-            "3 true",
+            "{\"1\":1,\"3\":3} [1,null,3] true",
         }, bench.Log);
     }
 

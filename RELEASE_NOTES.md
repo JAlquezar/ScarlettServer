@@ -1,49 +1,43 @@
-# Scarlett Server v2.15.0
+# Scarlett Server v2.16.0
 
-ESX y QBCore, las dos bases de rol de FiveM, se instalan con un botón y arrancan sin cambiarles nada. Úsalo con Scarlett Launcher v2.10.0.
+Los recursos se pueden escribir también en JavaScript, y el servidor crea uno por ti para empezar. Úsalo con Scarlett Launcher v2.11.0.
 
 ## Nuevo
 
-- **ESX y QBCore en el Bazar.** Pulsa **Instalar** en **Recursos**, o escribe `/bazaar install esx`. Se descargan de sus repositorios oficiales, con sus tablas, sus permisos y su orden de arranque. La guía es [docs/ROL.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/ROL.md).
-- **El Banco, los Contactos y los Mensajes** usan el personaje y el dinero de ESX o de QBCore cuando están en marcha.
-- **Más recursos de FiveM funcionan sin tocarlos:** controles por número, textos, avisos, fundidos, marcas en el suelo, vehículos por su nombre y órdenes del servidor sobre un jugador. Lo que no se puede hacer aquí responde y dice por qué en el registro, una vez.
-- **`/import <carpeta>`** lee un recurso de FiveM sin ejecutarlo y dice qué le falta.
-- **`/players`** dice quién juega, con su número y dónde está. **`/set`** y **`/setr`** cambian un ajuste sin reiniciar.
+- **Crea tu recurso con una orden.** `/resource new page mi-tienda` hace la carpeta, la arranca y te dice cómo abrirla en el juego. Hay tres plantillas: `empty`, lo mínimo; `page`, una página con su tecla; y `phone`, una aplicación del móvil. Al guardar un archivo, el recurso se reinicia solo.
+- **JavaScript en los recursos**, en el servidor y en el juego de cada jugador. Un recurso puede tener archivos en Lua y en JavaScript a la vez. Añade `js` al final de la orden para crear la plantilla en JavaScript: `/resource new page mi-tienda js`.
+- **La guía para crear recursos** explica las plantillas y las diferencias entre los dos lenguajes: [docs/RECURSOS.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/RECURSOS.md).
 
 ## Arreglado
 
-- `setr scarlett_phone ...` en la consola no hacía nada antes de esta versión, aunque las notas anteriores lo decían. Ya funciona.
-- Un recurso no sabía la salud, el blindaje, el arma ni el rumbo de un jugador, ni dónde estaba en el momento de irse. Un marco de rol lo guardaba mal, y al volver aparecía en otro sitio.
+- Un bot de prueba que fallaba al empezar se quedaba parado sin decirlo. Ahora el registro dice por qué, y lo vuelve a intentar.
 
-## Lo que no vas a ver igual
+## Lo que tienes que saber
 
-Son recursos hechos para GTA V: sus tiendas y comisarías caen en otro sitio, y su ropa, sus animaciones y sus interiores no existen en GTA VI. La guía explica qué se puede cambiar.
+- No es Node.js: un recurso que necesite módulos de npm, archivos del disco o abrir conexiones por su cuenta no funciona, y el registro lo dice.
+- Un jugador con un launcher anterior a la v2.11.0 no puede ejecutar los archivos `.js` de su lado. El resto del recurso le funciona, y la consola del servidor avisa.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Que no se creen las tablas que faltan | `/db tables off` |
-| Que un marco no reciba permisos solo | `/frameworks off` |
-| Apagar las funciones de FiveM que hace Scarlett | `/natives off fivem`, o el nombre de una |
-| Que un recurso use las unidades de GTA VI | `/dialect <recurso> gta6` |
-| Que el móvil use el dinero de Scarlett | `setr scarlett_phone_money scarlett` |
-| Que un recurso pueda dejarte en el aire | `setr scarlett_landing off` |
+| Apagar JavaScript en todo el servidor | `/js off` |
+| Volver a encenderlo | `/js on` |
+| Parar un solo recurso | `/resource stop <nombre>` |
 
 ## English
 
-- ESX and QBCore install with one button, from their official repositories, and run without any change.
-- The bank, the contacts and the messages of the phone use the character and the money of ESX or QBCore.
-- Many more FiveM resources run as they come. What cannot be done in this game says why in the log.
-- `/import <folder>` reads a FiveM resource without running it and says what it is missing.
-- A player who comes back to a roleplay server appears where they left, with the same health.
-- It has not been played in GTA VI yet: the tests use the real server and a simulated game.
+- `/resource new page my-shop` makes a resource that already works: an empty one, one with a page, or an application of the phone. Saving a file starts it again by itself.
+- Resources may be written in JavaScript too, on the server and in the game of each player, and may mix it with Lua.
+- It is not Node.js: there are no npm modules, and no access to the disk or the network. `/js off` turns it off.
+- The guide to make resources explains the templates and the differences between the two languages.
+- Players need Scarlett Launcher v2.11.0 for the JavaScript of their side. It has not been played in GTA VI yet.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 734 de 734 |
-| ESX y QBCore, dos jugadores: personaje, sueldo, pago, trabajo, objeto, móvil, salir, volver y reiniciar | Sí, 17 pasos de 17 en cada uno, con el servidor real y un juego simulado |
+| Tests automáticos | Sí, 797 de 797 |
+| ESX y QBCore otra vez con el motor nuevo | Sí, 18 pasos de 18 en cada uno, instalados desde GitHub, con el servidor real y un juego simulado |
 | Jugado en GTA VI | Pendiente |

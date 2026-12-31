@@ -1,7 +1,7 @@
 # Make a resource for Scarlett
 
 A resource is a folder with scripts, and a page if it needs one. The server sends the players what they need when they come in: nobody installs anything.
-It is written in Lua with the names of FiveM. Whoever comes from there will find most of what they know.
+It is written in Lua, or in JavaScript, with the names of FiveM. Whoever comes from there will find most of what they know.
 
 This guide makes a small resource from nothing, and then takes apart a bigger one that you can install: the garage.
 Versión en español: [RECURSOS.md](RECURSOS.md).
@@ -97,6 +97,24 @@ end)
 
 Write `/resource reload` and `/resource start my-gift` in the console of the server. Inside of the game, `/gift` or F6. From then on, saving a file restarts the resource by itself.
 
+## Start from a template
+
+Write one of these in the console of the server. It makes the folder, starts it, and tells you how to open it in the game.
+
+```
+/resource new page my-shop
+/resource new page my-shop js
+```
+
+| Template | What it brings | Languages |
+|---|---|---|
+| `empty` | A command that asks the server and answers in the chat. The least that a resource needs | Lua, JavaScript |
+| `page` | A page with a key, F9: a counter that everybody shares and that is kept | Lua, JavaScript |
+| `phone` | An application of the phone: notes of each player. It uses the same kit as the bank | Lua |
+
+The name has from 2 to 40 lower case letters, numbers, `-` or `_`. It never writes over a folder that is there.
+Open the `html/index.html` of `page` or `phone` in a browser to see it with sample data, without the game. `?lang=es` changes the language.
+
 ## Who does what
 
 | | Server | Player |
@@ -131,6 +149,39 @@ Write `/resource reload` and `/resource start my-gift` in the console of the ser
 Each movement made by a resource fires the event of server `scarlett:moneyMoved`, with the player, what changed in the cash, what changed in the bank, why, the resource and the other player if there is one.
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
+
+## In JavaScript
+
+A file that ends in `.js` runs as JavaScript, on the server and in the game of the player. A resource may have files in both languages: they share events, exports and everything else. This is the server of the gift, and its manifest says `server_script 'server.js'`:
+
+```js
+// my-gift/server.js
+const AMOUNT = 250;
+
+onNet('my-gift:take', () => {
+  const player = source;
+  const key = `last:${GetPlayerIdentifierByType(player, 'license') ?? GetPlayerIdentifier(player, 0)}`;
+  const today = new Date().toISOString().slice(0, 10);
+  if (GetResourceKvpString(key) === today) return emitNet('my-gift:say', player, 'Come back tomorrow');
+  SetResourceKvp(key, today);
+  GivePlayerMoney(player, AMOUNT, 'daily gift');
+  emitNet('my-gift:say', player, `Here is your $${AMOUNT}`);
+});
+```
+
+| In Lua | In JavaScript |
+|---|---|
+| `AddEventHandler`, `RegisterNetEvent` | `on`, `onNet`, or the same names |
+| `TriggerEvent`, `TriggerServerEvent`, `TriggerClientEvent` | `emit`, `emitNet`, or the same names. In the server, the player goes after the name of the event |
+| `CreateThread` with `Wait` in a loop | `setTick`, `setInterval`, or `await Wait(500)` in an `async` function |
+| `exports('buy', fn)`, `exports.shop:buy(1)` | `exports('buy', fn)`, `exports.shop.buy(1)`. If the other one answers later, it is a promise |
+| `GlobalState.x`, `Player(id).state`, `Entity(car).state` | The same |
+| `vector3(1, 2, 3)` | `vector3(1, 2, 3)`. It is a list that also has `x`, `y` and `z` |
+
+The functions of the game and of Scarlett have the same name in both.
+
+**What there is not.** This is not Node.js: there is no `require` of modules, no `fs`, no `process`, no npm. A resource of FiveM that comes packed in one file without those does work.
+JavaScript is on. `/js off` turns it off for the whole server, and the resources that use it start again without their `.js` files; `/js on` brings them back. The players need the launcher `v2.11.0` or later for the scripts of their side.
 
 ## Pages
 

@@ -15,6 +15,8 @@ public sealed partial class ScriptWorld
     {
         public required int Number { get; init; }
         public required string Id { get; init; }
+        /// <summary>When it came in, by the clock of the scripts.</summary>
+        public long Since { get; init; }
         public string Name { get; set; } = "";
         public string Ip { get; set; } = "";
         public bool Listening { get; set; }
@@ -52,7 +54,7 @@ public sealed partial class ScriptWorld
             if (!_members.TryGetValue(playerId, out Member? known))
             {
                 do { if (++_lastNumber == 0) _lastNumber = 1; } while (_members.Values.Any(x => x.Number == _lastNumber));
-                _members[playerId] = known = new Member { Number = _lastNumber, Id = playerId };
+                _members[playerId] = known = new Member { Number = _lastNumber, Id = playerId, Since = (long)Now };
             }
             m = known;
             m.Name = name;

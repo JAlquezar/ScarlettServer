@@ -3,6 +3,7 @@ ActivateInteriorEntitySet
 ActivatePhysics
 AddAmbientAvoidanceRestriction
 AddAmbientSpawnRestriction
+AddAmmoToPed
 AddAudioSubmixOutput
 AddBlipForCoord
 AddBlipForEntity
@@ -36,6 +37,18 @@ AddPropSetForVehicle
 AddRelationshipGroup
 AddScenarioBlockingVolume
 AddStateBagChangeHandler
+AddTextComponentAppTitle
+AddTextComponentFloat
+AddTextComponentFormattedInteger
+AddTextComponentInteger
+AddTextComponentScaleform
+AddTextComponentString
+AddTextComponentSubstringKeyboardDisplay
+AddTextComponentSubstringPlayerName
+AddTextComponentSubstringTextLabel
+AddTextComponentSubstringWebsite
+AddTextEntry
+AddTextEntryByHash
 AddToClockTime
 AddVegModifierSphere
 AddVegModifierZone
@@ -77,6 +90,14 @@ AttachVehicleToTrailer
 AttachVolumeToEntity
 AudioIsMusicPlaying
 Await
+BeginTextCommandDisplayHelp
+BeginTextCommandDisplayText
+BeginTextCommandGetNumberOfLinesForString
+BeginTextCommandGetScreenWidthOfDisplayText
+BeginTextCommandGetWidth
+BeginTextCommandLineCount
+BeginTextCommandPrint
+BeginTextCommandThefeedPost
 BlipAddForCoords
 BlipAddForEntity
 BlipAddForRadius
@@ -103,6 +124,7 @@ CanUseWeaponOnParachute
 CancelAllPoliceReports
 CancelEvent
 CancelMusicEvent
+CastRayPointToPoint
 ChalIsGoalActive
 ChalMissionIsGoalComplete
 ChangePedStamina
@@ -128,11 +150,13 @@ Citizen.ReturnResultAnyway
 Citizen.SetTimeout
 Citizen.Trace
 Citizen.Wait
+ClearAllHelpMessages
 ClearAllSeatPreferenceSlots
 ClearAreaOfPeds
 ClearBlip
 ClearConversationHistory
 ClearConversationHistoryForScriptedConversation
+ClearDrawOrigin
 ClearEntityLastDamageEntity
 ClearEntityLastWeaponDamage
 ClearFacialIdleAnimOverride
@@ -140,6 +164,7 @@ ClearFloatingHelp
 ClearFocus
 ClearGpsPlayerWaypoint
 ClearHdArea
+ClearHelp
 ClearInteractionFlag
 ClearItemset
 ClearLastDrivenVehicle
@@ -161,6 +186,7 @@ ClearPedTasksImmediately
 ClearPedWetness
 ClearPlayerWantedLevel
 ClearPopControlSphere
+ClearPrints
 ClearRagdollBlockingFlags
 ClearRoomForEntity
 ClearScenarioSpawnHistory
@@ -185,6 +211,7 @@ CollectableGetNumTurnedIn
 CollectableGetSubcategory
 ComputePedMoveBlendRatioForMaxSpeed
 ControlLandingGear
+Cos
 CountPedsInCombatWithTarget
 CountPedsInCombatWithTargetWithinRadius
 CreateAntiGriefVolume
@@ -294,7 +321,11 @@ DisablePedPainAudio
 DisablePlayerInteractiveFocusPreset
 DisableRawKeyThisFrame
 DisableRegionVfx
+DisplayHelpTextFromStringLabel
+DisplayHelpTextThisFrame
 DistantCopCarSirens
+DoScreenFadeIn
+DoScreenFadeOut
 DoesAnimDictExist
 DoesBlipExist
 DoesCamExist
@@ -327,12 +358,23 @@ DoesVehicleHaveStuckVehicleCheck
 DoesVehicleHaveWeapons
 DoesVolumeExist
 DrawBinkMovie
+DrawBox
 DrawLightWithRange
+DrawLine
+DrawMarker
+DrawNotification
+DrawNotificationWithButton
+DrawPoly
+DrawRect
+DrawSphere
+DrawSubtitleTimed
+DrawText
 DrawVimpPlate
 DrawVimpRect
 DrawVimpText
 DropAmbientProp
 DuplicateFunctionReference
+EnableAllControlActions
 EnableAmbientRoadPopulation
 EnableControlAction
 EnableDispatchLaw2
@@ -349,6 +391,17 @@ EndFindPickup
 EndFindVehicle
 EndPetrolTrailDecals
 EndSkidmarkDecals
+EndTextCommandDisplayHelp
+EndTextCommandDisplayText
+EndTextCommandGetNumberOfLinesForString
+EndTextCommandGetScreenWidthOfDisplayText
+EndTextCommandGetWidth
+EndTextCommandLineCount
+EndTextCommandPrint
+EndTextCommandThefeedPostMessagetext
+EndTextCommandThefeedPostTicker
+EndTextCommandThefeedPostTickerForced
+EndTextCommandThefeedPostTickerWithTokens
 EnsureEntityStateBag
 Entity
 EvaluatePedCarriableStruggleAvailable
@@ -398,7 +451,9 @@ FreezeMicrophone
 FreezeRadioStation
 GetAccuracyAgainstLocalPlayerModifier
 GetActivePlayers
+GetActiveScreenResolution
 GetActiveVehicleMissionType
+GetAmmoInPedWeapon
 GetAmmoRecommendedTypeForWeapon
 GetAngleBetween2dVectors
 GetAnimalTuningBoolParam
@@ -410,6 +465,7 @@ GetBestPedWeapon
 GetBestPedWeaponInGroup
 GetBlipCoords
 GetBlipFromEntity
+GetBlipInfoIdCoord
 GetBlockingOfNonTemporaryEvents
 GetBreakableVehicleLockObject
 GetCamCoord
@@ -431,6 +487,7 @@ GetClockMinutes
 GetClockMonth
 GetClockSeconds
 GetClockYear
+GetClosestObjectOfType
 GetClosestPointOnLine
 GetClosestVehicle
 GetCloudTimeAsInt
@@ -444,6 +501,7 @@ GetColshapeRectangleData
 GetColshapeSphereData
 GetCombatFloat
 GetControlHowLongAgo
+GetControlInstructionalButton
 GetControlNormal
 GetControlUnboundNormal
 GetControlValue
@@ -464,6 +522,8 @@ GetCurrentTargetForPed
 GetDefaultItemSlotInfo
 GetDefaultScriptRendertargetRenderId
 GetDefaultUnarmedWeaponHash
+GetDisabledControlNormal
+GetDisabledControlUnboundNormal
 GetDistanceEntityToCoord
 GetDriverOfVehicle
 GetDriverSeatIndex
@@ -492,6 +552,7 @@ GetEntityHeight
 GetEntityHeightAboveGround
 GetEntityLabelHash
 GetEntityLodDist
+GetEntityMatrix
 GetEntityMaxHealth
 GetEntityModel
 GetEntityPlayerIsFreeAimingAt
@@ -513,6 +574,7 @@ GetFinalRenderedCamFarClip
 GetFinalRenderedCamFov
 GetFinalRenderedCamNearClip
 GetFinalRenderedCamRot
+GetFirstBlipInfoId
 GetFirstEntityPedIsCarrying
 GetFrameCount
 GetFrameTime
@@ -539,6 +601,7 @@ GetHashKey
 GetHashOfThisScriptName
 GetHashOfThread
 GetHeadingFromVector2d
+GetHeadingFromVector_2d
 GetHeadingOfEntityBone
 GetHeliMainRotorHealth
 GetHoldToReelSettingEnabled
@@ -577,6 +640,7 @@ GetItemType
 GetItemsetSize
 GetJackTarget
 GetKeyForEntityInRoom
+GetLabelText
 GetLandingGearState
 GetLastDrivenVehicle
 GetLastEntityToDamageEntity
@@ -584,6 +648,7 @@ GetLastPedInVehicleSeat
 GetLastPlayedSpeechForPed
 GetLocalPlayerAimState
 GetLocalPlayerGamepadAimState
+GetLocalTime
 GetLootingPickupTargetEntity
 GetMaxAmmoInClip
 GetMaxWantedLevel
@@ -699,6 +764,7 @@ GetPlayerPed
 GetPlayerRadioStationIndex
 GetPlayerServerId
 GetPlayerShortSwitchState
+GetPlayerSprintStaminaRemaining
 GetPlayerSwitchState
 GetPlayerSwitchType
 GetPlayerToken
@@ -708,9 +774,11 @@ GetPlayersLastVehicle
 GetPrevWeatherTypeHashName
 GetRainLevel
 GetRatioOfClosestPointOnLine
+GetRaycastResult
 GetRealWorldTime
 GetRelationshipBetweenPeds
 GetRenderTargetHashOfEntity
+GetRenderedCharacterHeight
 GetRenderingCam
 GetResourceByFindIndex
 GetResourceKvpFloat
@@ -731,6 +799,7 @@ GetSeatPedIsUsing
 GetSelectedPedWeapon
 GetSequenceProgress
 GetShapeTestResult
+GetShapeTestResultEx
 GetSnowLevel
 GetStaminaDepletionMultiplier
 GetStaminaRechargeMultiplier
@@ -744,6 +813,7 @@ GetStreetNameAtCoord
 GetSystemTime
 GetSystemTimeStep
 GetTaskCombatReadyToShoot
+GetTextScaleHeight
 GetTimeDifference
 GetTimeSinceLastDeath
 GetTimeSinceLastNearMiss
@@ -853,6 +923,8 @@ HasScenarioTypeLoaded
 HasScriptWithNameHashLoaded
 HasTrainLoaded
 HasVehicleGotProjectileAttached
+HaveAllStreamingRequestsCompleted
+HideHelpTextThisFrame
 HidePedWeaponForScriptedCutscene
 HidePedWeapons
 HidePortablePickupWhenDetached
@@ -905,11 +977,16 @@ IsColshapeRectangle
 IsColshapeSphere
 IsCommerceDataFetchInProgress
 IsCommerceDataValid
+IsControlEnabled
 IsControlJustPressed
 IsControlJustReleased
 IsControlPressed
 IsControlReleased
 IsConversationPedDead
+IsDisabledControlJustPressed
+IsDisabledControlJustReleased
+IsDisabledControlPressed
+IsDisabledControlReleased
 IsDisabledRawKeyDown
 IsDisabledRawKeyPressed
 IsDisabledRawKeyReleased
@@ -964,7 +1041,9 @@ IsGameplayCamShaking
 IsGameplayHintActive
 IsGuardPedInvestigating
 IsHeliPartBroken
+IsHelpMessageBeingDisplayed
 IsIncidentValid
+IsInputDisabled
 IsInstantlyFillPedPopulationFinished
 IsInteractionGroupValid
 IsInteriorEntitySetActive
@@ -989,8 +1068,10 @@ IsModelValid
 IsMoveBlendRatioRunning
 IsMoveBlendRatioSprinting
 IsNavmeshLoadedInArea
+IsNetworkLoadingScene
 IsNuiFocusKeepingInput
 IsNuiFocused
+IsObjectNearPoint
 IsPauseMenuActive
 IsPedAPlayer
 IsPedActiveInScenario
@@ -1045,6 +1126,7 @@ IsPedInPoint
 IsPedInVehicle
 IsPedInWrithe
 IsPedIncapacitated
+IsPedInjured
 IsPedIntimidated
 IsPedInvestigating
 IsPedJacking
@@ -1152,6 +1234,8 @@ IsTrackedPointValid
 IsTrackedPointVisible
 IsTransportSeatOccupied
 IsTurretSeat
+IsUsingKeyboard
+IsUsingKeyboardAndMouse
 IsUsingSlipstream
 IsValidInterior
 IsVehicleAConvertible
@@ -1297,7 +1381,9 @@ NetworkDoesEntityExistWithNetworkId
 NetworkDoesNetworkIdExist
 NetworkGetEntityFromNetworkId
 NetworkGetEntityIsNetworked
+NetworkGetEntityOwner
 NetworkGetNetworkIdFromEntity
+NetworkGetPlayerCoords
 NetworkGetPlayerIndexFromPed
 NetworkGetTalkerProximity
 NetworkGetThisScriptIsNetworkScript
@@ -1315,6 +1401,8 @@ NetworkIsSessionActive
 NetworkIsSessionStarted
 NetworkIsSignedOnline
 NetworkIsVoiceActive
+NetworkOverrideClockTime
+NetworkRequestControlOfEntity
 NetworkResurrectLocalPlayer
 NetworkSetTalkerProximity
 NetworkSetVoiceActive
@@ -1424,6 +1512,7 @@ RemoveGroup
 RemoveMotionTypeAsset
 RemoveNamedPtfxAsset
 RemoveNavmeshBlockingVolume
+RemoveNotification
 RemoveParticleFx
 RemoveParticleFxFromEntity
 RemoveParticleFxInRange
@@ -1494,6 +1583,7 @@ ResetVehicleWheels
 ResetWantedLevelDifficulty
 RestartScriptedConversation
 RestorePedStamina
+RestorePlayerStamina
 ResurrectPed
 RetainEntityInInterior
 RetaskPersistentCharacter
@@ -1621,6 +1711,7 @@ SetDiscordRichPresenceAssetText
 SetDispatchCopsForPlayer
 SetDontAllowPlayerToEnterVehicleIfLockedForPlayer
 SetDoorAllowedToBeBrokenOff
+SetDrawOrigin
 SetDriveTaskCruiseSpeed
 SetDriveTaskDrivingStyle
 SetDriveTaskMaxCruiseSpeed
@@ -1684,6 +1775,7 @@ SetEventTrackerForPed
 SetEveryoneIgnorePlayer
 SetFarDrawVehicles
 SetFleeingVehiclesUseSwitchedOffNodes
+SetFocusArea
 SetFocusEntity
 SetFocusPosAndVel
 SetFollowPedCamViewMode
@@ -1729,6 +1821,8 @@ SetMountedWeaponTarget
 SetNextDesiredMoveState
 SetNightvision
 SetNoLoadingScreen
+SetNotificationMessage
+SetNotificationTextEntry
 SetNuiFocus
 SetNuiFocusKeepInput
 SetNuiZindex
@@ -1762,6 +1856,7 @@ SetPedAccuracy
 SetPedActivateWoundEffect
 SetPedActivePlayerType
 SetPedAlertness
+SetPedAmmo
 SetPedAmmoByType
 SetPedArmour
 SetPedAsGroupLeader
@@ -1798,6 +1893,7 @@ SetPedCombatRange
 SetPedCombatStyle
 SetPedCombatStyleMod
 SetPedConfigFlag
+SetPedCoordsKeepVehicle
 SetPedCurrentWeaponVisible
 SetPedDamageCleanliness
 SetPedDefensiveAreaDirection
@@ -1947,7 +2043,24 @@ SetStuntJumpsCanTrigger
 SetTaskVehicleChaseBehaviorFlag
 SetTaskVehicleChaseIdealPursuitDistance
 SetTeamCarriableEntity
+SetTextCentre
+SetTextColor
+SetTextColour
+SetTextComponentFormat
+SetTextDropShadow
+SetTextDropshadow
+SetTextEdge
+SetTextEntry
+SetTextEntry_2
+SetTextFont
+SetTextJustification
+SetTextLeading
+SetTextOutline
+SetTextProportional
 SetTextRenderId
+SetTextRightJustify
+SetTextScale
+SetTextWrap
 SetTimeScale
 SetTimecycleModifier
 SetTimecycleModifierStrength
@@ -2101,6 +2214,7 @@ SimulatedRouteDelete
 SimulatedRouteExists
 SimulatedRouteGetEta
 SimulatedRouteIsLoaded
+Sin
 SkipRadioForward
 SkipTimeInPlaybackRecordedVehicle
 SkipToNextScriptedConversationLine
@@ -2207,6 +2321,7 @@ TaskKnockedOut
 TaskKnockedOutSetDuration
 TaskKnockedOutSetTuning
 TaskLeaveAnyVehicle
+TaskLeaveVehicle
 TaskOpenVehicleDoor
 TaskParachute
 TaskPause
@@ -2233,6 +2348,7 @@ TaskShuffleToNextVehicleSeat
 TaskSkyDive
 TaskStandStill
 TaskStartScenarioAtPosition
+TaskStartScenarioInPlace
 TaskStartScenarioInPlaceHash
 TaskStayInCover
 TaskTurnPedToFaceCoord
@@ -2273,6 +2389,7 @@ TextBlockDelete
 TextBlockIsLoaded
 TextBlockIsStreamed
 TextBlockRequest
+ThefeedRemoveItem
 TimeSincePedLastShot
 TogglePlayerPedFlinch
 TrackVehicleVisibility
@@ -2346,6 +2463,7 @@ UnregisterInteractionGroup
 UnregisterRawNuiCallback
 UnreserveAmbientPeds
 UpdateNavmeshBlockingObject
+UpdateOnscreenKeyboard
 UpdatePedWoundEffect
 UpdatePlayerTeleport
 UpdateTaskHandsUpDuration
@@ -2412,6 +2530,7 @@ coroutine.wrap
 coroutine.yield
 cross
 debug
+debug.getinfo
 debug.traceback
 defer
 dot
@@ -2495,6 +2614,7 @@ string.sub
 string.unpack
 string.upper
 table
+table.clone
 table.concat
 table.create
 table.insert
@@ -2504,6 +2624,7 @@ table.remove
 table.sort
 table.type
 table.unpack
+table.wipe
 tonumber
 tostring
 type

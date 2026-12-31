@@ -15,7 +15,8 @@ public sealed partial class ScriptWorld
     /// <summary>Every name that the scripts of the server may call, besides what the engine itself has.</summary>
     public IReadOnlyCollection<string> FunctionNames => _functionIds.Keys;
 
-    private void Define(string name, Function f) { _functionIds[name] = _functions.Count; _functions.Add(f); }
+    private void Define(string name, Function f) => _functionIds[name] = AddFunction(f);
+    private int AddFunction(Function f) { _functions.Add(f); return _functions.Count - 1; }
 
     private void DefineAll()
     {
@@ -27,6 +28,7 @@ public sealed partial class ScriptWorld
         DefineResources();
         DefineStorage();
         DefineEntities();
+        DefineFiveM();
         DefineWeb();
         DefineConsole();
         DefineExtras();

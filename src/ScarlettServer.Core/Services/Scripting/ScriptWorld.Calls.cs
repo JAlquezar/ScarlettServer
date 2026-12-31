@@ -53,7 +53,8 @@ public sealed partial class ScriptWorld
                 Find((uint)a.ReadInt())?.Vm.Hold((uint)a.ReadInt(), (int)a.ReadInt());
                 return Nothing;
             case HostCall.Find:
-                return _functionIds.TryGetValue(a.ReadString(), out int id) ? MpWriter.One((long)id) : MpWriter.OneRaw(MpWriter.Nil);
+                string wanted = a.ReadString();
+                return _functionIds.TryGetValue(wanted, out int id) || (vm.Dialect == ScriptDialect.FiveM && _idleIds.TryGetValue(wanted, out id)) ? MpWriter.One((long)id) : MpWriter.OneRaw(MpWriter.Nil);
             case HostCall.Invoke:
                 long number = a.ReadInt();
                 return number >= 0 && number < _functions.Count ? _functions[(int)number](vm, ref a) : throw new ScriptCallException("unknown function");

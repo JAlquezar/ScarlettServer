@@ -27,6 +27,8 @@ Citizen.ReturnResultAnyway
 Citizen.SetTimeout
 Citizen.Trace
 Citizen.Wait
+ClearPedTasks
+ClearPedTasksImmediately
 ClearTimeout
 CreateColshapeCircle
 CreateColshapeCuboid
@@ -65,6 +67,7 @@ FindKvp
 FlagServerAsPrivate
 FlushResourceKvp
 FormatStackTrace
+FreezeEntityPosition
 GetAllPeds
 GetAllVehicles
 GetColshapeCircleData
@@ -86,6 +89,7 @@ GetEntityHandleFromStateBagName
 GetEntityHeading
 GetEntityHealth
 GetEntityModel
+GetEntityOrphanMode
 GetEntityRotation
 GetEntityRoutingBucket
 GetEntityStateBagNameFromHandle
@@ -120,6 +124,7 @@ GetPlayerPed
 GetPlayerPing
 GetPlayerPvpTeam
 GetPlayerRoutingBucket
+GetPlayerTimeOnline
 GetPlayerToken
 GetPlayerTokens
 GetPlayers
@@ -139,6 +144,7 @@ GetVehicleNumberPlateText
 GetVehiclePedIsIn
 GetVimpServerTime
 GivePlayerMoney
+GiveWeaponToPed
 GlobalState
 IsAceAllowed
 IsColshapeCircle
@@ -196,9 +202,17 @@ SetColshapeEntityType
 SetConvar
 SetConvarReplicated
 SetConvarServerInfo
+SetEntityCoords
 SetEntityDistanceCullingRadius
+SetEntityHeading
+SetEntityOrphanMode
 SetEntityRoutingBucket
+SetGameType
 SetHttpHandler
+SetMapName
+SetPedAmmo
+SetPedArmour
+SetPedIntoVehicle
 SetPlayerChatMuted
 SetPlayerCullingRadius
 SetPlayerPassive
@@ -212,12 +226,14 @@ SetResourceKvpIntNoSync
 SetResourceKvpNoSync
 SetStateBagValue
 SetTimeout
+SetVehicleDoorsLocked
 SetVehicleNumberPlateText
 StartFindKvp
 StartResource
 StateBagHasKey
 StopResource
 TakePlayerMoney
+TaskWarpPedIntoVehicle
 TempBanPlayer
 TriggerClientCallback
 TriggerClientCallbackAwait
@@ -250,6 +266,7 @@ coroutine.wrap
 coroutine.yield
 cross
 debug
+debug.getinfo
 debug.traceback
 defer
 dot
@@ -333,6 +350,7 @@ string.sub
 string.unpack
 string.upper
 table
+table.clone
 table.concat
 table.create
 table.insert
@@ -342,6 +360,7 @@ table.remove
 table.sort
 table.type
 table.unpack
+table.wipe
 tonumber
 tostring
 type

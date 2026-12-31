@@ -67,6 +67,49 @@ public sealed class CompatFunctionsTests
         string file = Path.Combine(repo, "docs", "compat", "functions-server.txt");
         if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(file, text);
         Assert.Equal((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), text);
+        // The ones that answer and do nothing go apart: they are not offered.
+        string idle = string.Join('\n', ScriptWorld.IdleNames.Order(StringComparer.Ordinal)) + "\n", idleFile = Path.Combine(repo, "docs", "compat", "functions-idle-server.txt");
+        if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(idleFile, idle);
+        Assert.Equal((await File.ReadAllTextAsync(idleFile)).ReplaceLineEndings("\n"), idle);
+        Assert.Empty(ScriptWorld.IdleNames.Intersect(srv.Host.ScriptWorld!.FunctionNames));
+        Assert.Equal(ScriptWorld.IdleNames.Count(), ScriptWorld.IdleNames.Distinct().Count());
+    }
+
+    /// <summary>The same bytes are in selfcheck_scripts.cpp of ScarlettLauncher ("fivem: an order of the server").</summary>
+    [Fact]
+    public async Task AnOrderOnSomebody_GoesToTheirComputer_AndWhatDoesNothingSaysSo()
+    {
+        await using UdpTestServer srv = Open(Manifest("orders"), ("orders/s.lua", """
+            RegisterCommand('move', function(_, a)
+                local ped = GetPlayerPed(a[1])
+                SetEntityCoords(ped, 1.5, 2.0, 3.0, false, false, false, true)
+                TaskWarpPedIntoVehicle(ped, 77, -1)
+                print('idle', GetSelectedPedWeapon(ped), #GetAllObjects(), CreateObject(1, 2, 3, 4), TaskPlayAnim(ped, 'a', 'b'))
+                GetSelectedPedWeapon(ped)
+                print('online', GetPlayerTimeOnline(a[1]) >= 0, GetPlayerTimeOnline(99))
+            end)
+            """));
+        await Say("[script:orders] started");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), b = await ScriptClient.EnterAsync(srv, "b", "Bea");
+        List<string> Orders(ScriptClient c) => c.Of(ScriptMessageKind.Event).Where(m => m.Name == ScriptWorld.OrderEvent).Select(m => ScriptClient.Show(m.Data)).ToList();
+        Run(srv, $"/move {a.Number}");
+        await a.Until(() => Orders(a).Count == 2, "two orders");
+        string who = ScriptClient.Show(new MpWriter().Array(2).Int(0).Int(a.Number).ToArray());
+        Assert.Equal([ScriptClient.Show(OrderVector.Coords(a.Number)), ScriptClient.Show(OrderVector.Warp(a.Number))], Orders(a));
+        Assert.Contains(who, Orders(a)[0]);
+        Assert.Empty(Orders(b));
+        await Say("idle\t0\t0\t0");
+        await Say("online\ttrue\t0");
+        lock (_log) Assert.Single(_log, l => l.Contains("GetSelectedPedWeapon does nothing here"));
+        Assert.Equal("99af536574456e74697479436f6f726473920003cb3ff8000000000000cb4000000000000000cb4008000000000000c2c2c2c3", Convert.ToHexString(OrderVector.Coords(3)).ToLowerInvariant());
+        Assert.Equal("94b65461736b57617270506564496e746f56656869636c6592000392014dff", Convert.ToHexString(OrderVector.Warp(3)).ToLowerInvariant());
+    }
+
+    private static class OrderVector
+    {
+        private static MpWriter On(string name, int count, int number) => new MpWriter().Array(count + 1).Text(name).Array(2).Int(0).Int(number);
+        public static byte[] Coords(int number) => On("SetEntityCoords", 8, number).Number(1.5).Number(2).Number(3).Bool(false).Bool(false).Bool(false).Bool(true).ToArray();
+        public static byte[] Warp(int number) => On("TaskWarpPedIntoVehicle", 3, number).Array(2).Int(1).Int(77).Int(-1).ToArray();
     }
 
     [Fact]

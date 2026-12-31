@@ -183,6 +183,32 @@ Las funciones del juego y las de Scarlett se llaman igual en los dos.
 **Lo que no hay.** Esto no es Node.js: no hay `require` de módulos, ni `fs`, ni `process`, ni npm. Un recurso de FiveM que venga empaquetado en un archivo sin nada de eso sí funciona.
 JavaScript está encendido. `/js off` lo apaga en todo el servidor, y los recursos que lo usan arrancan otra vez sin sus archivos `.js`; `/js on` los devuelve. Los jugadores necesitan el launcher `v2.11.0` o posterior para los scripts de su lado.
 
+## Que el chat explique tus órdenes
+
+Desde Scarlett Server v2.18.0, el chat enseña las órdenes mientras se escriben, con lo que va detrás. Las de tu recurso salen solas, por su nombre. Para que digan qué hacen, explícalas. Con una orden registrada en el servidor, así, y solo la ve quien puede usarla:
+
+```lua
+local function explain()
+    TriggerEvent('chat:describe', 'shop', { en = 'What there is today', es = 'Lo que hay hoy' })
+    TriggerEvent('chat:describe', 'shop give', { en = 'Gives money to somebody', es = 'Da dinero a alguien' }, {
+        { name = { en = 'player', es = 'jugador' }, type = 'player' },
+        { name = { en = 'amount', es = 'cantidad' }, type = 'number', min = 1, max = 250, optional = true },
+    })
+end
+AddEventHandler('chat:ready', explain)  -- the chat may start after this one
+explain()
+```
+
+- Cada texto es uno para todos, o uno por idioma, con `en` y `es`.
+- `type` es `player` (ofrece los jugadores), `choice` (ofrece `options`, que son textos o `{ value, help }`) o `number`, con `min` y `max`. Sin él, cualquier texto.
+- `optional = true` es lo que se puede dejar sin escribir.
+- Un cuarto valor en `chat:describe` es el permiso que pide esa forma de la orden, si es distinto del de la orden.
+- Una orden registrada del lado del jugador, como `/gift`, se explica allí, con los mismos textos: `TriggerEvent('chat:addSuggestion', '/gift', { en = 'Your gift of today', es = 'Tu regalo de hoy' })`. Lo que va detrás, en un tercer valor. Es el evento de FiveM.
+
+La ayuda avisa, pero no impide nada: tu orden tiene que comprobar igual lo que recibe.
+
+Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/chat size`, `/chat time` y `/chat show`. El dueño puede volver al chat que dibuja el launcher con `setr scarlett_chat native`, y al de la página con `setr scarlett_chat page`.
+
 ## Páginas
 
 - El fondo es transparente: lo que no pintes es el juego. No pongas `color-scheme` en `html`; si quieres controles oscuros, ponlo en `body`.
@@ -240,6 +266,7 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 | Saber que el móvil se ha ido | El evento `scarlett-phone:closed`, con el `id` de la aplicación |
 | Pintar la barra del reloj | `bar = '#123139'` en `AddApp` |
 | Usarla andando, en el móvil del juego | `keys = true` en `AddApp`. Está explicado [más abajo](#andar-con-tu-aplicación-abierta) |
+| Ocupar el sitio de una del juego | `replaces = 'bank'` en `AddApp`. Está explicado [más abajo](#el-móvil-del-juego) |
 | Decir que hay algo nuevo | `exports['scarlett-phone']:Dot('gift', 3)`. Con 0 se quita |
 | Abrir otra aplicación | `exports['scarlett-phone']:Open('messages')`. Devuelve si está |
 
@@ -258,13 +285,15 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 | `setr scarlett_phone icons` | Solo los iconos: las páginas se abren en la esquina de la pantalla |
 | `setr scarlett_phone off` | Ese móvil, como lo hizo el juego |
 | `setr scarlett_phone on` | De fábrica |
+| `setr scarlett_phone_game all` | Vuelven todas las aplicaciones del juego, también las que quitamos |
 | `setr scarlett_phone_walk off` | Las páginas del móvil usan el ratón y el jugador se queda quieto, como antes de la v2.17.0 |
 
 - **Tamaño.** En ese móvil tu página tiene 34 de ancho y unos 57 de alto. Usa letras de 1,6vh o más: el móvil se ve pequeño en la mano.
 - **Si no se puede.** Con un launcher anterior, o si el juego no enseña esa pantalla, la página se abre en la esquina. El registro del jugador dice por qué.
 - **Sitio.** El móvil tiene 16 huecos y el juego suele ocupar 14. Si hay más iconos que sitio, uno es "Apps", que abre en esa misma pantalla el móvil de `scarlett-phone` con todos.
 - **La tecla M.** Abre el móvil de la pantalla solo si el del juego no puede tener iconos, por ejemplo con un launcher antiguo. Con `both = true` en `game` lo abre siempre.
-- **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
+- **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Se llaman `settings`, `social`, `houses`, `weather`, `news`, `snapmatic`, `gallery`, `fitness`, `bank`, `camera`, `contacts`, `taxi`, `scooter` y `messages`; otro cualquiera, por su número. Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
+- **Lo del juego que choca.** Desde la v2.18.0 no salen las casas, el taxi ni el patinete, que gastan el dinero de la historia, y el servidor no lo conoce. Si tu aplicación hace lo mismo que una del juego, dilo con `replaces` en `AddApp`: un nombre de la lista de arriba, un número o varios. La del juego se va mientras la tuya está, y vuelve si tu recurso se para. Así lo hacen el banco, los contactos y los mensajes.
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
 - **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, cada nombre de la lista de `icon` lleva el del juego que le pega, y el resto el de los ajustes. Los dibujos propios solo se ven en el móvil de `scarlett-phone`: el juego todavía no los admite en sus iconos.
 

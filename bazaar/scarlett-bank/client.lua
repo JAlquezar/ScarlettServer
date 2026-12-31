@@ -3,4 +3,4 @@ local language = Config.language == 'auto' and GetPlayerLanguage() or Config.lan
 if not Texts[language] then language = 'en' end
 local words = Texts[language]
 
-PhoneApp({ id = 'bank', label = words.app, icon = 'money', color = '#3E7D5A', bar = '#1F7A5C', order = 3, words = words, language = language })
+PhoneApp({ id = 'bank', label = words.app, icon = 'money', color = '#3E7D5A', bar = '#1F7A5C', order = 3, replaces = 'bank', words = words, language = language })

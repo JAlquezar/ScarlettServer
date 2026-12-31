@@ -183,6 +183,32 @@ The functions of the game and of Scarlett have the same name in both.
 **What there is not.** This is not Node.js: there is no `require` of modules, no `fs`, no `process`, no npm. A resource of FiveM that comes packed in one file without those does work.
 JavaScript is on. `/js off` turns it off for the whole server, and the resources that use it start again without their `.js` files; `/js on` brings them back. The players need the launcher `v2.11.0` or later for the scripts of their side.
 
+## Let the chat explain your orders
+
+From Scarlett Server v2.18.0 on, the chat shows the orders while they are written, with what goes after them. The ones of your resource appear by themselves, with their name. To say what they do, describe them. This is how, for an order registered in the server, and only those who may use it see it:
+
+```lua
+local function explain()
+    TriggerEvent('chat:describe', 'shop', { en = 'What there is today', es = 'Lo que hay hoy' })
+    TriggerEvent('chat:describe', 'shop give', { en = 'Gives money to somebody', es = 'Da dinero a alguien' }, {
+        { name = { en = 'player', es = 'jugador' }, type = 'player' },
+        { name = { en = 'amount', es = 'cantidad' }, type = 'number', min = 1, max = 250, optional = true },
+    })
+end
+AddEventHandler('chat:ready', explain)  -- the chat may start after this one
+explain()
+```
+
+- Each text is one for everybody, or one for each language, with `en` and `es`.
+- `type` is `player` (it offers the players), `choice` (it offers `options`, which are texts or `{ value, help }`) or `number`, with `min` and `max`. Without it, any text.
+- `optional = true` is what may be left out.
+- A fourth value in `chat:describe` is the permission that this form of the order needs, if it is not the one of the order.
+- An order registered on the side of the player, as `/gift`, is described there, with the same texts: `TriggerEvent('chat:addSuggestion', '/gift', { en = 'Your gift of today', es = 'Tu regalo de hoy' })`. What goes after it, in a third value. It is the event of FiveM.
+
+The help warns, but it stops nothing: your order still has to check what it receives.
+
+Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `/chat size`, `/chat time` and `/chat show`. The owner can go back to the chat that the launcher draws with `setr scarlett_chat native`, and to the one of the page with `setr scarlett_chat page`.
+
 ## Pages
 
 - The background is transparent: what you do not paint is the game. Do not put `color-scheme` on `html`; if you want dark controls, put it on `body`.
@@ -240,6 +266,7 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 | Know that the phone went away | The event `scarlett-phone:closed`, with the `id` of the application |
 | Paint the bar of the clock | `bar = '#123139'` in `AddApp` |
 | Using it while they walk, in the phone of the game | `keys = true` in `AddApp`. It is explained [below](#walking-with-your-application-open) |
+| Take the place of one of the game | `replaces = 'bank'` in `AddApp`. It is explained [below](#the-phone-of-the-game) |
 | Say that there is something new | `exports['scarlett-phone']:Dot('gift', 3)`. With 0 it goes away |
 | Open another application | `exports['scarlett-phone']:Open('messages')`. It returns whether it is there |
 
@@ -258,13 +285,15 @@ This part is new and has not been checked in many games yet. In the console of t
 | `setr scarlett_phone icons` | Only the icons: the pages open on a corner of the screen |
 | `setr scarlett_phone off` | That phone, as the game made it |
 | `setr scarlett_phone on` | As it comes |
+| `setr scarlett_phone_game all` | All the applications of the game are back, also the ones that we take away |
 | `setr scarlett_phone_walk off` | The pages of the phone use the mouse and the player stands still, as before v2.17.0 |
 
 - **Size.** In that phone your page is 34 wide and about 57 high. Use letters of 1.6vh or more: the phone looks small in the hand.
 - **When it cannot be.** With an older launcher, or if the game does not show that screen, the page opens on the corner. The log of the player says why.
 - **Room.** The phone has 16 places and the game usually takes 14. If there are more icons than room, one of them is "Apps", which opens in the same screen the phone of `scarlett-phone`, with all of them.
 - **The M key.** It opens the phone of the screen only when the one of the game cannot have icons, as with an old launcher. With `both = true` in `game` it always does.
-- **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
+- **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). They are `settings`, `social`, `houses`, `weather`, `news`, `snapmatic`, `gallery`, `fitness`, `bank`, `camera`, `contacts`, `taxi`, `scooter` and `messages`; any other, by its number. To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
+- **What the game has that gets in the way.** From v2.18.0 on, the houses, the taxi and the scooter are not there: they spend the money of the story, that the server knows nothing about. If your application does the same as one of the game, say it with `replaces` in `AddApp`: a name of the list above, a number or several. The one of the game goes away while yours is there, and comes back if your resource stops. The bank, the contacts and the messages do it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
 - **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings. Drawings of your own can only be seen in the phone of `scarlett-phone`: the game does not take them in its icons yet.
 

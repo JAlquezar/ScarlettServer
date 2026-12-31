@@ -35,6 +35,9 @@ jobs:
           dotnet build src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release --nologo
           dotnet build ScarlettServer.csproj -c Release --nologo
 
+      - name: Test the pages (no browser needed)
+        run: node --test tests/pages/chat-complete.test.mjs
+
       - name: Run Unit & Load Tests
         run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo
 

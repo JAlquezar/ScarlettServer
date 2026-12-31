@@ -7,8 +7,8 @@ local mark
 
 local function left() TriggerServerEvent(ORDER, 'closed') end
 
-if Config.messages ~= false then PhoneApp({ id = 'messages', label = words.messages, icon = 'chat', color = '#D9694A', bar = '#7D3F86', order = 1, words = words, language = language, closed = left }) end
-if Config.contacts ~= false then PhoneApp({ id = 'contacts', label = words.contacts, icon = 'people', color = '#6A5BB5', bar = '#7D3F86', order = 2, words = words, language = language, closed = left }) end
+if Config.messages ~= false then PhoneApp({ id = 'messages', label = words.messages, icon = 'chat', color = '#D9694A', bar = '#7D3F86', order = 1, replaces = 'messages', words = words, language = language, closed = left }) end
+if Config.contacts ~= false then PhoneApp({ id = 'contacts', label = words.contacts, icon = 'people', color = '#6A5BB5', bar = '#7D3F86', order = 2, replaces = 'contacts', words = words, language = language, closed = left }) end
 
 RegisterNetEvent('scarlett-contacts:count', function(many) PhoneAppDot('messages', many) end)
 

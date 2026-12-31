@@ -33,18 +33,38 @@ function skyAt(hour) {
 }
 const nightAt = hour => Math.min(1, Math.max(0, hour < 12 ? (7 - hour) / 2 : (hour - 19) / 2));  // how much of the picture of the night is seen
 
+/** What is written on a colour: white, or dark if it is a light one. */
+function inkOn(colour) {
+  const [, r, g, b] = /^#(..)(..)(..)$/.exec(colour ?? '') ?? [];
+  return r && parseInt(r, 16) * .3 + parseInt(g, 16) * .59 + parseInt(b, 16) * .11 > 150 ? '#17162a' : '#fff';
+}
+
 // A call to the script of this resource: the callback with the same name of RegisterNUICallback.
 const tell = (name, data = {}) => fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: JSON.stringify(data) }).catch(() => {});
 
-function iconOf(app) {
-  const item = document.createElement('li'), button = document.createElement('button'), name = document.createElement('span');
+function pictureOf(app) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   svg.setAttribute('viewBox', '0 0 24 24');
+  svg.style.setProperty('--color', app.color);
   path.setAttribute('d', Object.hasOwn(ICONS, app.icon) ? ICONS[app.icon] : app.icon);
   svg.append(path);
+  return svg;
+}
+
+/** Under the clock, what is waiting: the applications that have something new, and how much. */
+function newOf(app) {
+  const item = document.createElement('li'), name = document.createElement('span'), many = document.createElement('b');
+  name.textContent = app.label;
+  many.textContent = app.dot > 99 ? '99+' : app.dot;
+  item.append(pictureOf(app), name, many);
+  item.addEventListener('click', () => tell('touch', { id: app.id }));
+  return item;
+}
+
+function iconOf(app) {
+  const item = document.createElement('li'), button = document.createElement('button'), name = document.createElement('span'), svg = pictureOf(app);
   name.textContent = app.label;  // textContent and never innerHTML: what others write is only text
   button.type = 'button';
-  button.style.setProperty('--color', app.color);
   if (app.dot) {
     const dot = document.createElement('b');
     dot.textContent = app.dot > 99 ? '99+' : app.dot;
@@ -89,6 +109,7 @@ function draw(m) {
   phone.classList.toggle('inside', m.inside);
   phone.classList.toggle('glass', Boolean(m.glass));  // in the screen of the phone of the game, that has its own edge
   phone.style.setProperty('--behind', m.bar ?? '');
+  phone.style.setProperty('--on-behind', inkOn(m.bar));
   phone.classList.toggle('arrives', arrives || (phone.classList.contains('arrives') && !m.inside));
   const time = String(m.hour).padStart(2, '0') + ':' + String(m.minute).padStart(2, '0');
   at('clock').textContent = time;
@@ -103,6 +124,8 @@ function draw(m) {
   drawn = all;
   icons = m.icons;
   at('icons').replaceChildren(...icons.map(iconOf));
+  at('dock').hidden = !icons.length;
+  at('news').replaceChildren(...icons.filter(app => app.dot > 0).slice(0, 2).map(newOf));
   at('keys').replaceChildren(...(m.keys ? [icons.length && [m.words.open, m.keys.pick], [m.words.back, m.keys.back]].filter(Boolean).map(keyOf) : []));
   choose();
 }
@@ -131,13 +154,13 @@ if (!window.GetParentResourceName) {
   if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   window.GetParentResourceName = () => 'scarlett-phone';
   draw({
-    shown: true, inside: ask.has('inside'), bar: '#1f7a5c', keys: ask.has('glass') ? { back: 'R', pick: 'ENTER' } : undefined, hour, minute: 24, language: es ? 'es' : 'en', words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone', open: es ? 'Abrir' : 'Open', back: es ? 'Atrás' : 'Back' },
+    shown: true, inside: ask.has('inside'), bar: '#' + (ask.get('bar') ?? '0b3b2e'), keys: ask.has('glass') ? { back: 'R', pick: 'ENTER' } : undefined, hour, minute: 24, language: es ? 'es' : 'en', words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone', open: es ? 'Abrir' : 'Open', back: es ? 'Atrás' : 'Back' },
     glass: ask.has('glass'),
     frame: ask.has('glass') ? { right: 4, bottom: 4, height: 60.44, width: 34, edge: 0, bar: 3.2 } : { right: 4, bottom: 4, height: 76, width: 36.48, edge: 1.1, bar: 3.6 },
     icons: ask.has('none') ? [] : ask.has('all') ? Object.keys(ICONS).map((icon, i) => ({ id: icon, label: icon, icon, color: ['#3E7D5A', '#6A5BB5', '#C93A4B', '#A87C12'][i % 4], dot: i % 5 ? 0 : i * 11 })) : [
-      { id: 'messages', label: es ? 'Mensajes' : 'Messages', icon: 'chat', color: '#D9694A', dot: 3 }, { id: 'contacts', label: es ? 'Contactos' : 'Contacts', icon: 'people', color: '#6A5BB5' },
-      { id: 'bank', label: es ? 'Banco' : 'Bank', icon: 'money', color: '#3E7D5A' }, { id: 'group', label: es ? 'Grupo' : 'Group', icon: 'group', color: '#3A5FB0', dot: 1 },
-      { id: 'races', label: es ? 'Carreras' : 'Races', icon: 'flag', color: '#A87C12' }, { id: 'garage', label: es ? 'Garaje' : 'Garage', icon: 'car', color: '#C93A4B' },
+      { id: 'messages', label: es ? 'Mensajes' : 'Messages', icon: 'chat', color: '#E0527F', dot: 3 }, { id: 'contacts', label: es ? 'Contactos' : 'Contacts', icon: 'people', color: '#6A5BD0' },
+      { id: 'bank', label: es ? 'Banco' : 'Bank', icon: 'money', color: '#1E8A63' }, { id: 'group', label: es ? 'Grupo' : 'Group', icon: 'group', color: '#2E7BD6', dot: 1 },
+      { id: 'races', label: es ? 'Carreras' : 'Races', icon: 'flag', color: '#33363F' }, { id: 'garage', label: es ? 'Garaje' : 'Garage', icon: 'car', color: '#E2662E' },
     ],
   });
 }

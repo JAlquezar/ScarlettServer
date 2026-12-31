@@ -4,7 +4,7 @@
 views.home = s => {
   const text = written('text'), add = () => { if (text && !app.waiting) order('add', { text }); };
   return {
-    title: say('app'),
+    title: say('app'),  // with the arrows, what is chosen first is the first of the body, or what says first: true
     body: s.notes.length
       ? s.notes.map(n => row({ title: n.text, sub: when(n.t), press: () => go('note', { id: n.id }), key: 'note ' + n.id }))
       : [empty(say('nothing'))],

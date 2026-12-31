@@ -5,6 +5,9 @@ const at = id => document.getElementById(id);
 const garage = at('garage');
 let words = {}, shop = [], mine = { cash: 0, bank: 0, cars: [], most: 0 };
 let view = 'shop', chosen = { shop: 0, cars: 0 }, waiting = false, sure = false, fresh = false;
+// With the arrows: up and down choose a car, left and right the tab, and Enter goes to what can be done with the car. There the arrows choose
+// an order, Enter does it, and back is the list again. picked is the one that is chosen, or -1 while it is in the list.
+let picked = -1, keys = null;
 
 // ---- what the page says to the script ----
 // Each name is a RegisterNUICallback of page.lua. Outside of the game, preview() answers instead.
@@ -18,7 +21,7 @@ function order(what, about) {
 
 // ---- drawing ----
 const say = (key, ...values) => values.reduce((text, value, i) => text.replaceAll(`{${i}}`, value), words[key] ?? key);
-const dollars = n => new Intl.NumberFormat(document.documentElement.lang, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(n);
+const dollars = n => new Intl.NumberFormat(document.documentElement.lang, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0, useGrouping: 'always' }).format(n);
 function make(tag, text, name) {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;  // never innerHTML: what comes from outside is only text
@@ -34,6 +37,7 @@ function rows() {
 function button(text, does, name, off) {
   const b = make('button', text, name);
   b.type = 'button';
+  b.tabIndex = -1;
   b.disabled = waiting || Boolean(off);
   b.addEventListener('click', does);
   return b;
@@ -62,7 +66,7 @@ function noteFor(car) {
 function draw() {
   const list = view === 'shop' ? shop : mine.cars;
   chosen[view] = Math.max(0, Math.min(chosen[view], list.length - 1));
-  const car = list[chosen[view]], held = document.activeElement?.closest('#list') !== null && document.activeElement !== document.body;
+  const car = list[chosen[view]];
 
   at('to-shop').textContent = say('shop');
   at('to-cars').textContent = say('cars', mine.cars.length, mine.most);
@@ -82,10 +86,10 @@ function draw() {
   }));
   if (!list.length) at('list').append(make('p', say(view === 'cars' ? 'no_cars' : 'no_shop')));
   at('list').scrollTop = scroll;
-  if (held) at('list').children[chosen[view]]?.focus({ focusVisible: true });
+  garage.classList.toggle('ordering', picked >= 0);
 
   at('stage').style.visibility = car ? '' : 'hidden';
-  if (!car) return;
+  if (!car) { picked = -1; return hints(); }
   const kind = car.kind ?? shop.find(other => other.model === car.model)?.kind;
   at('shape').replaceChildren(...(SHAPES[kind] ?? SHAPES.sedan).map(d => {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -99,30 +103,51 @@ function draw() {
   at('name').textContent = car.name;
   at('note').textContent = noteFor(car);
   at('orders').replaceChildren(...ordersFor(car));
+  pick(picked);
 }
 
-function choose(i) { chosen[view] = i; sure = fresh = false; at('notice').textContent = ''; draw(); at('list').children[i]?.scrollIntoView({ block: 'nearest' }); }
-function show(which) { view = which === 'cars' ? 'cars' : 'shop'; sure = fresh = false; at('list').scrollTop = 0; draw(); }
+/** The order that is chosen, or the closest one that can be done. */
+function pick(i) {
+  const all = [...at('orders').children], can = all.filter(b => !b.disabled || waiting);
+  if (i >= 0) i = can.length ? all.indexOf(can.reduce((a, b) => Math.abs(all.indexOf(b) - i) < Math.abs(all.indexOf(a) - i) ? b : a)) : -1;
+  picked = i;
+  garage.classList.toggle('ordering', picked >= 0);
+  all.forEach((b, n) => b.classList.toggle('on', n === picked));
+  hints();
+}
+
+// The keys are the ones that the player has in the runner, when it is in the phone of the game. On the screen they have the mouse too.
+function hints() {
+  if (!keys) return at('keys').replaceChildren();
+  const list = view === 'shop' ? shop : mine.cars;
+  at('keys').replaceChildren(...[list.length && [say('choose'), keys.pick], [say('back'), keys.back]].filter(Boolean).map(([what, key]) => {
+    const hint = make('span', what);
+    hint.append(make('kbd', /^enter$/i.test(key) ? '\u21b5' : key));
+    return hint;
+  }));
+}
+
+function choose(i) { chosen[view] = i; picked = -1; sure = fresh = false; at('notice').textContent = ''; draw(); at('list').children[i]?.scrollIntoView({ block: 'nearest' }); }
+function show(which) { view = which === 'cars' ? 'cars' : 'shop'; picked = -1; sure = fresh = false; at('list').scrollTop = 0; draw(); }
 
 // ---- what the script says to the page: SendNUIMessage of page.lua ----
 const told = {
   open(m) {
     document.documentElement.lang = m.language;
-    [words, shop, waiting] = [m.words, m.shop, false];
+    [words, shop, waiting, keys] = [m.words, m.shop, false, m.place?.keys ?? null];
     if (m.state) mine = m.state;
     garage.classList.toggle('phone', Boolean(m.place));
-    for (const [name, size] of Object.entries(m.place ?? {})) garage.style.setProperty('--' + name, size + 'vh');
+    for (const [name, size] of Object.entries(m.place ?? {})) if (typeof size === 'number') garage.style.setProperty('--' + name, size + 'vh');
     at('notice').textContent = '';
     garage.hidden = false;
     show(m.view);
-    at('list').querySelector('button')?.focus({ focusVisible: false });
     tell('opened');  // page.lua writes the list in the chat if this never comes
   },
   close() { garage.hidden = true; },
   state(m) {
     const more = m.state.cars.length > mine.cars.length;
     [mine, waiting] = [m.state, false];
-    if (more) { view = 'cars'; chosen.cars = mine.cars.length - 1; fresh = true; }  // just bought: here it is, with its plate
+    if (more) { view = 'cars'; chosen.cars = mine.cars.length - 1; picked = -1; fresh = true; }  // just bought: here it is, with its plate
     draw();
     fresh = false;
   },
@@ -137,14 +162,35 @@ addEventListener('message', ({ data }) => { if (data && Object.hasOwn(told, data
 
 for (const tab of [at('to-shop'), at('to-cars')]) tab.addEventListener('click', () => { at('notice').textContent = ''; show(tab.dataset.view); });
 for (const way of [at('close'), at('home')]) way.addEventListener('click', () => tell('close'));
+addEventListener('mousedown', e => e.preventDefault());  // no button has the keys for itself
 addEventListener('keydown', e => {
   if (garage.hidden) return;
-  if (e.key === 'Escape') return tell('close');
-  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], list = view === 'shop' ? shop : mine.cars;
-  if (!step || !list.length) return;
+  const list = view === 'shop' ? shop : mine.cars;
+  if (['Escape', 'Backspace', 'r', 'R'].includes(e.key)) {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (picked < 0) return tell('close');
+    sure = false;
+    picked = -1;
+    return draw();
+  }
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key], across = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+  if (!step && e.key !== 'Enter') return;
   e.preventDefault();
-  choose(Math.max(0, Math.min(chosen[view] + step, list.length - 1)));
-  at('list').children[chosen[view]].focus({ focusVisible: true });
+  if (!step) {
+    if (e.repeat || !list.length) return;
+    return picked < 0 ? pick(0) : at('orders').children[picked]?.click();
+  }
+  if (picked >= 0) {
+    const all = [...at('orders').children];
+    let to = picked + step;
+    while (all[to]?.disabled) to += step;
+    if (!all[to]) { if (e.key !== 'ArrowUp') return; to = -1; }  // up from the first one is the list
+    if (sure) { sure = false; picked = to; return draw(); }
+    return pick(to);
+  }
+  if (across) { if (!e.repeat) { at('notice').textContent = ''; show(step > 0 ? 'cars' : 'shop'); } return; }
+  if (list.length) choose(Math.max(0, Math.min(chosen[view] + step, list.length - 1)));
 });
 
 // ---- without the game ----

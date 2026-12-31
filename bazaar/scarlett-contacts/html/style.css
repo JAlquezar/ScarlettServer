@@ -1,26 +1,31 @@
-/* Scarlett Contacts (Apache-2.0). The hour after the sun goes down: violet behind, and the last light for what you say. */
-:root { --ground: #2b2546; --raised: #3c3461; --line: #4a4173; --ink: #f6f1f7; --quiet: #bdb3d6; --accent: #ff9c7a; --on-accent: #33182a; }
-.mine small { display: block; font-size: 1.6vh; color: var(--quiet); }
-.mine .big { display: block; font-size: 6.2vh; margin-top: .4vh; }
-.mine + .buttons { margin: 1.4vh 0 1vh; }
-.here { width: 1.2vh; height: 1.2vh; border-radius: 50%; background: #7fd6a4; }
-.who.big { font-size: 5vh; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; margin-bottom: .6vh; }
-.fixed { margin-top: 1.4vh; }
+/* Scarlett Contacts (Apache-2.0). The sky just after the sun goes down behind the title. The rest is of the kit. */
+:root { --tint: #7d3f86; --ground: #1d152b; }
+.my { display: flex; align-items: baseline; justify-content: space-between; gap: 1vh; }
+.my small { font-size: 1.8vh; color: var(--quiet); }
+.my .big { font-size: 4.4vh; }
+.my + .buttons { margin: 1vh 0 1.2vh; }
+.here { flex: none; width: 1.2vh; height: 1.2vh; border-radius: 50%; background: #6fe0a0; }
+.card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.card .face { width: 11vh; height: 11vh; margin-bottom: 1.4vh; font-size: 4.6vh; line-height: 11vh; }
+.who { max-width: 100%; font-size: 3vh; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.state { display: flex; align-items: center; justify-content: center; gap: .9vh; margin-top: .6vh; color: var(--quiet); }
+.fixed { margin-top: 1.4vh; padding: 0 1.2vh; }
 .fixed small { display: block; font-size: 1.6vh; color: var(--quiet); }
-.row > .time { flex: none; align-self: flex-start; padding-top: .3vh; font-size: 1.6vh; color: var(--quiet); }
+.row > .time { flex: none; align-self: flex-start; padding-top: .5vh; font-size: 1.6vh; color: var(--quiet); }
+.on.row > .time { color: inherit; }
 
-.view-chat { padding-top: 1vh; }
+.view-chat { padding-top: .6vh; }
 .view-chat > :first-child:not(.empty) { margin-top: auto; }
-.said { max-width: 82%; margin-top: .5vh; padding: .8vh 1.3vh; border-radius: 1.6vh; overflow-wrap: anywhere; user-select: text; }
-.theirs { align-self: flex-start; background: var(--raised); border-bottom-left-radius: .3vh; }
-.mine.said { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: .3vh; }
+.said { max-width: 82%; margin-top: .5vh; padding: .8vh 1.3vh; border-radius: 1.9vh; overflow-wrap: anywhere; user-select: text; }
+.theirs { align-self: flex-start; background: rgb(255 255 255 / .14); border-bottom-left-radius: .4vh; }
+.mine.said { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: .4vh; }
 .pause { align-self: center; margin: 1.4vh 0 .4vh; font-size: 1.6vh; color: var(--quiet); }
-.card.said { display: flex; flex-direction: column; gap: .3vh; min-width: 20vh; }
-.card small { font-size: 1.6vh; opacity: .85; color: inherit; }
-.card strong { font-size: 2.1vh; }
-.card .press { flex: none; min-height: 4.2vh; margin-top: .6vh; background: var(--ground); }
-.quick { display: flex; gap: .7vh; margin: 0 -1.8vh .9vh; padding: 0 1.8vh; overflow-x: auto; scrollbar-width: none; }
-.quick .press { flex: none; min-height: 4vh; padding: 0 1.4vh; border-radius: 2vh; font-weight: 400; }
+.gives { display: flex; flex-direction: column; gap: .3vh; min-width: 20vh; }
+.gives small { font-size: 1.6vh; opacity: .8; }
+.gives strong { font-size: 2.1vh; }
+.gives .press { flex: none; min-height: 4.2vh; margin-top: .6vh; }
+.quick { display: flex; gap: .7vh; margin: 0 -1.8vh .9vh; padding: 0 1.8vh; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 1.8vh; }
+.quick .press { flex: none; min-height: 4vh; padding: 0 1.4vh; border-radius: 2vh; font-weight: 500; }
 .write { display: flex; gap: .8vh; }
-.write .field { flex: 1; min-width: 0; margin: 0; }
-.write .press { flex: none; }
+.write .field { flex: 1; min-width: 0; margin: 0; padding: 1vh 1.4vh; border-radius: 2.5vh; }
+.write .press { flex: none; border-radius: 2.5vh; }

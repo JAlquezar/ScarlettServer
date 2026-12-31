@@ -102,8 +102,7 @@ views.record = s => {
     foot: [buttons(press(say('cancel'), () => order('cancel'), { sure: say('cancel_sure'), key: 'cancel' }), press(say('save'), () => order('save'), { main: true, off: r.points < s.fewest, key: 'save' }))],
   };
   const name = written('name'), good = /^[\w-]{3,24}$/.test(name), begin = () => { if (good && !app.waiting) order('record', { track: name }); };
-  const box = field('name', { label: say('name'), hint: say('name_hint'), max: 24, enter: begin });
-  box.querySelector('input').dataset.first = '';
+  const box = field('name', { label: say('name'), hint: say('name_hint'), max: 24, first: true });
   return { title: say('new_track'), body: [box, make('p', 'note under', say('name_help')), make('p', 'note under', say('in_car'))], foot: [buttons(press(say('begin'), begin, { main: true, off: !good, key: 'begin' }))] };
 };
 

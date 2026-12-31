@@ -281,10 +281,10 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
 
     private volatile Net.Snet2LoadScreen? _loadScreen;
 
-    /// <summary>The one of the first resource that has it. The thread of the relay reads it when a player arrives.</summary>
+    /// <summary>The one of the first resource that has it, and ours only if there is no other. The thread of the relay reads it when a player arrives.</summary>
     private void ChooseLoadScreen()
     {
-        Running? r = _running.FirstOrDefault(x => x.Package is not null && x.Manifest.Metadata.First("loadscreen").Length > 0);
+        Running? r = _running.Where(x => x.Package is not null && x.Manifest.Metadata.First("loadscreen").Length > 0).OrderBy(x => _s.IsBase(x.Vm.Name)).FirstOrDefault();
         if (r is not null && _loadScreen?.Resource != r.Vm.Name) _s.Log("INFO", $"script:{r.Vm.Name}", "its loading screen is the one of the server");
         _loadScreen = r is null ? null : new Net.Snet2LoadScreen(r.Vm.Name, r.Package!.Digest, Yes("loadscreen_manual_shutdown"), Yes("loadscreen_cursor"), "{}");
         bool Yes(string key) => r!.Manifest.Metadata.Says(key);

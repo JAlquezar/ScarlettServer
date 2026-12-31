@@ -1,38 +1,50 @@
 /* Scarlett Phone (Apache-2.0). Everything is measured in vh, so that it looks the same at any resolution. */
+@font-face { font-family: "Scarlett Phone"; src: url("kit.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: block; }
 * { box-sizing: border-box; margin: 0; }
-body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: 1.6vh/1.3 Bahnschrift, "Segoe UI", sans-serif; user-select: none; }
+body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: 1.7vh/1.3 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; }
 [hidden] { display: none !important; }
 
 /* client.lua says where it goes: the applications draw over the same place. */
 #phone {
   position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); padding: var(--edge);
-  background: #20262b; border-radius: 4.4vh; box-shadow: 0 0 0 .2vh #59646c, 0 1.6vh 4vh rgba(0, 0, 0, .45);
+  background: #17121d; border-radius: 4.4vh; box-shadow: 0 0 0 .2vh #554a60, 0 1.6vh 4vh rgb(0 0 0 / .45);
 }
 #phone.arrives { animation: arrives .26s cubic-bezier(.2, .8, .3, 1); }
 #phone.glass { border-radius: 0; box-shadow: none; animation: none; }
 .glass #screen { border-radius: 0; }
 @keyframes arrives { from { transform: translateY(calc(var(--height) * .35)); opacity: 0; } }
 
-/* The wallpaper is the sky of the game at this hour. app.js mixes the two colours. */
-#screen { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 3.4vh; background: linear-gradient(var(--high), var(--low)); }
-#bar { flex: none; height: var(--bar); padding: 0 2.6vh; display: flex; align-items: center; font-size: 1.5vh; font-weight: 600; }
+/* The wallpaper is the city, with the light of the hour of the game: app.js mixes the two colours, and says how much of the night there is. */
+#screen { position: relative; isolation: isolate; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 3.4vh; }
+#screen::before, #screen::after { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(var(--high), var(--low) 62%, #1a1424 96%), url("dusk.webp") center / cover; background-blend-mode: soft-light; }
+#screen::after { z-index: -1; background: linear-gradient(transparent 60%, rgb(20 14 30 / .55)), url("night.webp") center / cover; opacity: var(--night); }
+.inside #screen::before, .inside #screen::after { display: none; }
+#bar { flex: none; height: var(--bar); padding: 0 1.8vh; display: flex; align-items: center; font-size: 1.6vh; font-weight: 700; }
 .inside #bar { background: var(--behind); }
 
-#home { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 2.6vh 2.2vh 1.4vh; }
+#home { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .6vh 1.8vh 0; }
 .inside #home { visibility: hidden; }
-#clock { font-size: 12.5vh; font-weight: 300; font-stretch: 75%; line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-#empty { margin-top: 3vh; max-width: 24vh; font-size: 1.9vh; }
+#clock { font-size: 11.5vh; font-weight: 800; font-stretch: 75%; line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+#empty { margin-top: 2vh; max-width: 26vh; font-size: 2.2vh; text-wrap: balance; }
 
-#icons { list-style: none; margin: auto -1vh 0; padding: .8vh 1vh 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vh 1vh; overflow-y: auto; }
-#icons button { position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.35vh; cursor: pointer; }
+#icons { list-style: none; margin: auto -.8vh 0; padding: 1vh .8vh .6vh; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.8vh .6vh; overflow-y: auto; scrollbar-width: none; }
+#icons button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.5vh; font-weight: 500; cursor: pointer; outline: none; }
 #icons span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#icons svg { display: block; width: 6.2vh; height: 6.2vh; margin: 0 auto .7vh; padding: 1.35vh; border-radius: 1.5vh; background: var(--color); fill: currentColor; }
-#icons b { position: absolute; top: -.6vh; left: calc(50% + 1.5vh); min-width: 2.2vh; padding: .1vh .5vh; border-radius: 1.1vh; background: #e23b4e; font-size: 1.4vh; font-weight: 600; text-align: center; }
-#icons button:hover svg { filter: brightness(1.18); }
-#icons button:active svg { transform: scale(.93); }
+#icons svg { display: block; width: 6.4vh; height: 6.4vh; margin: 0 auto .7vh; padding: 1.4vh; border-radius: 1.6vh; background: linear-gradient(rgb(255 255 255 / .2), transparent) var(--color); fill: currentColor; transition: transform .12s ease-out; }
+#icons b { position: absolute; z-index: 1; top: -.6vh; left: calc(50% + 1.6vh); min-width: 2.3vh; padding: 0 .5vh; border-radius: 1.15vh; background: #fff; color: #20172a; font-size: 1.5vh; font-weight: 700; line-height: 2.3vh; text-align: center; }
+#icons .on svg { transform: scale(1.06); box-shadow: 0 0 0 .35vh rgb(20 14 30 / .55), 0 0 0 .75vh #fff; }
+#icons button:active svg { transform: scale(.96); }
+/* In the phone of the game only the name of the chosen one is written, under all of them. */
+#name { display: none; height: 4.4vh; font-size: 2.6vh; font-weight: 700; font-stretch: 78%; line-height: 4.4vh; text-transform: uppercase; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glass #name { display: block; }
+.glass #icons span { display: none; }
+.glass #icons svg { width: 6.8vh; height: 6.8vh; margin-bottom: 0; }
 
-#close { align-self: center; width: 13vh; height: 2.4vh; margin-top: 2.2vh; border: 0; background: none; cursor: pointer; }
-#close::before { content: ""; display: block; height: .5vh; border-radius: 1vh; background: rgba(255, 255, 255, .75); }
+#keys { flex: none; height: 3.8vh; display: flex; align-items: center; justify-content: flex-end; gap: 1.6vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; }
+#keys:empty { display: none; }
+#keys kbd { display: inline-block; min-width: 2.3vh; margin-left: .7vh; padding: 0 .5vh; border-radius: .5vh; background: #fff; color: #20172a; font: inherit; line-height: 2.3vh; text-align: center; }
+#close { align-self: center; width: 13vh; height: 3.4vh; margin-top: 1vh; border: 0; background: none; cursor: pointer; }
+#keys:not(:empty) + #close { display: none; }
+#close::before { content: ""; display: block; height: .5vh; border-radius: 1vh; background: rgb(255 255 255 / .75); }
 #close:hover::before { background: #fff; }
-button:focus-visible { outline: .25vh solid #fff; outline-offset: .4vh; border-radius: 1vh; }
-@media (prefers-reduced-motion: reduce) { #phone.arrives { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #phone.arrives { animation: none; } #icons svg { transition: none; } }

@@ -1,45 +1,52 @@
-# Scarlett Server v2.16.1
+# Scarlett Server v2.17.0
 
-Los recursos se pueden escribir también en JavaScript, y el servidor crea uno por ti para empezar. Úsalo con Scarlett Launcher v2.11.1.
+El móvil se maneja como el del juego, con un aspecto nuevo, y todos los servidores tienen pantalla de carga. Úsalo con Scarlett Launcher v2.12.0.
 
 ## Nuevo
 
-- **Crea tu recurso con una orden.** `/resource new page mi-tienda` hace la carpeta, la arranca y te dice cómo abrirla en el juego. Hay tres plantillas: `empty`, lo mínimo; `page`, una página con su tecla; y `phone`, una aplicación del móvil. Al guardar un archivo, el recurso se reinicia solo.
-- **JavaScript en los recursos**, en el servidor y en el juego de cada jugador. Un recurso puede tener archivos en Lua y en JavaScript a la vez. Añade `js` al final de la orden para crear la plantilla en JavaScript: `/resource new page mi-tienda js`.
-- **La guía para crear recursos** explica las plantillas y las diferencias entre los dos lenguajes: [docs/RECURSOS.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/RECURSOS.md).
+- **Puedes andar con nuestras aplicaciones abiertas.** También saltar y mover la cámara. Se usan con las teclas del móvil: flechas para moverte, Intro para elegir y R para volver, o la cruceta, A y B. Al pie pone qué hace cada una, con las teclas que tengas en el runner.
+- **Aspecto nuevo** en Apps, Banco, Contactos, Mensajes, Grupo, Carreras y Garaje: la letra, los menús y la forma de marcar lo elegido siguen el estilo del juego. El fondo del móvil es la ciudad, con la luz de la hora que sea.
+- **Enviar dinero es más corto:** hay botones para sumar 100, 1.000 y 10.000 sin escribir.
+- **Pantalla de carga propia**, `scarlett-loadscreen`. Lleva el nombre y la descripción de tu servidor, cuántos juegan, por dónde va la entrada y consejos. Mientras el jugador entra, sobre la ciudad se hace de noche.
 
 ## Arreglado
 
-- Con el PC muy ocupado, el servidor podía cortar un recurso que no tenía la culpa, y una página se quedaba sin su respuesta. Ahora cuenta lo que trabaja el recurso, no lo que tarda el PC, con un margen corto.
-- Un recurso colgado hacía esperar a quien quería entrar hasta que el servidor lo paraba, y un launcher antiguo se quedaba fuera. Ahora se atiende a quien espera entre corte y corte.
-- Un bot de prueba que fallaba al empezar se quedaba parado sin decirlo. Ahora el registro dice por qué, y lo vuelve a intentar.
+- En Mensajes, algunas respuestas rápidas no se podían alcanzar.
+- En el Banco, el sello de "Enviado" tapaba la cantidad.
 
 ## Lo que tienes que saber
 
-- No es Node.js: un recurso que necesite módulos de npm, archivos del disco o abrir conexiones por su cuenta no funciona, y el registro lo dice.
-- Un jugador con un launcher anterior a la v2.11.0 no puede ejecutar los archivos `.js` de su lado. El resto del recurso le funciona, y la consola del servidor avisa.
+- **Mientras escribes, el personaje se para**, porque todo el teclado es de la página. Con Intro o Escape dejas de escribir y vuelve a andar.
+- Con un launcher anterior, el móvil sigue con el ratón.
+- Si un recurso tuyo ya trae pantalla de carga, se usa la tuya. Para cambiar la nuestra, copia `base-resources/scarlett-loadscreen` a `resources` y edita su `config.js`: título, textos, imágenes, color, consejos y enlaces.
+- Garaje, Grupo y Carreras se actualizan solos si los instalaste desde el Bazar.
+
+## Para quien hace recursos
+
+- `AddApp` acepta `keys = true`: tu página se usa con las flechas y el jugador puede andar. Sin eso, tiene su cursor como hasta ahora. Está en [docs/RECURSOS.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/RECURSOS.md).
+- El kit tiene un archivo más, `html/kit.woff2`, y tres colores principales: `--tint`, `--ground` y `--accent`.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Apagar JavaScript en todo el servidor | `/js off` |
-| Volver a encenderlo | `/js on` |
-| Parar un solo recurso | `/resource stop <nombre>` |
+| Volver al ratón dentro del móvil | `setr scarlett_phone_walk off` |
+| Quitar la pantalla de carga | `/base scarlett-loadscreen off` |
+| Abrir las aplicaciones en la esquina de la pantalla | `setr scarlett_phone icons` |
 
 ## English
 
-- `/resource new page my-shop` makes a resource that already works: an empty one, one with a page, or an application of the phone. Saving a file starts it again by itself.
-- Resources may be written in JavaScript too, on the server and in the game of each player, and may mix it with Lua.
-- It is not Node.js: there are no npm modules, and no access to the disk or the network. `/js off` turns it off.
-- The guide to make resources explains the templates and the differences between the two languages.
-- Players need Scarlett Launcher v2.11.1 for the JavaScript of their side. It has not been played in GTA VI yet.
+- You can walk, jump and look around with our phone applications open, and use them with the keys of the phone: arrows, Enter, and R to go back.
+- New look for Apps, Bank, Contacts, Messages, Group, Races and Garage, close to the menus of the game.
+- Every server has a loading screen with its name, how far you are and some tips, while the night falls over the city. Yours is used instead if you have one.
+- `setr scarlett_phone_walk off` goes back to the mouse, and `/base scarlett-loadscreen off` removes the loading screen.
+- Players need Scarlett Launcher v2.12.0 to walk with an application open. It has not been played in GTA VI yet.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 798 de 798 |
-| ESX y QBCore otra vez con el motor nuevo | Sí, 18 pasos de 18 en cada uno, instalados desde GitHub, con el servidor real y un juego simulado |
+| Tests automáticos | Sí, 799 de 799 |
+| Teclas de cada aplicación, en un navegador | Sí, 42 comprobaciones |
 | Jugado en GTA VI | Pendiente |

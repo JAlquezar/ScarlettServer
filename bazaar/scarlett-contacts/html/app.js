@@ -9,12 +9,12 @@ const isBlocked = (s, number) => s.blocked.includes(number);
 // ---- contacts ----
 views.contacts = s => {
   const known = p => s.contacts.some(c => same(c, p)), near = s.people.filter(p => p.near && !known(p)), others = s.people.filter(p => !p.near && !known(p));
-  const line = p => row({ title: nameOf(p), sub: p.here || p.here === undefined ? phone(p.number) : phone(p.number), side: p.here && s.contacts.includes(p) ? make('i', 'here') : null, press: () => go('contact', { number: p.number, name: p.name }), key: 'to ' + p.number });
+  const line = p => row({ title: nameOf(p), sub: phone(p.number), face: nameOf(p), side: p.here && s.contacts.includes(p) ? make('i', 'here') : null, press: () => go('contact', { number: p.number, name: p.name }), key: 'to ' + p.number });
   return {
     title: say('contacts'),
     action: press(say('add'), () => { forget('name', 'number'); go('edit', {}); }, { key: 'add' }),
     body: [
-      make('p', 'mine', make('small', '', say('my_number')), make('strong', 'big', phone(s.number))),
+      make('p', 'my', make('small', '', say('my_number')), make('strong', 'big', phone(s.number))),
       s.messages && buttons(press(say('share'), () => order('share'), { key: 'share' })),
       s.contacts.map(line),
       near.length ? [part(say('near')), ...near.map(line)] : [],
@@ -29,9 +29,8 @@ views.contact = (s, about) => {
   return {
     title: '',
     body: [
-      make('p', 'who big', nameOf(who)),
-      note(phone(about.number)),
-      blocked ? note(say('is_blocked')) : (who.here ?? s.people.some(p => same(p, about))) && note(say('here_now')),
+      make('div', 'card', face(nameOf(who)), make('p', 'who', nameOf(who)), note(phone(about.number))),
+      blocked ? make('p', 'state', say('is_blocked')) : (who.here ?? s.people.some(p => same(p, about))) && make('p', 'state', make('i', 'here'), say('here_now')),
       buttons(
         s.messages && press(say('write'), () => go('chat', about), { main: true, key: 'write' }),
         s.bank && press(say('pay'), () => leave('bank', { to: about.number, name: nameOf(who) }), { key: 'pay' }),
@@ -47,11 +46,10 @@ views.contact = (s, about) => {
 
 views.edit = (s, about) => {
   const number = about.number ?? written('number'), save = () => { if (number && written('name') && !app.waiting) order('keep', { number, name: written('name') }); };
-  const name = field('name', { label: say('name'), hint: say('name_hint'), value: about.name ?? '', max: 32, enter: save });
-  name.querySelector('input').dataset.first = '';
+  const name = field('name', { label: say('name'), hint: say('name_hint'), value: about.name ?? '', max: 32, first: true });
   return {
     title: say(about.number ? 'edit' : 'new_contact'),
-    body: [name, about.number ? make('p', 'fixed', make('small', '', say('number')), make('strong', '', phone(about.number))) : field('number', { label: say('number'), hint: say('number_hint'), max: 12, digits: true, enter: save })],
+    body: [name, about.number ? make('p', 'fixed', make('small', '', say('number')), make('strong', '', phone(about.number))) : field('number', { label: say('number'), hint: say('number_hint'), max: 12, digits: true })],
     foot: [buttons(press(say('save'), save, { main: true, off: !number || !written('name') }))],
   };
 };
@@ -64,14 +62,14 @@ views.chats = s => ({
   action: press(say('new_chat'), () => { forget('to'); go('write_to'); }, { key: 'new' }),
   body: [
     s.logged && note(say('logged')),
-    s.chats.length ? s.chats.map(c => row({ title: nameOf(c), sub: summary(c), side: make('span', 'time', when(c.t)), dot: c.unread, press: () => go('chat', { number: c.number }), key: 'chat ' + c.number })) : empty(say('no_chats')),
+    s.chats.length ? s.chats.map(c => row({ title: nameOf(c), sub: summary(c), face: nameOf(c), side: make('span', 'time', when(c.t)), dot: c.unread, press: () => go('chat', { number: c.number }), key: 'chat ' + c.number })) : empty(say('no_chats')),
   ],
 });
 
 views.write_to = s => {
   const number = written('to'), open = to => go('chat', { number: to });
   const others = s.people.filter(p => !s.contacts.some(c => same(c, p)));
-  const line = p => row({ title: nameOf(p), sub: phone(p.number), press: () => open(p.number), key: 'to ' + p.number });
+  const line = p => row({ title: nameOf(p), sub: phone(p.number), face: nameOf(p), press: () => open(p.number), key: 'to ' + p.number });
   return {
     title: say('write_to'),
     body: [
@@ -85,8 +83,8 @@ views.write_to = s => {
 
 function bubble(s, m, before) {
   const pause = !before || m.t - before.t > 600, side = m.mine ? 'mine' : 'theirs';
-  const said = m.k === 'place' ? make('div', `said ${side} card`, make('span', '', say('a_place')), !m.mine && press(say('on_map'), () => quietly('mark', { number: here().about.number, i: m.i }), { key: 'map ' + m.i }))
-    : m.k === 'card' ? make('div', `said ${side} card`, make('small', '', say(m.mine ? 'my_number' : 'gives_number')), make('strong', '', m.name ?? ''), make('span', '', phone(m.mine ? s.number : here().about.number)),
+  const said = m.k === 'place' ? make('div', `said ${side} gives`, make('span', '', say('a_place')), !m.mine && press(say('on_map'), () => quietly('mark', { number: here().about.number, i: m.i }), { key: 'map ' + m.i }))
+    : m.k === 'card' ? make('div', `said ${side} gives`, make('small', '', say(m.mine ? 'my_number' : 'gives_number')), make('strong', '', m.name ?? ''), make('span', '', phone(m.mine ? s.number : here().about.number)),
       !m.mine && (inBook(s, here().about.number) ? make('small', '', say('in_contacts')) : press(say('add_them'), () => order('keep', { number: here().about.number, name: m.name ?? phone(here().about.number) }), { key: 'add ' + m.i })))
     : make('p', `said ${side}`, m.x);
   return [pause && make('p', 'pause', when(m.t)), said];
@@ -95,8 +93,7 @@ function bubble(s, m, before) {
 views.chat = (s, about) => {
   const chat = s.chat?.number === about.number ? s.chat : null, who = inBook(s, about.number) ?? s.people.find(p => same(p, about)) ?? { number: about.number };
   const send = text => { if (text && !app.waiting) { order('send', { to: about.number, text }); write('text', ''); } };
-  const text = field('text', { hint: say('text_hint'), max: s.longest, enter: () => send(written('text')) });
-  text.querySelector('input').dataset.first = '';
+  const text = field('text', { hint: say('text_hint'), max: s.longest, first: true, enter: () => send(written('text')) });
   return {
     title: nameOf(who), atEnd: true,
     action: press('\u22ee', () => go('about', about), { key: 'about' }),

@@ -1,10 +1,12 @@
 -- Scarlett Phone (Apache-2.0). It draws the phone and its icons. What each icon does belongs to the resource that added it.
 --
 -- For the resources, all of it on the side of the player:
---   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, order, event })   an icon, here and in the phone of the game
+--   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, order, keys, event })   an icon, here and in the phone of the game
 --                                                                 picture: its drawing in the one of the game. Without it, one that goes
 --                                                                 with its icon. order: the lower ones go first, and without it, at the
---                                                                 end. Returns whether it was added
+--                                                                 end. keys: true if your page can be used with the arrows and Enter:
+--                                                                 then the player can walk while it is open in the phone of the game.
+--                                                                 Without it, it has a cursor. Returns whether it was added
 --   exports['scarlett-phone']:Dot(id, many)                               how many new things there are in it: a number, or 0 for none
 --   exports['scarlett-phone']:Open(id, about)                             from an application, another one. False if there is no such one
 --   exports['scarlett-phone']:RemoveApp(id)
@@ -13,10 +15,14 @@
 --   event 'scarlett-phone:ready'     the phone has just started: add your icon now
 --   event of the application         somebody touched the icon. It receives where to draw: { right, bottom, width, height, round }, in vh,
 --                                    and what Open was told, if it was opened from another application.
+--                                    keys = { back = 'R', pick = 'ENTER' } is also there if it is used while the player walks: these are
+--                                    the names of the keys, to write them. Your page receives the arrows, Enter, and Escape for back, and
+--                                    nothing else. While the player writes in a field, all the keyboard
 --                                    It is the same when it was touched in the phone of the game: what is drawn there is seen in its screen
 --   event 'scarlett-phone:closed'    the phone went away by itself, with the id of the application that was on it
 local HOME = nil
-local apps = {}           -- as they are seen: { id, label, icon, color, bar, picture, order, event or command, owner, dot }
+local game = Config.game or {}
+local apps = {}           -- as they are seen: { id, label, icon, color, bar, picture, order, keys, event or command, owner, dot }
 local shown = false       -- whether the phone is on the screen
 local inside = HOME       -- the application that is on it
 local alone = false       -- it was touched in the phone of the game, and there it goes back
@@ -30,9 +36,20 @@ local frame = { right = Config.right, bottom = Config.bottom, height = Config.he
 -- The same for the phone of the game: no edge, because it has its own, and the shape of its screen, 9 x 16, so that nothing is stretched.
 local glass = { right = 4, bottom = 4, height = 34 * 16 / 9, width = 34, edge = 0, bar = 3.2, round = 0 }
 
-local function hole()
+-- In the phone of the game it is used as that phone: with its keys, and walking. 'setr scarlett_phone_walk off' in the server goes back to the
+-- cursor. An old launcher does not know how to do it.
+local function walks(app)
+    return inGame and (app == nil or app.keys) and ScarlettPhoneKeys ~= nil and GetConvar('scarlett_phone_walk', 'on') ~= 'off'
+end
+local function keys(app)
+    if not walks(app) then return end
+    local back, pick = ScarlettPhoneKeys()
+    return { back = back, pick = pick }
+end
+
+local function hole(app)
     local f = inGame and glass or frame
-    return { right = f.right + f.edge, bottom = f.bottom + f.edge, width = f.width - 2 * f.edge, height = f.height - 2 * f.edge - f.bar, round = f.round }
+    return { right = f.right + f.edge, bottom = f.bottom + f.edge, width = f.width - 2 * f.edge, height = f.height - 2 * f.edge - f.bar, round = f.round, keys = keys(app) }
 end
 
 local function find(id) for i, app in ipairs(apps) do if app.id == id then return i, app end end end
@@ -45,8 +62,21 @@ local function paint()
     SendNUIMessage({
         type = 'phone', shown = shown, inside = inside ~= HOME, icons = icons, words = words, language = language,
         frame = inGame and glass or frame, glass = inGame,
-        bar = app and app.bar, hour = GetClockHours(), minute = GetClockMinutes(),
+        keys = keys(), bar = app and app.bar, hour = GetClockHours(), minute = GetClockMinutes(),
     })
+end
+
+-- What is drawn in that place of the screen is seen in the phone of the game, if the launcher can do it.
+local why  -- the last reason that was told
+local function enter(app)
+    if game.inside == false or not ScarlettPhoneGlass then return end
+    inGame = true
+    local done, reason = ScarlettPhoneGlass(glass.right, glass.bottom, glass.width, glass.height, walks(app))
+    inGame = done
+    if not done and reason ~= why then
+        why = reason
+        print(('the page is on the screen, and not in the phone of the game: %s'):format(reason))
+    end
 end
 
 local function close()
@@ -63,6 +93,7 @@ local function home()
     if not shown then return end
     if alone then return close() end
     inside = HOME
+    if inGame then enter() end  -- the application may have asked for the cursor
     SetNuiFocus(true, true)
     paint()
 end
@@ -84,9 +115,10 @@ local function start(app, about)
         return ExecuteCommand(app.command)
     end
     inside = app.id
+    if inGame then enter(app) end
     SetNuiFocus(false, false)  -- the keyboard and the mouse are for the page of the application now
     paint()
-    TriggerEvent(app.event, hole(), about)
+    TriggerEvent(app.event, hole(app), about)
 end
 
 local function touch(id)
@@ -109,7 +141,6 @@ end
 -- Our icons come with its own the next time that it is taken out. What the player touches there is opened in its screen. If the launcher
 -- cannot do it, it is opened on this one.
 local MORE = 'scarlett-phone:more'
-local game = Config.game or {}
 local placed = {}  -- the icons that it has of ours
 
 -- The drawings of the applications of the game, for the icons of html/app.js that go with them. The rest have the one of its settings.
@@ -119,17 +150,6 @@ local DRAWINGS = {
     group = 0xF697BDD61881D527, house = 0x60DED01BD56F4A89, sun = 0x45259314ED0862B0, news = 0x7B83E24910C3369E, camera = 0xC25D6A6B7CA1E49F,
     photos = 0xFBC21C2FEC307055, sport = 0x69DAF42E4BEC0869, gear = 0x6FC7906F07CE87BA,
 }
-
-local why  -- the last reason that was told
-local function enter()
-    if game.inside == false or not ScarlettPhoneGlass then return false end
-    local done, reason = ScarlettPhoneGlass(glass.right, glass.bottom, glass.width, glass.height)
-    if not done and reason ~= why then
-        why = reason
-        print(('the page is on the screen, and not in the phone of the game: %s'):format(reason))
-    end
-    return done
-end
 
 -- It takes 40 bytes, and reads orders between some signs.
 local function short(label)
@@ -176,13 +196,13 @@ end)
 AddEventHandler('scarlett-phone:touched', function(id)
     if shown or IsNuiFocused() then return end
     if id == MORE then
-        inGame = enter()
+        inGame = true
         return open()
     end
     local _, app = find(id)
     if not app then return end
     if app.event then
-        inGame = enter()
+        inGame = true
         appear()
         alone = true
     end
@@ -215,7 +235,7 @@ local function add(app, owner)
     table.insert(apps, at and before.order == order and at or last + 1, {
         id = app.id, label = app.label, icon = text(app.icon) or 'square', color = text(app.color) or '#5B6770',
         bar = text(app.bar) or '#20262B', picture = app.picture or DRAWINGS[app.icon], event = app.event, command = app.command, owner = owner,
-        order = order, dot = before and before.dot or 0,
+        order = order, keys = app.keys == true, dot = before and before.dot or 0,
     })
     if owner ~= GetCurrentResourceName() then dropShortcuts(owner) end
     place()

@@ -31,6 +31,7 @@ function skyAt(hour) {
   const mix = (a, b) => 'rgb(' + [16, 8, 0].map(bit => Math.round((a >> bit & 255) * (1 - part) + (b >> bit & 255) * part)).join(' ') + ')';
   return [mix(high1, high2), mix(low1, low2)];
 }
+const nightAt = hour => Math.min(1, Math.max(0, hour < 12 ? (7 - hour) / 2 : (hour - 19) / 2));  // how much of the picture of the night is seen
 
 // A call to the script of this resource: the callback with the same name of RegisterNUICallback.
 const tell = (name, data = {}) => fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: JSON.stringify(data) }).catch(() => {});
@@ -50,12 +51,31 @@ function iconOf(app) {
     button.append(dot);
   }
   button.append(svg, name);
+  button.tabIndex = -1;
   button.addEventListener('click', () => tell('touch', { id: app.id }));
+  button.addEventListener('pointermove', () => { if (chosen !== app.id) { chosen = app.id; choose(); } });
   item.append(button);
   return item;
 }
 
-let drawn = '';
+const keyOf = ([what, key]) => {
+  const hint = document.createElement('span'), cap = document.createElement('kbd');
+  cap.textContent = /^enter$/i.test(key) ? '\u21b5' : key;
+  hint.append(what, cap);
+  return hint;
+};
+
+// One icon is always chosen, as in the phone of the game: the arrows choose another, and Enter opens it.
+let icons = [], chosen = null, drawn = '';
+const buttons = () => [...at('icons').querySelectorAll('button')];
+function choose() {
+  const now = Math.max(0, icons.findIndex(app => app.id === chosen));
+  chosen = icons[now]?.id ?? null;
+  buttons().forEach((button, i) => button.classList.toggle('on', i === now));
+  buttons()[now]?.scrollIntoView({ block: 'nearest' });
+  at('name').textContent = icons[now]?.label ?? '';
+}
+
 function draw(m) {
   const arrives = m.shown && phone.hidden;
   phone.hidden = !m.shown;
@@ -65,6 +85,7 @@ function draw(m) {
   const [high, low] = skyAt(m.hour + m.minute / 60);
   phone.style.setProperty('--high', high);
   phone.style.setProperty('--low', low);
+  phone.style.setProperty('--night', nightAt(m.hour + m.minute / 60));
   phone.classList.toggle('inside', m.inside);
   phone.classList.toggle('glass', Boolean(m.glass));  // in the screen of the phone of the game, that has its own edge
   phone.style.setProperty('--behind', m.bar ?? '');
@@ -76,24 +97,32 @@ function draw(m) {
   at('empty').hidden = m.icons.length > 0;
   at('close').setAttribute('aria-label', m.words.close);
   // The clock comes every two seconds: the icons are made again only if they changed, so that a button does not vanish under the cursor.
-  const icons = JSON.stringify(m.icons);
-  if (icons !== drawn) { drawn = icons; at('icons').replaceChildren(...m.icons.map(iconOf)); }
-  if (arrives) at('icons').querySelector('button')?.focus({ focusVisible: false });
+  const all = JSON.stringify([m.icons, m.keys, m.language]);
+  if (arrives) chosen = null;
+  if (all === drawn && !arrives) return;
+  drawn = all;
+  icons = m.icons;
+  at('icons').replaceChildren(...icons.map(iconOf));
+  at('keys').replaceChildren(...(m.keys ? [icons.length && [m.words.open, m.keys.pick], [m.words.back, m.keys.back]].filter(Boolean).map(keyOf) : []));
+  choose();
 }
 
 addEventListener('message', ({ data }) => { if (data?.type === 'phone') draw(data); });
 at('close').addEventListener('click', () => tell('close'));
-// The arrows go from icon to icon, and Enter opens it: this is also how the gamepad does it. The first one only shows where it is.
-let steering = false;
-addEventListener('pointermove', () => { steering = false; });
+addEventListener('mousedown', e => e.preventDefault());  // no button has the keys for itself
+// The gamepad arrives as these same keys. R goes back, as in the phone of the game.
 addEventListener('keydown', e => {
-  if (phone.hidden) return;
-  if (e.key === 'Escape') return tell('close');
-  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key], all = [...at('icons').querySelectorAll('button')], now = all.indexOf(document.activeElement);
-  if (!step || !all.length) return;
+  if (phone.hidden || phone.classList.contains('inside')) return;
+  if (['Escape', 'Backspace', 'r', 'R'].includes(e.key)) return e.repeat || tell('close');
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key], now = icons.findIndex(app => app.id === chosen);
+  if ((!step && e.key !== 'Enter') || now < 0) return;
   e.preventDefault();
-  (now < 0 || !steering ? all[Math.max(0, now)] : all[now + step] ?? all[now]).focus({ focusVisible: true });
-  steering = true;
+  if (!step) return e.repeat || tell('touch', { id: chosen });
+  // The last row may be shorter: down from over its hole goes to its last icon.
+  const to = now + step, row = Math.floor(now / 4), last = icons.length - 1;
+  if (to < 0 || (to > last && (step < 4 || row === Math.floor(last / 4)))) return;
+  chosen = icons[Math.min(to, last)].id;
+  choose();
 });
 
 // Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20, ?inside=1, ?glass=1, ?none=1, ?all=1 and ?lang=es change it.
@@ -102,7 +131,7 @@ if (!window.GetParentResourceName) {
   if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   window.GetParentResourceName = () => 'scarlett-phone';
   draw({
-    shown: true, inside: ask.has('inside'), bar: '#123139', hour, minute: 24, language: es ? 'es' : 'en', words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone' },
+    shown: true, inside: ask.has('inside'), bar: '#1f7a5c', keys: ask.has('glass') ? { back: 'R', pick: 'ENTER' } : undefined, hour, minute: 24, language: es ? 'es' : 'en', words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone', open: es ? 'Abrir' : 'Open', back: es ? 'Atrás' : 'Back' },
     glass: ask.has('glass'),
     frame: ask.has('glass') ? { right: 4, bottom: 4, height: 60.44, width: 34, edge: 0, bar: 3.2 } : { right: 4, bottom: 4, height: 76, width: 36.48, edge: 1.1, bar: 3.6 },
     icons: ask.has('none') ? [] : ask.has('all') ? Object.keys(ICONS).map((icon, i) => ({ id: icon, label: icon, icon, color: ['#3E7D5A', '#6A5BB5', '#C93A4B', '#A87C12'][i % 4], dot: i % 5 ? 0 : i * 11 })) : [

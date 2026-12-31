@@ -2,7 +2,7 @@
 PageTexts = {
     en = {
         app = 'Garage',
-        shop = 'Shop', cars = 'My cars {0}/{1}', money = 'Cash {0}, bank {1}', close = 'Close', home = 'Back to the phone',
+        shop = 'Shop', cars = 'My cars {0}/{1}', money = 'Cash {0}, bank {1}', close = 'Close', home = 'Back to the phone', choose = 'Choose', back = 'Back',
         buy = 'Buy for {0}', left = 'You keep {0}', short = 'You are {0} short', full = 'Your garage is full: {0} cars',
         out = 'Take out', store = 'Put away', lock = 'Lock', unlock = 'Unlock', find = 'Find', sell = 'Sell for {0}', sell_sure = 'Yes, sell for {0}',
         outside = 'Outside', inside = 'In the garage', one_out = 'In the garage. Put away the one outside before you take this one',
@@ -11,7 +11,7 @@ PageTexts = {
     },
     es = {
         app = 'Garaje',
-        shop = 'Tienda', cars = 'Mis coches {0}/{1}', money = 'Efectivo {0}, banco {1}', close = 'Cerrar', home = 'Volver al móvil',
+        shop = 'Tienda', cars = 'Mis coches {0}/{1}', money = 'Efectivo {0}, banco {1}', close = 'Cerrar', home = 'Volver al móvil', choose = 'Elegir', back = 'Atrás',
         buy = 'Comprar por {0}', left = 'Te quedan {0}', short = 'Te faltan {0}', full = 'Tu garaje está lleno: {0} coches',
         out = 'Sacar', store = 'Guardar', lock = 'Cerrar', unlock = 'Abrir', find = 'Buscar', sell = 'Vender por {0}', sell_sure = 'Sí, vender por {0}',
         outside = 'Fuera', inside = 'En el garaje', one_out = 'En el garaje. Guarda el que tienes fuera antes de sacar este',

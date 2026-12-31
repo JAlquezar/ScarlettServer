@@ -27,7 +27,7 @@ public sealed class ResourceTemplatesTests
     [InlineData("phone", false)]
     public void Files_AreAllInTheManifest_AndKeepNothingOfTheExample(string kind, bool js)
     {
-        IReadOnlyDictionary<string, string> files = ResourceTemplates.Files(kind, "taxi", js);
+        Dictionary<string, string> files = ResourceTemplates.Files(kind, "taxi", js).ToDictionary(f => f.Key, f => System.Text.Encoding.UTF8.GetString(f.Value), StringComparer.Ordinal);
         ParsedResourceManifest m = ManifestParser.ParseFxManifest(files["fxmanifest.lua"], "taxi");
         Assert.Empty(m.Problems);
         Assert.Equal("taxi", m.Name);
@@ -36,7 +36,7 @@ public sealed class ResourceTemplatesTests
         // preview.js is for the browser, and the players must not receive it.
         Assert.Equal(files.Keys.Where(f => f is not ("fxmanifest.lua" or "html/preview.js")).Order(StringComparer.Ordinal), named.Distinct().Order(StringComparer.Ordinal));
         Assert.All(files, f => Assert.DoesNotContain("my-resource", f.Value));
-        Assert.All(files, f => Assert.False(f.Value.Contains('\r'), f.Key));
+        Assert.All(files.Where(f => !f.Key.EndsWith(".woff2", StringComparison.Ordinal)), f => Assert.False(f.Value.Contains('\r'), f.Key));
         string end = js ? ".js" : ".lua";
         Assert.All(m.SharedScripts.Concat(m.ServerScripts).Concat(m.ClientScripts), s => Assert.EndsWith(end, s));
         // What it calls exists, in its side.

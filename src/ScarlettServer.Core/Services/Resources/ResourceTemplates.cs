@@ -10,7 +10,7 @@ namespace ScarlettServer.Services.Resources;
 public static partial class ResourceTemplates
 {
     private const string Prefix = "templates/", Placeholder = "my-resource", Kit = "official/scarlett-bank/";
-    private static readonly string[] KitFiles = ["kit.lua", "kit_server.lua", "html/kit.js", "html/kit.css"];
+    private static readonly string[] KitFiles = ["kit.lua", "kit_server.lua", "html/kit.js", "html/kit.css", "html/kit.woff2"];
 
     public static IReadOnlyList<string> Kinds { get; } = ["empty", "page", "phone"];
     /// <summary>The ones that can also be written in JavaScript.</summary>
@@ -21,21 +21,23 @@ public static partial class ResourceTemplates
     private static partial Regex GoodName();
 
     /// <summary>The files of a kind, by their place in the resource.</summary>
-    public static IReadOnlyDictionary<string, string> Files(string kind, string name, bool js)
+    public static IReadOnlyDictionary<string, byte[]> Files(string kind, string name, bool js)
     {
         Assembly here = Assembly.GetExecutingAssembly();
         var all = here.GetManifestResourceNames().ToDictionary(n => n.Replace('\\', '/'), StringComparer.Ordinal);
         string[] from = kind == "phone" ? [$"{Prefix}phone/"] : [$"{Prefix}{kind}/both/", $"{Prefix}{kind}/{(js ? "js" : "lua")}/"];
-        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (string folder in from)
-            foreach ((string path, string resource) in all.Where(n => n.Key.StartsWith(folder, StringComparison.Ordinal))) files[path[folder.Length..]] = Text(resource).Replace(Placeholder, name);
-        if (kind == "phone") foreach (string file in KitFiles) files[file] = Text(all[Kit + file]);
+            foreach ((string path, string resource) in all.Where(n => n.Key.StartsWith(folder, StringComparison.Ordinal))) files[path[folder.Length..]] = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Bytes(resource)).Replace(Placeholder, name));
+        if (kind == "phone") foreach (string file in KitFiles) files[file] = Bytes(all[Kit + file]);
         return files;
 
-        string Text(string resource)
+        byte[] Bytes(string resource)
         {
-            using var reader = new StreamReader(here.GetManifestResourceStream(resource)!, Encoding.UTF8);
-            return reader.ReadToEnd();
+            using Stream from = here.GetManifestResourceStream(resource)!;
+            byte[] content = new byte[from.Length];
+            from.ReadExactly(content);
+            return content;
         }
     }
 
@@ -52,11 +54,11 @@ public static partial class ResourceTemplates
         try
         {
             if (Directory.Exists(making)) Directory.Delete(making, recursive: true);
-            foreach ((string path, string text) in Files(kind, name, js))
+            foreach ((string path, byte[] content) in Files(kind, name, js))
             {
                 string file = Path.Combine(making, path);
                 Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                File.WriteAllText(file, text, new UTF8Encoding(false));
+                File.WriteAllBytes(file, content);
             }
             Directory.Move(making, to);
             return null;

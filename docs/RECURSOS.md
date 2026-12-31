@@ -225,7 +225,7 @@ end)
 ```
 
 ```js
-for (const [name, size] of Object.entries(data.place)) document.documentElement.style.setProperty('--' + name, size + 'vh');
+for (const [name, size] of Object.entries(data.place)) if (typeof size === 'number') document.documentElement.style.setProperty('--' + name, size + 'vh');
 ```
 
 ```css
@@ -239,6 +239,7 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 | Quitar tu icono | `exports['scarlett-phone']:RemoveApp('gift')`. Si tu recurso se para, se va solo |
 | Saber que el móvil se ha ido | El evento `scarlett-phone:closed`, con el `id` de la aplicación |
 | Pintar la barra del reloj | `bar = '#123139'` en `AddApp` |
+| Usarla andando, en el móvil del juego | `keys = true` en `AddApp`. Está explicado [más abajo](#andar-con-tu-aplicación-abierta) |
 | Decir que hay algo nuevo | `exports['scarlett-phone']:Dot('gift', 3)`. Con 0 se quita |
 | Abrir otra aplicación | `exports['scarlett-phone']:Open('messages')`. Devuelve si está |
 
@@ -257,6 +258,7 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 | `setr scarlett_phone icons` | Solo los iconos: las páginas se abren en la esquina de la pantalla |
 | `setr scarlett_phone off` | Ese móvil, como lo hizo el juego |
 | `setr scarlett_phone on` | De fábrica |
+| `setr scarlett_phone_walk off` | Las páginas del móvil usan el ratón y el jugador se queda quieto, como antes de la v2.17.0 |
 
 - **Tamaño.** En ese móvil tu página tiene 34 de ancho y unos 57 de alto. Usa letras de 1,6vh o más: el móvil se ve pequeño en la mano.
 - **Si no se puede.** Con un launcher anterior, o si el juego no enseña esa pantalla, la página se abre en la esquina. El registro del jugador dice por qué.
@@ -265,6 +267,15 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 - **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
 - **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, cada nombre de la lista de `icon` lleva el del juego que le pega, y el resto el de los ajustes. Los dibujos propios solo se ven en el móvil de `scarlett-phone`: el juego todavía no los admite en sus iconos.
+
+### Andar con tu aplicación abierta
+
+Desde Scarlett Launcher v2.12.0, el jugador puede andar, saltar y mover la cámara con una aplicación abierta en el móvil del juego, igual que con las del juego. Dilo en `AddApp` con `keys = true`. Las que usan el kit ya lo dicen.
+
+- **Las teclas son las del móvil.** Las flechas o la cruceta mueven, Intro o A elige, y R o B vuelve atrás. Tu página las recibe siempre como `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Enter` y `Escape`, también con mando y si el jugador las tiene cambiadas en el runner. No recibe ninguna otra.
+- **No hay cursor.** Ten siempre algo elegido y que se vea. Sin `keys = true`, tu página tiene su cursor y el jugador se queda quieto.
+- **Escribir.** Mientras el cursor de texto está en un campo, todo el teclado es de la página y el jugador se para. Por eso no pongas el foco en un campo al abrir: espera a que lo elijan con Intro, y quítaselo con Intro o Escape.
+- **Cómo se llaman.** El sitio que recibe tu evento trae `keys = { back = 'R', pick = 'ENTER' }`, con las teclas de ese jugador, para escribirlas al pie. Si no viene, es que hay ratón.
 
 Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del lado del jugador. Empiezan por `Scarlett` porque son nuevas y pueden cambiar:
 
@@ -275,7 +286,8 @@ Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del l
 | `ScarlettPhoneDot(id, sí)` | El punto de que hay algo nuevo |
 | `ScarlettPhoneIcons()` | Los iconos del juego: `{ id, name, picture }`. Vacía hasta que el móvil haya salido una vez |
 | `ScarlettPhoneHide(id, sí)`, `ScarlettPhoneLock(id, sí)` | Un icono del juego se quita, o se queda sin hacer nada |
-| `ScarlettPhoneGlass(derecha, abajo, ancho, alto)` | Lo que tus páginas dibujan en ese sitio, en vh, se ve en la pantalla del móvil. Sin nada, termina; también termina solo al guardarse el móvil. Devuelve `true`, o `false` y por qué. La forma de esa pantalla es 9 x 16 |
+| `ScarlettPhoneGlass(derecha, abajo, ancho, alto, andar)` | Lo que tus páginas dibujan en ese sitio, en vh, se ve en la pantalla del móvil. Con `andar` a `true`, se usa con las teclas del móvil y sin cursor. Sin nada, termina; también termina solo al guardarse el móvil. Devuelve `true`, o `false` y por qué. La forma de esa pantalla es 9 x 16 |
+| `ScarlettPhoneKeys()` | Cómo se llaman las teclas de volver y de elegir de ese jugador |
 | `ScarlettPhoneState()` | Si se puede usar, si está fuera, cuántos iconos de los recursos caben (`nil` hasta que haya salido una vez), y todo en una línea para el registro |
 
 ```lua
@@ -288,18 +300,19 @@ Cuando varios recursos añaden iconos, el primero de cada uno va antes que el se
 
 ## Una aplicación como las del servidor
 
-El banco, los contactos, los mensajes, el grupo y las carreras están hechos con los mismos cuatro archivos. Cópialos de [bazaar/scarlett-bank](../bazaar/scarlett-bank) a tu recurso y tienes el icono, abrir y cerrar, los pedidos al servidor y las piezas para dibujar.
+El banco, los contactos, los mensajes, el grupo y las carreras están hechos con los mismos cinco archivos. Cópialos de [bazaar/scarlett-bank](../bazaar/scarlett-bank) a tu recurso y tienes el icono, abrir y cerrar, los pedidos al servidor y las piezas para dibujar.
 
 | Archivo | Qué hace |
 |---|---|
 | `kit.lua` | El lado del jugador. `PhoneApp({ id, label, icon, color, words })` crea el icono y lleva lo que va entre la página y el servidor |
 | `kit_server.lua` | El lado del servidor. `PhoneOrders(orders, { state })`: una función por cada cosa que se puede pedir, y una que dice cómo está todo para un jugador |
 | `html/kit.js` | La página. `views.home = state => ({ title, body, foot })` es lo que se ve, y `order('buy', { model: 'bmx' })` pide al servidor |
-| `html/kit.css` | Las medidas y las piezas: filas, botones, campos. Los colores los pones en tu archivo |
+| `html/kit.css` | Las medidas y las piezas: filas, botones, campos. En tu archivo pones `--tint`, el color de detrás del título, `--ground`, el del resto, y `--accent`, el que destaca |
+| `html/kit.woff2` | La letra: Roboto, con su licencia abierta (SIL OFL) |
 
 Arriba de cada uno está lo que ofrece. El kit se ocupa de lo que es fácil olvidar: un pedido que llega dos veces se hace una, hay una pausa entre dos órdenes del mismo jugador, nada se escribe como HTML, y se maneja con las flechas, el ratón y el mando.
 
-Abre `html/index.html` del banco en un navegador para verlo con datos de muestra. `?lang=es`, `?view=cheque` y los demás están al final de su `app.js`.
+Abre `html/index.html` del banco en un navegador para verlo con datos de muestra. `?lang=es`, `?view=pay` y los demás están al final de su `app.js`.
 
 ### De quién es el móvil, y su dinero
 
@@ -353,6 +366,25 @@ server.lua  scarlett-garage:order             is it one of the orders? is it tex
 page.lua    SendNUIMessage                    to the page if it is open; if not, to the chat
 app.js      told.notice, told.state           draws it again
 ```
+
+## La pantalla de carga
+
+Todos los servidores traen una: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). Cómo cambiarla está en [bazaar/README.md](../bazaar/README.md). Si haces la tuya, la nuestra se aparta sola.
+
+```lua
+-- fxmanifest.lua
+loadscreen 'html/index.html'
+files { 'html/*' }
+```
+
+| Lo que tienes | Qué es |
+|---|---|
+| `window.nuiHandoverData` | Los datos del servidor, desde el primer momento |
+| Mensaje con `eventName: 'loadProgress'` | `loadFraction`, de 0 a 1 |
+| `loadscreen_manual_shutdown 'yes'` | La cierras tú, con `ShutdownLoadingScreenNui()` en un script de cliente. A los 3 minutos se cierra sola |
+| `loadscreen_cursor 'yes'` | Enseña el ratón, por si hay enlaces |
+
+Sin `loadscreen_manual_shutdown`, se va cuando el jugador ya está en el mundo.
 
 ## Antes de compartirlo
 

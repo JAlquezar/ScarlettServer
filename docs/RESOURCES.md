@@ -225,7 +225,7 @@ end)
 ```
 
 ```js
-for (const [name, size] of Object.entries(data.place)) document.documentElement.style.setProperty('--' + name, size + 'vh');
+for (const [name, size] of Object.entries(data.place)) if (typeof size === 'number') document.documentElement.style.setProperty('--' + name, size + 'vh');
 ```
 
 ```css
@@ -239,6 +239,7 @@ main { position: fixed; right: var(--right); bottom: var(--bottom); width: var(-
 | Take your icon off | `exports['scarlett-phone']:RemoveApp('gift')`. If your resource stops, it goes by itself |
 | Know that the phone went away | The event `scarlett-phone:closed`, with the `id` of the application |
 | Paint the bar of the clock | `bar = '#123139'` in `AddApp` |
+| Using it while they walk, in the phone of the game | `keys = true` in `AddApp`. It is explained [below](#walking-with-your-application-open) |
 | Say that there is something new | `exports['scarlett-phone']:Dot('gift', 3)`. With 0 it goes away |
 | Open another application | `exports['scarlett-phone']:Open('messages')`. It returns whether it is there |
 
@@ -257,6 +258,7 @@ This part is new and has not been checked in many games yet. In the console of t
 | `setr scarlett_phone icons` | Only the icons: the pages open on a corner of the screen |
 | `setr scarlett_phone off` | That phone, as the game made it |
 | `setr scarlett_phone on` | As it comes |
+| `setr scarlett_phone_walk off` | The pages of the phone use the mouse and the player stands still, as before v2.17.0 |
 
 - **Size.** In that phone your page is 34 wide and about 57 high. Use letters of 1.6vh or more: the phone looks small in the hand.
 - **When it cannot be.** With an older launcher, or if the game does not show that screen, the page opens on the corner. The log of the player says why.
@@ -265,6 +267,15 @@ This part is new and has not been checked in many games yet. In the console of t
 - **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
 - **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings. Drawings of your own can only be seen in the phone of `scarlett-phone`: the game does not take them in its icons yet.
+
+### Walking with your application open
+
+From Scarlett Launcher v2.12.0 on, the player can walk, jump and look around with an application open in the phone of the game, as with the ones of the game. Say it in `AddApp` with `keys = true`. The ones that use the kit already say it.
+
+- **The keys are the ones of the phone.** The arrows or the cross move, Enter or A chooses, and R or B goes back. Your page always receives them as `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Enter` and `Escape`, also with a gamepad and if the player changed them in the runner. It receives no other.
+- **There is no cursor.** Have always something chosen, and let it be seen. Without `keys = true`, your page has its cursor and the player stands still.
+- **Writing.** While the text cursor is in a field, all the keyboard is of the page and the player stops. So do not put the focus in a field when you open: wait until they choose it with Enter, and take it away with Enter or Escape.
+- **What they are called.** The place that your event receives brings `keys = { back = 'R', pick = 'ENTER' }`, with the keys of that player, to write them at the bottom. If it is not there, there is a mouse.
 
 If you do not want to depend on `scarlett-phone`, these are the functions, all of them of the player. They begin with `Scarlett` because they are new and may still change:
 
@@ -275,7 +286,8 @@ If you do not want to depend on `scarlett-phone`, these are the functions, all o
 | `ScarlettPhoneDot(id, on)` | The dot of something new |
 | `ScarlettPhoneIcons()` | The icons of the game: `{ id, name, picture }`. Empty until the phone has been out once |
 | `ScarlettPhoneHide(id, on)`, `ScarlettPhoneLock(id, on)` | An icon of the game goes away, or stays and does nothing |
-| `ScarlettPhoneGlass(right, bottom, width, height)` | What your pages draw in that place, in vh, is seen in the screen of the phone. With nothing it ends, and it also ends by itself when the phone is put away. Returns `true`, or `false` and why. The shape of that screen is 9 x 16 |
+| `ScarlettPhoneGlass(right, bottom, width, height, walk)` | What your pages draw in that place, in vh, is seen in the screen of the phone. With `walk` as `true`, it is used with the keys of the phone and without a cursor. With nothing it ends, and it also ends by itself when the phone is put away. Returns `true`, or `false` and why. The shape of that screen is 9 x 16 |
+| `ScarlettPhoneKeys()` | What the keys to go back and to choose of that player are called |
 | `ScarlettPhoneState()` | Whether it can be used, whether it is out, how many icons of the resources fit (`nil` until it has been out once), and all of it in one line for the log |
 
 ```lua
@@ -288,18 +300,19 @@ When several resources add icons, the first one of each goes before the second o
 
 ## An application like the ones of the server
 
-The bank, the contacts, the messages, the group and the races are made with the same four files. Copy them from [bazaar/scarlett-bank](../bazaar/scarlett-bank) to your resource, and you have the icon, the opening and closing, the orders to the server and the pieces to draw with.
+The bank, the contacts, the messages, the group and the races are made with the same five files. Copy them from [bazaar/scarlett-bank](../bazaar/scarlett-bank) to your resource, and you have the icon, the opening and closing, the orders to the server and the pieces to draw with.
 
 | File | What it does |
 |---|---|
 | `kit.lua` | The side of the player. `PhoneApp({ id, label, icon, color, words })` makes the icon and carries what goes between the page and the server |
 | `kit_server.lua` | The side of the server. `PhoneOrders(orders, { state })`: a function for each thing that can be asked, and one that says how everything is for a player |
 | `html/kit.js` | The page. `views.home = state => ({ title, body, foot })` is what is seen, and `order('buy', { model: 'bmx' })` asks the server |
-| `html/kit.css` | The sizes and the pieces: rows, buttons, fields. You put the colors in your own file |
+| `html/kit.css` | The sizes and the pieces: rows, buttons, fields. In your own file you put `--tint`, the color behind the title, `--ground`, the one of the rest, and `--accent`, the one that stands out |
+| `html/kit.woff2` | The letters: Roboto, with its open license (SIL OFL) |
 
 At the top of each one there is what it gives. The kit takes care of what is easy to forget: a request that arrives twice is done once, there is a pause between two orders of the same player, nothing is written as HTML, and it can be used with the arrows, the mouse and the controller.
 
-Open `html/index.html` of the bank in a browser to see it with sample data. `?lang=es`, `?view=cheque` and the others are at the end of its `app.js`.
+Open `html/index.html` of the bank in a browser to see it with sample data. `?lang=es`, `?view=pay` and the others are at the end of its `app.js`.
 
 ### Who has the phone, and their money
 
@@ -353,6 +366,25 @@ server.lua  scarlett-garage:order             is it one of the orders? is it tex
 page.lua    SendNUIMessage                    to the page if it is open; if not, to the chat
 app.js      told.notice, told.state           draws it again
 ```
+
+## The loading screen
+
+Every server brings one: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). How to change it is in [bazaar/README.md](../bazaar/README.md). If you make yours, ours gives way by itself.
+
+```lua
+-- fxmanifest.lua
+loadscreen 'html/index.html'
+files { 'html/*' }
+```
+
+| What you have | What it is |
+|---|---|
+| `window.nuiHandoverData` | The data of the server, from the first moment |
+| Message with `eventName: 'loadProgress'` | `loadFraction`, from 0 to 1 |
+| `loadscreen_manual_shutdown 'yes'` | You close it, with `ShutdownLoadingScreenNui()` in a client script. After 3 minutes it closes by itself |
+| `loadscreen_cursor 'yes'` | Shows the mouse, in case there are links |
+
+Without `loadscreen_manual_shutdown`, it goes away when the player is already in the world.
 
 ## Before you share it
 

@@ -192,3 +192,15 @@ ESX and QBCore (v2.15.0):
 - 2026-12-31: `citizenfx/fivem` (source-available) and its documentation were read for the order in which resources and their threads start,
   what a nil or a text means where a number goes, and which file goes to the client. `native/ScarlettScript/resource_fivem.h`,
   `ScriptWorld.FiveM.cs` and `Services/Database/MissingTables.cs` are original Apache-2.0 implementations.
+
+The new look of the phone, and the loading screen (v2.17.0):
+- `html/kit.woff2` in `bazaar/scarlett-*` is a part (Latin letters, weights 400 to 800, widths 75 to 100) of Roboto, copyright 2011 The Roboto
+  Project Authors (https://github.com/googlefonts/roboto-classic), SIL Open Font License 1.1 (https://openfontlicense.org). It was made from the
+  variable font of `google/fonts`. It has no reserved font name.
+- `dusk.webp` and `night.webp`, in `bazaar/scarlett-phone/html` and `bazaar/scarlett-loadscreen/html`, come from a photograph of Miami taken
+  from Dodge Island on 2019-01-01 by Joe deSousa, released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/):
+  https://commons.wikimedia.org/wiki/File:Miami_Sunset_(45863661094).jpg. We changed its colours and lit its windows.
+- The order of the menus of GTA VI (what is chosen is white, titles in narrow capitals, the keys at the bottom) was seen in the game and in the
+  public documentation of VISE (`letilav0/VISE`, `docs/ui`, MIT). No image, font or file of the game or of VISE is included.
+- `scarlett-loadscreen` is original Apache-2.0 work. `vimp-loadscreen` (VI-MP, GPL-3.0) was read to know what a loading screen offers to the
+  owner of a server: title, text, pictures, tips and links. No code, text or picture of it is included.

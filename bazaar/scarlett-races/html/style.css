@@ -1,27 +1,26 @@
-/* Scarlett Races (Apache-2.0). The road: asphalt, and the yellow of its line. */
-:root { --ground: #2a2b2e; --raised: #3a3c40; --line: #494b50; --ink: #f4f3ee; --quiet: #b9b9b4; --accent: #f4c63d; --on-accent: #26241c; }
+/* Scarlett Races (Apache-2.0). The last light on the asphalt behind the title, and the yellow of its line. The rest is of the kit. */
+:root { --tint: #a34a35; --ground: #1b1719; --accent: #ffcf4a; --on-accent: #2b2109; }
 .way { flex: none; width: 7vh; height: 7vh; }
 .way path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.way .road { stroke: #17181a; stroke-width: 9; }
-.way .line { stroke: var(--accent); stroke-width: 2.4; }
-.way.wide { width: calc(100% + 3.6vh); height: auto; margin: 0 -1.8vh; background: #232427; }
-.way.wide .road { stroke: #0f1011; stroke-width: 15; }
+.way .road { stroke: rgb(0 0 0 / .5); stroke-width: 9; }
+.way .line { stroke: var(--accent); stroke-width: 2.6; }
+.on .way .road { stroke: #20172a; }
+.way.wide { width: calc(100% + 3.6vh); height: auto; margin: 0 -1.8vh; background: rgb(0 0 0 / .22); }
+.way.wide .road { stroke: #141113; stroke-width: 15; }
 .way.wide .line { stroke-width: 2.4; stroke-dasharray: 9 7; stroke-linecap: butt; }
 .way .coming { stroke: var(--quiet); stroke-width: 2.4; stroke-dasharray: 2 5; }
-.way .start { fill: var(--ink); stroke: #17181a; stroke-width: 2; }
-.way .racer { fill: var(--quiet); stroke: #0f1011; stroke-width: 2; }
+.way .start { fill: #fff; stroke: #141113; stroke-width: 2; }
+.way .racer { fill: #b9b1b4; stroke: #141113; stroke-width: 2; }
 .way .racer.me { fill: var(--accent); }
-.facts { display: flex; align-items: center; justify-content: space-between; gap: 1vh; padding: 1.2vh 0 .8vh; }
-.facts .big { font-size: 5vh; }
+.facts { display: flex; align-items: center; justify-content: space-between; gap: 1vh; padding: 1.2vh 0 .6vh; }
+.facts .big { font-size: 5.4vh; }
 .light { width: 1.8vh; height: 1.8vh; flex: none; border-radius: 50%; background: var(--alert); animation: light 1.2s steps(2, jump-none) infinite; }
 @keyframes light { to { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .light { animation: none; } }
 .stepper { display: flex; align-items: center; gap: 1vh; margin: .2vh 0 1vh; }
-.stepper span { flex: 1; }
+.stepper span { flex: 1; font-weight: 500; }
 .stepper .press { flex: none; width: 5.4vh; padding: 0; font-size: 2.6vh; }
 .stepper .big { min-width: 5vh; font-size: 3.6vh; text-align: center; }
-.banner { margin: 0 -1.8vh 1vh; padding: 1.4vh 1.8vh 1.8vh; background: var(--raised); }
-.banner p:first-child { font-size: 2.2vh; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
-.banner .press:not(.main) { background: var(--line); }
+.banner { margin: 0 -1.8vh 1vh; padding: 1.4vh 1.8vh 1.8vh; background: rgb(12 8 10 / .5); border-left: .45vh solid var(--accent); }
+.banner p:first-child { font-size: 2.3vh; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
 .under { margin-top: 1vh; }
-.view-record .field { margin-top: .4vh; }

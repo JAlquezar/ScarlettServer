@@ -7,7 +7,7 @@ namespace ScarlettServer.Services.Bazaar;
 
 /// <summary>
 /// The scripts of Scarlett, as they were when this server was made. They travel inside the program, so that updating the server is enough to
-/// have the new ones of those that were installed. The others are only offered in the bazaar, except the phone, that is in BaseResources.
+/// have the new ones of those that were installed. The others are only offered in the bazaar, except the ones in BaseResources.
 /// </summary>
 public static class OfficialResources
 {

@@ -73,7 +73,7 @@ end
 
 local function addIcon()
     if Config.phone == false or GetResourceState(PHONE) ~= 'started' then return end
-    exports[PHONE]:AddApp({ id = 'garage', label = words.app, icon = 'car', color = '#C93A4B', bar = '#123139', event = 'scarlett-garage:phone' })
+    exports[PHONE]:AddApp({ id = 'garage', label = words.app, icon = 'car', color = '#C93A4B', bar = '#5B3A86', keys = true, event = 'scarlett-garage:phone' })
 end
 AddEventHandler('scarlett-phone:ready', addIcon)
 addIcon()

@@ -62,6 +62,35 @@ public sealed class BaseResourcesTests
         await a.Until(() => a.Of(ScriptMessageKind.ResourceStop).Any(m => m.Name == "scarlett-phone"), "it does not go");
     }
 
+    /// <summary>Any server has a loading screen. The one that its owner installs takes the place of ours, whatever the order in which they start.</summary>
+    [Fact]
+    public async Task TheLoadingScreen_IsInEveryServer_AndGivesWayToAnother()
+    {
+        await using UdpTestServer srv = Open(("mine/fxmanifest.lua", "loadscreen 'x.html'\n"), ("mine/x.html", "x"));
+        async Task Sees(string who, string? screen)
+        {
+            ScriptClient c = await ScriptClient.EnterAsync(srv, who, who, answers: false);
+            if (screen is not null) await c.Until(() => c.Screens.Any(s => s.Resource == screen), $"{who} does not see {screen}");
+            else await c.Quiet();
+            Assert.All(c.Screens, s => Assert.Equal(screen, s.Resource));
+            if (screen != "scarlett-loadscreen") return;
+            Assert.False(c.Screens[0].Manual || c.Screens[0].Cursor);
+            Dictionary<string, string> files = await c.DownloadAsync(c.Screens[0].Digest);
+            Assert.Equal(["*", "config.js", "html/app.js", "html/dusk.webp", "html/index.html", "html/kit.woff2", "html/logo.webp", "html/night.webp", "html/style.css"], files.Keys.Order(StringComparer.Ordinal));
+        }
+        await Sees("a", "mine");
+        Do(srv, "/resource stop mine");
+        await Say("[script:scarlett-loadscreen] its loading screen is the one of the server");
+        await Sees("b", "scarlett-loadscreen");
+        Do(srv, "/base scarlett-loadscreen off");
+        await Say("[script:scarlett-loadscreen] stopped");
+        await Sees("c", null);
+        Do(srv, "/base scarlett-loadscreen on");
+        Do(srv, "/resource start mine");
+        await Say("[script:mine] its loading screen is the one of the server");
+        await Sees("d", "mine");
+    }
+
     [Fact]
     public async Task AllOfThemRun_AndDecideWhatTheGameDraws()
     {

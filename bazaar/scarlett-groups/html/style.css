@@ -1,32 +1,36 @@
-/* Scarlett Groups (Apache-2.0). A night sea seen from above: who is with you is a light on it. */
-:root { --ground: #14284a; --raised: #21396a; --line: #2d4a80; --ink: #eef4fb; --quiet: #a5bbdb; --accent: #9ed0ea; --on-accent: #10223f; }
-.radar { position: relative; width: 23vh; height: 23vh; margin: .4vh auto 0; border-radius: 50%; background: radial-gradient(circle, #21396a 0, #1a3159 60%, #172c50 100%); }
-.radar .ring { position: absolute; inset: 0; border: .12vh solid var(--line); border-radius: 50%; }
+/* Scarlett Groups (Apache-2.0). The sea at night behind the title: who is with you is a light on it. The rest is of the kit. */
+:root { --tint: #245a9c; --ground: #0f1a30; --accent: #7fd0ff; --on-accent: #0c2136; }
+.radar { position: relative; width: 24vh; height: 24vh; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle, rgb(127 208 255 / .26), rgb(127 208 255 / .06) 70%); }
+.radar .ring { position: absolute; inset: 0; border: .12vh solid rgb(255 255 255 / .24); border-radius: 50%; }
 .radar .ring:nth-child(2) { inset: 16.5%; }
 .radar .ring:nth-child(3) { inset: 33.5%; }
-.radar .north { position: absolute; top: .3vh; left: 0; right: 0; text-align: center; font-size: 1.6vh; color: var(--quiet); }
+.radar .north { position: absolute; top: .4vh; left: 0; right: 0; text-align: center; font-size: 1.7vh; font-weight: 700; color: var(--quiet); }
 .radar b { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
-.radar .me { left: 50%; top: 50%; width: 1.6vh; height: 1.6vh; background: var(--ink); box-shadow: 0 0 0 .5vh rgb(238 244 251 / .2); }
-.radar .one { width: 3.4vh; height: 3.4vh; line-height: 3.5vh; text-align: center; background: var(--accent); color: var(--on-accent); font-size: 1.8vh; font-weight: 700; }
-.size { display: flex; justify-content: space-between; align-items: baseline; gap: 1vh; padding: 1vh 0 .4vh; }
-.size .note { font-size: 1.6vh; }
+.radar .me { left: 50%; top: 50%; width: 1.6vh; height: 1.6vh; background: #fff; box-shadow: 0 0 0 .5vh rgb(255 255 255 / .2); }
+.radar .one { width: 3.4vh; height: 3.4vh; line-height: 3.4vh; text-align: center; background: var(--accent); color: var(--on-accent); font-size: 1.8vh; font-weight: 700; }
+.size { display: flex; justify-content: space-between; align-items: baseline; gap: 1vh; padding: 1.2vh 0 .6vh; }
+.size strong { font-size: 2.2vh; font-weight: 700; font-stretch: 78%; text-transform: uppercase; }
+.size .note { font-size: 1.7vh; }
 .row > .elsewhere { font-weight: 400; color: var(--quiet); }
-.alone { margin: .6vh 0 .6vh; font-size: 2.1vh; line-height: 1.35; text-wrap: balance; }
-.invitation { margin: .4vh -1.8vh .8vh; padding: 1.6vh 1.8vh; background: var(--raised); }
+.on.row > .elsewhere { color: inherit; }
+.alone { margin-bottom: 1vh; font-size: 2.1vh; color: var(--quiet); text-wrap: balance; }
+.invitation { margin: 0 -1.8vh .8vh; padding: 1.6vh 1.8vh; background: rgb(8 16 32 / .55); border-left: .45vh solid var(--accent); }
 .invitation p { font-size: 2.3vh; line-height: 1.25; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
-.invitation .press:not(.main) { background: var(--line); }
 .plus { position: relative; width: 2vh; height: 2vh; }
 .plus::before, .plus::after { content: ""; position: absolute; background: var(--accent); inset: .85vh 0; }
 .plus::after { inset: 0 .85vh; }
-.who.big { font-size: 5vh; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; margin-bottom: .6vh; }
+.on .plus::before, .on .plus::after { background: var(--on-chosen); }
+.card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.card .face { width: 11vh; height: 11vh; margin-bottom: 1.4vh; font-size: 4.6vh; line-height: 11vh; }
+.who { max-width: 100%; font-size: 3vh; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
 
-.view-talk { padding-top: 1vh; }
+.view-talk { padding-top: .6vh; }
 .view-talk > :first-child:not(.empty) { margin-top: auto; }
-.said { max-width: 86%; margin-top: .6vh; overflow-wrap: anywhere; user-select: text; }
-.said small { display: block; margin: .6vh 0 .1vh; font-size: 1.6vh; color: var(--accent); }
-.said p { display: inline-block; padding: .7vh 1.2vh; border-radius: .8vh; background: var(--raised); }
-.said.mine { align-self: flex-end; text-align: right; }
-.said.mine p { background: var(--accent); color: var(--on-accent); text-align: left; }
+.said { max-width: 82%; margin-top: .5vh; overflow-wrap: anywhere; user-select: text; }
+.said small { display: block; margin: .8vh 0 .3vh; font-size: 1.6vh; font-weight: 600; color: var(--accent); }
+.said p { width: fit-content; padding: .8vh 1.3vh; border-radius: 1.9vh; border-bottom-left-radius: .4vh; background: rgb(255 255 255 / .14); }
+.said.mine { align-self: flex-end; }
+.said.mine p { border-radius: 1.9vh; border-bottom-right-radius: .4vh; background: var(--accent); color: var(--on-accent); }
 .write { display: flex; gap: .8vh; }
-.write .field { flex: 1; min-width: 0; margin: 0; }
-.write .press { flex: none; }
+.write .field { flex: 1; min-width: 0; margin: 0; padding: 1vh 1.4vh; border-radius: 2.5vh; }
+.write .press { flex: none; border-radius: 2.5vh; }

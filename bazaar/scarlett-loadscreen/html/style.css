@@ -1,0 +1,43 @@
+/* Scarlett Loading Screen (Apache-2.0). Everything is measured in vh, so that it looks the same at any resolution. */
+@font-face { font-family: "Scarlett Phone"; src: url("kit.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: block; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; overflow: hidden; background: #0d0a14; color: #fff; font: 2vh/1.35 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; display: flex; flex-direction: column; padding: 5vh 6vh 4.4vh; user-select: none; cursor: default; }
+
+/* The pictures, one over the other: each one appears over the ones before. With the two that it has, the sun goes down while the player comes in. */
+#back { position: fixed; inset: 0; z-index: -2; animation: nearer 90s ease-out forwards; }
+#back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 2.5s linear; }
+#back img:first-child { opacity: 1; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgb(13 10 20 / .4), transparent 20%, transparent 46%, rgb(13 10 20 / .72) 74%, rgb(13 10 20 / .94) 94%); }
+@keyframes nearer { to { transform: scale(1.07); } }
+
+header { display: flex; align-items: center; gap: 1.4vh; text-shadow: 0 0 1.4vh rgb(13 10 20 / .5); }
+#logo { width: 5vh; height: 5vh; object-fit: contain; }
+#brand { font-size: 2.4vh; font-weight: 700; }
+#players { margin-left: auto; font-size: 2.2vh; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+main { margin-top: auto; }
+h1 { max-width: 150vh; font-size: var(--size, 13vh); line-height: .98; font-weight: 800; font-stretch: 75%; letter-spacing: -.015em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#text { max-width: 96vh; margin-top: 1.4vh; font-size: 2.6vh; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#text:empty { display: none; }
+
+footer { margin-top: 4vh; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6vh 6vh; align-items: baseline; }
+#bar { grid-column: 1 / -1; height: .7vh; background: rgb(255 255 255 / .24); overflow: hidden; }
+#bar i { position: relative; display: block; height: 100%; width: 100%; background: var(--accent, #ff86b4); transform-origin: left; transform: scaleX(var(--done, 0)); transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); }
+/* A light that goes along it: the first step takes the longest, and something has to say that it is not stopped. */
+#bar { position: relative; }
+#bar::after { content: ""; position: absolute; inset: 0; width: 24vh; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); animation: along 2.6s ease-in-out infinite; }
+@keyframes along { from { transform: translateX(-24vh); } to { transform: translateX(100vw); } }
+#step { font-size: 2.4vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+#tip { text-align: right; min-height: 2.7vh; transition: opacity .4s; }
+#tip.changes { opacity: 0; }
+#links { grid-column: 1 / -1; list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4vh 4vh; }
+#links:empty { display: none; }
+#links b { margin-right: 1vh; font-weight: 700; color: var(--accent, #ff86b4); }
+
+/* The player is in: the city is already behind. */
+body > * { transition: opacity .6s; }
+body.in > *, body.in::before { opacity: 0; }
+body.in { background: transparent; transition: background .7s; }
+body::before { transition: opacity .7s; }
+@media (prefers-reduced-motion: reduce) { #back { animation: none; } #bar::after { animation-duration: 8s; } }

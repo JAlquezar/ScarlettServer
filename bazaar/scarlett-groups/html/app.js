@@ -29,7 +29,7 @@ const invitation = s => s.invitation && make('div', 'invitation', make('p', '', 
   buttons(press(say('join'), () => order('accept'), { main: true, key: 'join' }), press(say('decline'), () => order('decline'), { key: 'decline' })));
 
 function candidates(s) {
-  const line = p => row({ title: p.name, sub: p.taken ? say('taken') : p.waiting ? say('waiting') : '', off: p.taken || p.waiting, press: () => order('invite', { player: p.player }), key: 'invite ' + p.player, side: p.taken || p.waiting ? null : make('b', 'plus') });
+  const line = p => row({ title: p.name, sub: p.taken ? say('taken') : p.waiting ? say('waiting') : '', off: p.taken || p.waiting, press: () => order('invite', { player: p.player }), key: 'invite ' + p.player, side: p.taken || p.waiting ? null : make('b', 'plus'), face: p.name });
   const near = s.people.filter(p => p.near), others = s.people.filter(p => !p.near);
   return [near.length ? [part(say('near')), ...near.map(line)] : [], others.length ? [part(say('others')), ...others.map(line)] : []].flat();
 }
@@ -46,7 +46,7 @@ views.home = s => {
     body: [
       radar(s),
       make('p', 'size', make('strong', '', say('size', s.members.length, s.most)), s.safe && make('span', 'note', say('safe'))),
-      others.map(m => row({ title: m.name, sub: m.player === s.leader ? say('leads') : '', side: m.here ? away(metres(s, m)) : make('b', 'elsewhere', say('elsewhere')), press: leads || m.number ? () => go('member', { player: m.player }) : null, key: 'member ' + m.player })),
+      others.map(m => row({ title: m.name, sub: m.player === s.leader ? say('leads') : '', face: m.name, side: m.here ? away(metres(s, m)) : make('b', 'elsewhere', say('elsewhere')), press: leads || m.number ? () => go('member', { player: m.player }) : null, key: 'member ' + m.player })),
       row({ title: say('you'), sub: leads ? say('leads') : '' }),
     ],
     foot: [buttons(press(say('talk'), () => go('talk'), { main: true, key: 'talk' }), press(say('leave'), () => order('leave'), { sure: say('leave_sure'), key: 'leave' }))],
@@ -64,8 +64,7 @@ views.member = (s, about) => {
   return {
     title: '',
     body: [
-      make('p', 'who big', m.name),
-      note(m.here ? away(metres(s, m)) : say('elsewhere')),
+      make('div', 'card', face(m.name), make('p', 'who', m.name), note(m.here ? away(metres(s, m)) : say('elsewhere'))),
       m.number && buttons(press(say('message'), () => leave('messages', { to: m.number }), { main: true, key: 'message' })),
       s.leader === s.me && buttons(press(say('make_leader'), () => order('leader', { player: m.player }), { key: 'leader' }), press(say('kick'), () => order('kick', { player: m.player }), { sure: say('kick_sure'), key: 'kick' })),
     ],
@@ -74,8 +73,7 @@ views.member = (s, about) => {
 
 views.talk = s => {
   const send = () => { const text = written('text'); if (text && !app.waiting) { order('say', { text }); write('text', ''); } };
-  const text = field('text', { hint: say('text_hint'), max: 200, enter: send });
-  text.querySelector('input').dataset.first = '';
+  const text = field('text', { hint: say('text_hint'), max: 200, first: true, enter: send });
   return {
     title: say('talk'), atEnd: true,
     body: s.talk.length ? s.talk.map((m, i) => {

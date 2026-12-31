@@ -108,8 +108,10 @@ public sealed class OfficialBankTests() : BankRules("scarlett")
         Do("/base scarlett-bank off");
         await a.Until(() => !Runs("scarlett-bank") && Runs("scarlett-phone") && Runs("scarlett-contacts"), "only the bank goes");
         Do("/base scarlett-bank on");
+        Assert.True(Runs("scarlett-loadscreen"));
         Do("/base scarlett-phone off");
         await a.Until(() => !Runs("scarlett-bank") && !Runs("scarlett-phone") && !Runs("scarlett-contacts"), "the applications stay without their phone");
+        Assert.True(Runs("scarlett-loadscreen"));  // it has nothing to do with it
         Do("/base scarlett-phone on");
         await a.Until(() => Runs("scarlett-bank") && Runs("scarlett-phone") && Runs("scarlett-contacts"), "and with it they come back");
         Do("/base off");
@@ -124,7 +126,7 @@ public sealed class OfficialBankTests() : BankRules("scarlett")
     public void TheKit_IsTheSameInAllOfThem()
     {
         string bazaar = Path.Combine(OfficialScript.Repo, "bazaar");
-        foreach (string file in new[] { "kit.lua", "kit_server.lua", "html/kit.js", "html/kit.css" })
+        foreach (string file in new[] { "kit.lua", "kit_server.lua", "html/kit.js", "html/kit.css", "html/kit.woff2" })
         {
             string[] copies = [.. Directory.GetDirectories(bazaar).Select(d => Path.Combine(d, file)).Where(File.Exists)];
             Assert.True(copies.Length >= 2, file);

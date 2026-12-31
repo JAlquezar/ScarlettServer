@@ -1,5 +1,5 @@
 // Scarlett Bank (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=who, cheque, paid or deposit   ?none=1 nothing yet   ?long=1 long names and a lot of money   ?lang=es   ?phone=1 the one of the screen
+//   ?view=who, pay, short, paid or deposit   ?none=1 nothing yet   ?long=1 long names and a lot of money   ?lang=es   ?phone=1 the one of the screen
 'use strict';
 {
   const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', now = Date.now() / 1000;
@@ -19,11 +19,11 @@
   };
   preview(es ? 'es' : 'en', w => {
     const place = ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2, round: 3.4 } : { right: 4, bottom: 4, width: 34, height: 57.24, round: 0 };
-    told.open({ app: 'bank', language: es ? 'es' : 'en', words: w, place, about: ['cheque', 'paid', 'short'].includes(ask.get('view')) ? { to: '3050199', name: long ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz' } : {} });
+    told.open({ app: 'bank', language: es ? 'es' : 'en', words: w, place, about: ['pay', 'paid', 'short'].includes(ask.get('view')) ? { to: '3050199', name: long ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz' } : {} });
     told.state({ state: structuredClone(state) });
     const type = (key, value) => { write(key, value); draw(); };
     if (ask.get('view') === 'who') go('who');
-    if (ask.get('view') === 'cheque') { type('amount', long ? '999999' : '250'); type('why', es ? 'La cena' : 'Dinner'); }
+    if (ask.get('view') === 'pay') { type('amount', long ? '999999' : '250'); type('why', es ? 'La cena' : 'Dinner'); }
     if (ask.get('view') === 'short') type('amount', '40000');
     if (ask.get('view') === 'paid') { type('amount', '250'); type('why', es ? 'La cena' : 'Dinner'); setTimeout(() => document.querySelector('#foot .main').click(), 50); }
     if (ask.get('view') === 'deposit') { go('deposit'); type('cash', '3000'); }

@@ -11,8 +11,11 @@ public static class BaseResources
 {
     private const string Prefix = "base/";
 
-    /// <summary>The ones of the bazaar that every server has: the phone and what a phone always has.</summary>
-    private static readonly string[] FromBazaar = ["scarlett-phone", "scarlett-bank", "scarlett-contacts"];
+    private const string Phone = "scarlett-phone";
+    /// <summary>What a phone always has. Without the phone they have no place.</summary>
+    private static readonly string[] InThePhone = ["scarlett-bank", "scarlett-contacts"];
+    /// <summary>The ones of the bazaar that every server has. The loading screen gives way to any other: see ScriptWorld.ChooseLoadScreen.</summary>
+    private static readonly string[] FromBazaar = [Phone, .. InThePhone, "scarlett-loadscreen"];
 
     /// <summary>The ones for databases that people know are written for Node.js, that does not exist here: ours answers in their place.</summary>
     private static readonly string[] Databases = ["oxmysql", "mysql-async", "ghmattimysql"];
@@ -55,8 +58,8 @@ public static class BaseResources
     // ---------------------------------------------------------------- which ones are on: "" for all, "off" for none, or "-chat,-pvp"
 
     public static bool IsOff(string setting) => setting.Trim().Equals("off", StringComparison.OrdinalIgnoreCase);
-    public static bool IsOn(string setting, string name) => !IsOff(setting) && !Off(setting).Contains(name) && !(NeedsThePhone(name) && Off(setting).Contains(FromBazaar[0]));
-    private static bool NeedsThePhone(string name) => FromBazaar.Skip(1).Contains(name, StringComparer.OrdinalIgnoreCase);
+    public static bool IsOn(string setting, string name) => !IsOff(setting) && !Off(setting).Contains(name) && !(NeedsThePhone(name) && Off(setting).Contains(Phone));
+    private static bool NeedsThePhone(string name) => InThePhone.Contains(name, StringComparer.OrdinalIgnoreCase);
 
     public static string With(string setting, string name, bool on)
     {

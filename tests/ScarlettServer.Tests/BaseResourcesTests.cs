@@ -92,6 +92,32 @@ public sealed class BaseResourcesTests
     }
 
     [Fact]
+    public async Task TheLoadingScreen_IsNotTheOneOfAFramework_UnlessTheOwnerSaysSo()
+    {
+        const string Page = "loadscreen 'x.html'\nloadscreen_manual_shutdown 'yes'\n";
+        await using UdpTestServer srv = Open(("[bazaar]/qbcore/qb-loading/fxmanifest.lua", Page), ("[bazaar]/qbcore/qb-loading/x.html", "x"),
+            ("esx_loadingscreen/fxmanifest.lua", Page), ("esx_loadingscreen/x.html", "x"));
+        async Task Sees(string who, string screen, bool manual)
+        {
+            ScriptClient c = await ScriptClient.EnterAsync(srv, who, who, answers: false);
+            await c.Until(() => c.Screens.Count > 0, $"{who} sees no loading screen");
+            Assert.All(c.Screens, s => Assert.Equal((screen, manual), (s.Resource, s.Manual)));
+        }
+        Assert.True(srv.Host.Resources.IsRunning("qb-loading") && srv.Host.Resources.IsRunning("esx_loadingscreen"));
+        await Sees("a", "scarlett-loadscreen", false);
+        Do(srv, "/setr scarlett_loadscreen qb-loading");
+        await Say("[script:qb-loading] its loading screen is the one of the server");
+        await Sees("b", "qb-loading", true);
+        Do(srv, "/setr scarlett_loadscreen auto");
+        await Say("[script:scarlett-loadscreen] its loading screen is the one of the server");
+        await Sees("c", "scarlett-loadscreen", false);
+        Do(srv, "/base scarlett-loadscreen off");
+        await Say("[script:scarlett-loadscreen] stopped");
+        ScriptClient d = await ScriptClient.EnterAsync(srv, "d", "d", answers: false);
+        await d.Until(() => d.Screens.Any(s => s.Resource is "qb-loading" or "esx_loadingscreen"), "without ours, the one of the framework");
+    }
+
+    [Fact]
     public async Task AllOfThemRun_AndDecideWhatTheGameDraws()
     {
         const string All = "chat,playerlist,playernames,playerblips,voice";

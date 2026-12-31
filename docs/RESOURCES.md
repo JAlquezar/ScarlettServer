@@ -369,7 +369,7 @@ app.js      told.notice, told.state           draws it again
 
 ## The loading screen
 
-Every server brings one: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). How to change it is in [bazaar/README.md](../bazaar/README.md). If you make yours, ours gives way by itself.
+Every server brings one: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). How to change it is in [bazaar/README.md](../bazaar/README.md). If you make yours, ours gives way by itself. With several, `setr scarlett_loadscreen <resource>` chooses.
 
 ```lua
 -- fxmanifest.lua

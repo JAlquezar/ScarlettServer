@@ -18,9 +18,13 @@ public sealed partial class ServerApiHost
     /// <summary>The staff of this server is also the staff that QBCore knows.</summary>
     private static readonly (string Child, string Parent)[] StaffOfQb = [("group.owner", "qbcore.god"), ("group.admin", "qbcore.admin"), ("group.mod", "qbcore.mod")];
 
+    /// <summary>The loading screens that they bring.</summary>
+    private static readonly string[] FrameworkScreens = ["esx_loadingscreen", "qb-loading"];
+
     private readonly List<string> _cfgOrder = [];
 
     public static bool IsFramework(string id) => Frameworks.Contains(id, StringComparer.OrdinalIgnoreCase);
+    public static bool IsFrameworkScreen(string id) => FrameworkScreens.Contains(id, StringComparer.OrdinalIgnoreCase);
     /// <summary>The ones that are running now.</summary>
     public IReadOnlyList<string> FrameworksRunning => Frameworks.Where(Resources.IsRunning).ToList();
 

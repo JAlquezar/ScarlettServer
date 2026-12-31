@@ -28,11 +28,11 @@ Hace falta Scarlett Server v2.9.0. Licencia: Apache-2.0.
 3. Una imagen tuya va en `html/`. Escribe su nombre en `images`, en `config.js`, y también en `files`, en `fxmanifest.lua`. Con varias, pasan de la primera a la última según avanza la entrada, o cada tantos segundos con `seconds`.
 4. `/resource reload` en la consola. La ven quienes entren desde entonces.
 
-Si prefieres otra, instálala: la nuestra se aparta sola. Para no tener ninguna, `/base scarlett-loadscreen off`.
+Si prefieres otra, instálala: la nuestra se aparta sola. Solo la que viene dentro de ESX o de QBCore espera a que la pidas, con `setr scarlett_loadscreen qb-loading` o `esx_loadingscreen` en `server.cfg`. Con esa misma orden eliges entre varias tuyas. Para no tener ninguna, `/base scarlett-loadscreen off`.
 
 ## English
 
 The official scripts of Scarlett: a guided check of the game with a report, races on tracks that you record, a garage with its page, the icons of the resources in the phone of the game and groups of friends.
 Install them from the Resources page of the server; the phone, the bank, the contacts and the loading screen come with it. Since Scarlett Server v2.12.0, updating the server updates the ones that you installed. Each one has a `config.lua` that is kept when it is updated.
 To make your own, read [docs/RESOURCES.md](../docs/RESOURCES.md).
-To change the loading screen, copy `base-resources/scarlett-loadscreen` to `resources` and edit its `config.js`: your copy takes the place of ours. If you install another one, ours gives way. `/base scarlett-loadscreen off` removes it.
+To change the loading screen, copy `base-resources/scarlett-loadscreen` to `resources` and edit its `config.js`: your copy takes the place of ours. If you install another one, ours gives way. Only the one that comes inside of ESX or QBCore waits until you ask for it, with `setr scarlett_loadscreen qb-loading` or `esx_loadingscreen` in `server.cfg`. `/base scarlett-loadscreen off` removes it.

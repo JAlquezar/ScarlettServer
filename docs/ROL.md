@@ -39,6 +39,7 @@ En FiveM estas cosas se escriben a mano. Aquí no hace falta:
 | Arrancarlos en el orden correcto | Escribe el tuyo con `ensure` en `server.cfg` |
 | Ponerlos en el idioma del servidor | `setr esx:locale "en"` o `setr qb_locale "en"` en `server.cfg` |
 | Usar su dinero y sus nombres en el banco, los contactos y los mensajes de Scarlett | `setr scarlett_phone_money scarlett` en `server.cfg` |
+| Enseñar tu pantalla de carga, o la de Scarlett, en vez de la que traen ellos | `setr scarlett_loadscreen qb-loading`, o `esx_loadingscreen`, para ver la suya |
 | Dejarte en el suelo cuando un recurso te lleva a un sitio de GTA V | `setr scarlett_landing off` en la consola o en `server.cfg` |
 
 ## Las primeras órdenes

@@ -369,7 +369,7 @@ app.js      told.notice, told.state           draws it again
 
 ## La pantalla de carga
 
-Todos los servidores traen una: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). Cómo cambiarla está en [bazaar/README.md](../bazaar/README.md). Si haces la tuya, la nuestra se aparta sola.
+Todos los servidores traen una: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). Cómo cambiarla está en [bazaar/README.md](../bazaar/README.md). Si haces la tuya, la nuestra se aparta sola. Con varias, `setr scarlett_loadscreen <recurso>` elige.
 
 ```lua
 -- fxmanifest.lua

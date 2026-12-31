@@ -39,6 +39,7 @@ In FiveM somebody writes these by hand. Not here:
 | Starting them in the right order | Write yours with `ensure` in `server.cfg` |
 | Putting them in the language of the server | `setr esx:locale "en"` or `setr qb_locale "en"` in `server.cfg` |
 | Using their money and their names in the bank, the contacts and the messages of Scarlett | `setr scarlett_phone_money scarlett` in `server.cfg` |
+| Showing your loading screen, or the one of Scarlett, instead of the one that they bring | `setr scarlett_loadscreen qb-loading`, or `esx_loadingscreen`, to see theirs |
 | Leaving you on the ground when a resource takes you to a place of GTA V | `setr scarlett_landing off` in the console or in `server.cfg` |
 
 ## The first orders

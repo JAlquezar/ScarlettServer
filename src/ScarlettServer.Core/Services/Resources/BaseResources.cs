@@ -14,7 +14,7 @@ public static class BaseResources
     private const string Phone = "scarlett-phone";
     /// <summary>What a phone always has. Without the phone they have no place.</summary>
     private static readonly string[] InThePhone = ["scarlett-bank", "scarlett-contacts"];
-    /// <summary>The ones of the bazaar that every server has. The loading screen gives way to any other: see ScriptWorld.ChooseLoadScreen.</summary>
+    /// <summary>The ones of the bazaar that every server has. The loading screen gives way to the one of the owner: see ScriptWorld.ChooseLoadScreen.</summary>
     private static readonly string[] FromBazaar = [Phone, .. InThePhone, "scarlett-loadscreen"];
 
     /// <summary>The ones for databases that people know are written for Node.js, that does not exist here: ours answers in their place.</summary>

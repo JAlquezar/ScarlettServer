@@ -3,7 +3,10 @@ game 'common'
 scarlett_dialect 'fivem'
 
 author 'Scarlett'
-description '/players, /tp, /bring, /announce, /kick, /ban, /warn, /mute and /unmute from the chat'
-version '1.0.0'
+description 'What who runs the server needs inside the game: /admin with everything in a menu, and an order for each thing'
+version '2.0.0'
 
-server_script 'server.lua'
+-- lib.lua is a copy of the one of "scarlett": the orders work also without it, and only the menu needs it.
+shared_scripts { 'lib.lua', 'config.lua' }
+server_scripts { 'server.lua', 'menu.lua' }
+client_script 'client.lua'

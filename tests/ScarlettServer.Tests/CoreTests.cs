@@ -137,7 +137,7 @@ public sealed class CoreTests
     [Fact]
     public async Task ThePlaces_AreWhereTheOwnerPutsThem()
     {
-        await using CoreBench s = Open(Shop, ("server.cfg", "setr scarlett_place_hint 0\n"));
+        await using CoreBench s = Open(Shop, ("server.cfg", "setr scarlett_language en\nsetr scarlett_place_hint 0\n"));
         CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 100, admin: true), a = await s.EnterAsync("a", "Ana", 101), far = await s.EnterAsync("c", "Cai", 140);
         boss.Client.Emit("scarlett:here", new MpWriter().Array(0));
         a.Client.Emit("scarlett:here", new MpWriter().Array(0));
@@ -264,5 +264,6 @@ public sealed class CoreTests
     {
         string at(params string[] path) => File.ReadAllText(Path.Combine([OfficialScript.Repo, .. path]));
         Assert.Equal(at("bazaar", "scarlett-phone", "framework.lua"), at("src", "ScarlettServer.Core", "BaseResources", "scarlett", "framework.lua"));
+        Assert.Equal(at("src", "ScarlettServer.Core", "BaseResources", "scarlett", "lib.lua"), at("src", "ScarlettServer.Core", "BaseResources", "admin", "lib.lua"));
     }
 }

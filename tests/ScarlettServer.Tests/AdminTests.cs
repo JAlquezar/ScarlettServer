@@ -1,0 +1,165 @@
+using System.IO;
+using ScarlettServer.Services;
+using ScarlettServer.Services.Scripting;
+using Xunit;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>BaseResources/admin: each order, only for who may give it, also when it is chosen in the menu.</summary>
+public sealed class AdminTests
+{
+    private static List<(string Type, Dictionary<string, string> Payload)> Queued(CoreBench s, string id) => [.. s.Server.Host.Commands.PollForPlayer(id).Select(c => (c.Type, c.Payload))];
+
+    private static async Task<Dictionary<string, string>> Queues(CoreBench s, string id, string type)
+    {
+        Dictionary<string, string>? got = null;
+        Assert.True(await s.Until(() => (got = Queued(s, id).LastOrDefault(c => c.Type == type).Payload) is not null), $"'{type}' did not reach {id}\n{string.Join("\n", s.Log.TakeLast(8))}");
+        return got!;
+    }
+
+    private static System.Text.Json.Nodes.JsonArray? Order(CoreBench.Person p, string name) => p.Events("scarlett:order").LastOrDefault(e => $"{e[0]}" == name);
+
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("admin scarlett")]
+    public async Task TheOrders_WorkWithAndWithoutTheCore(string on)
+    {
+        await using CoreBench s = new(on);
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true), ana = await s.EnterAsync("ana", "Ana Belen", 50);
+        foreach (string order in new[] { "god", "fly", "heal boss", "car sultan", "money boss take 100", "tp 1 2 3", "time 3", "freeze boss", "admin", "dv" }) ana.Type(order);
+        await s.Quiet();
+        Assert.Empty(Queued(s, "ana"));
+        Assert.Empty(Queued(s, "boss"));
+        Assert.DoesNotContain(ana.Client.Got, m => m.Name is "admin:fly" or "admin:god");
+
+        boss.Type("god");
+        Assert.Equal("true", (await Queues(s, "boss", "godmode"))["enabled"]);
+        await boss.Told("Nothing can hurt Boss");
+        boss.Type("god");
+        Assert.Equal("false", (await Queues(s, "boss", "godmode"))["enabled"]);
+        boss.Type("god ana belen");
+        Assert.Equal("true", (await Queues(s, "ana", "godmode"))["enabled"]);
+        await ana.Told("Nothing can hurt Ana Belen");
+        boss.Type("heal ana");
+        await Queues(s, "ana", "heal");
+        boss.Type("car sultan");
+        Dictionary<string, string> car = await Queues(s, "boss", "spawn_entity");
+        Assert.Equal(("sultan", "true"), (car["entity"], car["warpInto"]));
+        await boss.Told("not the name of a model", "car x;/stop");
+        boss.Type("give 2 pistol");
+        Dictionary<string, string> gun = await Queues(s, "ana", "give_item");
+        Assert.Equal(("pistol", "1"), (gun["itemId"], gun["quantity"]));
+        await boss.Told("one of these", "give ana tank");
+        boss.Type("tp 100.5 -20 30");
+        Dictionary<string, string> to = await Queues(s, "boss", "teleport");
+        Assert.Equal(("100.5", "-20", "30"), (to["x"], to["y"], to["z"]));
+        await boss.Told("There is no vehicle", "fix");
+        await boss.Told("There is no vehicle", "dv");
+
+        await boss.Told("+ $250: Ana Belen", "money ana give 250");
+        Assert.Equal((5250L, 15_000L), s.Money("ana"));
+        await boss.Told("+ $50: Ana Belen", "money ana bank 50");
+        Assert.Equal((5250L, 15_050L), s.Money("ana"));
+        await boss.Told("does not have that much", "money ana take 90000");
+        await boss.Told("- $20,300: Ana Belen", "money ana take 20300");
+        Assert.Equal((0L, 0L), s.Money("ana"));
+
+        boss.Type("freeze ana");
+        Assert.True(await s.Until(() => Order(ana, "FreezeEntityPosition") is not null), "not frozen");
+        await boss.Told("weather: rain", "weather rain");
+        Assert.True(await s.Until(() => s.Server.Config.Weather == "rain"), "the weather is the same");
+        boss.Type("time 23 5");
+        Assert.True(await s.Until(() => (s.Server.Config.GameHour, s.Server.Config.GameMinute) == (23, 5)), "the time is the same");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task Flying_EndsWithThePermission()
+    {
+        await using CoreBench s = new("admin");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true);
+        string? Flies() => boss.Events("admin:fly").LastOrDefault()?[0]?.ToString().ToLowerInvariant();
+        boss.Type("fly");
+        Assert.True(await s.Until(() => Flies() == "true"), "does not fly");
+        boss.Type("fly");
+        Assert.True(await s.Until(() => Flies() == "false"), "still flies");
+        boss.Type("fly");
+        Assert.True(await s.Until(() => Flies() == "true"), "does not fly again");
+        s.Server.Host.Access.SetRole("boss", "player");
+        Assert.True(await s.Until(() => Flies() == "false", 7000), "still flies without permission");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task TheMenu_DoesTheSame_AndAsksAgainWhetherTheyMay()
+    {
+        await using CoreBench s = new("admin scarlett");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true), ana = await s.EnterAsync("ana", "Ana", 50);
+        await boss.Opens("admin", "Administration");
+        Assert.Equal(["Players", "Myself", "Fly", "Vehicles", "The world", "Shops and other places"], boss.Labels);
+        await boss.Picks("Players", "Players");
+        Assert.Equal("40 m", $"{boss.Option("Ana")["value"]}");
+        await boss.Picks("Ana", "Ana");
+        await boss.Picks("Heal", "Ana");
+        await Queues(s, "ana", "heal");
+        await boss.Picks("Nothing hurts them", "Ana");
+        Assert.Equal("Yes", $"{boss.Option("Nothing hurts them")["value"]}");
+        await boss.Picks("Give", "Ana", w => w.Int(4));
+        Assert.Equal("pistol", (await Queues(s, "ana", "give_item"))["itemId"]);
+        await boss.Picks("Give money", "Ana", w => w.Int(300));
+        Assert.Equal((5300L, 15_000L), s.Money("ana"));
+        await boss.Picks("Warn", "Ana", w => w.Text("too loud; /ban"));
+        await s.Say("Boss: /warn Ana too loud; /ban");
+
+        await boss.Back("Players");
+        await boss.Back("Administration");
+        await boss.Picks("The world", "The world");
+        await boss.Picks("Weather", "The world", w => w.Int(5));
+        Assert.True(await s.Until(() => s.Server.Config.Weather == "fog"), "the weather is the same");
+        await boss.Back("Administration");
+        await boss.Picks("Vehicles", "Vehicles");
+        boss.Pick("sultan");
+        await boss.Closed();
+        Assert.Equal("sultan", (await Queues(s, "boss", "spawn_entity"))["entity"]);
+
+        // The permission goes while the menu is open.
+        await boss.Opens("admin", "Administration");
+        await boss.Picks("Players", "Players");
+        await boss.Picks("Ana", "Ana");
+        s.Server.Host.Access.SetRole("boss", "player");
+        await boss.Told("You may not use /money", () => { boss.Pick("Give money", w => w.Int(300)); return Task.CompletedTask; });
+        Assert.Equal((5300L, 15_000L), s.Money("ana"));
+
+        // A mod sees only what a mod may do.
+        s.Server.Host.Access.SetRole("ana", "mod");
+        ana.Type("admin");
+        await s.Quiet();
+        Assert.False(ana.IsOpen);
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task WithoutTheCore_TheMenuSaysWhatItNeeds()
+    {
+        await using CoreBench s = new("admin");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true);
+        boss.Type("admin");
+        Assert.True(await s.Until(() => boss.Notices.Any(n => n.Contains("scarlett"))), "nothing was said");
+    }
+
+    [Fact]
+    public void TheConsole_DoesItToo()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"ss-god-{Guid.NewGuid():N}");
+        try
+        {
+            string path = Path.Combine(root, "server-config.json");
+            var config = new ServerConfig { BaseResources = "off", EnableMasterDirectory = false, EnableLanDiscovery = false };
+            ServerConfigStore.Save(config, path);
+            using var host = new ServerApiHost(path);
+            foreach (string line in new[] { "/god", "/god nobody", "/car nobody sultan", "/give", "/heal nobody", "/fix nobody" }) Assert.True(ConsoleCommandProcessor.TryExecute(line, host, config, path), line);
+            foreach (string name in new[] { "god", "heal", "fix", "car", "give" }) Assert.NotNull(ConsoleCatalog.Find(name));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+}

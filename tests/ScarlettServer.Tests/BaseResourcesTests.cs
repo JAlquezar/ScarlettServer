@@ -35,7 +35,7 @@ public sealed class BaseResourcesTests
 
     private static void Do(UdpTestServer srv, string line) => Assert.True(ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config), line);
     private static string? Hud(ScriptClient c) => c.Of(ScriptMessageKind.Convar).LastOrDefault(m => m.Name == ScriptWorld.HudConvar)?.Text;
-    private static IEnumerable<string> Lines(ScriptClient c) => c.Of(ScriptMessageKind.Event).Where(m => m.Name == "chat:addMessage").Select(m => Encoding.UTF8.GetString(m.Data));
+    private static IEnumerable<string> Lines(ScriptClient c) => c.Of(ScriptMessageKind.Event).Where(m => m.Name is "chat:addMessage" or "scarlett:notify").Select(m => Encoding.UTF8.GetString(m.Data));
     private static bool Heard(ScriptClient c, string text) => Lines(c).Any(l => l.Contains(text));
     private static void Type(ScriptClient c, string command) => c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: command));
     private static void Chat(ScriptClient c, string text) => c.Send(new ScriptMessage(ScriptMessageKind.ClientEvent, ScarlettUdpRelay.ChatEvent) { Data = new MpWriter().Array(1).Text(text).ToArray() });

@@ -26,6 +26,8 @@ internal sealed class CoreBench : IAsyncDisposable
         }, host =>
         {
             host.Log += line => { lock (_log) _log.Add(line); };
+            // What goes to the chat is in the language of the server: here always the same.
+            File.WriteAllText(Path.Combine(host.BaseDirectory, "server.cfg"), "setr scarlett_language en\n");
             foreach ((string path, string content) in files)
             {
                 string full = path == "server.cfg" ? Path.Combine(host.BaseDirectory, path) : Path.Combine(host.Resources.DirectoryPath, path);

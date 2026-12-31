@@ -270,6 +270,7 @@ end)
 -- ---------------------------------------------------------------- orders, that the chat explains and completes while they are written
 -- Scarlett.command('car', { help = 'Gives you a car', admin = true, args = { { name = 'model', type = 'word' } } }, function(player, model) ... end)
 -- The function only runs with what is asked for: type is 'player', 'number', 'choice' (with options), 'word' or 'text', the rest of the line.
+-- check: your own function instead of the type. It answers the value, or nothing and why not. The chat goes on completing by the type.
 -- admin: only for who has permission. console: it can also be written in the console of the server, and then the player is 0.
 
 local commands = {}
@@ -328,11 +329,13 @@ function Scarlett.command(name, command, act)
         if player == 0 and not command.console then return print(Scarlett.read(Scarlett.text('/%s is for inside the game', '/%s es para dentro del juego', name))) end
         local values = {}
         for i, arg in ipairs(args) do
-            local word = arg.type == 'text' and table.concat(words, ' ', i) or words[i]
+            -- A text takes the rest of the line, and so does a name at the end: some have spaces.
+            local rest = arg.type == 'text' or arg.type == 'player' and i == #args
+            local word = rest and table.concat(words, ' ', i) or words[i]
             if word == nil or word == '' then
                 if not arg.optional then return Scarlett.notify(player, usage(name, args), 'bad') end
             else
-                local value, problem = kinds[arg.type or 'word'](word, arg)
+                local value, problem = (arg.check or kinds[arg.type or 'word'])(word, arg)
                 if value == nil then return Scarlett.notify(player, problem, 'bad') end
                 values[i] = value
             end

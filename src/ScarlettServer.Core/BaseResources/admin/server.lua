@@ -1,95 +1,206 @@
 -- The orders of the console, written in the chat by who has permission: the roles admin and owner have them all, and mod has
 -- /kick, /warn and /mute. For anybody else:  add_ace identifier.license:... command.tp allow
-local spanish = GetConvar('scarlett_language', 'en') == 'es'
-local function tr(english, translated) return spanish and translated or english end
+-- The menu (menu.lua) ends in these same functions, and each one is asked again whether that player may do it.
+local T, notify = Scarlett.text, Scarlett.notify
+local acts, gods, flying, frozen = {}, {}, {}, {}
 
-local function say(player, text)
-    if player == 0 then print(text) else TriggerClientEvent('chat:addMessage', player, { args = { 'admin', text } }) end
+function May(player, order) return player == 0 or IsPlayerAceAllowed(player, 'command.' .. order) end
+
+-- From the menu: the permission may have gone since it was opened.
+function Act(player, order, ...)
+    if not May(player, order) then return notify(player, T('You may not use /%s', 'No puedes usar /%s', order), 'bad') end
+    return acts[order](player, ...)
 end
 
--- By number, by name or by how the name begins, when only one does.
-local function find(text)
-    if not text then return nil, tr('Say who: a number or a name', 'Di quién: un número o un nombre') end
-    local number = math.tointeger(tonumber(text))
-    if number and GetPlayerName(number) then return number end
-    local wanted, same, start = text:lower(), {}, {}
-    for _, player in ipairs(GetPlayers()) do
-        local name = GetPlayerName(player):lower()
-        if name == wanted then same[#same + 1] = tonumber(player) end
-        if name:sub(1, #wanted) == wanted then start[#start + 1] = tonumber(player) end
-    end
-    local found = #same > 0 and same or start
-    if #found == 1 then return found[1] end
-    return nil, #found == 0 and tr('There is no player ', 'No hay ningún jugador ') .. text or tr('There are several: use the number of /players', 'Hay varios: usa el número de /players')
+local function order(name, command, act)
+    acts[name] = act
+    command.admin = true
+    Scarlett.command(name, command, act)
 end
 
 local function license(player) return (GetPlayerIdentifierByType(player, 'license'):gsub('^license:', '')) end
-local function where(player)
-    local at = GetEntityCoords(GetPlayerPed(player))
-    if at.x == 0 and at.y == 0 then return nil end
-    return at
+local function console(player, line)
+    print(('%s: /%s'):format(player == 0 and 'console' or GetPlayerName(player), line))
+    RunServerCommand(line)
 end
+local function names(player, what) return ('%s: %s'):format(what, GetPlayerName(player)) end
 
-RegisterCommand('players', function(player)
-    local mine = player ~= 0 and where(player)
-    local all = GetPlayers()
-    say(player, ('%d/%s'):format(#all, GetConvar('sv_maxclients', '?')))
+local WHO = { name = T('player', 'jugador'), help = T('A name, how it begins, or a number', 'Un nombre, cómo empieza o un número'), type = 'player' }
+local OTHER = { name = WHO.name, help = T('Without a name, yourself', 'Sin nombre, tú'), type = 'player', optional = true }
+local WHY = { name = T('reason', 'motivo'), type = 'text', optional = true }
+
+-- ---------------------------------------------------------------- who is here, and moving
+
+order('players', { console = true, help = T('Who is playing, with their numbers', 'Quién está jugando, con sus números') }, function(player)
+    local function say(text) if player == 0 then print(text) else TriggerClientEvent('chat:addMessage', player, { args = { 'admin', text } }) end end
+    local mine, all = player ~= 0 and Scarlett.where(player), GetPlayers()
+    say(('%d/%s'):format(#all, GetConvar('sv_maxclients', '?')))
     for _, id in ipairs(all) do
-        local at, line = where(id), ('%s  %s  %d ms'):format(id, GetPlayerName(id), GetPlayerPing(id))
+        local at, line = Scarlett.where(id), ('%s  %s  %d ms'):format(id, GetPlayerName(id), GetPlayerPing(id))
         if mine and at and tonumber(id) ~= player then line = ('%s  %.0f m'):format(line, #(at - mine)) end
-        say(player, line)
+        say(line)
     end
-end, true)
+end)
 
-local function move(player, who, to)
-    local at = where(to)
-    if not at then say(player, tr('It is not known yet where that player is', 'Todavía no se sabe dónde está ese jugador')) return end
-    RunServerCommand(('tp %s %.2f %.2f %.2f'):format(license(who), at.x + 1.0, at.y + 1.0, at.z + 0.3))
+local function take(player, who, at) console(player, ('tp %s %.2f %.2f %.2f'):format(license(who), at.x, at.y, at.z)) end
+local function beside(player, who, to)
+    local at = Scarlett.where(to)
+    if not at then return notify(player, T('It is not known yet where that player is', 'Todavía no se sabe dónde está ese jugador'), 'bad') end
+    take(player, who, at + vector3(1.0, 1.0, 0.3))
 end
 
-local function between(name, act)
-    RegisterCommand(name, function(player, args)
-        if player == 0 then print(tr('Only from inside the game', 'Solo desde dentro del juego')) return end
-        local other, why = find(args[1] and table.concat(args, ' '))
-        if not other then say(player, why) return end
-        act(player, other)
-    end, true)
+-- A player, or three numbers.
+local function somewhere(text)
+    local x, y, z = text:match('^(-?%d+%.?%d*)[ ,]+(-?%d+%.?%d*)[ ,]+(-?%d+%.?%d*)$')
+    if x then return vector3(tonumber(x) + 0.0, tonumber(y) + 0.0, tonumber(z) + 0.0) end
+    return Scarlett.find(text)
 end
-between('tp', function(player, other) move(player, player, other) end)
-between('bring', function(player, other) move(player, other, player) end)
+order('tp', { help = T('Takes you to a player, or to a point of the map', 'Te lleva hasta un jugador, o a un punto del mapa'), args = {
+    { name = T('player, or x y z', 'jugador, o x y z'), help = WHO.help, type = 'player', check = somewhere },
+} }, function(player, to)
+    if type(to) == 'number' then return beside(player, player, to) end
+    take(player, player, to)
+end)
+order('bring', { help = T('Brings a player to you', 'Trae a un jugador hasta ti'), args = { WHO } }, function(player, who) beside(player, who, player) end)
 
-RegisterCommand('announce', function(player, args)
-    if #args == 0 then say(player, '/announce ...') return end
-    RunServerCommand('announce ' .. table.concat(args, ' '))
-end, true)
+order('coords', { help = T('Where you are, to write it somewhere', 'Dónde estás, para apuntarlo') }, function(player)
+    local at = Scarlett.where(player)
+    if not at then return end
+    local text = ('%.2f, %.2f, %.2f  (%.1f)'):format(at.x, at.y, at.z, GetEntityHeading(GetPlayerPed(player)))
+    TriggerClientEvent('chat:addMessage', player, { args = { 'admin', text } })
+    print(text)
+end)
 
-for _, name in ipairs({ 'kick', 'ban', 'warn', 'mute', 'unmute' }) do
-    RegisterCommand(name, function(player, args)
-        local other, why = find(args[1])
-        if not other then say(player, why) return end
-        local reason = table.concat(args, ' ', 2)
-        print(('%s: /%s %s %s'):format(player == 0 and 'console' or GetPlayerName(player), name, GetPlayerName(other), reason))
-        if name == 'mute' or name == 'unmute' then SetPlayerChatMuted(other, name == 'mute') end
-        RunServerCommand(('%s %s %s'):format(name, license(other), reason))
-        say(player, ('%s: %s'):format(name, GetPlayerName(other)))
-    end, true)
+-- ---------------------------------------------------------------- what is done to a player
+
+order('god', { help = T('Nothing hurts you, or that player. Again, and everything is as before', 'Nada te hace daño, a ti o a ese jugador. Otra vez, y todo como antes'), args = { OTHER } }, function(player, who)
+    who = who or player
+    gods[who] = not gods[who] or nil
+    console(player, ('god %s %s'):format(license(who), gods[who] and 'on' or 'off'))
+    TriggerClientEvent('admin:god', who, gods[who] == true)
+    local text = gods[who] and T('Nothing can hurt %s', 'Nada puede dañar a %s', GetPlayerName(who)) or T('%s can be hurt again', '%s vuelve a recibir daño', GetPlayerName(who))
+    notify(player, text, gods[who] and 'good' or nil)
+    if who ~= player then notify(who, text) end
+end)
+function IsGod(player) return gods[player] == true end
+
+order('heal', { help = T('Heals you, or that player', 'Te cura, a ti o a ese jugador'), args = { OTHER } }, function(player, who)
+    who = who or player
+    console(player, 'heal ' .. license(who))
+    TriggerEvent('admin:healed', who)
+    notify(player, names(who, 'heal'), 'good')
+end)
+
+order('freeze', { help = T('That player cannot move. Again, and they can', 'Ese jugador no puede moverse. Otra vez, y puede'), args = { WHO } }, function(player, who)
+    frozen[who] = not frozen[who] or nil
+    FreezeEntityPosition(GetPlayerPed(who), frozen[who] == true)
+    notify(player, names(who, frozen[who] and 'freeze' or 'unfreeze'))
+end)
+function IsFrozen(player) return frozen[player] == true end
+
+local function things() return Config.things end
+order('give', { help = T('Gives a player a weapon, ammunition or something to heal', 'Da a un jugador un arma, munición o algo para curarse'), args = { WHO, { name = T('thing', 'objeto'), type = 'choice', options = things }, { name = T('how many', 'cuántos'), type = 'number', min = 1, max = 9999, optional = true } } }, function(player, who, thing, many)
+    console(player, ('give %s %s %d'):format(license(who), thing, many or (thing == 'ammo' and 120 or 1)))
+    notify(player, ('%s: %s'):format(thing, GetPlayerName(who)), 'good')
+end)
+
+local GIVE = { { value = 'give', label = T('Give', 'Dar') }, { value = 'bank', label = T('Into the bank', 'En el banco') }, { value = 'take', label = T('Take', 'Quitar') } }
+order('money', { help = T('Gives or takes money', 'Da o quita dinero'), args = { WHO, { name = 'give, bank, take', type = 'choice', options = GIVE }, { name = T('amount', 'cantidad'), type = 'number', min = 1, max = 100000000 } } }, function(player, who, what, amount)
+    amount = math.floor(amount)
+    local why, done = ('admin: %s'):format(GetPlayerName(player)), nil
+    if what == 'take' then done = Scarlett.money.take(who, amount, why) else done = Scarlett.money.give(who, amount, why, what == 'bank' and 'bank' or nil) end
+    if not done then return notify(player, T('%s does not have that much', '%s no tiene tanto', GetPlayerName(who)), 'bad') end
+    print(('%s: /money %s %s %d'):format(GetPlayerName(player), GetPlayerName(who), what, amount))
+    notify(player, T('%s %s: %s', '%s %s: %s', what == 'take' and '-' or '+', Scarlett.cash(amount), GetPlayerName(who)), 'good')
+end)
+
+order('announce', { console = true, help = T('Says something to everybody', 'Dice algo a todos'), args = { { name = T('text', 'texto'), type = 'text' } } }, function(player, text)
+    console(player, 'announce ' .. text:gsub('%c', ' '))
+end)
+
+for name, help in pairs({
+    kick = T('Takes a player out of the server', 'Echa a un jugador del servidor'), ban = T('Takes a player out, and they cannot come back', 'Echa a un jugador, y no puede volver'),
+    warn = T('Gives a player a warning', 'Da un aviso a un jugador'), mute = T('Nobody reads what that player writes', 'Nadie lee lo que escribe ese jugador'),
+    unmute = T('That player can write again', 'Ese jugador puede volver a escribir'),
+}) do
+    local quiet = name == 'mute' or name == 'unmute'
+    order(name, { console = true, help = help, args = quiet and { WHO } or { WHO, WHY } }, function(player, who, reason)
+        reason = (reason or ''):gsub('%c', ' ')
+        local text = names(who, name)
+        print(('%s: /%s %s %s'):format(player == 0 and 'console' or GetPlayerName(player), name, GetPlayerName(who), reason))
+        if quiet then SetPlayerChatMuted(who, name == 'mute') end
+        RunServerCommand(('%s %s %s'):format(name, license(who), reason))
+        notify(player, text)
+    end)
 end
 
--- What the chat shows while they are written. Each player only sees the ones that they may use.
-local WHO = { name = { en = 'player', es = 'jugador' }, help = { en = 'A name, how it begins, or a number', es = 'Un nombre, cómo empieza o un número' }, type = 'player' }
-local WHY = { name = { en = 'reason', es = 'motivo' }, optional = true }
-local function explain()
-    for _, order in ipairs({
-        { 'players', { en = 'Who is playing, with their numbers', es = 'Quién está jugando, con sus números' } },
-        { 'tp', { en = 'Takes you to a player', es = 'Te lleva hasta un jugador' }, { WHO } },
-        { 'bring', { en = 'Brings a player to you', es = 'Trae a un jugador hasta ti' }, { WHO } },
-        { 'announce', { en = 'Says something to everybody', es = 'Dice algo a todos' }, { { name = { en = 'text', es = 'texto' } } } },
-        { 'kick', { en = 'Takes a player out of the server', es = 'Echa a un jugador del servidor' }, { WHO, WHY } },
-        { 'ban', { en = 'Takes a player out, and they cannot come back', es = 'Echa a un jugador, y no puede volver' }, { WHO, WHY } },
-        { 'warn', { en = 'Gives a player a warning', es = 'Da un aviso a un jugador' }, { WHO, WHY } },
-        { 'mute', { en = 'Nobody reads what that player writes', es = 'Nadie lee lo que escribe ese jugador' }, { WHO } },
-        { 'unmute', { en = 'That player can write again', es = 'Ese jugador puede volver a escribir' }, { WHO } },
-    }) do TriggerEvent('chat:describe', table.unpack(order)) end
+-- ---------------------------------------------------------------- vehicles
+
+local function carOf(player) local car = GetVehiclePedIsIn(GetPlayerPed(player), false) return car ~= 0 and car or nil end
+
+order('car', { help = T('Gives you a vehicle', 'Te da un vehículo'), args = { { name = T('model', 'modelo'), type = 'word', help = T('For example sultan', 'Por ejemplo sultan') } } }, function(player, model)
+    if not model:match('^[%w_%-]+$') or #model > 48 then return notify(player, T('That is not the name of a model', 'Eso no es el nombre de un modelo'), 'bad') end
+    console(player, ('car %s %s'):format(license(player), model))
+    notify(player, ('car: %s'):format(model))
+end)
+
+order('fix', { help = T('Repairs the vehicle where you are, or the one of that player', 'Repara el vehículo donde vas, o el de ese jugador'), args = { OTHER } }, function(player, who)
+    who = who or player
+    if not carOf(who) then return notify(player, T('There is no vehicle', 'No hay ningún vehículo'), 'bad') end
+    console(player, 'fix ' .. license(who))
+    notify(player, names(who, 'fix'), 'good')
+end)
+
+order('dv', { help = T('Removes the vehicle where you are, or the nearest one', 'Quita el vehículo donde vas, o el más cercano') }, function(player)
+    local car, at = carOf(player), Scarlett.where(player)
+    if not car and at then
+        local best = 8.0
+        for _, one in ipairs(GetAllVehicles()) do
+            local far = #(GetEntityCoords(one) - at)
+            if far < best then car, best = one, far end
+        end
+    end
+    if not car then return notify(player, T('There is no vehicle', 'No hay ningún vehículo'), 'bad') end
+    DeleteEntity(car)
+    notify(player, T('Vehicle removed', 'Vehículo quitado'))
+end)
+
+-- ---------------------------------------------------------------- the world
+
+local function weathers() return Config.weather end
+order('weather', { help = T('The weather for everybody', 'El tiempo que hace, para todos'), args = { { name = T('weather', 'tiempo'), type = 'choice', options = weathers } } }, function(player, weather)
+    console(player, 'weather ' .. weather)
+    notify(player, ('weather: %s'):format(weather))
+end)
+order('time', { help = T('What time it is, for everybody', 'Qué hora es, para todos'), args = { { name = T('hour', 'hora'), type = 'number', min = 0, max = 23 }, { name = T('minute', 'minuto'), type = 'number', min = 0, max = 59, optional = true } } }, function(player, hour, minute)
+    console(player, ('time %d %d'):format(math.floor(hour), math.floor(minute or 0)))
+    notify(player, ('time: %02d:%02d'):format(math.floor(hour), math.floor(minute or 0)))
+end)
+
+-- ---------------------------------------------------------------- flying: their game moves them, and only while the server says so
+
+local function fly(player, on)
+    flying[player] = on and {} or nil
+    TriggerClientEvent('admin:fly', player, on)
+    if not on then return VimpAllowTeleport(player, 8000) end
+    local mine = flying[player]
+    CreateThread(function()
+        while flying[player] == mine do
+            if not May(player, 'fly') then return fly(player, false) end
+            VimpAllowTeleport(player, 15000)  -- what the anti-cheat would call an impossible jump
+            Wait(5000)
+        end
+    end)
 end
-AddEventHandler('chat:ready', explain)  -- the chat may start after this one
-explain()
+order('fly', { help = T('You fly where you look, through everything. Again, and you come down', 'Vuelas hacia donde miras y lo atraviesas todo. Otra vez, y bajas') }, function(player) fly(player, not flying[player]) end)
+function IsFlying(player) return flying[player] ~= nil end
+
+AddEventHandler('playerDropped', function()
+    local player = tonumber(source)
+    gods[player], flying[player], frozen[player] = nil, nil, nil
+end)
+AddEventHandler('onResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    for player in pairs(frozen) do FreezeEntityPosition(GetPlayerPed(player), false) end
+    for player in pairs(gods) do RunServerCommand(('god %s off'):format(license(player))) end
+end)

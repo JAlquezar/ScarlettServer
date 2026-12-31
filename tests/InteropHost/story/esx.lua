@@ -6,7 +6,9 @@ local function tell(who)
     if not player then print('STORY ' .. who .. ' {}') return end
     local items = {}
     for _, item in pairs(player.getInventory()) do if item.count > 0 then items[item.name] = item.count end end
+    local at = GetEntityCoords(GetPlayerPed(who))
     print('STORY ' .. who .. ' ' .. json.encode({
+        place = ('%.0f %.0f %.0f in %d'):format(at.x, at.y, at.z, GetPlayerRoutingBucket(who)),
         id = player.identifier, name = player.getName(), job = player.getJob().name, grade = player.getJob().grade,
         cash = player.getMoney(), bank = player.getAccount('bank').money, items = items, model = 0,
     }))

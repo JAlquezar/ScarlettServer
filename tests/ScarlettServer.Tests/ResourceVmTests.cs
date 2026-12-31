@@ -45,9 +45,11 @@ public sealed class ResourceVmTests
             {
                 case HostCall.Log: args.ReadInt(); Log.Add(args.ReadString()); return MpWriter.Nothing;
                 case HostCall.Emit:
-                    foreach (var other in _vms.Values.ToList())
-                        other.Enter(VmEntry.Event, new MpWriter().Array(4).Text(args.ReadString()).Text("").Bool(false).TextBytes(args.ReadBytes()).ToArray(), Now, out _);
+                {
+                    byte[] told = new MpWriter().Array(4).Text(args.ReadString()).Text("").Bool(false).TextBytes(args.ReadBytes()).ToArray();
+                    foreach (var other in _vms.Values.ToList()) other.Enter(VmEntry.Event, told, Now, out _);
                     return MpWriter.One(true);
+                }
                 case HostCall.CallExport:
                 {
                     if (!_vms.TryGetValue(args.ReadString(), out ResourceVm? to)) return MpWriter.One(0L);
@@ -90,6 +92,28 @@ public sealed class ResourceVmTests
             long state = r.ReadInt();
             return state == (long)CallState.Waiting ? new MpWriter().Array(2).Int(state).Int(ticket).ToArray() : result;
         }
+    }
+
+    /// <summary>Several servers in one process, each with its thread: the answers of one never go to another. It took the process down.</summary>
+    [Fact]
+    public void SeveralServers_AnswerTheirOwn()
+    {
+        var wrong = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        Thread[] servers = [.. Enumerable.Range(0, 4).Select(n => new Thread(() =>
+        {
+            using var bench = new Bench();
+            bench.Add("bank", "exports('account', function(a) return { add = function(b) print('adding') return a + b end } end)");
+            bench.Add("shop", "AddEventHandler('buy', function(n) TriggerEvent('bought', exports.bank:account(n).add(1000)) end)\nAddEventHandler('bought', function(n) GlobalState.last = n print('sum ' .. GlobalState.last) end)");
+            for (int i = 0; i < 5000; i++)
+            {
+                bench.Log.Clear();
+                bench.OnHostCall(null!, HostCall.Emit, new MpWriter().Array(2).Text("buy").TextBytes(new MpWriter().Array(1).Int(i * 10 + n).ToArray()).ToArray());
+                if (bench.Said != $"adding|sum {i * 10 + n + 1000}") wrong.Enqueue($"{n}, {i}: {bench.Said}");
+            }
+        }))];
+        foreach (Thread t in servers) t.Start();
+        foreach (Thread t in servers) t.Join();
+        Assert.True(wrong.IsEmpty, string.Join("\n", wrong.Take(5)));
     }
 
     /// <summary>Tables that the resources of FiveM share: with classes that are their own index, and with the functions of its Lua.</summary>

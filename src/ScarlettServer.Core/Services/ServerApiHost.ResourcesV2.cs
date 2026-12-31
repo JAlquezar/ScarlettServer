@@ -88,7 +88,7 @@ public sealed partial class ServerApiHost
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException) { EmitLog("ERROR", "resources", $"server.cfg: {ex.Message}"); }
     }
 
-    private readonly Dictionary<string, (string Value, bool Replicated)> _serverConvars = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string Value, bool Replicated)> _serverConvars = new(StringComparer.OrdinalIgnoreCase);
 
     private void OnResourceFolderChanged(string folderName)
     {

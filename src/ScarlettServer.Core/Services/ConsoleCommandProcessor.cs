@@ -144,6 +144,7 @@ public static partial class ConsoleCommandProcessor
                         s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
                         || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
                     string targetId = target?.PlayerId ?? arg1.Trim();
+                    if (target is null && apiHost.UdpRelay?.FindPlayer(targetId) is null) { apiHost.EmitLog("WARN", "cmd", $"Player '{arg1}' not online."); return true; }
                     apiHost.UdpRelay?.SetPlayerRoutingBucket(targetId, bucketId);
                     apiHost.EmitLog("ADMIN", "cmd", $"RoutingBucket -> {target?.Username ?? targetId} = {bucketId}");
                 }

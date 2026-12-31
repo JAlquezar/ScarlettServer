@@ -12,7 +12,9 @@
 --   exports['scarlett-phone']:GetMoney(player)               cash, bank
 --   exports['scarlett-phone']:SendMoney(from, to, amount, why)       from bank to bank, all of it or nothing. Returns whether it was done
 --   exports['scarlett-phone']:DepositMoney(player, amount, why)      from the cash to the bank
-local people = {}  -- player -> { owner, number }
+--   event 'scarlett-phone:moneyMoved'                        every movement of the money of a player: framework.lua says how
+--   event 'scarlett-phone:character' (player)                they have chosen a character of ESX or QBCore
+local people = {}  -- player -> { owner, number, name, at }
 
 local function owner(player) return Framework().owner(player) end
 
@@ -37,15 +39,27 @@ local function look(player)
         if given and GetResourceKvpString('owner:' .. given) ~= who then SetResourceKvp('owner:' .. given, who) end
         one = { owner = who, number = given or numberOf(who) }
         people[player] = one
+        FollowMoney(player)
     end
+    one.name, one.at = Framework().name(player), GetGameTimer()
     return one
+end
+
+-- The same, for the lists of people: what was seen a moment ago is enough, and with a framework asking for each one again is slow.
+local function glance(player)
+    local one = people[player]
+    return one and GetGameTimer() - one.at < 2000 and GetPlayerName(player) and one or look(player)
 end
 
 local function playerOf(number)
     if type(number) ~= 'string' or number == '' then return nil end
     for _, player in ipairs(GetPlayers()) do
-        local one = look(player)
-        if one and one.number == number then return tonumber(player) end
+        player = tonumber(player)
+        local one = glance(player)
+        if one and one.number == number then
+            one = look(player)  -- now that it matters, who they are at this moment
+            if one and one.number == number then return player end
+        end
     end
 end
 
@@ -65,16 +79,16 @@ exports('GetOwner', function(player) local one = look(player) return one and one
 exports('GetNumber', function(player) local one = look(player) return one and one.number end)
 exports('GetPlayerByNumber', playerOf)
 exports('HasOwner', function(number) return type(number) == 'string' and #number <= 20 and GetResourceKvpString('owner:' .. number) ~= nil end)
-exports('GetName', function(player) return look(player) and Framework().name(tonumber(player)) end)
+exports('GetName', function(player) local one = look(player) return one and one.name end)
 exports('GetPeople', function(player)
     player = tonumber(player)
     local list, all = {}, everybody()
     if not look(player) then return list end
     for _, other in ipairs(GetPlayers()) do
         other = tonumber(other)
-        local one = other ~= player and look(other)
+        local one = other ~= player and glance(other)
         local close = one and near(player, other)
-        if one and (all or close) then list[#list + 1] = { number = one.number, name = Framework().name(other), near = close } end
+        if one and (all or close) then list[#list + 1] = { number = one.number, name = one.name, near = close } end
     end
     table.sort(list, function(a, b)
         if a.near ~= b.near then return a.near end
@@ -104,4 +118,5 @@ exports('DepositMoney', function(player, amount, why)
     return Framework().deposit(player, amount, tostring(why or '')) == true
 end)
 
+AddEventHandler('scarlett-phone:character', look)
 AddEventHandler('playerDropped', function() people[tonumber(source)] = nil end)

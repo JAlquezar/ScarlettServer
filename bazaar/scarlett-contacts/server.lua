@@ -73,6 +73,7 @@ end
 
 function orders.closed(player) looking[player] = nil end
 function orders.count(player) count(player) end
+AddEventHandler('scarlett-phone:character', function(player) looking[player] = nil count(player) end)  -- another character, another phone
 
 function orders.send(player, about)
     local to, me = numberIn(player, about.to)

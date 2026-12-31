@@ -9,7 +9,9 @@ RegisterCommand('story', function(_, args)
     for _, item in pairs(data.items) do items[item.name] = (items[item.name] or 0) + item.amount end
     local slot
     for at, item in pairs(data.items) do if item.name == 'sandwich' then slot = item.slot or at end end
+    local at = GetEntityCoords(GetPlayerPed(who))
     print('STORY ' .. who .. ' ' .. json.encode({
+        place = ('%.0f %.0f %.0f in %d'):format(at.x, at.y, at.z, GetPlayerRoutingBucket(who)),
         id = data.citizenid, name = data.charinfo.firstname .. ' ' .. data.charinfo.lastname, job = data.job.name, grade = data.job.grade.level,
         cash = data.money.cash, bank = data.money.bank, items = items, slot = slot,
     }))

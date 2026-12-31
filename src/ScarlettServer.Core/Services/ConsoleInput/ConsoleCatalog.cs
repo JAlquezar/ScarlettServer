@@ -90,6 +90,8 @@ public static class ConsoleCatalog
         new("import", [Word("serverfolder")]),
         new("db", [OnOff().Maybe()], [Literal("import", "str.cmd.db.import"), Word("sqlfile")], [Literal("tables", "str.cmd.db.tables"), OnOff().Maybe()]),
         new("frameworks", [OnOff().Maybe()]),
+        new("set", [Word("setting"), Rest("settingvalue").Maybe()]),
+        new("setr", [Word("setting"), Rest("settingvalue").Maybe()]),
         new("fullsync", [OnOff().Maybe()], [Choice("fullsyncpart", Explained("fullsync", [.. FullSyncParts.Names])), OnOff()]),
         new("anticheat", [Choice("anticheat", Explained("anticheat", "off", "record")).Maybe()]),
         new("webhooks", None),

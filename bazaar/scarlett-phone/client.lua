@@ -280,10 +280,13 @@ AddEventHandler('onClientResourceStop', function(name)
     dropShortcuts(name)
 end)
 
--- Two phones with the same key and the same order would open at once.
-local other = GetResourceState('vimp-phone') ~= 'missing'
+-- Two phones with the same key and the same order would open at once. These are the ones that open with /phone and M.
+local other
+for _, name in ipairs({ 'vimp-phone', 'qb-phone', 'npwd', 'lb-phone', 'qs-smartphone', 'gksphone' }) do
+    if GetResourceState(name) ~= 'missing' then other = name break end
+end
 local command = other and 'apps' or 'phone'
-if other then TriggerEvent('chat:addMessage', { args = { words.twice:format(command) } }) end
+if other then TriggerEvent('chat:addMessage', { args = { words.twice:format(other, command) } }) end
 local told = false
 RegisterCommand(command, function()
     if shown then return close() end

@@ -117,6 +117,13 @@ public static partial class ConsoleCommandProcessor
                 Report($"Database -> {apiHost.Database.Status}");
                 return true;
 
+            case "set" or "setr":
+                if (value.Length > 0 && !apiHost.ChangeSetting(arg, value.Trim().Trim('"'), cmd == "setr"))
+                    apiHost.EmitLog("WARN", "cmd", $"{arg} has a password inside, and /setr sends it to every player. Write it with /set.");
+                else if (arg.Length == 0) apiHost.EmitLog("WARN", "cmd", $"Usage: /{cmd} <setting> <value>");
+                else Report($"{arg} -> {apiHost.SettingShown(arg) ?? "without a value"}{(value.Length > 0 ? ". To keep it after closing the server, write it in server.cfg" : "")}");
+                return true;
+
             case "frameworks":
                 if (arg.Length > 0) Change(() => apiHost.SetFrameworks(IsOn(arg)));
                 Report($"Frameworks -> {(config.Frameworks ? "ON" : "OFF")}{(apiHost.FrameworksRunning is { Count: > 0 } running ? $", running: {string.Join(", ", running)}" : "")}");

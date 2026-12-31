@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -41,8 +42,8 @@ public sealed class ResourceVm : IDisposable
 
     private static readonly DHost HostThunk = OnHost;        // these must outlive every machine
     private static readonly DReply ReplyThunk = OnReply;
-    private static IntPtr _replyPointer;
-    private static DReply? _nativeReply;
+    /// <summary>The engine answers with more than one function, and each server of the process has its own thread: one place for "the last one" mixed them up.</summary>
+    private static readonly ConcurrentDictionary<IntPtr, DReply> NativeReplies = new();
 
     private readonly IResourceVmHost _host;
     private GCHandle _self;
@@ -152,9 +153,9 @@ public sealed class ResourceVm : IDisposable
         catch (FormatException ex) { answer = MpWriter.One($"wrong arguments: {ex.Message}"); rc = -1; }
         catch (Exception ex) { answer = MpWriter.One($"the server could not do it ({ex.GetType().Name}: {ex.Message})"); rc = -1; }
 
-        if (_nativeReply is null || reply != _replyPointer) { _nativeReply = Marshal.GetDelegateForFunctionPointer<DReply>(reply); _replyPointer = reply; }
+        DReply native = NativeReplies.GetOrAdd(reply, static p => Marshal.GetDelegateForFunctionPointer<DReply>(p));
         GCHandle pin = GCHandle.Alloc(answer, GCHandleType.Pinned);
-        try { _nativeReply(ctx, pin.AddrOfPinnedObject(), (uint)answer.Length); }
+        try { native(ctx, pin.AddrOfPinnedObject(), (uint)answer.Length); }
         finally { pin.Free(); }
         return rc;
     }

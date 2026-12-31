@@ -15,7 +15,7 @@ namespace ScarlettServer.Tests;
 internal static partial class FrameworkStory
 {
     private sealed record Step(string Name, bool Ok, string Detail);
-    private sealed record Sheet(string? Id, string? Name, string? Job, int Grade, long Cash, long Bank, Dictionary<string, int>? Items, int? Slot);
+    private sealed record Sheet(string? Id, string? Name, string? Job, int Grade, long Cash, long Bank, Dictionary<string, int>? Items, int? Slot, string? Place);
 
     private static readonly List<Step> Steps = [];
     private static readonly List<string> Server = [];
@@ -77,6 +77,7 @@ internal static partial class FrameworkStory
             await Task.Delay(400);
             (a, b) = (await SheetOf(srv, ana), await SheetOf(srv, bea));
             (long cashA, long cashB) = (a.Cash, b.Cash);
+            foreach (Person p in new[] { ana, bea }) ConsoleCommandProcessor.TryExecute($"/bucket {p.Id} 0", srv.Host, srv.Config);  // they leave the flat that QBCore gives to each one
             await ana.Tell("PLACE 10 10 0");
             await bea.Tell("PLACE 11 10 0");
             await Task.Delay(1500);
@@ -98,6 +99,9 @@ internal static partial class FrameworkStory
             await Until(async () => (a = await SheetOf(srv, ana)).Items?.GetValueOrDefault(food) == got - 1, 12);
             Check("it uses a thing of its inventory", got == had + 3 && a.Items?.GetValueOrDefault(food) == got - 1, $"{food}: {had} -> {got} -> {a.Items?.GetValueOrDefault(food)}");
 
+            string number = await PhoneAsync(srv, ana, bea);
+            a = await SheetOf(srv, ana);
+
             await ana.LeaveAsync();
             await Task.Delay(2500);
             await ana.EnterAsync();
@@ -117,6 +121,8 @@ internal static partial class FrameworkStory
             await Task.WhenAll(play.Choose(ana), play.Choose(bea));
             (Sheet a2, Sheet b2) = (await SheetOf(srv, ana), await SheetOf(srv, bea));
             Check("the server restarts and both are who they were", Same(a, a2) && Same(b, b2), Tell(a2) + " / " + Tell(b2));
+            JsonElement bank = await Open(ana, "bank", "scarlett-bank");
+            Check("their phone keeps its number and what it moved", bank.GetProperty("number").GetString() == number && bank.GetProperty("moves").EnumerateArray().Any(m => m.TryGetProperty("w", out JsonElement w) && w.GetString() == "Dinner"), number);
             await ana.LeaveAsync();
             await bea.LeaveAsync();
         }
@@ -136,6 +142,73 @@ internal static partial class FrameworkStory
         int bad = Steps.Count(s => !s.Ok);
         Console.WriteLine(bad == 0 ? $"ALL OK {kind}" : $"FAILED {kind}: {bad}");
         return 0;
+    }
+
+    // ---------------------------------------------------------------- the phone of Scarlett, with the money and the character of the framework
+
+    private static int _marks;
+
+    private static JsonElement? State(Person p, string resource, int from) =>
+        p.Seen($"SAY {resource} ", l => l.Contains("\"type\":\"state\"", StringComparison.Ordinal), from) is { } line ? JsonDocument.Parse(line[$"SAY {resource} ".Length..]).RootElement.GetProperty("state").Clone() : null;
+
+    private static async Task<JsonElement> Open(Person p, string app, string resource)
+    {
+        int from = p.Now;
+        if (p.Inside is { } before) await p.Post(before, "close", new { });
+        else await p.Tell(p.Seen("RUNS qb-phone") is null ? "COMMAND /phone" : "COMMAND /apps");  // two phones do not open with the same order
+        await Task.Delay(200);
+        await p.Post("scarlett-phone", "touch", new { id = app });
+        await p.Post(resource, "opened", new { });
+        p.Inside = resource;
+        JsonElement? state = null;
+        if (!await Until(() => (state = State(p, resource, from)) is not null, 8)) throw new StoryException($"{p.Id}: the page of {app} gets nothing");
+        return state!.Value;
+    }
+
+    /// <summary>What the page of an application asks for, and how it is drawn after it.</summary>
+    private static async Task<JsonElement> Ask(Person p, string resource, string order, object about, string? mark = null)
+    {
+        await Task.Delay(550);  // the pause between two orders of the same player
+        int from = p.Now;
+        await p.Post(resource, "order", new { order, about, mark = mark ?? $"story-{++_marks}" });
+        JsonElement? state = null;
+        if (!await Until(() => (state = State(p, resource, from)) is not null, 8)) throw new StoryException($"{p.Id}: {resource} does not answer to {order}");
+        return state!.Value;
+    }
+
+    private static async Task<string> PhoneAsync(UdpTestServer srv, Person ana, Person bea)
+    {
+        const string Bank = "scarlett-bank", Contacts = "scarlett-contacts";
+        Sheet a = await SheetOf(srv, ana), b = await SheetOf(srv, bea);
+        JsonElement mine = await Open(ana, "bank", Bank), theirs = await Open(bea, "bank", Bank);
+        string number = mine.GetProperty("number").GetString()!, to = theirs.GetProperty("number").GetString()!;
+        Check("the bank shows the money of the character", (mine.GetProperty("cash").GetInt64(), mine.GetProperty("bank").GetInt64()) == (a.Cash, a.Bank) && theirs.GetProperty("bank").GetInt64() == b.Bank && number != to, $"{number}: {a.Cash} and {a.Bank}");
+        string?[] near = [.. mine.GetProperty("people").EnumerateArray().Select(p => p.GetProperty("name").GetString())];
+        Check("it offers the character that is near, by its name", near.SequenceEqual(["Bea Soto"]), $"{string.Join(", ", near)}: {a.Place} and {b.Place}");
+
+        await Ask(ana, Bank, "send", new { to, amount = 75, why = "Dinner" }, "the-same-one");
+        await Ask(ana, Bank, "send", new { to, amount = 75, why = "Dinner" }, "the-same-one");
+        (Sheet a2, Sheet b2) = (await SheetOf(srv, ana), await SheetOf(srv, bea));
+        Check("it sends once, also when the request arrives twice", a2.Bank == a.Bank - 75 && b2.Bank == b.Bank + 75, $"{a.Bank} -> {a2.Bank}, {b.Bank} -> {b2.Bank}");
+
+        foreach (object amount in new object[] { 0, -50, 1.5, 1e300, "all", "-5", true, a2.Bank + 1, new { }, new[] { 5 } }) await Ask(ana, Bank, "send", new { to, amount });
+        foreach (object whom in new object[] { number, "0000000", "", bea.Number, new[] { to } }) await Ask(ana, Bank, "send", new { to = whom, amount = 10 });
+        foreach (object amount in new object[] { -1, 0.5, a2.Cash + 1 }) await Ask(ana, Bank, "deposit", new { amount });
+        (Sheet a3, Sheet b3) = (await SheetOf(srv, ana), await SheetOf(srv, bea));
+        Check("what a page invents moves nothing", (a3.Cash, a3.Bank, b3.Cash, b3.Bank) == (a2.Cash, a2.Bank, b2.Cash, b2.Bank), $"{a3.Cash}, {a3.Bank}, {b3.Cash}, {b3.Bank}");
+
+        mine = await Ask(ana, Bank, "deposit", new { amount = 30 });
+        Sheet a4 = await SheetOf(srv, ana);
+        Check("cash goes to the bank, as one movement", a4.Cash == a3.Cash - 30 && a4.Bank == a3.Bank + 30 && mine.GetProperty("moves")[0].GetProperty("a").GetInt64() == 30 && mine.GetProperty("moves")[1].GetProperty("a").GetInt64() == -75, $"{a3.Cash} -> {a4.Cash}, {a3.Bank} -> {a4.Bank}");
+
+        await Open(ana, "contacts", Contacts);
+        JsonElement book = await Ask(ana, Contacts, "keep", new { number = to, name = "Bea from work" });
+        await Open(bea, "messages", Contacts);
+        await Ask(ana, Contacts, "send", new { to, text = "See you at eight" });
+        JsonElement? got = null;
+        await Until(() => (got = State(bea, Contacts, 0)) is { } g && g.GetProperty("chats").ToString().Contains("See you at eight", StringComparison.Ordinal), 8);
+        Check("a contact is kept, and a message arrives", book.GetProperty("contacts")[0].GetProperty("name").GetString() == "Bea from work" && got?.GetProperty("chats").ToString().Contains(number, StringComparison.Ordinal) == true, got?.GetProperty("chats").ToString() ?? "nothing");
+        return number;
     }
 
     private static bool Same(Sheet a, Sheet b) => a.Id == b.Id && a.Name == b.Name && a.Job == b.Job && a.Grade == b.Grade && a.Cash == b.Cash && a.Bank == b.Bank
@@ -183,6 +256,8 @@ internal static partial class FrameworkStory
         private int _from;
 
         public string Id => id;
+        /// <summary>The resource whose page is in their phone.</summary>
+        public string? Inside { get; set; }
         public long Number { get; private set; }
         public bool Entered => Seen("ENTERED") is not null;
         public int Running { get { lock (_lines) return _lines.Skip(_from).Count(l => l.StartsWith("RUNS ", StringComparison.Ordinal)); } }
@@ -202,6 +277,7 @@ internal static partial class FrameworkStory
                 if (!answer.IsSuccessStatusCode) throw new StoryException($"{id} is not let in: {said.RootElement}");
                 token = said.RootElement.GetProperty("sessionToken").GetString()!;
             }
+            Inside = null;
             lock (_lines) _from = _lines.Count;
             _process = Process.Start(new ProcessStartInfo(exe, [dir, $"127.0.0.1:{srv.Config.RelayPort}", id, token, "240", "guided"])
             {
@@ -312,6 +388,7 @@ internal static partial class FrameworkStory
             await p.Post("qb-multicharacter", "setupCharacters", new { });
             await p.Post("qb-multicharacter", "createNewCharacter", new { cid = 1, firstname = first, lastname = last, nationality = "Spain", birthdate = "1996-02-14", gender = woman ? "Female" : "Male" });
             await p.Wait("the choice of the first flat", "SAY qb-spawn ", Has("setupAppartements"), 40);
+            await p.Wait("the page of the flats", "SAY qb-spawn ", Has("\"status\":true"), 40);
             await p.Post("qb-spawn", "chooseAppa", new { appType = "apartment1" });
             await Spawned(p, from);
             if (await Until(() => p.Seen("SAY qb-clothing ", Has("\"open\"")) is not null, 25)) await p.Post("qb-clothing", "saveClothing", new { });

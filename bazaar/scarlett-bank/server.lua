@@ -54,8 +54,8 @@ local function look(player)
     }
 end
 
--- Every movement of the money of Scarlett comes here, also the ones of other resources: the garage, a race, a shop.
-AddEventHandler('scarlett:moneyMoved', function(player, cash, bank, why, resource)
+-- Every movement of the money comes here, also the ones of other resources: the garage, a race, a shop, the pay of a job.
+AddEventHandler('scarlett-phone:moneyMoved', function(player, cash, bank, why, resource)
     if sending and (sending.from == player or sending.to == player) then return end
     if cash + bank == 0 then return write(player, { a = math.abs(bank), k = bank > 0 and 'in' or 'out' }) end
     write(player, { a = cash + bank, w = why ~= '' and why or resource })

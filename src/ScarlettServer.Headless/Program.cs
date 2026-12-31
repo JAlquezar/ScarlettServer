@@ -167,8 +167,8 @@ public static class Program
                 break;
             }
 
-            if (trimmed.StartsWith('/'))
-                ConsoleCommandProcessor.TryExecute(trimmed, host.ApiHost, host.Config, host.ConfigPath);
+            if (!ConsoleCommandProcessor.TryExecute(trimmed, host.ApiHost, host.Config, host.ConfigPath) && trimmed.Length > 0)
+                host.ApiHost.EmitLog("WARN", "cmd", "An order starts with /: type /help.");
         }
     }
 

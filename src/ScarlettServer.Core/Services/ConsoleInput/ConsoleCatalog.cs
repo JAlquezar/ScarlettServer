@@ -66,6 +66,7 @@ public static class ConsoleCatalog
         new("resource",
             [Literal("reload", "str.cmd.resource.reload").Maybe()],
             [Literal("start", "str.cmd.resource.start"), From("resource", s => s.Resources(false))],
+            [Literal("restart", "str.cmd.resource.restart"), From("resource", s => s.Resources(true))],
             [Literal("stop", "str.cmd.resource.stop"), From("resource", s => s.Resources(true))],
             [Literal("new", "str.cmd.resource.new"), Choice("template", Explained("resource.new", "empty", "page", "phone")), Word("newname"), Choice("language", new ConsoleOption("js")).Maybe()]),
         new("bazaar",

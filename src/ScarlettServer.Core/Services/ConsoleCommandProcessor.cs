@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace ScarlettServer.Services;
 
@@ -7,6 +8,10 @@ namespace ScarlettServer.Services;
 /// </summary>
 public static partial class ConsoleCommandProcessor
 {
+    /// <summary>"setr scarlett_chat native", as in server.cfg and in the guides. The names of the settings have _ or :, so "set up the event" is still a message.</summary>
+    [GeneratedRegex(@"^setr?\s+\w*[_:][\w:.-]*(\s|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex SettingLine();
+
     public static bool TryExecute(
         string input,
         ServerApiHost apiHost,
@@ -16,7 +21,10 @@ public static partial class ConsoleCommandProcessor
     {
         string trimmed = (input ?? "").Trim();
         if (!trimmed.StartsWith('/'))
-            return false;
+        {
+            if (!SettingLine().IsMatch(trimmed)) return false;
+            trimmed = "/" + trimmed;
+        }
 
         string[] tokens = trimmed[1..].Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length == 0)

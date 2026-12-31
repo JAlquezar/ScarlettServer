@@ -33,6 +33,8 @@ La base propia de Scarlett: administración dentro del juego, una ciudad que mon
 
 ## Arreglado
 
+- **`setr scarlett_chat native` y las demás órdenes `set` y `setr` no hacían nada escritas sin la barra**, que es como salen en las guías: el panel las enviaba al chat. Ahora valen con barra y sin ella.
+- `/resource restart <id>` reinicia un recurso.
 - La consola confundía a veces a un jugador con otro cuando escribías su nombre o su id.
 - Al restaurar una copia de seguridad, el servidor seguía con la configuración anterior hasta reiniciarlo.
 
@@ -50,10 +52,10 @@ La base propia de Scarlett: administración dentro del juego, una ciudad que mon
 ## English
 
 - Scarlett now has its own base: administration, a city and roleplay, without ESX or QBCore. A new server asks whether it is Freeroam or Roleplay.
-- Administration inside the game: `/admin` opens a menu, and there are `/god`, `/fly`, `/heal`, `/car`, `/give` and more.
+- Administration inside the game: a menu with `/admin`, and `/god`, `/fly`, `/heal`, `/car`, `/give` and more.
 - Food, pharmacy, weapons, clothes, car dealer, garage and cash machine: go to the place and type `/place`.
-- Roleplay with jobs, gangs, wages, fines, hunger, thirst and injuries: `/mode roleplay`.
-- `/mode freeroam` turns roleplay off, and `/base off` turns off all that comes with the server.
+- Roleplay with jobs, gangs, wages, fines, hunger, thirst and injuries: `/mode roleplay`. `/mode freeroam` turns it off.
+- Fixed: `set` and `setr` typed in the console without the slash went to the chat instead of doing their work.
 - It has not been played in GTA VI yet.
 
 ## Estado
@@ -61,5 +63,5 @@ La base propia de Scarlett: administración dentro del juego, una ciudad que mon
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 850 de 850, y las comprobaciones en un juego simulado |
+| Tests automáticos | Sí, 851 de 851, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

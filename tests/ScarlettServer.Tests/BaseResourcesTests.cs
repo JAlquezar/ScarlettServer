@@ -117,6 +117,24 @@ public sealed class BaseResourcesTests
         await d.Until(() => d.Screens.Any(s => s.Resource is "qb-loading" or "esx_loadingscreen"), "without ours, the one of the framework");
     }
 
+    /// <summary>The guides say "setr scarlett_chat native". In the console of the panel what is not an order is said to the players.</summary>
+    [Fact]
+    public async Task ASettingIsAnOrder_AlsoWithoutTheSlash_AndAResourceStartsAgain()
+    {
+        await using UdpTestServer srv = Open();
+        bool Is(string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config, srv.Host.ConfigFilePath);
+        Assert.True(Is("setr scarlett_chat native") && Is("SET scarlett_needs off") && Is("setr esx:locale \"en\"") && Is("setr scarlett_phone_game"));
+        foreach ((string setting, string value) in new[] { ("scarlett_chat", "native"), ("scarlett_needs", "off"), ("esx:locale", "en") })
+            Assert.StartsWith($"\"{value}\"", srv.Host.SettingShown(setting));
+        foreach (string said in new[] { "set up the event at the pier", "setr", "settings: ask me", "hello, set_ is odd" }) Assert.False(Is(said), said);
+
+        lock (_log) _log.Clear();
+        Assert.True(Is("/resource restart admin"));
+        await Say("[script:admin] started");
+        await Say("Restarted resource 'admin'");
+        Assert.True(srv.Host.Resources.IsRunning("admin"));
+    }
+
     [Fact]
     public async Task AllOfThemRun_AndDecideWhatTheGameDraws()
     {

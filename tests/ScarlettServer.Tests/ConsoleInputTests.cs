@@ -45,7 +45,7 @@ public sealed class ConsoleInputTests
     [InlineData("/kick Ana ", "")]
     [InlineData("/creator ", "on,off,Ana,p-luis")]
     [InlineData("/resetkey ", "p-ana,p-old")]
-    [InlineData("/resource ", "reload,start,stop,new")]
+    [InlineData("/resource ", "reload,start,restart,stop,new")]
     [InlineData("/resource start ga", "garage,gang")]
     [InlineData("/resource stop ", "core")]
     [InlineData("/staffshift end ", "p-ana")]

@@ -1,3 +1,4 @@
-# The scripts of the bazaar are compared by their bytes: the same ones in GitHub and inside of the server.
+# The scripts of the bazaar are compared by their bytes: the same ones in GitHub and inside of the server. Some are also in BaseResources.
 bazaar/** text=auto eol=lf
+src/ScarlettServer.Core/BaseResources/** text=auto eol=lf
 templates/** text=auto eol=lf

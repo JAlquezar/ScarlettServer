@@ -27,6 +27,9 @@ public sealed partial class ScriptWorld
         Define("GetModelKey", (ResourceVm _, ref MpReader a) => MpWriter.One(unchecked((long)ModelAt(ref a))));
         Define("GetGameBuildNumber", (ResourceVm _, ref MpReader _) => MpWriter.One(1021L));
         Define("GetVimpServerTime", (ResourceVm _, ref MpReader _) => MpWriter.One(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        // What the server says that it is, as in FiveM: settings that everybody reads.
+        foreach ((string name, string setting) in new[] { ("SetMapName", "mapname"), ("SetGameType", "gametype") })
+            Define(name, (ResourceVm _, ref MpReader a) => { SetConvar(setting, a.ReadString(), replicated: true); return Nothing; });
         Alias("GetPlayerEP", "GetPlayerEndpoint");
         Alias("SetConvarServerInfo", "SetConvar");
         Alias("DeleteVehicle", "DeleteEntity");
@@ -175,6 +178,14 @@ public sealed partial class ScriptWorld
             if (e is not null && bucket is >= 0 and <= int.MaxValue) _s.Entities!.SetBucket(e.NetId, (int)bucket);
             return Nothing;
         });
+        Define("SetEntityOrphanMode", (ResourceVm _, ref MpReader a) =>
+        {
+            EntityView? e = EntityAt(ref a);
+            long mode = a.ReadInt();
+            if (e is not null && Enum.IsDefined((EntityOrphanMode)mode)) _s.Entities!.SetOrphanMode(e.NetId, (EntityOrphanMode)mode);
+            return Nothing;
+        });
+        Define("GetEntityOrphanMode", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a) is { } e ? _s.Entities!.OrphanModeOf(e.NetId) : 0)));
         Define("SetEntityDistanceCullingRadius", (ResourceVm _, ref MpReader a) => { EntityView? e = EntityAt(ref a); double metres = a.ReadNumber(); if (e is not null) _s.Entities!.SetEntitySight(e.NetId, metres); return Nothing; });
         Define("SetPlayerCullingRadius", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); double metres = a.ReadNumber(); if (m is not null) _s.Entities?.SetPlayerSight(m.Id, metres); return Nothing; });
         Define("VimpSpectate", (ResourceVm _, ref MpReader a) =>

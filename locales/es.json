@@ -607,6 +607,8 @@
     "str.cmd.base": "Los recursos que vienen con el servidor, como la base de datos o el chat. Con 'off' funciona sin ellos",
     "str.cmd.db": "La base de datos de los recursos: cuál es y cuántas consultas lleva",
     "str.cmd.db.import": "Ejecuta un archivo de SQL que está en la carpeta del servidor",
+    "str.cmd.db.tables": "Crea solo las tablas que traen los recursos y faltan. Nunca cambia las que ya están",
+    "str.cmd.frameworks": "Da a ESX y QBCore los permisos que necesitan al arrancar",
     "str.cmd.clientscripts": "Ejecuta los recursos en el motor nuevo, también en el juego de cada jugador. Sin valor, muestra el estado",
     "str.cmd.fullsync": "Todos ven los mismos saltos, peleas, policía, explosiones y estado de los vehículos. Sin valor, muestra el estado",
     "str.cmd.fullsync.dents": "Abolladuras y piezas perdidas de los vehículos",

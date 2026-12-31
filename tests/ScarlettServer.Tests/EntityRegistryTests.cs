@@ -901,6 +901,30 @@ public sealed class EntityRegistryTests
         Assert.Equal(320, r.GetAll().Select(e => e.NetId).Distinct().Count());
     }
 
+    [Theory]
+    [InlineData(EntityOrphanMode.Usual, true, true)]           // the traffic of who left goes away, and what a script made waits
+    [InlineData(EntityOrphanMode.GoesWithOwner, true, false)]
+    [InlineData(EntityOrphanMode.Stays, false, true)]
+    public void OrphanMode_SaysWhatHappensWhenItsOwnerLeaves(EntityOrphanMode mode, bool trafficGoes, bool scriptedStays)
+    {
+        EntityRegistry r = New();
+        Place(r, "a", 0);
+        Tick(r);
+        uint traffic = Spawn(r, "a", 50, origin: Snet2EntityOrigin.Ambient).NetId;
+        uint car = r.CreateScripted("shop", Snet2EntityKind.Vehicle, 0x1_2345_6789, 5, 0, 0, 0, 0, _now).NetId;
+        Tick(r);
+        Say(r, "a", car);
+        Tick(r);
+        Assert.Equal("a", See(r, car).Owner);
+        Assert.True(r.SetOrphanMode(traffic, mode) && r.SetOrphanMode(car, mode));
+        Assert.Equal(mode, r.OrphanModeOf(car));
+        r.RemovePeer("a", _now);
+        Tick(r, 600_000);
+        Assert.Equal(!trafficGoes, r.TryGet(traffic, out _));
+        Assert.Equal(scriptedStays, r.TryGet(car, out _));
+        Assert.False(r.SetOrphanMode(12345, mode));
+    }
+
     [Fact]
     public void ScriptEntities_WaitForAnOwner_AndOnlyTheirResourceEndsThem()
     {

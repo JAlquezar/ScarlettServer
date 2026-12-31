@@ -17,6 +17,8 @@ public interface IScriptEntities
     /// <summary>From how far others see it. Zero gives back the distance of always. The one of an entity wins over the one of a player.</summary>
     void SetEntitySight(uint netId, double metres);
     void SetPlayerSight(string playerId, double metres);
+    void SetOrphanMode(uint netId, EntityOrphanMode mode);
+    EntityOrphanMode OrphanModeOf(uint netId);
 }
 
 /// <summary>

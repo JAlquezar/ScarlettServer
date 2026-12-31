@@ -14,7 +14,7 @@ public sealed class DatabaseService : IDisposable
     private const int MySqlWorkers = 4, SlowMs = 500;
     private static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(30), NowLimit = TimeSpan.FromSeconds(10);
 
-    internal sealed record Job(Func<ISqlSession, object?> Work, Action<object?, string?> Done, string What);
+    internal sealed record Job(Func<ISqlSession, object?> Work, Action<object?, string?> Done, string What, long Turn = 0);
 
     private readonly string _file;
     private readonly Func<string, string?> _setting;
@@ -23,6 +23,8 @@ public sealed class DatabaseService : IDisposable
     private BlockingCollection<Job>? _jobs;
     private List<Thread> _workers = [];
     private int _open;
+    private readonly List<long> _alone = [];
+    private long _lastTurn;
     private long _queries, _errors, _toldMs;
 
     public DatabaseService(string file, Func<string, string?> setting, Action<string, string> log) => (_file, _setting, _log) = (file, setting, log);
@@ -34,13 +36,17 @@ public sealed class DatabaseService : IDisposable
     public string FilePath => _file;
 
     /// <summary>Runs something in one of the threads of the database, that calls when it ends with the result or the error.</summary>
-    public void Submit(Func<ISqlSession, object?> work, Action<object?, string?> done, string what = "")
+    /// <param name="alone">What is asked for after it waits until it ends: the tables, before the resources that use them.</param>
+    public void Submit(Func<ISqlSession, object?> work, Action<object?, string?> done, string what = "", bool alone = false)
     {
         if (!Enabled) { done(null, "the database is off (/db on)"); return; }
-        BlockingCollection<Job> jobs;
-        lock (_gate) jobs = _jobs ??= Start();
-        try { jobs.Add(new Job(work, done, what)); }
-        catch (InvalidOperationException) { done(null, "the server is stopping"); }
+        lock (_gate)
+        {
+            _jobs ??= Start();
+            long turn = ++_lastTurn;
+            if (alone) _alone.Add(turn);
+            _jobs.Add(new Job(work, done, what, turn));
+        }
     }
 
     /// <summary>The same for who cannot wait in another way. It stops the thread that calls.</summary>
@@ -72,6 +78,7 @@ public sealed class DatabaseService : IDisposable
         {
             object? result = null;
             string? error = null;
+            lock (_gate) while (_alone.Exists(turn => turn < job.Turn)) Monitor.Wait(_gate);
             long start = Stopwatch.GetTimestamp();
             try
             {
@@ -87,6 +94,7 @@ public sealed class DatabaseService : IDisposable
             }
             // Whatever happens in a query is told to whoever asked, and the thread goes on for the others.
             catch (Exception ex) { error = ex.Message; Interlocked.Increment(ref _errors); }
+            finally { lock (_gate) if (_alone.Remove(job.Turn)) Monitor.PulseAll(_gate); }
             double ms = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             if (ms > SlowMs && job.What.Length > 0) _log("WARN", $"Slow query ({ms:F0} ms): {job.What}");
             job.Done(result, error);

@@ -215,7 +215,9 @@ exports = setmetatable({}, {
                 return finish(state, value, what)
             end
             local fn = function(...)
-                if (...) == proxy then return call(select(2, ...)) end
+                -- exports.name:Something(1), or exports.name.Something(nil, 1) with the place of "self" empty.
+                local self = ...
+                if self == proxy or self == nil and select("#", ...) > 1 then return call(select(2, ...)) end
                 return call(...)
             end
             rawset(proxy, name, fn)

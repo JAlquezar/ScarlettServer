@@ -13,76 +13,46 @@ public sealed record DependencyResolutionResult(
 /// </summary>
 public static class ResourceGraphResolver
 {
-    public static DependencyResolutionResult ResolveStartOrder(IEnumerable<ParsedResourceManifest> manifests)
+    /// <param name="uses">What a resource uses without declaring it. It goes after them when it is possible: two that use each other start anyway.</param>
+    /// <param name="turn">Who goes first among the ones that can start, from low to high. With the same turn, by their names.</param>
+    public static DependencyResolutionResult ResolveStartOrder(
+        IEnumerable<ParsedResourceManifest> manifests, Func<ParsedResourceManifest, IEnumerable<string>>? uses = null, Func<string, int>? turn = null)
     {
-        var list = manifests.Where(m => !string.IsNullOrWhiteSpace(m.Id)).ToList();
         var byId = new Dictionary<string, ParsedResourceManifest>(StringComparer.OrdinalIgnoreCase);
-        var providerMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ParsedResourceManifest m in manifests.Where(m => !string.IsNullOrWhiteSpace(m.Id))) byId.TryAdd(m.Id, m);
+        var providers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string id in byId.Keys) providers[id] = id;
+        foreach (ParsedResourceManifest m in byId.Values) foreach (string name in m.Provides) providers.TryAdd(name, m.Id);
 
-        foreach (ParsedResourceManifest m in list)
-        {
-            if (!byId.ContainsKey(m.Id)) byId[m.Id] = m;
-            providerMap[m.Id] = m.Id;
-            foreach (string prov in m.Provides)
-            {
-                if (!providerMap.ContainsKey(prov))
-                    providerMap[prov] = m.Id;
-            }
-        }
-
-        var inDegree = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var edges = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (string id in byId.Keys)
-        {
-            inDegree[id] = 0;
-            edges[id] = new List<string>();
-        }
-
+        var needs = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var wishes = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         var missing = new List<(string ResourceId, string MissingDependency)>();
         foreach (ParsedResourceManifest m in byId.Values)
         {
-            foreach (string rawDep in m.Dependencies)
+            HashSet<string> need = needs[m.Id] = new(StringComparer.OrdinalIgnoreCase), wish = wishes[m.Id] = new(StringComparer.OrdinalIgnoreCase);
+            // "/server:5000" or "/onesync" ask for an artifact of FiveM, not for a resource.
+            foreach (string name in m.Dependencies.Select(d => d.Trim()).Where(d => !d.StartsWith('/')))
             {
-                string dep = rawDep.Trim();
-                if (dep.StartsWith('/')) continue;  // "/server:5000" or "/onesync" ask for an artifact of FiveM, not for a resource
-                if (!providerMap.TryGetValue(dep, out string? providerId))
-                {
-                    missing.Add((m.Id, dep));
-                    continue;
-                }
-                if (string.Equals(providerId, m.Id, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (!edges[providerId].Contains(m.Id, StringComparer.OrdinalIgnoreCase))
-                {
-                    edges[providerId].Add(m.Id);
-                    inDegree[m.Id]++;
-                }
+                if (providers.TryGetValue(name, out string? who)) need.Add(who);
+                else missing.Add((m.Id, name));
             }
+            foreach (string name in uses?.Invoke(m) ?? []) if (providers.TryGetValue(name, out string? who)) wish.Add(who);
+            need.Remove(m.Id);
+            wish.Remove(m.Id);
         }
 
-        var ready = new List<string>(inDegree.Where(kv => kv.Value == 0).Select(kv => kv.Key));
-        ready.Sort(StringComparer.OrdinalIgnoreCase);
+        List<string> left = [.. byId.Keys.OrderBy(id => turn?.Invoke(id) ?? 0).ThenBy(id => id, StringComparer.OrdinalIgnoreCase)];
         var ordered = new List<ParsedResourceManifest>(byId.Count);
-
-        while (ready.Count > 0)
+        while (left.Count > 0)
         {
-            string cur = ready[0];
-            ready.RemoveAt(0);
-            ordered.Add(byId[cur]);
-
-            foreach (string next in edges[cur])
-            {
-                inDegree[next]--;
-                if (inDegree[next] == 0)
-                {
-                    ready.Add(next);
-                    ready.Sort(StringComparer.OrdinalIgnoreCase);
-                }
-            }
+            List<string> able = left.Where(id => needs[id].Count == 0).ToList();
+            if (able.Count == 0) break;
+            // When everybody waits for a wish, they wait for each other: the one with the fewest goes first.
+            string next = able.Find(id => wishes[id].Count == 0) ?? able.MinBy(id => wishes[id].Count)!;
+            ordered.Add(byId[next]);
+            left.Remove(next);
+            foreach (string id in left) { needs[id].Remove(next); wishes[id].Remove(next); }
         }
-
-        var cycles = inDegree.Where(kv => kv.Value > 0).Select(kv => kv.Key).OrderBy(x => x).ToList();
-        return new DependencyResolutionResult(ordered, missing, cycles);
+        return new DependencyResolutionResult(ordered, missing, left.OrderBy(x => x).ToList());
     }
 }

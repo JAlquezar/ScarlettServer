@@ -49,6 +49,7 @@ public sealed partial class EntityRegistry
         public readonly Dictionary<string, long> BlockedUntil = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Whose game already got rid of it. Handing it back would only make it change hands for ever.</summary>
         public readonly HashSet<string> GivenUpBy = new(StringComparer.OrdinalIgnoreCase);
+        public EntityOrphanMode Orphan;
         public bool IsAmbient => Origin == Snet2EntityOrigin.Ambient;
         public bool HasDriver => Players.ContainsKey(0);
     }

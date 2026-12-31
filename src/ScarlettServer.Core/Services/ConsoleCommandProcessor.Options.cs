@@ -107,8 +107,19 @@ public static partial class ConsoleCommandProcessor
 
             case "db":
                 if (arg.Equals("import", StringComparison.OrdinalIgnoreCase)) { apiHost.ImportSql(value); return true; }
+                if (arg.Equals("tables", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (value.Length > 0) Change(() => config.DatabaseTables = IsOn(value));
+                    Report($"Database tables of the resources -> {(config.DatabaseTables ? "ON" : "OFF")}");
+                    return true;
+                }
                 if (arg.Length > 0) { Change(() => config.Database = IsOn(arg)); apiHost.Database.Enabled = config.Database; }
                 Report($"Database -> {apiHost.Database.Status}");
+                return true;
+
+            case "frameworks":
+                if (arg.Length > 0) Change(() => apiHost.SetFrameworks(IsOn(arg)));
+                Report($"Frameworks -> {(config.Frameworks ? "ON" : "OFF")}{(apiHost.FrameworksRunning is { Count: > 0 } running ? $", running: {string.Join(", ", running)}" : "")}");
                 return true;
 
             case "fullsync":

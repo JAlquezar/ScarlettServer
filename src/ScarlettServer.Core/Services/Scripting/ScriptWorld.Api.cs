@@ -153,7 +153,7 @@ public sealed partial class ScriptWorld
         });
         Define("LoadResourceFile", (ResourceVm _, ref MpReader a) =>
         {
-            string id = a.ReadString(), file = a.ReadString();
+            string id = a.ReadString(), file = a.ReadString().TrimStart('/', '\\');
             string? directory = Find(id)?.Directory ?? _s.FindResource(id)?.Directory;
             string? path = directory is null ? null : ManifestParser.SafePath(directory, file);
             if (path is null || new FileInfo(path).Length > ScriptPackages.MaxScriptBytes) return MpWriter.OneRaw(MpWriter.Nil);

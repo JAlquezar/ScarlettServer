@@ -1,5 +1,15 @@
 namespace ScarlettServer.Services.Net;
 
+/// <summary>What happens to an entity when nobody takes care of it, with the numbers that the scripts of FiveM use.</summary>
+public enum EntityOrphanMode
+{
+    /// <summary>What a script made waits; what the game of a player made goes away.</summary>
+    Usual = 0,
+    /// <summary>It goes away when the player that has it leaves the server.</summary>
+    GoesWithOwner = 1,
+    Stays = 2,
+}
+
 /// <summary>Limits of the entity registry. Distances in meters, times in milliseconds.</summary>
 public sealed record EntityRegistryOptions
 {

@@ -42,7 +42,7 @@ public sealed partial class ServerApiHost
         if (_world is null) return true;
         IEnumerable<string> come = BaseResources.Names.Where(id => Resources.IsBase(id) && !before.Contains(id, StringComparer.OrdinalIgnoreCase));
         // Each one after the ones that it needs, as when the server starts.
-        foreach (string id in ResourceGraphResolver.ResolveStartOrder(come.Select(Resources.GetParsedManifest).OfType<ParsedResourceManifest>()).StartOrder.Select(m => m.Id)) SetResourceRunning(id, true);
+        foreach (string id in InOrder(come.Select(Resources.GetParsedManifest).OfType<ParsedResourceManifest>()).Select(m => m.Id)) SetResourceRunning(id, true);
         return true;
 
         List<string> BaseRunning() => Resources.GetAll().Where(r => r.Running && Resources.IsBase(r.Id)).Select(r => r.Id).ToList();

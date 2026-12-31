@@ -61,11 +61,13 @@ public sealed partial class ServerApiHost
             foreach (string problem in parsed.Problems) EmitLog("WARN", "resources", $"server.cfg: {problem}");
             foreach (AceRule r in parsed.AceRules) Ace.AddAce(r.Principal, r.AceObject, r.Allow, persist: false);
             foreach (PrincipalLink l in parsed.PrincipalLinks) Ace.AddPrincipal(l.Child, l.Parent, persist: false);
+            _cfgOrder.Clear();
             foreach ((string name, bool run) in parsed.EnsureResources.Select(r => (r, true)).Concat(parsed.StopResources.Select(r => (r, false))))
             {
                 IReadOnlyList<string> found = Resources.Named(name);
                 foreach (string id in found)
                 {
+                    if (run) _cfgOrder.Add(id);
                     if (!run || !Resources.StaysStopped(id)) Resources.SetRunning(id, run);
                     else EmitLog("INFO", "resources", $"server.cfg starts '{id}', but you stopped it: it stays stopped until you start it in the panel or with /resource start {id}");
                 }

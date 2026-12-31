@@ -114,7 +114,7 @@ public sealed partial class EntityRegistry
         if (FindCandidate(e, reach, e.Owner, nowMs, evenIfGivenUp: false) is { } next)
             SetOwner(e, next.Id, Snet2OwnerTransferReason.OutOfRange, nowMs, batch);
         // With somebody else inside it waits without an owner: that player takes it as soon as their game has it.
-        else if (e.IsAmbient && e.Players.Values.All(id => Same(id, e.Owner)))
+        else if (e.IsAmbient && !Waits(e) && e.Players.Values.All(id => Same(id, e.Owner)))
         {
             foreach (uint id in e.Children.ToList()) if (_entities.TryGetValue(id, out Entity? child)) Detach(child, nowMs);
             Delete(e, Snet2EntityDespawnReason.Destroyed, batch, "its game removed it");
@@ -130,7 +130,7 @@ public sealed partial class EntityRegistry
             if (!_entities.ContainsKey(e.NetId)) continue;
             if (e.Owner.Length == 0)
             {
-                if (!TryAdopt(e, nowMs, batch) && !IsScripted(e) && e.Players.Count == 0 && nowMs - e.OrphanSinceMs >= _opt.PlayerOrphanMs)
+                if (!TryAdopt(e, nowMs, batch) && !Waits(e) && e.Players.Count == 0 && nowMs - e.OrphanSinceMs >= _opt.PlayerOrphanMs)
                     DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
                 continue;
             }
@@ -151,7 +151,7 @@ public sealed partial class EntityRegistry
                     owner.SilentUntilMs = nowMs + _opt.AmbientAbandonedMs;
                     SetOwner(e, awake.Id, Snet2OwnerTransferReason.OwnerSilent, nowMs, batch);
                 }
-                else if (e.IsAmbient && silence >= _opt.AmbientAbandonedMs && e.Players.Count == 0)
+                else if (e.IsAmbient && silence >= _opt.AmbientAbandonedMs && e.Players.Count == 0 && !Waits(e))
                     DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
                 continue;
             }
@@ -166,7 +166,7 @@ public sealed partial class EntityRegistry
     /// </summary>
     private void TrimOwners(EntityOutboundBatch batch)
     {
-        foreach (var group in _entities.Values.Where(e => e.IsAmbient && !e.IsPursuit && e.Owner.Length > 0).GroupBy(e => (e.Owner, e.Kind)).ToList())
+        foreach (var group in _entities.Values.Where(e => e.IsAmbient && !e.IsPursuit && !Waits(e) && e.Owner.Length > 0).GroupBy(e => (e.Owner, e.Kind)).ToList())
         {
             int over = group.Count() - (group.Key.Kind == Snet2EntityKind.Vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner);
             if (over <= 0) continue;
@@ -205,8 +205,9 @@ public sealed partial class EntityRegistry
 
     private void ReleaseOwner(Entity e, Snet2OwnerTransferReason reason, long nowMs, EntityOutboundBatch batch)
     {
-        if (FindCandidate(e, TakeMeters(e), e.Owner, nowMs) is { } next) SetOwner(e, next.Id, reason, nowMs, batch);
-        else if (e.IsAmbient && e.Players.Count == 0) DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
+        if (e.Orphan == EntityOrphanMode.GoesWithOwner && e.Players.Count == 0 && !_peers.ContainsKey(e.Owner)) DeleteGroup(e, Snet2EntityDespawnReason.Script, batch, "its owner left");
+        else if (FindCandidate(e, TakeMeters(e), e.Owner, nowMs) is { } next) SetOwner(e, next.Id, reason, nowMs, batch);
+        else if (e.IsAmbient && e.Players.Count == 0 && !Waits(e)) DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
         else SetOwner(e, "", reason, nowMs, batch);
     }
 

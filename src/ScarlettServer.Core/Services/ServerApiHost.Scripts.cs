@@ -33,7 +33,9 @@ public sealed partial class ServerApiHost
                 Scripts.StopLoop();
                 foreach (ResourceInfo r in Resources.GetAll()) Scripts.StopResource(r.Id);
                 ScriptWorld world = OpenWorld();
-                foreach ((ParsedResourceManifest manifest, string directory) in ResourcesInOrder()) world.Post(() => world.Start(manifest, directory));
+                List<(ParsedResourceManifest, string)> starting = ResourcesInOrder().ToList();
+                Prepare(starting);
+                foreach ((ParsedResourceManifest manifest, string directory) in starting) world.Post(() => world.Start(manifest, directory));
                 _world = world;
                 EmitLog("INFO", "scripts", "Client scripts on: resources run in the new engine, and the players download theirs.");
             }
@@ -66,7 +68,7 @@ public sealed partial class ServerApiHost
     private IEnumerable<(ParsedResourceManifest, string)> ResourcesInOrder()
     {
         List<ParsedResourceManifest> active = Resources.GetParsedManifests().Where(m => Resources.IsRunning(m.Id)).ToList();
-        foreach (ParsedResourceManifest m in ResourceGraphResolver.ResolveStartOrder(active).StartOrder)
+        foreach (ParsedResourceManifest m in InOrder(active))
             if (Resources.Find(m.Id) is { } found) yield return found;
     }
 
@@ -167,6 +169,7 @@ public sealed partial class ServerApiHost
 
     private void StartResource(ParsedResourceManifest manifest, string directory)
     {
+        Prepare([(manifest, directory)]);
         if (_world is { } world) world.Post(() => world.Start(manifest, directory));
         else if (Scripts.IsRuntimeAvailable) Scripts.StartResource(manifest, directory);
     }
@@ -212,6 +215,8 @@ public sealed partial class ServerApiHost
         public IReadOnlyList<EntityView> All() => relay()?.Entities.GetAll() ?? [];
         public void SetBucket(uint netId, int bucket) => relay()?.Entities.SetBucket(netId, bucket);
         public void SetEntitySight(uint netId, double metres) => relay()?.Entities.SetEntitySight(netId, metres);
+        public void SetOrphanMode(uint netId, EntityOrphanMode mode) => relay()?.Entities.SetOrphanMode(netId, mode);
+        public EntityOrphanMode OrphanModeOf(uint netId) => relay()?.Entities.OrphanModeOf(netId) ?? EntityOrphanMode.Usual;
         public void SetPlayerSight(string playerId, double metres) => relay()?.Entities.SetPlayerSight(playerId, metres);
     }
 }

@@ -13,6 +13,20 @@ public sealed partial class EntityRegistry
 
     private static bool IsScripted(Entity e) => e.Origin == Snet2EntityOrigin.Script && e.Creator.StartsWith(ScriptCreator, StringComparison.Ordinal);
 
+    /// <summary>With nobody to take care of it, it stays where it was until somebody comes.</summary>
+    private static bool Waits(Entity e) => e.Orphan == EntityOrphanMode.Stays || IsScripted(e) && e.Orphan == EntityOrphanMode.Usual;
+
+    public bool SetOrphanMode(uint netId, EntityOrphanMode mode)
+    {
+        lock (_gate)
+        {
+            if (!_entities.TryGetValue(netId, out Entity? e)) return false;
+            e.Orphan = mode;
+            return true;
+        }
+    }
+    public EntityOrphanMode OrphanModeOf(uint netId) { lock (_gate) return _entities.TryGetValue(netId, out Entity? e) ? e.Orphan : EntityOrphanMode.Usual; }
+
     /// <summary>Zero when it is not possible.</summary>
     public (uint NetId, EntityOutboundBatch Batch) CreateScripted(
         string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double yawRadians, int bucket, long nowMs)

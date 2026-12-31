@@ -14,7 +14,6 @@ ESX y QBCore, las dos bases de rol de FiveM, se instalan con un botón y arranca
 
 - `setr scarlett_phone ...` en la consola no hacía nada antes de esta versión, aunque las notas anteriores lo decían. Ya funciona.
 - Un recurso no sabía la salud, el blindaje, el arma ni el rumbo de un jugador, ni dónde estaba en el momento de irse. Un marco de rol lo guardaba mal, y al volver aparecía en otro sitio.
-- Un script se cortaba por lento cuando el lento era el PC, ocupado con otra cosa.
 
 ## Lo que no vas a ver igual
 

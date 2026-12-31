@@ -39,8 +39,8 @@ using values::Bytes;
 namespace
 {
 constexpr int kHookEvery = 250;
-// A stretch may last this many times its limit, if the thread was not working all that time. In the server everybody waits for it.
-constexpr uint64_t kBusyClient = 4, kBusyServer = 2;
+// In a game, a stretch may last this many times its limit if the thread was not working all that time. In the server never: everybody waits for it.
+constexpr uint64_t kBusyClient = 4, kBusyServer = 1;
 constexpr int kMaxNested = 12;           // calls from one resource to another, and back
 constexpr size_t kMaxFunctions = 8192;   // given to other resources and still alive
 constexpr uint64_t kFunctionGraceMs = 30000;

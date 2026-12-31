@@ -32,7 +32,7 @@ Texts = {
             invites = '{0} invites you to their group', join = 'Join', decline = 'No, thanks', invite = 'Invite', near = 'Next to you', others = 'Playing now', waiting = 'Invited', taken = 'In another group',
             size = '{0} of {1}', you = 'You', leads = 'Leads the group', here = 'Next to you', away = '{0} m', far = '{0} km', elsewhere = 'In another place', safe = 'You cannot hurt each other',
             leave = 'Leave', leave_sure = 'Yes, leave', make_leader = 'Give them the lead', kick = 'Take them out', kick_sure = 'Yes, take them out', message = 'Message',
-            talk = 'Talk', text_hint = 'To the whole group', send = 'Send', quiet = 'Only your group reads this. Say something', full = 'The group is full', only_leader = 'Only who leads the group invites', no_app = 'That application is not here', north = 'N',
+            talk = 'Talk', text_hint = 'To the whole group', send = 'Send', quiet = 'Only your group reads this. Say something', full = 'The group is full', only_leader = 'Only who leads the group invites', free = 'Free', no_app = 'That application is not here', north = 'N',
         },
     },
     es = {
@@ -67,7 +67,7 @@ Texts = {
             invites = '{0} te invita a su grupo', join = 'Entrar', decline = 'No, gracias', invite = 'Invitar', near = 'A tu lado', others = 'Jugando ahora', waiting = 'Con invitación', taken = 'En otro grupo',
             size = '{0} de {1}', you = 'Tú', leads = 'Lleva el grupo', here = 'A tu lado', away = '{0} m', far = '{0} km', elsewhere = 'En otro sitio', safe = 'No podéis haceros daño',
             leave = 'Salir', leave_sure = 'Sí, salir', make_leader = 'Que lleve el grupo', kick = 'Sacar del grupo', kick_sure = 'Sí, sacar', message = 'Mensaje',
-            talk = 'Hablar', text_hint = 'A todo el grupo', send = 'Enviar', quiet = 'Esto solo lo lee tu grupo. Di algo', full = 'El grupo está lleno', only_leader = 'Solo invita quien lleva el grupo', no_app = 'Esa aplicación no está aquí', north = 'N',
+            talk = 'Hablar', text_hint = 'A todo el grupo', send = 'Enviar', quiet = 'Esto solo lo lee tu grupo. Di algo', full = 'El grupo está lleno', only_leader = 'Solo invita quien lleva el grupo', free = 'Libre', no_app = 'Esa aplicación no está aquí', north = 'N',
         },
     },
 }

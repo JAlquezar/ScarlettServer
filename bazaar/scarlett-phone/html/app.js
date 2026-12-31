@@ -75,7 +75,18 @@ function draw(m) {
 
 addEventListener('message', ({ data }) => { if (data?.type === 'phone') draw(data); });
 at('close').addEventListener('click', () => tell('close'));
-addEventListener('keydown', e => { if (e.key === 'Escape' && !phone.hidden) tell('close'); });
+// The arrows go from icon to icon, and Enter opens it: this is also how the gamepad does it. The first one only shows where it is.
+let steering = false;
+addEventListener('pointermove', () => { steering = false; });
+addEventListener('keydown', e => {
+  if (phone.hidden) return;
+  if (e.key === 'Escape') return tell('close');
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[e.key], all = [...at('icons').querySelectorAll('button')], now = all.indexOf(document.activeElement);
+  if (!step || !all.length) return;
+  e.preventDefault();
+  (now < 0 || !steering ? all[Math.max(0, now)] : all[now + step] ?? all[now]).focus({ focusVisible: true });
+  steering = true;
+});
 
 // Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20, ?inside=1 and ?glass=1 change it.
 if (!window.GetParentResourceName) {

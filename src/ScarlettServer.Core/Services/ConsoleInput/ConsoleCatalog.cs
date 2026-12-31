@@ -56,6 +56,8 @@ public static class ConsoleCatalog
         new("bring", [Player()]),
         new("god", [Player(), OnOff().Maybe()]),
         new("heal", [Player()]),
+        new("nopolice", [Player(), OnOff().Maybe()]),
+        new("wanted", [Player(), Number("stars", 0, 5)]),
         new("fix", [Player()]),
         new("car", [Player(), From("vehicle", _ => WorldCatalogService.VerifiedVehicles.Select(v => new ConsoleOption(v.Id, Note: v.Label)))]),
         new("give", [Player(), From("item", _ => WorldCatalogService.GetBuiltInPresets().Select(i => new ConsoleOption(i.Id, Note: i.Name))), Number("quantity", 1, 9999).Maybe()]),

@@ -37,13 +37,27 @@ h1 { font-size: 5.2vh; font-weight: 800; font-stretch: 75%; line-height: 1; text
 #keys { display: flex; gap: 2.4vh; margin-top: 2vh; font-size: 1.65vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; white-space: nowrap; }
 kbd { display: inline-block; min-width: 2.4vh; margin-right: .8vh; padding: 0 .6vh; border-radius: .5vh; background: #fff; color: var(--dark); font: inherit; font-weight: 700; line-height: 2.4vh; text-align: center; text-shadow: none; }
 
-#right { position: fixed; top: 4vh; right: 3vh; width: 46vh; display: flex; flex-direction: column; align-items: flex-end; gap: 1vh; text-shadow: 0 0 .3vh rgb(0 0 0 / .8), 0 .1vh .3vh rgb(0 0 0 / .8); }
-#money { text-align: right; font-variant-numeric: tabular-nums; }
-#money strong { display: block; font-size: 4vh; font-weight: 800; font-stretch: 80%; line-height: 1.1; }
-#money strong + strong { font-size: 2.7vh; }
-#money small { margin-right: .9vh; color: var(--quiet); font-size: 1.7vh; font-weight: 500; font-stretch: 100%; }
-#money em { font-style: normal; font-size: 2.3vh; font-weight: 700; color: var(--good); }
+/* The money: small and always there, and larger while it changes. The notices are under it. */
+#money { position: fixed; top: 3.2vh; right: 3vh; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; text-shadow: 0 0 .3vh rgb(0 0 0 / .85), 0 .1vh .4vh rgb(0 0 0 / .8); opacity: 0; transition: opacity .35s; }
+#money.left { right: auto; left: 3vh; align-items: flex-start; }
+#money:is(.always, .grown):not(.covered) { opacity: 1; }
+#money p { display: flex; align-items: center; gap: .8vh; font-weight: 800; font-stretch: 80%; line-height: 1.15; transition: font-size .25s; }
+#cash { font-size: 2.9vh; }
+#bank { font-size: 2.1vh; }
+#bank span { opacity: .82; }
+#money svg { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 .2vh rgb(0 0 0 / .8)); }
+#cash svg { color: var(--good); }
+#bank svg { color: var(--accent); }
+#money small { display: none; color: var(--quiet); font-size: 1.7vh; font-weight: 500; font-stretch: 100%; }
+#money em { order: -1; font-style: normal; font-size: .72em; color: var(--good); }
 #money em.less { color: var(--bad); }
+#money em:empty { display: none; }
+#money.left em { order: 1; }
+#money.grown #cash { font-size: 4vh; }
+#money.grown #bank { font-size: 2.7vh; }
+#money.grown small { display: inline; }
+
+#right { position: fixed; top: 11.4vh; right: 3vh; width: 46vh; display: flex; flex-direction: column; align-items: flex-end; gap: 1vh; text-shadow: 0 0 .3vh rgb(0 0 0 / .8), 0 .1vh .3vh rgb(0 0 0 / .8); }
 #notices { display: flex; flex-direction: column; align-items: flex-end; gap: .8vh; }
 #notices p { max-width: 46vh; padding: .9vh 1.6vh .9vh 4.5vh; background: linear-gradient(270deg, rgb(var(--night) / .84), rgb(var(--night) / .74) calc(100% - 4.5vh), transparent); overflow-wrap: anywhere; transition: opacity .4s; }
 #notices p.good { border-right: .5vh solid var(--good); }

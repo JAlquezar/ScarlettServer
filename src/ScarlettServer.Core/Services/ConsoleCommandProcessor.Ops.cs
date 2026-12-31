@@ -98,7 +98,7 @@ public static partial class ConsoleCommandProcessor
                 HandleTpCommand(cmd, arg1, arg2, apiHost, config);
                 return true;
 
-            case "god" or "heal" or "fix" or "car" or "give":
+            case "god" or "heal" or "fix" or "car" or "give" or "nopolice" or "wanted":
                 OrderPlayer(cmd, arg1, arg2, apiHost);
                 return true;
 

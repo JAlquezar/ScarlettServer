@@ -16,6 +16,10 @@ public sealed partial class ScriptWorld
     /// <summary>Resources that bring the voice of other platforms with another name.</summary>
     private static readonly string[] Voices = ["voice", "pma-voice", "mumble-voip", "saltychat", "tokovoip"];
 
+    /// <summary>Resources that look after the money of the players. With one of them, the old shop of the launcher (F11), that has another money, is not drawn.</summary>
+    private static readonly string[] Purses = ["scarlett", "es_extended", "qb-core"];
+    public const string WithoutShop = "-shop";
+
     private volatile string _hud = "";
 
     /// <summary>From any thread. Without the resources of the server everything is drawn, as before they existed.</summary>
@@ -27,6 +31,7 @@ public sealed partial class ScriptWorld
     private void ChooseHud()
     {
         string now = _s.AllHud() ? string.Join(',', HudParts) : string.Join(',', HudParts.Where(IsNative)) is { Length: > 0 } some ? some : "none";
+        if (!_s.AllHud() && Purses.Any(p => Find(p) is not null)) now += "," + WithoutShop;
         if (now == _hud) return;
         _hud = now;
         SetConvar(HudConvar, now, replicated: true);

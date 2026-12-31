@@ -26,11 +26,11 @@ public sealed class AdminTests
     {
         await using CoreBench s = new(on);
         CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true), ana = await s.EnterAsync("ana", "Ana Belen", 50);
-        foreach (string order in new[] { "god", "fly", "heal boss", "car sultan", "money boss take 100", "tp 1 2 3", "time 3", "freeze boss", "admin", "dv" }) ana.Type(order);
+        foreach (string order in new[] { "god", "fly", "heal boss", "car sultan", "money boss take 100", "tp 1 2 3", "time 3", "freeze boss", "admin", "dv", "nopolice", "wanted 5 boss", "clearcars", "tpm", "back boss" }) ana.Type(order);
         await s.Quiet();
         Assert.Empty(Queued(s, "ana"));
         Assert.Empty(Queued(s, "boss"));
-        Assert.DoesNotContain(ana.Client.Got, m => m.Name is "admin:fly" or "admin:god");
+        Assert.DoesNotContain(ana.Client.Got, m => m.Name is "admin:fly" or "admin:god" or "admin:mark");
 
         boss.Type("god");
         Assert.Equal("true", (await Queues(s, "boss", "godmode"))["enabled"]);
@@ -49,10 +49,35 @@ public sealed class AdminTests
         boss.Type("give 2 pistol");
         Dictionary<string, string> gun = await Queues(s, "ana", "give_item");
         Assert.Equal(("pistol", "1"), (gun["itemId"], gun["quantity"]));
-        await boss.Told("one of these", "give ana tank");
+        await boss.Told("none of the things of the list", "give ana tank");
+        boss.Type("give ana WEAPON_HeavySniper 20");
+        Assert.True(await s.Until(() => (gun = Queued(s, "ana").LastOrDefault(c => c.Type == "give_item").Payload ?? gun)["itemId"] == "weapon_heavysniper"), "not given");
+        Assert.Equal("20", gun["quantity"]);
+
+        // The police of the game.
+        boss.Type("nopolice");
+        Assert.Equal("true", (await Queues(s, "boss", "never_wanted"))["enabled"]);
+        await boss.Told("The police does not look for Boss");
+        boss.Type("nopolice");
+        Assert.Equal("false", (await Queues(s, "boss", "never_wanted"))["enabled"]);
+        boss.Type("nopolice ana");
+        Assert.Equal("true", (await Queues(s, "ana", "never_wanted"))["enabled"]);
+        await ana.Told("The police does not look for Ana Belen");
+        boss.Type("wanted 3 ana");
+        Assert.Equal("3", (await Queues(s, "ana", "wanted"))["level"]);
+        boss.Type("nopolice ana");  // the stars had already turned it off
+        Assert.Equal("true", (await Queues(s, "ana", "never_wanted"))["enabled"]);
+        await boss.Told("from 0 to 5", "wanted 9");
+        await boss.Told("nowhere to go back", "back");
+        boss.Type("tpm");
+        Assert.True(await s.Until(() => boss.Client.Got.Any(m => m.Name == "admin:mark")), "it does not go to the mark");
         boss.Type("tp 100.5 -20 30");
         Dictionary<string, string> to = await Queues(s, "boss", "teleport");
         Assert.Equal(("100.5", "-20", "30"), (to["x"], to["y"], to["z"]));
+        boss.Type("back");
+        to = await Queues(s, "boss", "teleport");
+        Assert.Equal("10", to["x"]);
+        await boss.Told("0 vehicles removed", "clearcars");
         await boss.Told("There is no vehicle", "fix");
         await boss.Told("There is no vehicle", "dv");
 
@@ -135,8 +160,12 @@ public sealed class AdminTests
         CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true);
         boss.Type("god");
         Assert.Equal("true", (await Queues(s, "boss", "godmode"))["enabled"]);
+        boss.Type("nopolice");
+        Assert.Equal("true", (await Queues(s, "boss", "never_wanted"))["enabled"]);
         s.Do("/base admin off");
-        Assert.Equal("false", (await Queues(s, "boss", "godmode"))["enabled"]);
+        List<(string Type, Dictionary<string, string> Payload)> got = [];
+        Assert.True(await s.Until(() => { got.AddRange(Queued(s, "boss")); return got.Count >= 2; }), "nothing was taken away");
+        Assert.All(["godmode", "never_wanted"], type => Assert.Equal("false", got.Last(c => c.Type == type).Payload["enabled"]));
         Assert.Empty(s.Complaints);
     }
 
@@ -163,7 +192,14 @@ public sealed class AdminTests
         await using CoreBench s = new("admin scarlett");
         CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true), ana = await s.EnterAsync("ana", "Ana", 50);
         await boss.Opens("admin", "Administration");
-        Assert.Equal(["Players", "Myself", "Fly", "Vehicles", "The world", "Shops and other places"], boss.Labels);
+        string[] all = ["Players", "Myself", "Go to the mark on the map", "Go back to where I was", "Fly", "Vehicles", "The world", "Shops and other places"];
+        Assert.Equal(all, boss.Labels);
+        // Also with the key, that only opens it to who may.
+        ana.Client.Emit("admin:open", new MpWriter().Array(0));
+        boss.Client.Emit("admin:open", new MpWriter().Array(0));
+        await s.Quiet();
+        Assert.False(ana.IsOpen);
+        Assert.Equal(all, boss.Labels);
         await boss.Picks("Players", "Players");
         Assert.Equal("40 m", $"{boss.Option("Ana")["value"]}");
         await boss.Picks("Ana", "Ana");
@@ -171,6 +207,11 @@ public sealed class AdminTests
         await Queues(s, "ana", "heal");
         await boss.Picks("Nothing hurts them", "Ana");
         Assert.Equal("Yes", $"{boss.Option("Nothing hurts them")["value"]}");
+        await boss.Picks("The police does not look for them", "Ana");
+        Assert.Equal("Yes", $"{boss.Option("The police does not look for them")["value"]}");
+        await boss.Picks("Stars", "Ana", w => w.Int(3));
+        Assert.Equal("2", (await Queues(s, "ana", "wanted"))["level"]);
+        Assert.Equal("No", $"{boss.Option("The police does not look for them")["value"]}");
         await boss.Picks("Give", "Ana", w => w.Int(4));
         Assert.Equal("pistol", (await Queues(s, "ana", "give_item"))["itemId"]);
         await boss.Picks("Give money", "Ana", w => w.Int(300));
@@ -247,8 +288,8 @@ public sealed class AdminTests
             var config = new ServerConfig { BaseResources = "off", EnableMasterDirectory = false, EnableLanDiscovery = false };
             ServerConfigStore.Save(config, path);
             using var host = new ServerApiHost(path);
-            foreach (string line in new[] { "/god", "/god nobody", "/car nobody sultan", "/give", "/heal nobody", "/fix nobody", "/ban", "/ban nobody" }) Assert.True(ConsoleCommandProcessor.TryExecute(line, host, config, path), line);
-            foreach (string name in new[] { "god", "heal", "fix", "car", "give", "ban" }) Assert.NotNull(ConsoleCatalog.Find(name));
+            foreach (string line in new[] { "/god", "/god nobody", "/car nobody sultan", "/give", "/heal nobody", "/fix nobody", "/ban", "/ban nobody", "/nopolice", "/nopolice nobody", "/wanted nobody 9" }) Assert.True(ConsoleCommandProcessor.TryExecute(line, host, config, path), line);
+            foreach (string name in new[] { "god", "heal", "fix", "car", "give", "ban", "nopolice", "wanted" }) Assert.NotNull(ConsoleCatalog.Find(name));
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }

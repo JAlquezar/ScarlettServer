@@ -1,6 +1,6 @@
 namespace ScarlettServer.Services;
 
-/// <summary>What the panel does to a player with its buttons, written: /god, /heal, /fix, /car, /give and /ban.</summary>
+/// <summary>What the panel does to a player with its buttons, written: /god, /heal, /fix, /car, /give, /nopolice, /wanted and /ban.</summary>
 public static partial class ConsoleCommandProcessor
 {
     /// <summary>For a script: an order about a player is given at once, and it knows whether it was. Nothing if it is another order.</summary>
@@ -8,8 +8,10 @@ public static partial class ConsoleCommandProcessor
     {
         string[] words = line.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
         string cmd = words.Length > 0 ? words[0].ToLowerInvariant() : "";
-        return cmd is "god" or "heal" or "fix" or "car" or "give" ? OrderPlayer(cmd, words.ElementAtOrDefault(1) ?? "", words.ElementAtOrDefault(2) ?? "", apiHost) : null;
+        return IsAboutAPlayer(cmd) ? OrderPlayer(cmd, words.ElementAtOrDefault(1) ?? "", words.ElementAtOrDefault(2) ?? "", apiHost) : null;
     }
+
+    private static bool IsAboutAPlayer(string cmd) => cmd is "god" or "heal" or "fix" or "car" or "give" or "nopolice" or "wanted";
 
     private static void Ban(string who, string reason, ServerApiHost apiHost)
     {
@@ -32,15 +34,26 @@ public static partial class ConsoleCommandProcessor
         }
         string[] words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string first = words.Length > 0 ? words[0] : "";
-        if (cmd is "car" or "give" && first.Length == 0)
+        bool stars = int.TryParse(first, out int level) && level is >= 0 and <= 5;
+        string? usage = cmd switch
         {
-            apiHost.EmitLog("WARN", "cmd", cmd == "car" ? "Usage: /car <player> <model>" : "Usage: /give <player> <item> [quantity]");
+            "car" when first.Length == 0 => "/car <player> <model>",
+            "give" when first.Length == 0 => "/give <player> <item> [quantity]",
+            "wanted" when !stars => "/wanted <player> <0-5>",
+            _ => null,
+        };
+        if (usage is not null)
+        {
+            apiHost.EmitLog("WARN", "cmd", "Usage: " + usage);
             return false;
         }
+        string on = first.Equals("off", StringComparison.OrdinalIgnoreCase) ? "false" : "true";
         string quantity = words.Length > 1 && int.TryParse(words[1], out int n) ? Math.Clamp(n, 1, 9999).ToString(System.Globalization.CultureInfo.InvariantCulture) : "1";
         (string type, Dictionary<string, string> payload) = cmd switch
         {
-            "god" => ("godmode", new Dictionary<string, string> { ["enabled"] = first.Equals("off", StringComparison.OrdinalIgnoreCase) ? "false" : "true" }),
+            "god" => ("godmode", new Dictionary<string, string> { ["enabled"] = on }),
+            "nopolice" => ("never_wanted", new() { ["enabled"] = on }),
+            "wanted" => ("wanted", new() { ["level"] = first }),
             "heal" => ("heal", []),
             "fix" => ("repair_vehicle", []),
             "car" => ("spawn_entity", new() { ["entity"] = first, ["warpInto"] = "true" }),

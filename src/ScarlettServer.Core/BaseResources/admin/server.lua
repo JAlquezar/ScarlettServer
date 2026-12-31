@@ -2,7 +2,8 @@
 -- /kick, /warn and /mute. For anybody else:  add_ace identifier.license:... command.tp allow
 -- The menu (menu.lua) ends in these same functions, and each one is asked again whether that player may do it.
 local T, notify = Scarlett.text, Scarlett.notify
-local acts, gods, flying, frozen = {}, {}, {}, {}
+local acts, gods, flying, frozen, calm = {}, {}, {}, {}, {}  -- calm: the ones that the police does not look for
+local before = {}  -- player -> where they were before the last time that they were moved
 
 function May(player, order) return player == 0 or IsPlayerAceAllowed(player, 'command.' .. order) end
 
@@ -45,7 +46,11 @@ order('players', { console = true, help = T('Who is playing, with their numbers'
     end
 end)
 
-local function take(player, who, at) console(player, ('tp %s %.2f %.2f %.2f'):format(license(who), at.x, at.y, at.z)) end
+local function take(player, who, at)
+    local was = Scarlett.where(who)
+    if not console(player, ('tp %s %.2f %.2f %.2f'):format(license(who), at.x, at.y, at.z)) then return end
+    before[who] = was
+end
 local function beside(player, who, to)
     local at = Scarlett.where(to)
     if not at then return notify(player, T('It is not known yet where that player is', 'Todavía no se sabe dónde está ese jugador'), 'bad') end
@@ -65,6 +70,17 @@ order('tp', { help = T('Takes you to a player, or to a point of the map', 'Te ll
     take(player, player, to)
 end)
 order('bring', { help = T('Brings a player to you', 'Trae a un jugador hasta ti'), args = { WHO } }, function(player, who) beside(player, who, player) end)
+
+order('tpm', { help = T('Takes you to the mark that you have put on the map', 'Te lleva a la marca que has puesto en el mapa') }, function(player)
+    before[player] = Scarlett.where(player)
+    VimpAllowTeleport(player, 15000)
+    TriggerClientEvent('admin:mark', player)
+end)
+order('back', { help = T('Takes you, or that player, back to where they were', 'Te devuelve, a ti o a ese jugador, a donde estaba'), args = { OTHER } }, function(player, who)
+    who = who or player
+    if not before[who] then return notify(player, T('There is nowhere to go back to', 'No hay ningún sitio al que volver'), 'bad') end
+    take(player, who, before[who])
+end)
 
 order('coords', { help = T('Where you are, to write it somewhere', 'Dónde estás, para apuntarlo') }, function(player)
     local at = Scarlett.where(player)
@@ -102,8 +118,33 @@ order('freeze', { help = T('That player cannot move. Again, and they can', 'Ese 
 end)
 function IsFrozen(player) return frozen[player] == true end
 
+-- The police of the game. Each game has its own, so it is asked to the one of that player.
+order('nopolice', { help = T('The police does not look for you, or for that player. Again, and it does', 'La policía no te busca, a ti o a ese jugador. Otra vez, y sí'), args = { OTHER } }, function(player, who)
+    who = who or player
+    local on = not calm[who]
+    if not console(player, ('nopolice %s %s'):format(license(who), on and 'on' or 'off')) then return end
+    calm[who] = on or nil
+    local text = on and T('The police does not look for %s', 'La policía no busca a %s', GetPlayerName(who)) or T('The police may look for %s again', 'La policía puede volver a buscar a %s', GetPlayerName(who))
+    notify(player, text, on and 'good' or nil)
+    if who ~= player then notify(who, text) end
+end)
+function IsCalm(player) return calm[player] == true end
+
+order('wanted', { help = T('How many stars you have, or that player: from 0 to 5', 'Cuántas estrellas tienes, tú o ese jugador: de 0 a 5'), args = { { name = T('stars', 'estrellas'), type = 'number', min = 0, max = 5 }, OTHER } }, function(player, stars, who)
+    who, stars = who or player, math.floor(stars)
+    if not console(player, ('wanted %s %d'):format(license(who), stars)) then return end
+    if stars > 0 then calm[who] = nil end  -- their game forgets it, too
+    notify(player, ('wanted: %s, %d'):format(GetPlayerName(who), stars), 'good')
+end)
+
+-- One of the list, or any weapon by its whole name.
+local function thingOf(word)
+    for _, one in ipairs(Config.things) do if one.value:lower() == word:lower() then return one.value end end
+    if #word <= 48 and word:lower():match('^weapon[%w_]+$') then return word:lower() end
+    return nil, T('That is none of the things of the list, nor a weapon (weapon_...)', 'Eso no es ninguno de los objetos de la lista, ni un arma (weapon_...)')
+end
 local function things() return Config.things end
-order('give', { help = T('Gives a player a weapon, ammunition or something to heal', 'Da a un jugador un arma, munición o algo para curarse'), args = { WHO, { name = T('thing', 'objeto'), type = 'choice', options = things }, { name = T('how many', 'cuántos'), type = 'number', min = 1, max = 9999, optional = true } } }, function(player, who, thing, many)
+order('give', { help = T('Gives a player a weapon, ammunition or something to heal', 'Da a un jugador un arma, munición o algo para curarse'), args = { WHO, { name = T('thing', 'objeto'), type = 'choice', options = things, check = thingOf }, { name = T('how many', 'cuántos'), type = 'number', min = 1, max = 9999, optional = true } } }, function(player, who, thing, many)
     if not console(player, ('give %s %s %d'):format(license(who), thing, many or (thing == 'ammo' and 120 or 1))) then return end
     notify(player, ('%s: %s'):format(thing, GetPlayerName(who)), 'good')
 end)
@@ -169,6 +210,20 @@ order('dv', { help = T('Removes the vehicle where you are, or the nearest one', 
     notify(player, T('Vehicle removed', 'Vehículo quitado'))
 end)
 
+-- The ones where nobody is. The ones that somebody owns are in their garage all the same.
+order('clearcars', { help = T('Removes the empty vehicles that are near', 'Quita los vehículos vacíos que haya cerca'), args = { { name = T('metres', 'metros'), type = 'number', min = 5, max = 500, optional = true } } }, function(player, metres)
+    local at, used, many = Scarlett.where(player), {}, 0
+    if not at then return notify(player, T('It is not known yet where you are', 'Todavía no se sabe dónde estás'), 'bad') end
+    for _, id in ipairs(GetPlayers()) do local car = carOf(tonumber(id)) if car then used[car] = true end end
+    for _, car in ipairs(GetAllVehicles()) do
+        if not used[car] and #(GetEntityCoords(car) - at) <= (metres or 50) then
+            DeleteEntity(car)
+            many = many + 1
+        end
+    end
+    notify(player, T('%d vehicles removed', '%d vehículos quitados', many), many > 0 and 'good' or nil)
+end)
+
 -- ---------------------------------------------------------------- the world
 
 local function weathers() return Config.weather end
@@ -201,9 +256,10 @@ function IsFlying(player) return flying[player] ~= nil end
 
 AddEventHandler('playerDropped', function()
     local player = tonumber(source)
-    gods[player], flying[player], frozen[player] = nil, nil, nil
+    gods[player], flying[player], frozen[player], calm[player], before[player] = nil, nil, nil, nil, nil
 end)
 AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     for player in pairs(gods) do RunServerCommand(('god %s off'):format(license(player))) end
+    for player in pairs(calm) do RunServerCommand(('nopolice %s off'):format(license(player))) end
 end)

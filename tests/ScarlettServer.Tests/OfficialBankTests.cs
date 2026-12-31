@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Scripting;
 using Xunit;
@@ -53,6 +54,26 @@ public sealed class OfficialBankTests() : BankRules("scarlett")
         foreach (string amount in new[] { "-5", "0", "1.5", "99999999", "nothing" }) s.Do($"/send {a.Number} {b.Number} {amount}");
         await a.Until(() => s.Log.Count(l => l.Contains("send\ttrue\tfalse")) == 5, $"a wrong amount has to be a no: {string.Join('\n', s.Log.Where(l => l.Contains("send\t")))}");
         Assert.Equal((14_000L, 16_000L), ((await Money(s, "a")).Bank, (await Money(s, "b")).Bank));
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>So that somebody alone can try it: the bots of the console are people for the phone.</summary>
+    [Fact]
+    public async Task ABot_IsSomebodyToPay()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        s.Do("/bot foot");
+        string state = "";
+        for (int i = 0; i < 20 && !state.Contains("Bot"); i++) { await Task.Delay(200); state = await s.State(a, "look"); }
+        string who = Regex.Match(state, @"people:\[\{([^}]*)\}").Groups[1].Value;  // the order of what it says is not always the same
+        (string bot, string number) = (Regex.Match(who, @"name:(\w+)").Groups[1].Value, Regex.Match(who, @"number:(\d+)").Groups[1].Value);
+        Assert.True(bot.Contains("Bot") && number.Length == 7 && who.Contains("near:true"), state);
+        state = await s.State(a, "send", To(number, 100, "Coffee"));
+        Assert.Contains("bank:14900", state);
+        Assert.Contains("w:Coffee", state);
+        Assert.Equal($"sent|true|100|{bot}", await s.Hear(a, "sent"));
+        s.Do("/bot clear");
         Assert.Empty(s.Complaints);
     }
 

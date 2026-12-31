@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-contacts'
 author 'Scarlett'
 description 'Contacts and messages in the phone. What somebody writes to you waits until you come back'
-version '1.0.0'
+version '1.1.0'
 license 'Apache-2.0'
 
 dependency 'scarlett-phone'

@@ -130,6 +130,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 `TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.
 Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyMoved`, con el jugador, lo que ha cambiado en el efectivo, lo que ha cambiado en el banco, el motivo, el recurso y el otro jugador si lo hay.
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
+Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
 ## Páginas
 
@@ -198,7 +199,7 @@ Desde Scarlett Launcher v2.7.0, el icono de `AddApp` sale también en el móvil 
 
 Desde la v2.8.0, si lo tocan ahí, tu página se ve **en la pantalla de ese móvil**. Recibes un sitio como siempre y dibujas en él: el launcher lo recorta y lo copia al móvil, y no se ve en ninguna otra parte. El ratón se queda dentro, con un punto como cursor. Al cerrarla o llamar a `Back()` se vuelve a los iconos del juego, y si el personaje guarda el móvil, tu recurso recibe `scarlett-phone:closed`.
 
-Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la consola del servidor, sin reiniciar:
+Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la consola del servidor, sin reiniciar (desde la v2.15.0; para que siga al volver a abrirlo, escríbelo en `server.cfg`):
 
 | Orden | Efecto |
 |---|---|
@@ -265,6 +266,15 @@ print(phone:GetNumber(source), phone:GetName(source))
 | `GetName(player)`, `GetPeople(player)`, `SeesEverybody()` | El nombre que se enseña, y a quién se puede ver sin saber su número: `{ { name, number, near } }` |
 | `GetMoney(player)` | `{ cash, bank }` |
 | `SendMoney(from, to, amount, why)`, `DepositMoney(player, amount, why)` | De banco a banco, y del efectivo al banco. Devuelven si se ha hecho |
+
+Con [ESX o QBCore](ROL.md) en marcha, todo eso es del personaje y de su dinero: se mueve con las funciones del marco. Sin ellos es el de Scarlett. El dueño lo puede fijar con `setr scarlett_phone_money scarlett` (o `esx`, `qbcore`; de fábrica, `auto`).
+
+Dos eventos del servidor, para no tener que preguntar cada poco:
+
+```lua
+AddEventHandler('scarlett-phone:moneyMoved', function(player, cash, bank, why, resource) end)  -- how much each one changed
+AddEventHandler('scarlett-phone:character', function(player) end)                              -- somebody chose a character: ask again whose phone it is
+```
 
 ## El garaje por dentro
 

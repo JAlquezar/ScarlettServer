@@ -43,7 +43,7 @@ public sealed class ResourceVmTests
             args.ReadArrayHeader();
             switch (call)
             {
-                case HostCall.Log: args.ReadInt(); Log.Add(args.ReadString()); return MpWriter.Nothing;
+                case HostCall.Log: args.ReadInt(); Log.Add(args.ReadString()); if (Log[^1] == "away") Thread.Sleep(60); return MpWriter.Nothing;
                 case HostCall.Emit:
                 {
                     byte[] told = new MpWriter().Array(4).Text(args.ReadString()).Text("").Bool(false).TextBytes(args.ReadBytes()).ToArray();
@@ -222,6 +222,22 @@ public sealed class ResourceVmTests
         Assert.True(b.Run(vm, "CreateThread(function() Wait(5) print('again') end)", out _));
         b.Step(); b.Step(5);
         Assert.Contains("again", b.Log);
+    }
+
+    [Fact]
+    public void ABusyComputer_DoesNotCutAScript_ButItHasALimitToo()
+    {
+        using var b = new Bench();
+        ResourceVm vm = b.Add("a", limits: new ResourceVmLimits(SliceMs: 100, LoadMs: 100), server: false);
+        // In "away" the thread does not work, as when other programs have the processor.
+        Assert.True(b.Run(vm, "for i = 1, 4 do print('away') for j = 1, 1e4 do end end print('done')", out string error), error);
+        Assert.Equal("done", b.Log[^1]);
+        Assert.Equal(0u, vm.Stats().Cuts);
+        Assert.False(b.Run(vm, "for i = 1, 40 do print('away') for j = 1, 1e4 do end end print('too late')", out error));
+        Assert.Contains(b.Log, l => l.Contains("ran for too long"));
+        Assert.DoesNotContain("too late", b.Log);
+        Assert.InRange(b.Log.Count(l => l == "away"), 7, 20);
+        Assert.Equal(1u, vm.Stats().Cuts);
     }
 
     [Theory]

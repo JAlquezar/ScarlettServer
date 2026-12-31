@@ -178,8 +178,10 @@ ESX and QBCore (v2.15.0):
 - 2026-12-31: ESX (`esx-framework/esx_core`, commit `03c3fc7c`, GPL-3.0), QBCore (30 repositories, `menuv` and `progressbar` of the
   organization `qbcore-framework`, today `qbcore-fivem`; `qb-core` at commit `9b3cddc`, GPL-3.0) and PolyZone (`mkafrin/PolyZone`, commit
   `0f90030`, MIT) are run as they come, only in our test bench, to find what they miss here. Nothing of them is in this repository, in its
-  releases or in the bazaar: whoever wants them downloads them from their authors. `tests/InteropHost/FrameworkStory.cs` and `story/*.lua`
-  are our own and only call what those resources offer to others.
+  releases or in our hub. `tools/compat/frameworks.json`, that goes inside the program, only has their addresses, their commits and a checksum: when the owner of
+  a server asks for one, that server downloads it from the repositories of its authors on GitHub, with its license, and nothing in it is changed.
+  Which resources belong together is what the recipe of `qbcore-framework/txAdminRecipe` and the documentation of ESX say.
+  `tests/InteropHost/FrameworkStory.cs` and `story/*.lua` are our own and only call what those resources offer to others.
 - 2026-12-31: `citizenfx/fivem` (source-available) and its documentation were read for the order in which resources and their threads start,
   what a nil or a text means where a number goes, and which file goes to the client. `native/ScarlettScript/resource_fivem.h`,
   `ScriptWorld.FiveM.cs` and `Services/Database/MissingTables.cs` are original Apache-2.0 implementations.

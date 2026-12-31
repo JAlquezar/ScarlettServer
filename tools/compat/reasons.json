@@ -40,6 +40,7 @@
     "every resource starts in the server": "Arrancan todos los recursos en el servidor",
     "both enter, and every client script runs": "Entran dos jugadores y arrancan todos los scripts en su PC",
     "each one has the character that it wrote": "Cada uno crea su personaje",
+    "both stand on the ground of this map, and can walk": "Los dos aparecen de pie en el suelo de este mapa, sin quedarse quietos",
     "the pay arrives": "Cobra la nómina",
     "one pays the other, and the money adds up": "Uno paga al otro y las cuentas cuadran",
     "it changes jobs": "Cambia de trabajo",
@@ -74,7 +75,6 @@
     "the particles and the effects of the screen of GTA V are not in this game": "Las partículas y los efectos de pantalla de GTA V no están en GTA VI.",
     "the phone and the photos of GTA V are not in this game": "El teléfono y las fotos de GTA V no están en GTA VI.",
     "the police, the traffic and the scenes of GTA V are not the ones of this game": "La policía, el tráfico y las escenas de la calle de GTA V no son los de GTA VI.",
-    "the server does not know which weapon somebody has in the hand, nor their armour": "El servidor no sabe qué arma lleva alguien en la mano ni su chaleco: solo su PC lo sabe.",
     "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle": "El servidor crea a las personas en la calle: `TaskWarpPedIntoVehicle` las sube a un vehículo.",
     "the server only keeps vehicles and people: an object is made by a script of the client": "El servidor solo guarda vehículos y personas. Un objeto lo crea un script del cliente.",
     "the sounds of GTA V are not in this game: a page (NUI) can sound": "Los sonidos de GTA V no están en GTA VI. Una página del recurso (NUI) sí puede sonar.",
@@ -205,6 +205,16 @@
         "SetVimpDuiTexture",
         "SetVimpEntityScreen",
         "SetVimpPageTexture"
+      ]
+    },
+    {
+      "why": "Es nueva en VI-MP. El recurso dibuja para una pantalla de 16:9, que es la medida con la que dibuja Scarlett.",
+      "en": "It is new in VI-MP. The resource draws for a 16:9 screen, that is the measure that Scarlett draws with.",
+      "sides": [
+        "client"
+      ],
+      "names": [
+        "GetVimpDrawSize"
       ]
     },
     {

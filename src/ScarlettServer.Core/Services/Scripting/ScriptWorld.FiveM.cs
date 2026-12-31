@@ -19,7 +19,6 @@ public sealed partial class ScriptWorld
     [
         ("", "the animations of GTA V are not in this game", "TaskPlayAnim TaskPlayAnimAdvanced"),
         ("", "taking a weapon away, and its parts, have no function that is verified", "RemoveWeaponFromPed RemoveAllPedWeapons GiveWeaponComponentToPed RemoveWeaponComponentFromPed"),
-        ("0", "the server does not know which weapon somebody has in the hand, nor their armour", "GetSelectedPedWeapon GetCurrentPedWeapon GetPedArmour"),
         ("0", "the server only keeps vehicles and people: an object is made by a script of the client", "CreateObject CreateObjectNoOffset"),
         ("0", "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle", "CreatePedInsideVehicle"),
         ("l", "the server only keeps vehicles and people: an object is made by a script of the client", "GetAllObjects"),
@@ -40,6 +39,11 @@ public sealed partial class ScriptWorld
             ("ClearPedTasksImmediately", 1), ("TaskWarpPedIntoVehicle", 2), ("SetPedIntoVehicle", 2), ("SetVehicleDoorsLocked", 1),
         })
             Define(name, (ResourceVm _, ref MpReader a) => { Order(name, entities, ref a); return Nothing; });
+
+        // What the game of each player tells of itself. Of the people on the street, nothing.
+        Define("GetPedArmour", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(OfPed(a.ReadInt())?.Armour ?? 0)));
+        foreach (string name in new[] { "GetSelectedPedWeapon", "GetCurrentPedWeapon" })
+            Define(name, (ResourceVm _, ref MpReader a) => MpWriter.One((long)(int)(OfPed(a.ReadInt())?.WeaponHash ?? 0)));
 
         Define("GetPlayerTimeOnline", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m ? ((long)Now - m.Since) / 1000 : 0L));
         Define("GetPlayerLastMsg", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.SilentMs ?? 0 : 0)));

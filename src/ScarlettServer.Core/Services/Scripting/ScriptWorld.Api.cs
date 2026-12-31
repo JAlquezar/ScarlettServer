@@ -87,7 +87,7 @@ public sealed partial class ScriptWorld
         Define("DoesPlayerExist", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is not null));
         Define("GetPlayerName", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a)?.Name));
         Define("GetPlayerPing", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.PingMs ?? 0 : 0)));
-        Define("GetPlayerEndpoint", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.Address : null));
+        Define("GetPlayerEndpoint", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m ? SeenOf(m)?.Address : null));
         Define("GetPlayerIdentifiers", (ResourceVm _, ref MpReader a) =>
         {
             List<string> ids = PlayerAt(ref a) is { } m ? IdentifiersOf(m).ToList() : [];
@@ -120,7 +120,7 @@ public sealed partial class ScriptWorld
             else if (m is not null) _s.Drop(m.Id, reason.Length > 0 ? reason : $"dropped by {vm.Name}");
             return Nothing;
         });
-        Define("GetPlayerRoutingBucket", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.Bucket ?? 0 : 0)));
+        Define("GetPlayerRoutingBucket", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? SeenOf(m)?.Bucket ?? 0 : 0)));
         Define("SetPlayerRoutingBucket", (ResourceVm _, ref MpReader a) =>
         {
             Member? m = PlayerAt(ref a);

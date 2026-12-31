@@ -16,6 +16,18 @@ public static partial class ConsoleCommandProcessor
         if (TryExecuteOption(cmd, arg1, arg2, apiHost, config, configPath, onUiRefresh)) return true;
         switch (cmd)
         {
+            case "players":
+                // The number is the one that the commands of the resources ask for: /setjob 1 police 1.
+                var online = apiHost.GetOnlineSessions().Select(s => (Number: apiHost.ScriptWorld?.NumberOf(s.PlayerId) ?? 0, s.Username, s.PlayerId)).OrderBy(p => p.Number).ToList();
+                apiHost.EmitLog("ADMIN", "cmd", $"Players -> {online.Count}");
+                foreach (var (number, name, id) in online)
+                {
+                    // Where it stands, as it is written in the configuration of a resource.
+                    string at = apiHost.UdpRelay?.FindPlayer(id) is { } p ? FormattableString.Invariant($"  at {p.X:0.0}, {p.Y:0.0}, {p.Z:0.0}") : "";
+                    apiHost.EmitLog("ADMIN", "cmd", $"  {(number > 0 ? number.ToString(CultureInfo.InvariantCulture) : "-")}  {name}  ({id}){at}");
+                }
+                return true;
+
             case "preset":
                 if (WorldPresetService.TryApply(arg1, config, apiHost.WorldSync, configPath, out WorldPresetInfo? preset) && preset is not null)
                 {

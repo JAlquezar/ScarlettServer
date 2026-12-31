@@ -98,7 +98,7 @@ public sealed partial class ScarlettUdpRelay
         double heading = parts.Length >= 5 && double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double h) && double.IsFinite(h) ? h : 0;
         string vehicle = parts.Length >= 6 ? parts[5] : "";
         (int seat, uint vehNetId) = WorldSyncService.ParseSeatAndNetId(parts);
-        sender.X = x; sender.Y = y; sender.Z = z;
+        sender.X = x; sender.Y = y; sender.Z = z; sender.Heading = heading;
         sender.HasPos = true;
         sender.Seat = seat;
         sender.VehicleNetId = vehNetId;
@@ -120,6 +120,7 @@ public sealed partial class ScarlettUdpRelay
         bool alive = health > 0;
         bool died = peer.IsAlive && !alive;
         peer.IsAlive = alive;
+        peer.Health = Math.Max(0, health);
         if (alive) peer.DiedAtMs = 0;
         if (!died) return;
         peer.DiedAtMs = Environment.TickCount64;

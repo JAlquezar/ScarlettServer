@@ -593,6 +593,9 @@ public sealed class ServerCoreTests
 
         using var host = new ServerApiHost(cfgPath);
         using var udp = new ScarlettUdpRelay();
+        var said = new List<string>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        host.Log += line => { lock (said) said.Add($"{clock.ElapsedMilliseconds} {line}"); };
         host.AttachUdpRelay(udp);
         host.Start(cfg);
         udp.Start(udpPort, host.WorldSync);
@@ -622,6 +625,7 @@ public sealed class ServerCoreTests
             Assert.Equal(2, list.Count);
             BotInstanceInfo drv = Assert.Single(list, b => b.BotId == driverBot!.BotId);
             BotInstanceInfo pas = Assert.Single(list, b => b.BotId == passBot!.BotId);
+            lock (said) Assert.True(drv.ActiveSeat == 0 && pas.ActiveSeat == 2, $"{drv}\n{pas}\n{udp.FormatSnet2Stats()}\n{string.Join('\n', said)}");
             Assert.Equal(0, drv.ActiveSeat);
             Assert.True(drv.VehicleNetId != 0);
             Assert.Equal(2, pas.ActiveSeat);

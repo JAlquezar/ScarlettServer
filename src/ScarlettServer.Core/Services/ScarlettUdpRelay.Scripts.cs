@@ -11,7 +11,7 @@ public interface IScriptChannelHandler
     /// <summary>The client accepted: from now on it can be told things. It knows nothing yet.</summary>
     void ChannelOpened(string playerId);
     void MessageArrived(string playerId, ScriptMessage message);
-    void PlayerGone(string playerId);
+    void PlayerGone(string playerId, RelayPlayer? last);
     /// <summary>A line for the chat. False when nobody decides about it, and it goes straight to the others.</summary>
     bool ChatSaid(string playerId, string text, bool echo) => false;
     /// <summary>What this player sees while the game loads, or null.</summary>
@@ -19,7 +19,7 @@ public interface IScriptChannelHandler
 }
 
 /// <summary>What the scripts may know about a player.</summary>
-public sealed record RelayPlayer(string PlayerId, string Name, double X, double Y, double Z, int Bucket, int PingMs, string Address, uint VehicleNetId, int Seat, int SilentMs = 0);
+public sealed record RelayPlayer(string PlayerId, string Name, double X, double Y, double Z, int Bucket, int PingMs, string Address, uint VehicleNetId, int Seat, int SilentMs = 0, double Heading = 0, int Health = 0, int Armour = 0, uint WeaponHash = 0);
 
 /// <summary>The script channel. While nobody handles scripts, nothing of this is sent.</summary>
 public sealed partial class ScarlettUdpRelay
@@ -129,18 +129,19 @@ public sealed partial class ScarlettUdpRelay
 
     public void DeleteScriptEntities(string resource) => RunEntities(_ => _entities.RemoveAllOf(resource));
 
-    private void ForgetScriptPeer(string playerId)
+    private void ForgetScriptPeer(PeerEntry gone)
     {
-        _scriptPeers.TryRemove(playerId, out _);
-        ForgetLines(playerId);
-        _scripts?.PlayerGone(playerId);
+        _scriptPeers.TryRemove(gone.PlayerId, out _);
+        ForgetLines(gone.PlayerId);
+        _scripts?.PlayerGone(gone.PlayerId, Describe(gone));
     }
 
-    public RelayPlayer? FindPlayer(string playerId)
+    public RelayPlayer? FindPlayer(string playerId) => _peers.TryGetValue(Snet2ServerSession.PeerKeyOf(playerId), out PeerEntry? p) ? Describe(p) : null;
+
+    private RelayPlayer Describe(PeerEntry p)
     {
-        if (!_peers.TryGetValue(Snet2ServerSession.PeerKeyOf(playerId), out PeerEntry? p)) return null;
-        int ping = _snet2 is not null && _snet2.TryGetSessionByPlayerId(playerId, out Snet2ServerSession? s) && s is not null ? (int)Math.Round(s.Lane0.SrttMs) : 0;
+        int ping = _snet2 is not null && _snet2.TryGetSessionByPlayerId(p.PlayerId, out Snet2ServerSession? s) && s is not null ? (int)Math.Round(s.Lane0.SrttMs) : 0;
         return new RelayPlayer(p.PlayerId, p.DisplayName, p.X, p.Y, p.Z, p.BucketId, ping, p.EndPoint.Address.ToString(), p.VehicleNetId, p.Seat,
-            (int)Math.Clamp((DateTimeOffset.UtcNow - p.LastSeenUtc).TotalMilliseconds, 0, int.MaxValue));
+            (int)Math.Clamp((DateTimeOffset.UtcNow - p.LastSeenUtc).TotalMilliseconds, 0, int.MaxValue), p.Heading, p.Health, p.Armour, p.WeaponHash);
     }
 }

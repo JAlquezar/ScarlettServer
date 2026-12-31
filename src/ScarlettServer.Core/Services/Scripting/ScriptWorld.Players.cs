@@ -21,6 +21,8 @@ public sealed partial class ScriptWorld
         public string Ip { get; set; } = "";
         public bool Listening { get; set; }
         public bool Joined { get; set; }
+        /// <summary>How it was when it left.</summary>
+        public RelayPlayer? Last { get; set; }
         private double _bytes = ClientBurstBytes;
         private long _bytesAt = Environment.TickCount64, _saidAt = long.MinValue / 2;
 
@@ -86,13 +88,14 @@ public sealed partial class ScriptWorld
         m.Listening = true;
     });
 
-    public void PlayerGone(string playerId)
+    public void PlayerGone(string playerId, RelayPlayer? last)
     {
         if (!_members.TryRemove(playerId, out Member? m)) return;
         _admitted.TryRemove(playerId, out _);
         Post(() =>
         {
-            // While they are told, the scripts can still ask who it was.
+            // While they are told, the scripts can still ask who it was, where it was and how: it is when they save it.
+            m.Last = last;
             _leaving = m;
             if (m.Joined) Deliver("playerDropped", MpWriter.One(_s.WhyGone(playerId)), m.Number, net: false);
             _leaving = null;
@@ -191,6 +194,10 @@ public sealed partial class ScriptWorld
     private Member? Numbered(long number) => _members.Values.FirstOrDefault(m => m.Number == number)
         ?? (_leaving?.Number == number ? _leaving : _visitors.GetValueOrDefault(number)?.Who);
     private Member? _leaving;
+
+    /// <summary>Where it is and how. Of who is leaving, the last that was known: it may already be coming in again.</summary>
+    private RelayPlayer? SeenOf(Member m) => ReferenceEquals(m, _leaving) ? m.Last : _s.FindPlayer(m.Id);
+    private RelayPlayer? OfPed(long id) => id >= PlayerPeds && Numbered(id - PlayerPeds) is { } m ? SeenOf(m) : null;
 
     /// <summary>The number that the scripts give it, or zero when it is not in.</summary>
     public int NumberOf(string playerId) => _members.TryGetValue(playerId, out Member? m) ? m.Number : 0;

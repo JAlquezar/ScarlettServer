@@ -36,6 +36,10 @@ public sealed class SettingsTests
         Do("/set shop_name");
         await Hears("shop_name -> \"Two words\"");
 
+        // The number that the commands of ESX and QBCore ask for.
+        Do("/players");
+        await Hears($"  {a.Number}  Ana  (a)  at 0.0, 0.0, 0.0");
+
         // What is private is not written in the log, and the address of the database never goes to the players.
         Do("/set shop_api_key abcd1234");
         Do("/setr mysql_connection_string mysql://u:p4ss@h/db");

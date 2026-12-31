@@ -1,4 +1,4 @@
-# Scarlett Server Host (`v2.14.0`)
+# Scarlett Server Host (`v2.15.0`)
 
 Standalone, 100% original dedicated & community server host for **Scarlett Launcher**, licensed under **Apache-2.0**.
 
@@ -32,6 +32,8 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 ## Make a resource
 
 [docs/RESOURCES.md](docs/RESOURCES.md) makes one from nothing, with a page and an icon in the phone, and takes apart the official garage. En español: [docs/RECURSOS.md](docs/RECURSOS.md).
+
+[docs/ROLEPLAY.md](docs/ROLEPLAY.md) puts ESX or QBCore in an empty server with one button. En español: [docs/ROL.md](docs/ROL.md).
 The official resources are in [bazaar](bazaar).
 
 ## HTTP Endpoints

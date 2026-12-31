@@ -46,6 +46,7 @@ public static class ConsoleCatalog
             [Literal("double", "str.cmd.bot.double"), Number("meters", 1, 20).Maybe()],
             [Literal("squad", "str.cmd.bot.squad")],
             [Literal("clear", "str.cmd.bot.clear")]),
+        new("players", None),
         new("kick", [Player(), Rest("reason").Maybe()]),
         new("warn", [Player(), Rest("reason").Maybe()]),
         new("mute", [Player()]),

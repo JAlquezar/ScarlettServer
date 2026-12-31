@@ -130,6 +130,7 @@ Write `/resource reload` and `/resource start my-gift` in the console of the ser
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
 Each movement made by a resource fires the event of server `scarlett:moneyMoved`, with the player, what changed in the cash, what changed in the bank, why, the resource and the other player if there is one.
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
+When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 
 ## Pages
 
@@ -198,7 +199,7 @@ From Scarlett Launcher v2.7.0 on, the icon of `AddApp` is also in the phone that
 
 From v2.8.0 on, when it is touched there your page is seen **in the screen of that phone**. You receive a place as always and draw in it: the launcher cuts it out and copies it to the phone, and it is seen nowhere else. The mouse stays in it, with a dot as its cursor. `Back()` or closing it goes back to the icons of the game, and if the character puts the phone away, your resource receives `scarlett-phone:closed`.
 
-This part is new and has not been checked in many games yet. In the console of the server, with no restart:
+This part is new and has not been checked in many games yet. In the console of the server, with no restart (from v2.15.0 on; to keep it when the server opens again, write it in `server.cfg`):
 
 | Order | What it does |
 |---|---|
@@ -265,6 +266,15 @@ print(phone:GetNumber(source), phone:GetName(source))
 | `GetName(player)`, `GetPeople(player)`, `SeesEverybody()` | The name to show, and who can be seen without knowing their number: `{ { name, number, near } }` |
 | `GetMoney(player)` | `{ cash, bank }` |
 | `SendMoney(from, to, amount, why)`, `DepositMoney(player, amount, why)` | From bank to bank, and from the cash to the bank. They return whether it was done |
+
+With [ESX or QBCore](ROLEPLAY.md) running, all of that is of the character and of its money: it moves with the functions of the framework. Without them it is the one of Scarlett. The owner can fix it with `setr scarlett_phone_money scarlett` (or `esx`, `qbcore`; `auto` as it comes).
+
+Two events of the server, so that nobody has to keep asking:
+
+```lua
+AddEventHandler('scarlett-phone:moneyMoved', function(player, cash, bank, why, resource) end)  -- how much each one changed
+AddEventHandler('scarlett-phone:character', function(player) end)                              -- somebody chose a character: ask again whose phone it is
+```
 
 ## The garage, from the inside
 

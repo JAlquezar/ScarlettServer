@@ -87,18 +87,18 @@ public sealed partial class ScriptWorld
         Define("GetEntityCoords", (ResourceVm _, ref MpReader a) =>
         {
             long id = a.ReadInt();
-            if (id >= PlayerPeds)
-                return Numbered(id - PlayerPeds) is { } m && _s.FindPlayer(m.Id) is { } p ? new MpWriter().Array(1).Vector(p.X, p.Y, p.Z).ToArray() : new MpWriter().Array(1).Vector(0, 0, 0).ToArray();
+            if (OfPed(id) is { } p) return new MpWriter().Array(1).Vector(p.X, p.Y, p.Z).ToArray();
             EntityView? e = id > 0 ? _s.Entities?.Find((uint)id) : null;
             return new MpWriter().Array(1).Vector(e?.X ?? 0, e?.Y ?? 0, e?.Z ?? 0).ToArray();
         });
         Define("GetEntityHeading", (ResourceVm vm, ref MpReader a) =>
         {
-            double turn = EntityAt(ref a) is { } e ? (e.Yaw % Math.Tau + Math.Tau) % Math.Tau : 0;
+            MpReader again = a;
+            double turn = ((OfPed(again.ReadInt())?.Heading ?? EntityAt(ref a)?.Yaw ?? 0) % Math.Tau + Math.Tau) % Math.Tau;
             return MpWriter.One(vm.Dialect == ScriptDialect.Gta6 ? turn : turn * 180 / Math.PI);
         });
         Define("GetEntityModel", (ResourceVm _, ref MpReader a) => MpWriter.One(EntityAt(ref a) is { } e ? (long)e.ModelHash : 0L));
-        Define("GetEntityHealth", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.Health ?? 0)));
+        Define("GetEntityHealth", (ResourceVm _, ref MpReader a) => { MpReader again = a; return MpWriter.One((long)(OfPed(again.ReadInt())?.Health ?? EntityAt(ref a)?.Health ?? 0)); });
         // As in FiveM: 1 a person, 2 a vehicle.
         Define("GetEntityType", (ResourceVm _, ref MpReader a) =>
         {
@@ -106,15 +106,14 @@ public sealed partial class ScriptWorld
             if (id >= PlayerPeds) return MpWriter.One(1L);
             return MpWriter.One(id > 0 && _s.Entities?.Find((uint)id) is { } e ? e.Kind == Snet2EntityKind.Vehicle ? 2L : 1L : 0L);
         });
-        Define("GetEntityRoutingBucket", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.Bucket ?? 0)));
+        Define("GetEntityRoutingBucket", (ResourceVm _, ref MpReader a) => { MpReader again = a; return MpWriter.One((long)(OfPed(again.ReadInt())?.Bucket ?? EntityAt(ref a)?.Bucket ?? 0)); });
         Define("NetworkGetEntityOwner", (ResourceVm _, ref MpReader a) =>
             MpWriter.One(EntityAt(ref a) is { Owner.Length: > 0 } e && _members.TryGetValue(e.Owner, out Member? m) ? m.Number : -1L));
         Define("NetworkGetNetworkIdFromEntity", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.NetId ?? 0)));
         Define("NetworkGetEntityFromNetworkId", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.NetId ?? 0)));
         Define("GetVehiclePedIsIn", (ResourceVm _, ref MpReader a) =>
         {
-            long id = a.ReadInt();
-            RelayPlayer? p = id >= PlayerPeds && Numbered(id - PlayerPeds) is { } m ? _s.FindPlayer(m.Id) : null;
+            RelayPlayer? p = OfPed(a.ReadInt());
             return MpWriter.One(p is { Seat: >= 0 } && _s.Entities?.Find(p.VehicleNetId) is { } e ? (long)e.NetId : 0L);
         });
         Define("GetStateBagNameForEntity", (ResourceVm _, ref MpReader a) =>

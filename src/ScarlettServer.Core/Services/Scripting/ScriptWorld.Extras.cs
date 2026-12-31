@@ -147,7 +147,7 @@ public sealed partial class ScriptWorld
         Define("IsPedInAnyVehicle", (ResourceVm _, ref MpReader a) =>
         {
             long id = a.ReadInt();
-            if (id >= PlayerPeds) return MpWriter.One(Numbered(id - PlayerPeds) is { } m && _s.FindPlayer(m.Id) is { Seat: >= 0 });
+            if (id >= PlayerPeds) return MpWriter.One(OfPed(id) is { Seat: >= 0 });
             return MpWriter.One(id > 0 && _s.Entities?.Find((uint)id) is { Kind: Snet2EntityKind.Ped, ParentNetId: > 0 });
         });
         // The driver is -1 for the scripts and 0 in the network.

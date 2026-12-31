@@ -88,6 +88,8 @@ internal static partial class FrameworkStory
             Sheet a = await SheetOf(srv, ana), b = await SheetOf(srv, bea);
             Check("each one has the character that it wrote", a.Name == "Ana Prado" && b.Name == "Bea Soto" && a.Id != b.Id, $"{a.Name}: {a.Job}, {a.Cash} in cash, {a.Bank} in the bank");
 
+            Check("both stand on the ground of this map, and can walk", await Stands(ana) && await Stands(bea), $"{ana.Seen("STANDS ")} / {bea.Seen("STANDS ")}");
+
             // Its pay arrives by itself after some minutes, and the clock of the scripts is put forward.
             long before = a.Bank;
             for (int i = 0; i < 4 && a.Bank == before; i++) { srv.Host.ScriptWorld!.Skip(TimeSpan.FromMinutes(esx ? 7.1 : 10.1)); await Task.Delay(1500); a = await SheetOf(srv, ana); }
@@ -127,7 +129,7 @@ internal static partial class FrameworkStory
             await ana.EnterAsync();
             await play.Choose(ana);
             Sheet back = await SheetOf(srv, ana);
-            Check("it leaves, comes back and is who it was", Same(a, back), Tell(back));
+            Check("it leaves, comes back and is who it was", Same(a, back) && await Stands(ana), $"{Tell(back)}, {ana.Seen("STANDS ")}");
             a = back;
             b = await SheetOf(srv, bea);
 
@@ -247,6 +249,14 @@ internal static partial class FrameworkStory
         string json = line[(line.IndexOf(mark, StringComparison.Ordinal) + mark.Length)..].Trim();
         return JsonSerializer.Deserialize<Sheet>(json.Replace("\"items\":[]", "\"items\":{}"), Web)!;
     }
+
+    /// <summary>The ground of the bench is flat, at four metres. The places of GTA V are at theirs.</summary>
+    private static Task<bool> Stands(Person p) => Until(async () =>
+    {
+        await p.Tell("WHERE");
+        await Task.Delay(150);
+        return p.Seen("STANDS ")?.Split(' ') is [_, _, _, var z, "free"] && Math.Abs(double.Parse(z, System.Globalization.CultureInfo.InvariantCulture) - 5) < 1.6;
+    }, 12);
 
     private static Task<bool> Until(Func<bool> done, double seconds) => Until(() => Task.FromResult(done()), seconds);
     private static async Task<bool> Until(Func<Task<bool>> done, double seconds)

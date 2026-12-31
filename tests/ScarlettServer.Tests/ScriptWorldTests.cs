@@ -231,6 +231,32 @@ public sealed class ScriptWorldTests
         await b.Until(() => b.Of(ScriptMessageKind.PlayerOut).Any(m => m.Number == a.Number), "the others were not told");
     }
 
+    [Fact]
+    public async Task WhereAPlayerIs_AndHow_IsKnownUntilTheLastMoment()
+    {
+        await using UdpTestServer srv = Open(("a/fxmanifest.lua", "server_script 's.lua'"), ("a/s.lua", """
+            local function tell(what, who)
+                local ped = GetPlayerPed(who)
+                local at = GetEntityCoords(ped)
+                print(("%s %s %.1f %.1f %.1f %.1f %d %d %d %d"):format(what, DoesEntityExist(ped), at.x, at.y, at.z, GetEntityHeading(ped), GetEntityHealth(ped), GetPedArmour(ped), GetSelectedPedWeapon(ped), GetPlayerRoutingBucket(who)))
+            end
+            RegisterCommand("tell", function(_, a) tell("now", tonumber(a[1])) end)
+            AddEventHandler("playerDropped", function() tell("dropped", source) end)
+            """));
+        Run(srv, "/clientscripts on");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "pa", "Ana"), b = await ScriptClient.EnterAsync(srv, "pb", "Bea", x: 5);
+        await a.Udp.SendAsync(new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(new Snet2MovementNode(
+            "pa", 1, 12.5, 34, 5, Math.PI / 2, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 1, 0xF0000001, 150, 40, 0, 0f, 0f, 0))));
+        const string How = "12.5 34.0 5.0 90.0 150 40 -268435455 0";
+        await UdpTestServer.WaitUntil(() => { Run(srv, $"/tell {a.Number}"); return Said("now true " + How); });
+        // It is when a framework writes it in its database, and who comes back appears there.
+        srv.Relay.DisconnectPlayer("pa", "test");
+        await Say("dropped true " + How);
+        Run(srv, $"/tell {a.Number}");
+        await Say("now false 0.0 0.0 0.0 0.0 0 0 0 0");
+        Assert.True(srv.Relay.FindPlayer("pb") is { X: 5 });
+    }
+
     /// <summary>The resources that travel with the server.</summary>
     internal static (string, string)[] Shipped()
     {

@@ -69,7 +69,7 @@ public static partial class ConsoleCommandProcessor
             case "natives":
                 if (value.Length > 0 && arg.ToLowerInvariant() is "on" or "off") Change(() => config.NativesOff = GameFunctionOption.With(config.NativesOff, value, arg.Equals("on", StringComparison.OrdinalIgnoreCase)));
                 else if (arg.ToLowerInvariant() is GameFunctionOption.All or GameFunctionOption.Checked) Change(() => config.Natives = GameFunctionOption.Normalize(arg));
-                else if (arg.Length > 0) { apiHost.EmitLog("WARN", "cmd", "Usage: /natives [all|checked]  or  /natives <on|off> <name of the function>"); return true; }
+                else if (arg.Length > 0) { apiHost.EmitLog("WARN", "cmd", "Usage: /natives [all|checked]  or  /natives <on|off> <name of the function>  or  /natives <on|off> fivem, for the ones of FiveM"); return true; }
                 if (arg.Length > 0) apiHost.ApplyGameFunctions();
                 Report($"Natives -> {GameFunctionOption.Normalize(config.Natives).ToUpperInvariant()}{(config.NativesOff.Length > 0 ? $", without {config.NativesOff}" : "")}");
                 return true;

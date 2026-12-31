@@ -26,6 +26,10 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public double X { get; set; }
         public double Y { get; set; }
         public double Z { get; set; }
+        public double Heading { get; set; }
+        public int Health { get; set; }
+        public int Armour { get; set; }
+        public uint WeaponHash { get; set; }
         public int Seat { get; set; } = -1;
         public uint VehicleNetId { get; set; }
         public int WantedLevel { get; set; }
@@ -120,7 +124,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         {
             if (string.IsNullOrWhiteSpace(gone.PlayerId)) continue;
             ForgetEntityPeer(gone.PlayerId);
-            ForgetScriptPeer(gone.PlayerId);
+            ForgetScriptPeer(gone);
             ForgetLivePeer(gone.PlayerId);
         }
         _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();

@@ -67,7 +67,7 @@ public sealed partial class ScarlettUdpRelay
         _worldSync?.RemoveEntity(gone.PlayerId);
         if (string.IsNullOrWhiteSpace(gone.PlayerId)) return;
         ForgetEntityPeer(gone.PlayerId);
-        ForgetScriptPeer(gone.PlayerId);
+        ForgetScriptPeer(gone);
         ForgetLivePeer(gone.PlayerId);
         _pacer.Forget(gone.PlayerId);
 

@@ -21,12 +21,26 @@ extern "C" {
 #include <memory>
 #include <unordered_map>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
 using namespace scarlett;
 using values::Bytes;
 
 namespace
 {
 constexpr int kHookEvery = 250;
+// A stretch may last this many times its limit, if the thread was not working all that time. In the server everybody waits for it.
+constexpr uint64_t kBusyClient = 4, kBusyServer = 2;
 constexpr int kMaxNested = 12;           // calls from one resource to another, and back
 constexpr size_t kMaxFunctions = 8192;   // given to other resources and still alive
 constexpr uint64_t kFunctionGraceMs = 30000;
@@ -36,6 +50,20 @@ const char kParkMark = 0, kProxies = 0, kFunctions = 0;
 
 thread_local uint64_t g_elsewhereUs = 0;  // spent by other machines, called from the one that is running
 thread_local int g_nested = 0;
+
+/// What this thread has worked. While other programs have the processor it does not advance.
+uint64_t WorkedUs()
+{
+#ifdef _WIN32
+    FILETIME made{}, ended{}, kernel{}, user{};
+    if (!GetThreadTimes(GetCurrentThread(), &made, &ended, &kernel, &user)) return ScarlettSteadyUs();
+    const auto whole = [](const FILETIME& t) { return (uint64_t(t.dwHighDateTime) << 32 | t.dwLowDateTime) / 10; };
+    return whole(kernel) + whole(user);
+#else
+    timespec t{};
+    return clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) == 0 ? uint64_t(t.tv_sec) * 1000000 + uint64_t(t.tv_nsec) / 1000 : ScarlettSteadyUs();
+#endif
+}
 
 struct Thread
 {
@@ -141,7 +169,20 @@ public:
         steps_ += steps;
         if (steps_ < 1u << 16) return;
         steps_ = 0;
-        if (killing_ || ScarlettSteadyUs() > deadline_) Cut(s);
+        if (killing_ || Late()) Cut(s);
+    }
+
+    /// Whether this stretch has had its time. A computer that is busy with something else, as when the game loads, is not a slow script:
+    /// what counts is what the thread worked, up to a limit that nobody passes.
+    bool Late()
+    {
+        const uint64_t now = ScarlettSteadyUs();
+        if (now <= deadline_) return false;
+        if (now > lastDeadline_) return true;
+        const uint64_t all = WorkedUs() - workedBefore_, worked = all > lentUs_ ? all - lentUs_ : 0;
+        if (worked >= limitUs_) return true;
+        deadline_ = now + (std::max)(limitUs_ - worked, uint64_t(2000));
+        return false;
     }
 
 private:
@@ -155,7 +196,11 @@ private:
         {
             ++g_nested;
             if (!outer_) return;
-            m.deadline_ = started_ + uint64_t(ms) * 1000;
+            m.limitUs_ = uint64_t(ms) * 1000;
+            m.deadline_ = started_ + m.limitUs_;
+            m.lastDeadline_ = started_ + m.limitUs_ * (m.setup_.is_server ? kBusyServer : kBusyClient);
+            m.workedBefore_ = WorkedUs();
+            m.lentUs_ = 0;
             m.killing_ = false;
             m.steps_ = 0;
         }
@@ -181,7 +226,7 @@ private:
         if (nsize == 0) { m->stats_.memory_bytes -= old; std::free(ptr); return nullptr; }
         if (nsize > old && m->stats_.memory_bytes + (nsize - old) > m->setup_.max_memory_bytes) return nullptr;
         // Few instructions can copy a lot of memory. This stops them, because the hook only counts instructions.
-        if (nsize > old + 65536 && m->depth_ > 0 && ScarlettSteadyUs() > m->deadline_)
+        if (nsize > old + 65536 && m->depth_ > 0 && m->Late())
         {
             if (!m->killing_) { m->killing_ = true; ++m->stats_.cuts; }
             return nullptr;
@@ -207,7 +252,7 @@ private:
     static void Hook(lua_State* s, lua_Debug*)
     {
         Machine* m = Of(s);
-        if (m->killing_ || ScarlettSteadyUs() > m->deadline_) m->Cut(s);
+        if (m->killing_ || m->Late()) m->Cut(s);
         if (lua_gethookcount(s) != kHookEvery) lua_sethook(s, Hook, LUA_MASKCOUNT, kHookEvery);
     }
 
@@ -252,7 +297,10 @@ private:
         active_ = s;
         const uint64_t elsewhere = g_elsewhereUs;
         const int32_t rc = setup_.host ? setup_.host(setup_.user_data, fn, out.data(), uint32_t(out.size()), OnReply, &in) : -1;
-        deadline_ += g_elsewhereUs - elsewhere;
+        const uint64_t lent = g_elsewhereUs - elsewhere;
+        deadline_ += lent;
+        lastDeadline_ += lent;
+        lentUs_ += lent;
         active_ = before;
         lua_settop(s, first - 1);
         const int n = Unpack(s, in.data(), in.size(), this);
@@ -623,7 +671,7 @@ private:
     static int Original(lua_State* s)
     {
         Machine* m = Of(s);
-        if (m->killing_ || ScarlettSteadyUs() > m->deadline_) m->Cut(s);
+        if (m->killing_ || m->Late()) m->Cut(s);
         const int args = lua_gettop(s);
         lua_pushvalue(s, lua_upvalueindex(1));
         lua_insert(s, 1);
@@ -796,6 +844,7 @@ private:
     bool killing_ = false, closing_ = false;
     int depth_ = 0;
     size_t steps_ = 0;
+    uint64_t limitUs_ = 0, lastDeadline_ = 0, workedBefore_ = 0, lentUs_ = 0;
     uint64_t deadline_ = 0, now_ = 0, nextSweep_ = 0;
     uint32_t lastThread_ = 0, current_ = 0, resumeFrom_ = 0, lastFunction_ = 0;
     std::map<uint32_t, Thread> threads_;

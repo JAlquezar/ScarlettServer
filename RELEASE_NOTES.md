@@ -1,44 +1,50 @@
-# Scarlett Server v2.14.0
+# Scarlett Server v2.15.0
 
-El móvil trae aplicaciones: Banco, Contactos y Mensajes vienen con el servidor, encendidas. Grupo y Carreras tienen ya su página. Úsalo con Scarlett Launcher v2.9.0.
+ESX y QBCore, las dos bases de rol de FiveM, se instalan con un botón y arrancan sin cambiarles nada. Úsalo con Scarlett Launcher v2.10.0.
 
 ## Nuevo
 
-- **Banco.** Tu saldo, tus movimientos, ingresar el efectivo y enviar dinero a quien esté conectado. El servidor lo comprueba todo, y un envío que llega dos veces solo se paga una.
-- **Contactos y Mensajes.** Cada jugador tiene un número, siempre el mismo. Los mensajes se guardan aunque el otro no esté, y el icono avisa. Se puede compartir el contacto, enviar dónde estás y bloquear a alguien.
-- **Grupo 1.1.0 y Carreras 1.1.0** se manejan desde el móvil. Sus órdenes del chat siguen. Se actualizan solos si los tenías.
-- **Las páginas se manejan con el mando**, con Scarlett Launcher v2.9.0. Para escribir hace falta un teclado.
-- **Para quien hace recursos:** los cuatro archivos con los que están hechas estas aplicaciones se pueden copiar, y la guía los explica. Funciones nuevas: `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` y el evento `scarlett:moneyMoved`.
+- **ESX y QBCore en el Bazar.** Pulsa **Instalar** en **Recursos**, o escribe `/bazaar install esx`. Se descargan de sus repositorios oficiales, con sus tablas, sus permisos y su orden de arranque. La guía es [docs/ROL.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/ROL.md).
+- **El Banco, los Contactos y los Mensajes** usan el personaje y el dinero de ESX o de QBCore cuando están en marcha.
+- **Más recursos de FiveM funcionan sin tocarlos:** controles por número, textos, avisos, fundidos, marcas en el suelo, vehículos por su nombre y órdenes del servidor sobre un jugador. Lo que no se puede hacer aquí responde y dice por qué en el registro, una vez.
+- **`/import <carpeta>`** lee un recurso de FiveM sin ejecutarlo y dice qué le falta.
+- **`/players`** dice quién juega, con su número y dónde está. **`/set`** y **`/setr`** cambian un ajuste sin reiniciar.
 
-## Cambios
+## Arreglado
 
-- "Más" se llama ahora "Apps". Abre todas las aplicaciones cuando no caben en el móvil del juego.
-- Se quitan los atajos de fábrica de Grupo y Carreras: ya ponen su propio icono. Los que escribiera el dueño siguen.
+- `setr scarlett_phone ...` en la consola no hacía nada antes de esta versión, aunque las notas anteriores lo decían. Ya funciona.
+- Un recurso no sabía la salud, el blindaje, el arma ni el rumbo de un jugador, ni dónde estaba en el momento de irse. Un marco de rol lo guardaba mal, y al volver aparecía en otro sitio.
+- Un script se cortaba por lento cuando el lento era el PC, ocupado con otra cosa.
+
+## Lo que no vas a ver igual
+
+Son recursos hechos para GTA V: sus tiendas y comisarías caen en otro sitio, y su ropa, sus animaciones y sus interiores no existen en GTA VI. La guía explica qué se puede cambiar.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Quitar el Banco | `/base scarlett-bank off` |
-| Quitar Contactos y Mensajes | `/base scarlett-contacts off` |
-| Que Grupo o Carreras vuelvan a ser solo órdenes | `Config.phone = false` en su `config.lua` |
-| Que las páginas se abran en la esquina | `setr scarlett_phone icons` |
-| Dejar el móvil del juego como el original | `setr scarlett_phone off` |
+| Que no se creen las tablas que faltan | `/db tables off` |
+| Que un marco no reciba permisos solo | `/frameworks off` |
+| Apagar las funciones de FiveM que hace Scarlett | `/natives off fivem`, o el nombre de una |
+| Que un recurso use las unidades de GTA VI | `/dialect <recurso> gta6` |
+| Que el móvil use el dinero de Scarlett | `setr scarlett_phone_money scarlett` |
+| Que un recurso pueda dejarte en el aire | `setr scarlett_landing off` |
 
 ## English
 
-- The phone comes with applications: a bank, contacts and messages. They are part of the server and they are on.
-- The bank shows your balance and your movements, and sends money to anybody that is playing.
-- Messages are kept when the other player is not there, and the icon tells you that there is something new.
-- The groups and the races are used from the phone now. Their chat commands still work.
-- Pages can be used with a controller, with Scarlett Launcher v2.9.0.
-- It has not been checked in a game yet: `/base scarlett-bank off` and `/base scarlett-contacts off` take them away.
+- ESX and QBCore install with one button, from their official repositories, and run without any change.
+- The bank, the contacts and the messages of the phone use the character and the money of ESX or QBCore.
+- Many more FiveM resources run as they come. What cannot be done in this game says why in the log.
+- `/import <folder>` reads a FiveM resource without running it and says what it is missing.
+- A player who comes back to a roleplay server appears where they left, with the same health.
+- It has not been played in GTA VI yet: the tests use the real server and a simulated game.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 699 de 699 |
-| Las páginas en el móvil del juego | Sí, en partida, con el garaje de la v2.13.0 |
-| Las aplicaciones nuevas | Pendiente de partida. Probadas con páginas y mensajes reales, fuera del juego |
+| Tests automáticos | Sí, 734 de 734 |
+| ESX y QBCore, dos jugadores: personaje, sueldo, pago, trabajo, objeto, móvil, salir, volver y reiniciar | Sí, 17 pasos de 17 en cada uno, con el servidor real y un juego simulado |
+| Jugado en GTA VI | Pendiente |

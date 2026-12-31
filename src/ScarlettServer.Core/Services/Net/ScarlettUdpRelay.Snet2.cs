@@ -173,7 +173,8 @@ public sealed partial class ScarlettUdpRelay
     {
         if (!IsSanePosition(mv.X, mv.Y, mv.Z)) return;
         mv = mv with { PlayerId = sender.PlayerId, DisplayName = sender.DisplayName, BucketId = sender.BucketId };
-        sender.X = mv.X; sender.Y = mv.Y; sender.Z = mv.Z;
+        sender.X = mv.X; sender.Y = mv.Y; sender.Z = mv.Z; sender.Heading = mv.HeadingRad;
+        sender.Armour = mv.Armour; sender.WeaponHash = mv.WeaponHash;
         sender.HasPos = true;
         sender.Seat = mv.Seat;
         sender.VehicleNetId = mv.VehNetId;

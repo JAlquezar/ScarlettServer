@@ -239,6 +239,7 @@ const told = {
     input.setSelectionRange(input.value.length, input.value.length);
   },
   close() { if (open) shut(); },
+  quiet(m) { document.documentElement.classList.toggle('quiet', m.on === true); },
   off() { on = false; if (open) shut(); body.hidden = true; ready(); },
 };
 

@@ -1,0 +1,64 @@
+/* The menus, notices, money and bars of Scarlett (Apache-2.0). Everything is measured in vh, so that it looks the same at any resolution. */
+@font-face { font-family: "Scarlett Phone"; src: url("kit.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: block; }
+:root { --accent: #ff86b4; --quiet: rgb(255 255 255 / .72); --dark: #20172a; --night: 20 12 28; --good: #9be88b; --bad: #ff9d8a; }
+* { box-sizing: border-box; margin: 0; }
+body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: 2.1vh/1.3 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; cursor: default; }
+[hidden] { display: none !important; }
+
+/* The left side gets dark while a menu is open, as with the menus of the game. */
+#menu { position: fixed; inset: 0 auto 0 0; width: 92vh; padding: 6vh 0 0 5vh; background: linear-gradient(90deg, rgb(var(--night) / .94), rgb(var(--night) / .8) 56%, transparent); text-shadow: 0 .1vh .3vh rgb(0 0 0 / .6); }
+#menu > * { width: 50vh; }
+h1 { font-size: 5.2vh; font-weight: 800; font-stretch: 75%; line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; }
+#note { margin-top: 1vh; color: var(--quiet); font-size: 1.95vh; }
+:is(#note, #more, #wrong):empty { display: none; }
+
+#options { margin: 2.6vh 0 0 -1.6vh; max-height: 57.6vh; overflow-y: auto; scrollbar-width: none; }
+#options:empty { display: none; }
+#options div { display: flex; align-items: center; gap: 1.4vh; min-height: 4.8vh; padding: .5vh 1.6vh; cursor: pointer; }
+#options b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+#options span { flex: none; max-width: 26vh; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); font-variant-numeric: tabular-nums; }
+#options .danger b { color: #ffb3a6; }
+#options .off { cursor: default; }
+#options .off b { color: var(--quiet); font-weight: 400; }
+#options .on { background: linear-gradient(90deg, #fff 62%, rgb(255 255 255 / .6) 88%, rgb(255 255 255 / .2)); text-shadow: none; }
+#options .on :is(b, span) { color: var(--dark); }
+#options .on.sure { background: linear-gradient(90deg, #ff9d8a 62%, rgb(255 157 138 / .6) 88%, rgb(255 157 138 / .2)); }
+#options i { font-style: normal; cursor: pointer; padding: 0 .5vh; }
+
+#more { margin-top: 1.6vh; min-height: 2.6vh; color: var(--quiet); font-size: 1.95vh; }
+
+#ask { margin-top: 2.6vh; }
+#what { display: block; font-weight: 600; }
+#text { width: 100%; height: 5.4vh; margin-top: .8vh; padding: 0; border: 0; border-bottom: .35vh solid var(--accent); outline: none; background: none; color: #fff; font: inherit; font-size: 3vh; font-weight: 600; user-select: text; cursor: text; }
+#text::selection { background: var(--accent); color: var(--dark); }
+#wrong { margin-top: 1vh; color: #ffd27a; font-size: 1.95vh; }
+
+#keys { display: flex; gap: 2.4vh; margin-top: 2vh; font-size: 1.65vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; white-space: nowrap; }
+kbd { display: inline-block; min-width: 2.4vh; margin-right: .8vh; padding: 0 .6vh; border-radius: .5vh; background: #fff; color: var(--dark); font: inherit; font-weight: 700; line-height: 2.4vh; text-align: center; text-shadow: none; }
+
+#right { position: fixed; top: 4vh; right: 3vh; width: 46vh; display: flex; flex-direction: column; align-items: flex-end; gap: 1vh; text-shadow: 0 0 .3vh rgb(0 0 0 / .8), 0 .1vh .3vh rgb(0 0 0 / .8); }
+#money { text-align: right; font-variant-numeric: tabular-nums; }
+#money strong { display: block; font-size: 4vh; font-weight: 800; font-stretch: 80%; line-height: 1.1; }
+#money strong + strong { font-size: 2.7vh; }
+#money small { margin-right: .9vh; color: var(--quiet); font-size: 1.7vh; font-weight: 500; font-stretch: 100%; }
+#money em { font-style: normal; font-size: 2.3vh; font-weight: 700; color: var(--good); }
+#money em.less { color: var(--bad); }
+#notices { display: flex; flex-direction: column; align-items: flex-end; gap: .8vh; }
+#notices p { max-width: 46vh; padding: .9vh 1.6vh .9vh 4.5vh; background: linear-gradient(270deg, rgb(var(--night) / .84), rgb(var(--night) / .74) calc(100% - 4.5vh), transparent); overflow-wrap: anywhere; transition: opacity .4s; }
+#notices p.good { border-right: .5vh solid var(--good); }
+#notices p.bad { border-right: .5vh solid var(--bad); }
+#notices p.gone { opacity: 0; }
+
+#bars { position: fixed; right: 3vh; bottom: 3.4vh; display: flex; flex-direction: column; align-items: flex-end; gap: 1vh; text-shadow: 0 0 .3vh rgb(0 0 0 / .9); }
+#bars div { display: flex; align-items: center; gap: 1.2vh; font-size: 1.75vh; font-weight: 600; transition: opacity .6s; }
+#bars div.quiet { opacity: 0; }
+#bars i { position: relative; width: 14vh; height: .8vh; border-radius: .4vh; background: rgb(var(--night) / .7); overflow: hidden; }
+#bars i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--colour, #fff); transform-origin: left; transform: scaleX(var(--full)); transition: transform .4s; }
+#bars .low { color: #ffd27a; }
+#bars .low i::after { background: #ffb14a; }
+
+#place { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%); padding: 1vh 5vh; font-weight: 600; white-space: nowrap; background: linear-gradient(90deg, transparent, rgb(var(--night) / .8) 4vh, rgb(var(--night) / .8) calc(100% - 4vh), transparent); }
+#place small { margin-left: 1.2vh; color: var(--quiet); font-size: 1.85vh; font-weight: 400; }
+#place kbd { font-size: 1.9vh; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

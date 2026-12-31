@@ -200,6 +200,9 @@ RegisterNUICallback('send', function(data, cb)
     cb(ScarlettChatSend(tostring(data.line)))
 end)
 
+-- A menu goes over these lines: they wait under it.
+AddEventHandler('scarlett:panel', function(on) SendNUIMessage({ type = 'quiet', on = on == true }) end)
+
 AddEventHandler('scarlett:focusTaken', function(name)
     if name ~= GetCurrentResourceName() or not opened then return end
     opened = nil

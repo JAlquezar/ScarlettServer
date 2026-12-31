@@ -53,6 +53,8 @@ public sealed record ScriptWorldServices
     public Func<string, string, long, string, string, bool> SendMoney { get; init; } = (_, _, _, _, _) => false;
     /// <summary>(player, how much, which resource, why). To the bank, or from it when it is below zero.</summary>
     public Func<string, long, string, string, bool> BankMoney { get; init; } = (_, _, _, _) => false;
+    /// <summary>(player, how much, which resource, why). Money that comes from outside and goes to the bank.</summary>
+    public Func<string, long, string, string, bool> GiveBank { get; init; } = (_, _, _, _) => false;
     /// <summary>For so many milliseconds, where this player appears is not suspicious.</summary>
     public Action<string, int> AllowJumps { get; init; } = (_, _) => { };
     /// <summary>(player, the one that they watch or null).</summary>

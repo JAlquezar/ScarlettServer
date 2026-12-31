@@ -20,6 +20,7 @@ body { height: 100vh; overflow: hidden; background: transparent; color: #fff; fo
 .idle #log .gone { opacity: 0; }
 .idle #log .out { visibility: hidden; }
 .idle :is(#line, #keys, #pick, #more) { display: none; }
+.quiet .idle #chat { visibility: hidden; }
 
 .open #log { height: 42vh; max-height: none; overflow-y: auto; gap: .35vh; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .35) transparent; -webkit-mask: linear-gradient(transparent, #000 5vh); }
 .open #log::before { height: 4vh; }

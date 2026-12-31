@@ -1,15 +1,23 @@
--- Scarlett Phone (Apache-2.0). Where the name and the money of a player come from. By itself it is the server of Scarlett, the same money
--- of the panel and of the garage. If ESX or QBCore are running, it is the character that the player has chosen in them, and its money is
--- moved by their own functions: this file does not write in their tables.
+-- Scarlett (Apache-2.0). Where the name and the money of a player come from. By itself it is the server of Scarlett, the same money of the
+-- panel. If ESX or QBCore are running, it is the character that the player has chosen in them, and its money is moved by their own
+-- functions: this file does not write in their tables. The phone and the resource "scarlett" have the same file, each one its copy.
 --
 --   set scarlett_phone_money auto        what is running (this is how it comes)
 --   set scarlett_phone_money scarlett    the money of Scarlett, also with ESX or QBCore. Or "esx", or "qbcore"
 --
--- One of these for each place: owner, name, money (cash, bank), send and deposit. "number" only if it gives its own to each one, and
--- "characters" if the name of the player is not the name of who they play.
+-- One of these for each place: owner, name, money (cash, bank), send, deposit, withdraw, take and give. "number" only if it gives its own
+-- to each one, and "characters" if the name of the player is not the name of who they play.
+--   take (player, amount, why)             from the cash first and the rest from the bank. All of it or nothing
+--   give (player, amount, why, 'bank')     in cash, or in the bank
 --
 -- Every movement of the money of a player, whoever made it, comes out of here as one event of the server:
 --   scarlett-phone:moneyMoved (player, cash, bank, why, resource)       the changes: -50 is what they no longer have
+--   scarlett-phone:character (player)                                    who plays that player is known, or is another one
+-- In the resource "scarlett" they are scarlett:money and scarlett:character.
+local CORE = GetCurrentResourceName() == 'scarlett'
+local MOVED = CORE and 'scarlett:money' or 'scarlett-phone:moneyMoved'
+local CHARACTER = CORE and 'scarlett:character' or 'scarlett-phone:character'
+
 local places = {}
 local moved, changed  -- below: they say what moved
 
@@ -19,6 +27,9 @@ places.scarlett = {
     money = GetPlayerMoney,
     send = SendPlayerMoney,
     deposit = DepositPlayerMoney,
+    withdraw = WithdrawPlayerMoney,
+    take = TakePlayerMoney,
+    give = function(player, amount, why, to) return (to == 'bank' and GivePlayerBankMoney or GivePlayerMoney)(player, amount, why) end,
 }
 
 -- ---------------------------------------------------------------- what ESX and QBCore have in common
@@ -58,17 +69,45 @@ end
 local held = false  -- while the two halves of a movement are done, so that it is told as one
 
 local function between(place, account)
-    local function once(from, to, amount, why, ...)
+    local function once(act, from, to, amount, why, ...)
         if not from or not to then return false end
         held = true
-        local ok, done = pcall(move, from, to, amount, why)
+        local ok, done = pcall(act, from, to, amount, why)
         held = false
         if not ok then print('the money was not moved: ' .. tostring(done)) end
         for _, player in ipairs({ ... }) do changed(place, player, why) end
-        return ok and done
+        return ok and done == true
     end
-    place.send = function(from, to, amount, why) return once(account(from, 'bank'), account(to, 'bank'), amount, why, from, to) end
-    place.deposit = function(player, amount, why) return once(account(player, 'cash'), account(player, 'bank'), amount, why, player) end
+    place.send = function(from, to, amount, why) return once(move, account(from, 'bank'), account(to, 'bank'), amount, why, from, to) end
+    place.deposit = function(player, amount, why) return once(move, account(player, 'cash'), account(player, 'bank'), amount, why, player) end
+    place.withdraw = function(player, amount, why) return once(move, account(player, 'bank'), account(player, 'cash'), amount, why, player) end
+
+    -- What leaves, and what arrives, seen in the balance and not in what they answer.
+    local function out(from, amount, why)
+        local before = from.read()
+        local ok, problem = pcall(from.take, amount, why)
+        if not ok then print('the money could not be taken: ' .. tostring(problem)) end
+        return (from.read() or before) <= before - amount
+    end
+    local function take(cash, bank, amount, why)
+        local inHand, saved = math.max(0, cash.read() or 0), math.max(0, bank.read() or 0)
+        if inHand + saved < amount then return false end
+        local first = math.min(inHand, amount)
+        if first > 0 and not out(cash, first, why) then return false end
+        if first == amount or out(bank, amount - first, why) then return true end
+        if first > 0 then pcall(cash.give, first, 'it could not be paid') end
+        return false
+    end
+    place.take = function(player, amount, why) return once(take, account(player, 'cash'), account(player, 'bank'), amount, why, player) end
+    place.give = function(player, amount, why, where)
+        local to = account(player, where == 'bank' and 'bank' or 'cash')
+        return once(function()
+            local had = to.read() or 0
+            local ok, problem = pcall(to.give, amount, why)
+            if not ok then print('the money could not be given: ' .. tostring(problem)) end
+            return (to.read() or had) >= had + amount
+        end, to, to, amount, why, player)
+    end
 end
 
 -- ---------------------------------------------------------------- ESX
@@ -151,7 +190,7 @@ end
 -- ---------------------------------------------------------------- what moved, whoever did it
 
 function moved(player, cash, bank, why, resource)
-    if cash ~= 0 or bank ~= 0 then TriggerEvent('scarlett-phone:moneyMoved', player, cash, bank, tostring(why or ''), tostring(resource or '')) end
+    if cash ~= 0 or bank ~= 0 then TriggerEvent(MOVED, player, cash, bank, tostring(why or ''), tostring(resource or '')) end
 end
 
 AddEventHandler('scarlett:moneyMoved', function(player, cash, bank, why, resource)
@@ -182,7 +221,7 @@ for _, event in ipairs({ 'esx:addAccountMoney', 'esx:removeAccountMoney', 'esx:s
 end
 local function chosen(place, player)
     changed(place, player)
-    if tonumber(player) and Framework() == place then TriggerEvent('scarlett-phone:character', tonumber(player)) end
+    if tonumber(player) and Framework() == place then TriggerEvent(CHARACTER, tonumber(player)) end
 end
 AddEventHandler('esx:playerLoaded', function(player) chosen(places.esx, player) end)
 AddEventHandler('QBCore:Server:OnMoneyChange', function(player, _, _, _, why) changed(places.qbcore, player, why) end)

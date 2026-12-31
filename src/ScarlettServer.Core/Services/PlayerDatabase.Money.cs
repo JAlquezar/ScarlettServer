@@ -46,4 +46,16 @@ public sealed partial class PlayerDatabase
             return true;
         }
     }
+
+    /// <summary>A wage, that is not seen in cash.</summary>
+    public bool TryGiveBank(string playerId, long amount)
+    {
+        lock (_gate)
+        {
+            if (amount < 1 || !_players.TryGetValue(playerId, out PlayerRecord? rec)) return false;
+            rec.Stats.Bank = Math.Max(0, rec.Stats.Bank) + amount;
+            SaveUnlocked();
+            return true;
+        }
+    }
 }

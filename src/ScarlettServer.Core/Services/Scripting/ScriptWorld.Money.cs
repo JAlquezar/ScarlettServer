@@ -15,6 +15,7 @@ public sealed partial class ScriptWorld
         // From the cash first and the rest from the bank. All of it or nothing.
         Define("TakePlayerMoney", (ResourceVm vm, ref MpReader a) => MoveMoney(vm, PlayerAt(ref a), ref a, (m, n, why) => _s.MoveMoney(m.Id, -n, vm.Name, why)));
         Define("GivePlayerMoney", (ResourceVm vm, ref MpReader a) => MoveMoney(vm, PlayerAt(ref a), ref a, (m, n, why) => _s.MoveMoney(m.Id, n, vm.Name, why)));
+        Define("GivePlayerBankMoney", (ResourceVm vm, ref MpReader a) => MoveMoney(vm, PlayerAt(ref a), ref a, (m, n, why) => _s.GiveBank(m.Id, n, vm.Name, why)));
         // Between the cash and the bank of the same player.
         Define("DepositPlayerMoney", (ResourceVm vm, ref MpReader a) => MoveMoney(vm, PlayerAt(ref a), ref a, (m, n, why) => _s.BankMoney(m.Id, n, vm.Name, why)));
         Define("WithdrawPlayerMoney", (ResourceVm vm, ref MpReader a) => MoveMoney(vm, PlayerAt(ref a), ref a, (m, n, why) => _s.BankMoney(m.Id, -n, vm.Name, why)));

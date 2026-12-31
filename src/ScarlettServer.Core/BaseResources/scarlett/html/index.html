@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The menus, notices, money and bars of Scarlett (Apache-2.0). To see it without the game: "python -m http.server" in the folder of the resource, and http://localhost:8000/html/ -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scarlett</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu" hidden>
+  <h1 id="title"></h1>
+  <p id="note"></p>
+  <div id="options" role="listbox"></div>
+  <form id="ask" hidden>
+    <label id="what" for="text"></label>
+    <input id="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="wrong" role="alert"></p>
+  </form>
+  <p id="more"></p>
+  <p id="keys"></p>
+</main>
+<aside id="right">
+  <div id="money" hidden></div>
+  <div id="notices" role="log"></div>
+</aside>
+<div id="bars"></div>
+<p id="place" hidden></p>
+<script src="app.js"></script>
+</body>
+</html>

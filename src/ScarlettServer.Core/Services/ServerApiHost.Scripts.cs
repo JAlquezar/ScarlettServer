@@ -120,6 +120,12 @@ public sealed partial class ServerApiHost
                 Logs.WriteAudit(resource, amount < 0 ? "bank_withdraw" : "bank_deposit", id, $"{Math.Abs(amount)} {why}");
                 return true;
             },
+            GiveBank = (id, amount, resource, why) =>
+            {
+                if (!Players.TryGiveBank(id, amount)) return false;
+                Logs.WriteAudit(resource, "bank_give", id, $"{amount} {why}");
+                return true;
+            },
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,

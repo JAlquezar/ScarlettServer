@@ -462,6 +462,18 @@ public sealed class ScriptWorldTests
         Assert.True(srv.Relay.Snet2Transport!.TryGetSessionByPlayerId("old", out _));
     }
 
+    /// <summary>Six threads that never end, one after another: whoever comes from outside does not wait for all of them.</summary>
+    [Fact]
+    public async Task AStuckResource_DoesNotKeepOutWhoComesIn()
+    {
+        await using UdpTestServer srv = Open(("slow/fxmanifest.lua", "server_script 's.lua'"), ("slow/s.lua", "for i = 1, 6 do CreateThread(function() while true do end end) end"));
+        int Cuts() { lock (_log) return _log.Count(l => l.Contains("ran for too long")); }
+        Run(srv, "/clientscripts on");
+        await Say("ran for too long");
+        Assert.InRange(await srv.Host.ScriptWorld!.Ask(Cuts), 1, 4);
+        await Say("stopped: it blocked the server 5 times in a minute");
+    }
+
     [Fact]
     public async Task Convars_Kvp_AndSlowResources()
     {

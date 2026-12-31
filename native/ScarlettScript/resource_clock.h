@@ -21,9 +21,10 @@
 namespace scarlett
 {
 // What counts is what the thread works. A computer that is busy with something else may make a stretch last longer than its limit: in a game,
-// up to this many times. In the server everybody waits for it, so there is only this much to spare, for all the stretches of a while together:
-// a resource that blocks it again and again is stopped before a launcher gives up waiting.
-constexpr uint64_t kBusyClient = 4;
+// up to this many times. In the server everybody waits for it, so only a stretch that has hardly worked is waited for: less than this part of
+// its limit. And there is only so much to spare, for all the stretches of a while together. The one that works without a pause is cut on time,
+// also in a slow computer: a resource that blocks the server again and again is stopped before a launcher gives up waiting.
+constexpr uint64_t kBusyClient = 4, kHardlyWorked = 5;
 constexpr uint64_t kSpareUs = 750 * 1000, kSpareEveryUs = 10 * 1000 * 1000;
 constexpr int kMaxNested = 12;           // calls from one resource to another, and back
 constexpr size_t kMaxFunctions = 8192;   // given to other resources and still alive
@@ -62,8 +63,9 @@ struct Clock
         if (now <= deadline) return false;
         if (now > last) return true;
         const uint64_t all = WorkedUs() - before, worked = all > lent ? all - lent : 0;
-        if (worked >= limit) return true;
-        deadline = now + (std::max)(limit - worked, uint64_t(2000));
+        const uint64_t most = server ? limit / kHardlyWorked : limit;
+        if (worked >= most) return true;
+        deadline = now + (std::max)(most - worked, uint64_t(2000));
         return false;
     }
     /// What another machine or the host took, inside this stretch.

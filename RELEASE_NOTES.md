@@ -1,6 +1,6 @@
-# Scarlett Server v2.16.0
+# Scarlett Server v2.16.1
 
-Los recursos se pueden escribir también en JavaScript, y el servidor crea uno por ti para empezar. Úsalo con Scarlett Launcher v2.11.0.
+Los recursos se pueden escribir también en JavaScript, y el servidor crea uno por ti para empezar. Úsalo con Scarlett Launcher v2.11.1.
 
 ## Nuevo
 
@@ -11,6 +11,7 @@ Los recursos se pueden escribir también en JavaScript, y el servidor crea uno p
 ## Arreglado
 
 - Con el PC muy ocupado, el servidor podía cortar un recurso que no tenía la culpa, y una página se quedaba sin su respuesta. Ahora cuenta lo que trabaja el recurso, no lo que tarda el PC, con un margen corto.
+- Un recurso colgado hacía esperar a quien quería entrar hasta que el servidor lo paraba, y un launcher antiguo se quedaba fuera. Ahora se atiende a quien espera entre corte y corte.
 - Un bot de prueba que fallaba al empezar se quedaba parado sin decirlo. Ahora el registro dice por qué, y lo vuelve a intentar.
 
 ## Lo que tienes que saber
@@ -32,13 +33,13 @@ Los recursos se pueden escribir también en JavaScript, y el servidor crea uno p
 - Resources may be written in JavaScript too, on the server and in the game of each player, and may mix it with Lua.
 - It is not Node.js: there are no npm modules, and no access to the disk or the network. `/js off` turns it off.
 - The guide to make resources explains the templates and the differences between the two languages.
-- Players need Scarlett Launcher v2.11.0 for the JavaScript of their side. It has not been played in GTA VI yet.
+- Players need Scarlett Launcher v2.11.1 for the JavaScript of their side. It has not been played in GTA VI yet.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 797 de 797 |
+| Tests automáticos | Sí, 798 de 798 |
 | ESX y QBCore otra vez con el motor nuevo | Sí, 18 pasos de 18 en cada uno, instalados desde GitHub, con el servidor real y un juego simulado |
 | Jugado en GTA VI | Pendiente |

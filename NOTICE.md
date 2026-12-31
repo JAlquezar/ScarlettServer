@@ -61,7 +61,7 @@ Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
     instruction/wall-clock watchdogs, and OS-API sandboxing.
   - **QuickJS-ng** (`quickjs-ng/quickjs`, tag `v0.18.0`, **MIT License**): lightweight
     ES2023 JavaScript runtime running under `JS_SetMemoryLimit`, stack cap, and interrupt
-    watchdogs. Since v2.16.0 `build_script` compiles a copy of its `quickjs.c` with a few lines
+    watchdogs. Since v2.16.1 `build_script` compiles a copy of its `quickjs.c` with a few lines
     more, that only ask more often whether the time of a script is over. The original stays as it came.
   - All C# manifest/config parsers (`ManifestParser`, `ServerCfgParser`), ACE engine
     (`AcePermissionService`), sliding token-bucket `EventRateLimiter`, RFC MessagePack
@@ -175,7 +175,7 @@ The garage with its page, and the phone (v2.11.0):
   their icons. `qbcore-framework/qb-phone` (GPL-3.0) and `esx-framework/esx_core` (GPL-3.0) were read to know what players expect from a phone
   and how those two keep the money. No code, text or drawing of them is included.
 
-Resources in JavaScript, and templates (v2.16.0):
+Resources in JavaScript, and templates (v2.16.1):
 - 2026-12-31: the documentation of FiveM and `data/shared/citizen/scripting/v8/main.js` and `timer.js` of `citizenfx/fivem`
   (source-available) were read to know the names that a resource expects (`on`, `onNet`, `emit`, `emitNet`, `exports`, `setTick`) and what
   each one promises. `native/ScarlettScript/resource_js.cpp` and `resource_js_prelude.h` are original Apache-2.0 work.

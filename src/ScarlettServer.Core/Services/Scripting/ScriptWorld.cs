@@ -70,6 +70,8 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
 {
     /// <summary>Shortest time between two turns of the threads that ask for "as soon as possible".</summary>
     private const int FrameMs = 10;
+    /// <summary>A turn that lasts longer than this lets in whoever is waiting outside before it goes on.</summary>
+    private const int LongFrameMs = 100;
     private const int CutsAllowed = 5, CutsWindowMs = 60_000;
     private const uint BudgetUs = 20_000;
 
@@ -163,6 +165,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     private ulong Frame()
     {
         ulong now = Now;
+        long started = _clock.ElapsedMilliseconds;
         for (int round = 0; round < 32; round++)
         {
             bool more = false;
@@ -174,6 +177,8 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
                 CheckCuts(r);
             }
             if (!more) break;
+            // A resource that is stuck is cut several times before it is stopped. Between two of them, a player that wants to come in is heard.
+            if (_clock.ElapsedMilliseconds - started > LongFrameMs) lock (_gate) if (_jobs.Count > 0) break;
         }
         ulong next = _running.Count == 0 ? ulong.MaxValue : _running.Min(r => r.NextMs);
         return next == ulong.MaxValue ? next : Math.Max(next, now + FrameMs);

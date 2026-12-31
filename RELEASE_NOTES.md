@@ -1,48 +1,59 @@
-# Scarlett Server v2.18.0
+# Scarlett Server v2.19.0
 
-Chat nuevo, con historial y ayuda al escribir órdenes, y un móvil sin las aplicaciones del juego que chocan con las tuyas. Úsalo con Scarlett Launcher v2.13.0.
+La base propia de Scarlett: administración dentro del juego, una ciudad que montas tú y un modo de rol, sin instalar ESX ni QBCore. Funciona con Scarlett Launcher v2.13.0, el mismo de antes.
 
-## El chat
+## Libre o Rol
 
-- **Se puede releer.** Guarda las 200 últimas líneas con su hora. Ábrelo con la tecla de siempre (Y) y sube con RePág o la rueda.
-- **Te ayuda con las órdenes.** Al escribir `/` salen las que puedes usar y qué hace cada una. Tab completa, las flechas eligen, y después salen los argumentos: jugadores, coches, opciones. Si algo no vale, te lo dice antes de enviarlo.
-- **Cada jugador lo pone a su gusto:** `/chat window` lo mete en un recuadro y `/chat transparent` lo deja sobre el juego. También `/chat large`, `/chat time 30` y `/chat show always`. Se guarda.
-- Las flechas recuperan lo que enviaste antes, y Escape no borra lo que tenías a medias.
-- Las muertes, entradas y salidas ya no ocupan el chat: van arriba a la derecha.
+- **Un servidor nuevo pregunta al abrirse** si es Libre o de Rol. Uno que ya tenías sigue como estaba, en Libre.
+- Se cambia cuando quieras, también con gente dentro: `/mode roleplay` y `/mode freeroam`, o "Modo de juego" en la página Mundo. Sin ventana, `--mode roleplay` o `SCARLETT_MODE=roleplay`.
 
-## El móvil del juego
+## Administración
 
-- **Ya no salen las aplicaciones que chocan.** El Banco, los Contactos y los Mensajes de Scarlett ocupan el sitio de BuckMe, Contactos y WhatUp. Se quitan también las casas, el taxi y el patinete, que gastan el dinero de la historia, y el servidor no lo conoce.
-- Si paras un recurso nuestro, vuelve la aplicación del juego que sustituía.
-- Las tiendas del juego y el dinero que se recoge por la calle siguen como estaban.
+- **`/admin` abre un menú** con los jugadores, los vehículos, el tiempo y los sitios del mapa.
+- Órdenes: `/god`, `/fly`, `/heal`, `/car`, `/dv`, `/fix`, `/freeze`, `/give`, `/money`, `/time` y `/weather`. El chat las completa con Tab.
+- `/ban <jugador> [motivo]` en la consola del servidor, también para quien ya se ha ido.
+- Solo las ve quien tiene el rol de administrador.
+
+## La ciudad
+
+- **Tiendas de comida, farmacia, armería, ropa, concesionario, garaje y cajero.** El mapa empieza vacío: ve al sitio y escribe `/place`.
+- **Mochila** con `/bag`, para lo que se compra.
+- Garaje, Grupo y Carreras vienen ya con el servidor. Si los tenías del Bazar, conservan sus datos.
+
+## El rol
+
+- Policía, ambulancia, mecánico y taxi, y bandas, con grados, nómina, fondo y jefes que contratan. `/job`, `/duty`, `/call` y `/gang`.
+- Hambre y sed, que empiezan cuando hay una tienda de comida en el mapa, y heridas que sangran hasta usar una venda.
+- Si tienes ESX o QBCore, nuestro rol se aparta y mandan ellos.
 
 ## Para quien crea recursos
 
-- `chat:describe` explica una orden y sus argumentos, en varios idiomas. Solo la ve quien puede usarla.
-- `replaces = 'bank'` en `AddApp` pone tu aplicación en el lugar de una del juego.
-- Todo está en [docs/RECURSOS.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/RECURSOS.md).
+- Un menú, una pregunta, un aviso, dinero, objetos y sitios del mapa con una línea de Lua cada uno: `shared_script '@scarlett/lib.lua'`. Está en [docs/RECURSOS.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/RECURSOS.md) y [docs/ROL.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/ROL.md).
+- `/base roleplay copy` deja una copia en tu carpeta `resources` para cambiar trabajos, sueldos y multas. Con `city`, las tiendas y los precios.
 
 ## Arreglado
 
-- **Con ESX o QBCore instalado se veía su pantalla de carga y no la del servidor.** Ahora se ve la tuya y, si no tienes, la de Scarlett. `setr scarlett_loadscreen <recurso>` elige una por su nombre.
+- La consola confundía a veces a un jugador con otro cuando escribías su nombre o su id.
+- Al restaurar una copia de seguridad, el servidor seguía con la configuración anterior hasta reiniciarlo.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Volver al chat de antes | `setr scarlett_chat native` |
-| Poner otra vez el nuevo | `setr scarlett_chat page` |
-| Que vuelvan todas las aplicaciones del juego | `setr scarlett_phone_game all` |
-
-Se nota al momento, sin reiniciar. Quien tenga un launcher anterior sigue con el chat de antes, y en él las órdenes salen sin explicación.
+| Quitar el rol | `/mode freeroam` |
+| Quitar una parte | `/base admin off`, `/base city off`. Con `on` vuelve |
+| Quitar todo lo que viene con el servidor | `/base off` |
+| Que no salgan los sitios del mapa | `setr scarlett_places off` |
+| Quitar el hambre y la sed | `set scarlett_needs off` |
+| Quitar las heridas | `setr scarlett_injuries off` |
 
 ## English
 
-- New chat: scroll back through the last 200 lines, and press Tab or the arrows to complete an order with its arguments.
-- Each player chooses how it looks: `/chat window`, `/chat transparent`, `/chat large`, `/chat time 30`.
-- The phone of the game no longer shows the applications that clash with those of the server: bank, contacts, messages, houses, taxi and scooter.
-- With ESX or QBCore, the loading screen is the one of your server.
-- `setr scarlett_chat native` and `setr scarlett_phone_game all` bring back what there was before.
+- Scarlett now has its own base: administration, a city and roleplay, without ESX or QBCore. A new server asks whether it is Freeroam or Roleplay.
+- Administration inside the game: `/admin` opens a menu, and there are `/god`, `/fly`, `/heal`, `/car`, `/give` and more.
+- Food, pharmacy, weapons, clothes, car dealer, garage and cash machine: go to the place and type `/place`.
+- Roleplay with jobs, gangs, wages, fines, hunger, thirst and injuries: `/mode roleplay`.
+- `/mode freeroam` turns roleplay off, and `/base off` turns off all that comes with the server.
 - It has not been played in GTA VI yet.
 
 ## Estado
@@ -50,5 +61,5 @@ Se nota al momento, sin reiniciar. Quien tenga un launcher anterior sigue con el
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 802 de 802, y 14 de la página del chat |
+| Tests automáticos | Sí, 850 de 850, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

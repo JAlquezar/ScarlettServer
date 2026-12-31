@@ -237,6 +237,34 @@ public sealed class RoleplayTests
         await ana.Opens("job", "You have no job");
     }
 
+    /// <summary>An owner alone in the server tries it with /bot foot: it is somebody who can be found, fined, held and given a job.</summary>
+    [Fact]
+    public async Task TheBot_IsSomebodyToTryItWith()
+    {
+        await using CoreBench s = Open(Rp + " admin scarlett-city");
+        CoreBench.Person me = await s.EnterAsync("me", "Me", 10, admin: true);
+        s.Do("/setjob me police");
+        me.Type("duty");
+        await me.Told("You are working: Police");
+        s.Do("/bot foot");
+        await me.Told("ScarlettBot", () => { me.Type("players"); return Task.Delay(1500); });
+        Assert.True(await s.Until(() => { return s.Server.Host.WorldSync.GetSnapshot().Entities.Any(e => e.PlayerId.StartsWith("scarlett-bot", StringComparison.Ordinal)); }), "the bot is nowhere");
+        await me.Opens("job", "Police");
+        await me.Picks("Fine", "Fine");
+        await me.Picks("ScarlettBot", "ScarlettBot");
+        await me.Told("ScarlettBot pays $250", () => { me.Pick("Dangerous driving"); return Task.CompletedTask; });
+        await me.Opens("job", "Police");
+        await me.Picks("Handcuffs", "Handcuffs");
+        await me.Picks("ScarlettBot", "Handcuffs");
+        Assert.Equal("On", $"{me.Option("ScarlettBot")["value"]}");
+        await me.Back("Police");
+        await me.Picks("Search", "Search");
+        await me.Picks("ScarlettBot", "ScarlettBot");
+        await me.Told("ScarlettBot", "setjob scarlettbot taxi 1");
+        await me.Told("Nothing can hurt ScarlettBot", async () => { await me.Opens("admin", "Administration"); await me.Picks("Players", "Players"); await me.Picks("ScarlettBot", "ScarlettBot"); me.Type("heal scarlettbot"); await me.Told("heal: ScarlettBot"); me.Type("god scarlettbot"); });
+        Assert.Empty(s.Complaints);
+    }
+
     [Fact]
     public async Task WithoutTheCoreForAWhile_TheClockGoesOn()
     {

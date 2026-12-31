@@ -214,6 +214,29 @@ public sealed class AdminTests
         Assert.True(await s.Until(() => boss.Notices.Any(n => n.Contains("scarlett"))), "nothing was said");
     }
 
+    /// <summary>With the server stopped, what is turned off in the panel does not start with it.</summary>
+    [Fact]
+    public void ACopyIsTurnedOff_AlsoBeforeTheServerStarts()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"ss-copy-{Guid.NewGuid():N}");
+        try
+        {
+            string path = Path.Combine(root, "server-config.json");
+            var config = new ServerConfig { EnableMasterDirectory = false, EnableLanDiscovery = false };
+            ServerConfigStore.Save(config, path);
+            using var host = new ServerApiHost(path);
+            host.UpdateConfig(config);  // the same object, as the panel does
+            void Do(string line) => Assert.True(ConsoleCommandProcessor.TryExecute(line, host, config, path), line);
+            Do("/base city copy");
+            Assert.Equal((true, "scarlett-city,scarlett-garage"), (host.Resources.IsRunning("scarlett-city"), ServerConfigStore.Load(path).CopiedResources));
+            Do("/base city off");
+            Assert.False(host.Resources.IsRunning("scarlett-city") || host.Resources.IsRunning("scarlett-garage"));
+            Do("/base city on");
+            Assert.True(host.Resources.IsRunning("scarlett-city") && host.Resources.IsRunning("scarlett-garage"));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+
     [Fact]
     public void TheConsole_DoesItToo()
     {

@@ -88,9 +88,8 @@ public sealed partial class ServerApiHost
         foreach (string gone in before.Where(id => !BaseResources.IsOn(_config, id))) SetResourceRunning(gone, false);
         Resources.ScanAndReload();
         _world?.Post(() => _world?.RefreshHud());
-        if (_world is null) return;
-        IEnumerable<string> come = BaseResources.Names.Where(id => Resources.IsBase(id) && !before.Contains(id, StringComparer.OrdinalIgnoreCase));
         // Each one after the ones that it needs, as when the server starts.
+        IEnumerable<string> come = _world is null ? [] : BaseResources.Names.Where(id => Resources.IsBase(id) && !before.Contains(id, StringComparer.OrdinalIgnoreCase));
         foreach (string id in InOrder(come.Select(Resources.GetParsedManifest).OfType<ParsedResourceManifest>()).Select(m => m.Id)) SetResourceRunning(id, true);
         foreach (string id in BaseResources.Names.Where(IsCopy)) if (Resources.Find(id) is not null) FollowOwn(id);
     }

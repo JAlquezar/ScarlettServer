@@ -178,6 +178,7 @@ public partial class MainWindow
                 {
                     ServerBackupService.RestoreBackup(b.FilePath, _apiHost.BaseDirectory, _configPath);
                     _config = ServerConfigStore.Load(_configPath);
+                    _apiHost.UpdateConfig(_config);
                     _apiHost.Players.Load();
                     _apiHost.Moderation.Load();
                     _apiHost.Access.Load();

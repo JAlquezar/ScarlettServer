@@ -74,3 +74,22 @@ for _, name in ipairs({ 'kick', 'ban', 'warn', 'mute', 'unmute' }) do
         say(player, ('%s: %s'):format(name, GetPlayerName(other)))
     end, true)
 end
+
+-- What the chat shows while they are written. Each player only sees the ones that they may use.
+local WHO = { name = { en = 'player', es = 'jugador' }, help = { en = 'A name, how it begins, or a number', es = 'Un nombre, cómo empieza o un número' }, type = 'player' }
+local WHY = { name = { en = 'reason', es = 'motivo' }, optional = true }
+local function explain()
+    for _, order in ipairs({
+        { 'players', { en = 'Who is playing, with their numbers', es = 'Quién está jugando, con sus números' } },
+        { 'tp', { en = 'Takes you to a player', es = 'Te lleva hasta un jugador' }, { WHO } },
+        { 'bring', { en = 'Brings a player to you', es = 'Trae a un jugador hasta ti' }, { WHO } },
+        { 'announce', { en = 'Says something to everybody', es = 'Dice algo a todos' }, { { name = { en = 'text', es = 'texto' } } } },
+        { 'kick', { en = 'Takes a player out of the server', es = 'Echa a un jugador del servidor' }, { WHO, WHY } },
+        { 'ban', { en = 'Takes a player out, and they cannot come back', es = 'Echa a un jugador, y no puede volver' }, { WHO, WHY } },
+        { 'warn', { en = 'Gives a player a warning', es = 'Da un aviso a un jugador' }, { WHO, WHY } },
+        { 'mute', { en = 'Nobody reads what that player writes', es = 'Nadie lee lo que escribe ese jugador' }, { WHO } },
+        { 'unmute', { en = 'That player can write again', es = 'Ese jugador puede volver a escribir' }, { WHO } },
+    }) do TriggerEvent('chat:describe', table.unpack(order)) end
+end
+AddEventHandler('chat:ready', explain)  -- the chat may start after this one
+explain()

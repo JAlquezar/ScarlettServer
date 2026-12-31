@@ -315,6 +315,7 @@ RegisterCommand(command, function()
     told = true
     TriggerEvent('chat:addMessage', { args = { words.there } })
 end, false)
+TriggerEvent('chat:addSuggestion', '/' .. command, words.key)
 RegisterKeyMapping(command, words.key, 'keyboard', other and 'F6' or Config.key)
 
 shortcuts()

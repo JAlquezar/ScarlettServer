@@ -76,9 +76,6 @@ AddEventHandler('onClientResourceStop', function(name)
     if name == GetCurrentResourceName() then for player in pairs(marks) do forget(player) end end
 end)
 
-TriggerEvent('chat:addSuggestion', '/group', text('help'))
-TriggerEvent('chat:addSuggestion', '/g', text('say'))
-
 -- The page, in the phone. Everything that it does is one of the orders of the chat.
 if Config.phone ~= false then
     local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language

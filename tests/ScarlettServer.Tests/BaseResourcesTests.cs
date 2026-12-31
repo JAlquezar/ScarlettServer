@@ -224,6 +224,75 @@ public sealed class BaseResourcesTests
         Assert.DoesNotContain("/kick", Told(a));
     }
 
+    /// <summary>What a player is told of each order: its name and the bytes of its help and of what goes after it.</summary>
+    private static Dictionary<string, string> Orders(ScriptClient c)
+    {
+        var all = new Dictionary<string, string>();
+        foreach (ScriptMessage m in c.Of(ScriptMessageKind.Event).Where(m => m.Name == "chat:addSuggestions"))
+        {
+            var r = new MpReader(m.Data);
+            r.ReadArrayHeader();
+            for (int n = r.ReadArrayHeader(); n > 0; n--)
+            {
+                string name = "", about = "";
+                Assert.True(r.TryReadMapHeader(out int parts));
+                for (int k = parts; k > 0; k--)
+                    if (r.ReadString() == "name") name = r.ReadString(); else about += ScriptClient.Show(r.ReadRaw().ToArray());
+                all[name] = about;
+            }
+        }
+        return all;
+    }
+
+    private static string Text(string text) => ScriptClient.Show(new MpWriter().Text(text).ToArray());
+
+    [Fact]
+    public async Task Chat_ExplainsTheOrders_ToWhoMayUseThem()
+    {
+        await using UdpTestServer srv = Open(("x/fxmanifest.lua", "game 'gta5'\nserver_script 's.lua'\n"), ("x/s.lua", """
+            RegisterCommand('house', function() end, false)
+            RegisterCommand('bare', function() end, false)
+            exports.chat:describe('/house buy', { en = 'Buys', es = 'Compra' }, { { name = 'number', type = 'number', min = 1 } })
+            exports.chat:describe('house SELL', 'Sells')
+            exports.chat:describe('house burn', 'Burns', nil, 'house.burn')
+            exports.chat:describe('house SELL', 'Sells it')
+            exports.chat:describe('nobody-has-this', 'x')
+            """));
+        srv.Host.Access.SetRole("boss", "admin");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), boss = await ScriptClient.EnterAsync(srv, "boss", "Boss");
+        a.Emit("chat:init", new MpWriter().Array(0));
+        boss.Emit("chat:init", new MpWriter().Array(0));
+        await a.Until(() => Orders(a).ContainsKey("/house buy"), "the forms of an order");
+        await boss.Until(() => Orders(boss).GetValueOrDefault("/kick", "").Contains(Text("jugador")), "the ones of the server, with what goes after them");
+        Dictionary<string, string> mine = Orders(a);
+        Assert.Contains(Text("Compra"), mine["/house buy"]);
+        Assert.Contains(Text("number"), mine["/house buy"]);
+        Assert.Contains(Text("Sells it"), mine["/house SELL"]);
+        Assert.Contains("/bare", mine.Keys);
+        foreach (string none in new[] { "/house", "/house burn", "/nobody-has-this", "/kick", "/players" }) Assert.DoesNotContain(none, mine.Keys);
+
+        // The chat starts again, and everybody tells it their orders again.
+        int before = boss.Of(ScriptMessageKind.Event).Count(m => m.Name == "chat:addSuggestions");
+        Do(srv, "/resource restart chat");
+        await boss.Until(() => boss.Of(ScriptMessageKind.Event).Where(m => m.Name == "chat:addSuggestions").Skip(before).Any(m => ScriptClient.Show(m.Data).Contains(Text("jugador"))), "after it starts again");
+    }
+
+    /// <summary>Whoever adds an order to one of our resources has to say what it does, in the two languages.</summary>
+    [Fact]
+    public async Task EveryOrderOfOurResources_IsExplained_InBothLanguages()
+    {
+        string bazaar = Path.Combine(OfficialScript.Repo, "bazaar");
+        (string, string)[] files = [.. Directory.EnumerateDirectories(bazaar).Where(d => File.Exists(Path.Combine(d, "orders.lua")))
+            .SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)).Where(f => f.EndsWith(".lua", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal))
+            .Select(f => (Path.GetRelativePath(bazaar, f).Replace('\\', '/'), File.ReadAllText(f)))];
+        await using UdpTestServer srv = Open(files);
+        srv.Host.Access.SetRole("boss", "admin");
+        ScriptClient boss = await ScriptClient.EnterAsync(srv, "boss", "Boss");
+        boss.Emit("chat:init", new MpWriter().Array(0));
+        await boss.Until(() => new[] { "/garage buy", "/group invite", "/race delete", "/lab start", "/team", "/unmute" }.All(Orders(boss).ContainsKey), "the orders of all of them");
+        foreach ((string name, string about) in Orders(boss)) Assert.True(about.Contains(Text("en")) && about.Contains(Text("es")), $"{name} is not explained in both languages");
+    }
+
     [Fact]
     public void Pvp_PassiveIsNotAWayOut()
     {

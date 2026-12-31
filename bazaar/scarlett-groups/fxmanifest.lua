@@ -5,11 +5,11 @@ scarlett_dialect 'fivem'
 name 'scarlett-groups'
 author 'Scarlett'
 description 'Play with your friends: invitations, a chat of your own, where they are, and no damage between you. In the chat and in the phone'
-version '1.2.0'
+version '1.3.0'
 license 'Apache-2.0'
 
 shared_scripts { 'config.lua', 'texts.lua' }
-server_scripts { 'kit_server.lua', 'server.lua' }
+server_scripts { 'kit_server.lua', 'server.lua', 'orders.lua' }
 client_scripts { 'kit.lua', 'client.lua' }
 
 ui_page 'html/index.html'

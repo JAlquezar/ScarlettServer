@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- The chat of Scarlett (Apache-2.0). To see it without the game: "python -m http.server" in the folder of the resource, and http://localhost:8000/html/ -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body hidden>
+<main id="chat">
+  <div id="log" role="log"></div>
+  <button id="more" type="button" tabindex="-1" hidden></button>
+  <section id="pick" hidden>
+    <p id="how"></p>
+    <p id="about"></p>
+    <div id="options" role="listbox"></div>
+  </section>
+  <div id="line">
+    <p id="ghost" aria-hidden="true"><span></span><i></i></p>
+    <input id="text" maxlength="180" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <p id="keys"></p>
+</main>
+<script src="complete.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

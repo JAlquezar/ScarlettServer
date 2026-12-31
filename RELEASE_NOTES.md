@@ -10,6 +10,7 @@ Los recursos se pueden escribir también en JavaScript, y el servidor crea uno p
 
 ## Arreglado
 
+- Con el PC muy ocupado, el servidor podía cortar un recurso que no tenía la culpa, y una página se quedaba sin su respuesta. Ahora cuenta lo que trabaja el recurso, no lo que tarda el PC, con un margen corto.
 - Un bot de prueba que fallaba al empezar se quedaba parado sin decirlo. Ahora el registro dice por qué, y lo vuelve a intentar.
 
 ## Lo que tienes que saber

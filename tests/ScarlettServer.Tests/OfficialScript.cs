@@ -128,7 +128,8 @@ internal sealed class OfficialScript : IAsyncDisposable
     public async Task<string> Event(ScriptClient c, string name, int since = 0)
     {
         ScriptMessage? Last() => c.Got.Skip(since).LastOrDefault(m => m.Kind == ScriptMessageKind.Event && m.Name == _id + ":" + name);
-        await c.Until(() => Last() is not null, $"'{name}' did not come");
+        try { await c.Until(() => Last() is not null, $"'{name}' did not come"); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Assert.Fail($"{ex.Message}\n{string.Join(" / ", c.Got.Skip(since).Where(m => m.Kind == ScriptMessageKind.Event).Select(m => m.Name + " " + Whole(m.Data)))}\n{string.Join("\n", Complaints)}"); }
         return Whole(Last()!.Data);
     }
 

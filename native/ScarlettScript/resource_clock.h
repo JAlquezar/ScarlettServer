@@ -20,8 +20,11 @@
 
 namespace scarlett
 {
-// In a game, a stretch may last this many times its limit if the thread was not working all that time. In the server never: everybody waits for it.
-constexpr uint64_t kBusyClient = 4, kBusyServer = 1;
+// What counts is what the thread works. A computer that is busy with something else may make a stretch last longer than its limit: in a game,
+// up to this many times. In the server everybody waits for it, so there is only this much to spare, for all the stretches of a while together:
+// a resource that blocks it again and again is stopped before a launcher gives up waiting.
+constexpr uint64_t kBusyClient = 4;
+constexpr uint64_t kSpareUs = 750 * 1000, kSpareEveryUs = 10 * 1000 * 1000;
 constexpr int kMaxNested = 12;           // calls from one resource to another, and back
 constexpr size_t kMaxFunctions = 8192;   // given to other resources and still alive
 constexpr uint64_t kFunctionGraceMs = 30000;
@@ -49,7 +52,7 @@ inline uint64_t WorkedUs()
 /// The time of one machine.
 struct Clock
 {
-    explicit Clock(bool server) : busy(server ? kBusyServer : kBusyClient) {}
+    explicit Clock(bool isServer) : server(isServer) {}
 
     /// Whether this stretch has had its time. A computer that is busy with something else, as when the game loads, is not a slow script:
     /// what counts is what the thread worked, up to a limit that nobody passes.
@@ -68,7 +71,24 @@ struct Clock
 
     void Cut() { if (!killing) { killing = true; ++cuts; } }
 
-    const uint64_t busy;
+    /// Until when this stretch may last, whatever the reason.
+    uint64_t Last(uint64_t started)
+    {
+        if (!server) return started + limit * kBusyClient;
+        if (spare < kSpareUs && started - spentSince > kSpareEveryUs) spare = kSpareUs;
+        return started + limit + spare;
+    }
+    /// A stretch ended: what it took over its limit is not there for the next ones.
+    void Spend(uint64_t took)
+    {
+        const uint64_t mine = took > lent ? took - lent : 0, over = mine > limit ? mine - limit : 0;
+        if (!server || over == 0) return;
+        if (spare == kSpareUs) spentSince = ScarlettSteadyUs();
+        spare -= (std::min)(spare, over);
+    }
+
+    const bool server;
+    uint64_t spare = kSpareUs, spentSince = 0;
     int depth = 0;
     uint32_t cuts = 0;     // stretches that lasted too long
     bool killing = false;  // this stretch was cut: nothing else of it runs
@@ -87,7 +107,7 @@ public:
         if (!outer_) return;
         c.limit = uint64_t(ms) * 1000;
         c.deadline = started_ + c.limit;
-        c.last = started_ + c.limit * c.busy;
+        c.last = c.Last(started_);
         c.before = WorkedUs();
         c.lent = 0;
         c.killing = false;
@@ -98,7 +118,7 @@ public:
         const uint64_t inside = g_elsewhereUs - elsewhere_;
         --g_nested;
         g_clock = before_;
-        if (--c_.depth == 0) { c_.usedUs += all > inside ? all - inside : 0; c_.killing = false; }
+        if (--c_.depth == 0) { c_.Spend(all); c_.usedUs += all > inside ? all - inside : 0; c_.killing = false; }
         g_elsewhereUs = elsewhere_ + all;
     }
     Stretch(const Stretch&) = delete;

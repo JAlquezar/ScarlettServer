@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-city'
 author 'Scarlett'
 description 'Shops where the owner of the server puts them: food, first aid, weapons, clothes, cars and cash machines'
-version '1.0.0'
+version '1.0.1'
 license 'Apache-2.0'
 
 dependency 'scarlett'

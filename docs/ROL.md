@@ -49,6 +49,17 @@ Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, 
 
 Una factura la acepta quien la paga. La multa se cobra en el momento.
 
+### El dinero del juego es el del servidor
+
+Desde Scarlett Server v2.20.0 y Scarlett Launcher v2.14.0 no hay dos dineros. El juego tiene siempre el que dice el servidor, también con ESX o QBCore:
+
+- Lo que cobra una tienda o un taller del juego sale del dinero del servidor. Si no llega, se cobra lo que haya.
+- Un cajero del juego mueve el dinero entre lo que llevas encima y el banco del servidor.
+- Lo que el juego regala, como el botín de un atraco, **no cuenta**: cada juego lo decide por su cuenta y el servidor no puede comprobarlo. Con `set scarlett_loot 500` cuenta, hasta esa cantidad por minuto.
+- Al salir del servidor, el juego recupera el dinero que tenía.
+
+El dinero está siempre en pantalla, arriba a la derecha. Es una prueba sobre un juego simulado: **falta verlo en GTA VI.**
+
 ### Hambre, sed y heridas
 
 El hambre y la sed empiezan cuando hay una tienda de comida en el mapa. Un golpe fuerte hace sangrar hasta usar una venda o encontrar a un médico. Ninguna de las tres mata: quitan vida hasta un punto y ahí se quedan.
@@ -76,8 +87,11 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 | El hambre y la sed | `set scarlett_needs off`. Con `on` las hay siempre |
 | Las heridas | `setr scarlett_injuries off` |
 | Los círculos y los puntos del mapa | `setr scarlett_places off` |
+| Que el juego use el dinero del servidor | `setr scarlett_game_money off` |
+| El dinero en pantalla | `setr scarlett_money_hud off`. Con `moves` sale solo cuando cambia, y con `left`, a la izquierda |
+| Entrar sin pulsar nada en el título del juego | `set scarlett_autostart off` |
 
-En el modo Rol la tienda de F11 está cerrada: se compra en las del mapa. Si instalas ESX o QBCore, los trabajos los lleva esa base, y los de Scarlett se apartan solos.
+La tienda de F11, que llevaba un dinero aparte, ya no sale: se compra en las del mapa. Si instalas ESX o QBCore, los trabajos los lleva esa base, y los de Scarlett se apartan solos.
 
 ## Con ESX o QBCore
 

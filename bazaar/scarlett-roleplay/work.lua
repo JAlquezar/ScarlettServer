@@ -78,15 +78,32 @@ end
 
 -- ---------------------------------------------------------------- the police
 
-local function cuff(other, on)
-    cuffed[other] = on and GetGameTimer() + Config.cuffs * 60000 or nil
+local whose, away = {}, {}  -- player -> who plays, and who left with them on -> until when
+local function cuff(other, on, till)
+    cuffed[other] = on and (till or GetGameTimer() + Config.cuffs * 60000) or nil
+    whose[other] = on and Owner(other) or nil
     if not GetPlayerName(other) then return end
     Scarlett.hold(other, on)
     notify(other, on and T('You are in handcuffs', 'Estás esposado') or T('You are free', 'Estás libre'), on and 'bad' or 'good')
 end
 exports('IsCuffed', function(player) return cuffed[tonumber(player)] ~= nil end)
-function LooseCuffs() for other, till in pairs(cuffed) do if GetGameTimer() > till then cuff(other, false) end end end
-AddEventHandler('playerDropped', function() local player = tonumber(source) cuffed[player], asked[player] = nil, nil end)
+function LooseCuffs()
+    for other, till in pairs(cuffed) do if GetGameTimer() > till then cuff(other, false) end end
+    for owner, till in pairs(away) do if GetGameTimer() > till then away[owner] = nil end end
+end
+AddEventHandler('playerDropped', function()
+    local player = tonumber(source)
+    if cuffed[player] and whose[player] then away[whose[player]] = cuffed[player] end  -- leaving does not take them off
+    cuffed[player], whose[player], asked[player] = nil, nil, nil
+end)
+RegisterNetEvent('scarlett-roleplay:here', function()
+    local player = tonumber(source)
+    local owner = not Aside() and Owner(player)
+    local till = owner and away[owner]
+    if not till then return end
+    away[owner] = nil
+    if till > GetGameTimer() then cuff(player, true, till) end
+end)
 AddEventHandler('onResourceStop', function(name)
     if name == GetCurrentResourceName() then for other in pairs(cuffed) do Scarlett.hold(other, false) end end
 end)

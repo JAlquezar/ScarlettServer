@@ -150,6 +150,10 @@ Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyM
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
+## La lista de jugadores
+
+F2 enseña quién está en el servidor. Tu recurso puede escribir algo junto a un nombre, desde el servidor: `Player(player).state:set('badge', 'Policía', true)`. Con `nil` se quita. Si prefieres otra lista, un recurso tuyo llamado `playerlist` ocupa su sitio.
+
 ## El núcleo: menús, dinero, mochila y sitios
 
 Desde Scarlett Server v2.19.0, el recurso `scarlett` viene encendido y hace por ti lo que casi todos los recursos vuelven a escribir. Con dos archivos tienes una tienda entera: un sitio en el mapa, su menú, el cobro, un objeto que se guarda en la mochila y una orden con ayuda en el chat.

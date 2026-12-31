@@ -179,6 +179,38 @@ public sealed class RoleplayTests
     }
 
     [Fact]
+    public async Task WhoLeavesInHandcuffs_ComesBackWithThem()
+    {
+        await using CoreBench s = Open(Rp, "set scarlett_roleplay_minute 500\n");
+        CoreBench.Person cop = await s.EnterAsync("cop", "Cop", 10), bea = await s.EnterAsync("bea", "Bea", 12);
+        s.Do("/setjob cop police");
+        cop.Type("duty");
+        await cop.Told("You are working");
+        await cop.Opens("job", "Police");
+        await cop.Picks("Handcuffs", "Handcuffs");
+        await bea.Told("You are in handcuffs", () => cop.Picks("Bea", "Handcuffs"));
+        async Task<CoreBench.Person> Again(CoreBench.Person gone)
+        {
+            s.Do("/kick bea");
+            s.Forget(gone);
+            await s.Quiet();
+            CoreBench.Person back = await s.EnterAsync("bea", "Bea", 12);
+            back.Client.Emit("scarlett-roleplay:here", new MpWriter().Array(0));
+            await s.Quiet();
+            return back;
+        }
+        bea = await Again(bea);
+        Assert.Contains(bea.Notices, n => n.Contains("You are in handcuffs"));
+        Assert.Contains(bea.Events("scarlett:hold"), e => $"{e[0]}".Equals("true", StringComparison.OrdinalIgnoreCase));
+        await cop.Opens("job", "Police");
+        await cop.Picks("Handcuffs", "Handcuffs");
+        await bea.Told("You are free", () => cop.Picks("Bea", "Handcuffs"));
+        bea = await Again(bea);
+        Assert.DoesNotContain(bea.Notices, n => n.Contains("You are in handcuffs"));
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
     public async Task AJobOfAnotherResource_AndWithoutAFramework()
     {
         await using CoreBench s = Open(Rp, "", ("baker/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\ndependency 'scarlett-roleplay'\nserver_script 's.lua'\n"), ("baker/s.lua", """

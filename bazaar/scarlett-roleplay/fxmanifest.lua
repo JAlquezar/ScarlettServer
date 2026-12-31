@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-roleplay'
 author 'Scarlett'
 description 'What a roleplay server needs: jobs with ranks, pay and bosses, gangs, calls, hunger, thirst and wounds'
-version '1.0.0'
+version '1.0.1'
 license 'Apache-2.0'
 
 dependency 'scarlett'

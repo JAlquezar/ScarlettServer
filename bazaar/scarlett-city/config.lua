@@ -23,7 +23,7 @@ Config = {
         } },
         -- give: what goes to the hand and not to the bag. The names are the ones of /give, and many is the ammunition that comes with it.
         weapons = { label = { en = 'Gun shop', es = 'Armería' }, colour = { 255, 120, 110 }, sells = {
-            { give = 'WEAPON_MELEE_KNIFE', label = { en = 'Knife', es = 'Cuchillo' }, price = 150 },
+            { give = 'knife', label = { en = 'Knife', es = 'Cuchillo' }, price = 150 },
             { give = 'pistol', many = 60, label = { en = 'Pistol', es = 'Pistola' }, price = 1200 },
             { give = 'smg', many = 120, label = { en = 'Submachine gun', es = 'Subfusil' }, price = 5500 },
             { give = 'shotgun', many = 40, label = { en = 'Shotgun', es = 'Escopeta' }, price = 4200 },

@@ -1,67 +1,45 @@
-# Scarlett Server v2.19.0
+# Scarlett Server v2.20.0
 
-La base propia de Scarlett: administración dentro del juego, una ciudad que montas tú y un modo de rol, sin instalar ESX ni QBCore. Funciona con Scarlett Launcher v2.13.0, el mismo de antes.
+Un solo dinero, el del servidor, siempre en pantalla. Y arreglos de lo que falló en la primera prueba de la base. Úsalo con Scarlett Launcher v2.14.0.
 
-## Libre o Rol
+## Nuevo
 
-- **Un servidor nuevo pregunta al abrirse** si es Libre o de Rol. Uno que ya tenías sigue como estaba, en Libre.
-- Se cambia cuando quieras, también con gente dentro: `/mode roleplay` y `/mode freeroam`, o "Modo de juego" en la página Mundo. Sin ventana, `--mode roleplay` o `SCARLETT_MODE=roleplay`.
-
-## Administración
-
-- **`/admin` abre un menú** con los jugadores, los vehículos, el tiempo y los sitios del mapa.
-- Órdenes: `/god`, `/fly`, `/heal`, `/car`, `/dv`, `/fix`, `/freeze`, `/give`, `/money`, `/time` y `/weather`. El chat las completa con Tab.
-- `/ban <jugador> [motivo]` en la consola del servidor, también para quien ya se ha ido.
-- Solo las ve quien tiene el rol de administrador.
-
-## La ciudad
-
-- **Tiendas de comida, farmacia, armería, ropa, concesionario, garaje y cajero.** El mapa empieza vacío: ve al sitio y escribe `/place`.
-- **Mochila** con `/bag`, para lo que se compra.
-- Garaje, Grupo y Carreras vienen ya con el servidor. Si los tenías del Bazar, conservan sus datos.
-
-## El rol
-
-- Policía, ambulancia, mecánico y taxi, y bandas, con grados, nómina, fondo y jefes que contratan. `/job`, `/duty`, `/call` y `/gang`.
-- Hambre y sed, que empiezan cuando hay una tienda de comida en el mapa, y heridas que sangran hasta usar una venda.
-- Si tienes ESX o QBCore, nuestro rol se aparta y mandan ellos.
-
-## Para quien crea recursos
-
-- Un menú, una pregunta, un aviso, dinero, objetos y sitios del mapa con una línea de Lua cada uno: `shared_script '@scarlett/lib.lua'`. Está en [docs/RECURSOS.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/RECURSOS.md) y [docs/ROL.md](https://github.com/JAlquezar/ScarlettServer/blob/main/docs/ROL.md).
-- `/base roleplay copy` deja una copia en tu carpeta `resources` para cambiar trabajos, sueldos y multas. Con `city`, las tiendas y los precios.
+- **El dinero del servidor es también el del juego.** Lo que cobra una tienda, un taller o un cajero de GTA VI sale del dinero de tu servidor, también con ESX o QBCore. Lo que el juego regala no cuenta, salvo que lo permitas.
+- **El dinero está siempre en pantalla**, arriba a la derecha, y enseña cada cobro.
+- **F4 abre la administración**, además de `/admin`.
+- **Más órdenes de administrador:** `/nopolice` para que la policía te deje en paz, `/wanted` para poner o quitar estrellas, `/tpm` para ir a la marca del mapa, `/back` para volver y `/clearcars` para quitar los coches vacíos.
+- **Las aplicaciones del móvil tienen otro diseño:** el banco con gráfica y recibos, mensajes con mapas y respuestas rápidas, el grupo con radar, las carreras con el trazado y el garaje con cada coche donde está.
+- **La pantalla de carga avanza poco a poco** y dice en qué paso va.
 
 ## Arreglado
 
-- **`setr scarlett_chat native` y las demás órdenes `set` y `setr` no hacían nada escritas sin la barra**, que es como salen en las guías: el panel las enviaba al chat. Ahora valen con barra y sin ella.
-- `/resource restart <id>` reinicia un recurso.
-- La consola confundía a veces a un jugador con otro cuando escribías su nombre o su id.
-- Al restaurar una copia de seguridad, el servidor seguía con la configuración anterior hasta reiniciarlo.
+- **F2 no enseñaba la lista de jugadores.** Ahora es una página propia: mantén la tecla o púlsala una vez.
+- **Las armas no se daban** con `/give` ni en la armería: el juego las llama de otra forma.
+- Quien se iba esposado volvía sin esposas.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Quitar el rol | `/mode freeroam` |
-| Quitar una parte | `/base admin off`, `/base city off`. Con `on` vuelve |
-| Quitar todo lo que viene con el servidor | `/base off` |
-| Que no salgan los sitios del mapa | `setr scarlett_places off` |
-| Quitar el hambre y la sed | `set scarlett_needs off` |
-| Quitar las heridas | `setr scarlett_injuries off` |
+| Que el juego vuelva a usar su propio dinero | `setr scarlett_game_money off` |
+| Quitar el dinero de la pantalla | `setr scarlett_money_hud off`. Con `moves` sale solo cuando cambia |
+| Que cuente lo que se gana en el juego | `set scarlett_loot 500`, hasta esa cantidad por minuto |
+| Que el juego espere al jugador en su título | `set scarlett_autostart off` |
+| Quitar la lista de F2 | `/base playerlist off` |
 
 ## English
 
-- Scarlett now has its own base: administration, a city and roleplay, without ESX or QBCore. A new server asks whether it is Freeroam or Roleplay.
-- Administration inside the game: a menu with `/admin`, and `/god`, `/fly`, `/heal`, `/car`, `/give` and more.
-- Food, pharmacy, weapons, clothes, car dealer, garage and cash machine: go to the place and type `/place`.
-- Roleplay with jobs, gangs, wages, fines, hunger, thirst and injuries: `/mode roleplay`. `/mode freeroam` turns it off.
-- Fixed: `set` and `setr` typed in the console without the slash went to the chat instead of doing their work.
-- It has not been played in GTA VI yet.
+- One money: what the shops, the workshops and the cash machines of GTA VI charge now comes out of the money of the server, also with ESX or QBCore. It is always on the screen.
+- F2 shows the list of players again, with a new page.
+- F4 opens the administration, and there are new orders: `/nopolice`, `/wanted`, `/tpm`, `/back` and `/clearcars`.
+- `/give` and the gun shop now give the weapons.
+- The applications of the phone have a new design.
+- None of this has been played in GTA VI yet.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 851 de 851, y las comprobaciones en un juego simulado |
+| Tests automáticos | Sí, @SERVER@, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

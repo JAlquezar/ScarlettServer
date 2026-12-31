@@ -49,6 +49,17 @@ The map starts empty: you decide where each thing goes. Join with the game as an
 
 A bill is accepted by who pays it. A fine is taken at once.
 
+### The money of the game is the one of the server
+
+Since Scarlett Server v2.20.0 and Scarlett Launcher v2.14.0 there are not two moneys. The game always has what the server says, also with ESX or QBCore:
+
+- What a shop or a workshop of the game charges comes out of the money of the server. If there is not enough, it takes what there is.
+- A cash machine of the game moves money between your pocket and the bank of the server.
+- What the game gives, as the loot of a robbery, **does not count**: each game decides it by itself and the server cannot check it. With `set scarlett_loot 500` it counts, up to that much each minute.
+- When you leave the server, the game gets back the money that it had.
+
+The money is always on the screen, at the top right. This was tried on a simulated game: **it has not been seen in GTA VI yet.**
+
 ### Hunger, thirst and wounds
 
 Hunger and thirst begin when there is a food shop on the map. A hard hit makes the player bleed until they use a bandage or find a doctor. None of the three kills: they take health away up to a point and stay there.
@@ -76,8 +87,11 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 | Hunger and thirst | `set scarlett_needs off`. With `on` they are always there |
 | Wounds | `setr scarlett_injuries off` |
 | The circles and the points of the map | `setr scarlett_places off` |
+| The game using the money of the server | `setr scarlett_game_money off` |
+| The money on the screen | `setr scarlett_money_hud off`. With `moves` it is seen only when it changes, and with `left`, at the left |
+| Coming in without pressing anything in the title of the game | `set scarlett_autostart off` |
 
-In the Roleplay mode the shop of F11 is closed: people buy in the ones of the map. If you install ESX or QBCore, that base has the jobs, and the ones of Scarlett step aside by themselves.
+The shop of F11, that had a money apart, is no longer there: people buy in the ones of the map. If you install ESX or QBCore, that base has the jobs, and the ones of Scarlett step aside by themselves.
 
 ## With ESX or QBCore
 

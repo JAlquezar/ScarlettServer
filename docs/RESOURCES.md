@@ -150,6 +150,10 @@ Each movement made by a resource fires the event of server `scarlett:moneyMoved`
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 
+## The list of players
+
+F2 shows who is in the server. Your resource can write something next to a name, from the server: `Player(player).state:set('badge', 'Police', true)`. `nil` removes it. If you want another list, a resource of yours called `playerlist` takes its place.
+
 ## The core: menus, money, bag and places
 
 Since Scarlett Server v2.19.0, the resource `scarlett` comes turned on and does for you what nearly every resource writes again. Two files are a whole shop: a place on the map, its menu, the payment, a thing that is kept in the bag, and an order with help in the chat.

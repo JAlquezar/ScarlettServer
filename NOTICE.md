@@ -218,3 +218,7 @@ The core, the administration, the city and roleplay (v2.19.0):
 - `bazaar/scarlett-city/clothes.lua` has the numbers of the clothes that GTA VI already has, with names of ours. It comes from the catalogue of
   the character menu of Scarlett (`WardrobeCatalog.h`). No model or texture is included.
 - `BaseResources/scarlett/html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).
+
+The list of players and the applications of the phone (v2.20.0):
+- `BaseResources/playerlist`, `BaseResources/scarlett/money.lua` and the pages of the phone are original Apache-2.0 work. Their drawings are SVG paths
+  written for them. `html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).

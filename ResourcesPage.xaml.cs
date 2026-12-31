@@ -51,17 +51,18 @@ public partial class ResourcesPage : UserControl
         if (_host is not { } host) return;
         IReadOnlyList<ResourceInfo> mine = host.Resources.GetAll();
         HashSet<string> brought = host.FromBazaar();
-        BazaarRow[] rows = _view?.Rows.ToArray() ?? [];
+        Dictionary<string, string> sets = host.FromFrameworks();
+        BazaarRow[] rows = _view is null ? [] : [.. _view.Frameworks, .. _view.Rows];
         TabMine.Content = I18n.F("str.bz.tab_mine_fmt", mine.Count);
         TabBazaar.Content = rows.Length > 0 ? I18n.F("str.bz.tab_bazaar_fmt", rows.Length) : I18n.T("str.bz.tab_bazaar");
         BtnSample.Visibility = ShowsBazaar ? Visibility.Collapsed : Visibility.Visible;
         ShowTags(rows);
 
-        ResourceInfo? Here(string id) => mine.FirstOrDefault(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        ResourceInfo? Here(string id) => mine.FirstOrDefault(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? host.CoreOf(id);
         ResourceCard[] all = ShowsBazaar
             ? [.. rows.Where(r => _tag.Length == 0 || r.Item.Tags.Contains(_tag)).Select(r => ResourceCard.Of(r, Here(r.Item.Id), host.IsRunning))]
             : [.. mine.OrderBy(r => Rank(host, r.Id)).ThenBy(r => r.Id, StringComparer.OrdinalIgnoreCase)
-                .Select(r => ResourceCard.Of(r, rows.FirstOrDefault(b => b.Installed is not null && b.Item.Id.Equals(r.Id, StringComparison.OrdinalIgnoreCase)), OriginOf(host, r.Id, brought), brought.Contains(r.Id), host.IsRunning))];
+                .Select(r => ResourceCard.Of(r, rows.FirstOrDefault(b => b.Installed is not null && b.Item.Id.Equals(r.Id, StringComparison.OrdinalIgnoreCase)), sets.TryGetValue(r.Id, out string? set) ? I18n.F("str.bz.from_set_fmt", set) : OriginOf(host, r.Id, brought), brought.Contains(r.Id), host.IsRunning))];
         string text = TxtSearch.Text.Trim();
         ResourceCard[] cards = text.Length == 0 ? all : [.. all.Where(c => $"{c.Id} {c.Title} {c.Details} {c.Summary} {string.Join(' ', c.Tags)}".Contains(text, StringComparison.CurrentCultureIgnoreCase))];
         if (_working is { } w && cards.FirstOrDefault(c => c.Id == w.Id) is { } busy) (busy.Progress, busy.BusyText) = (w.Progress, w.Text);
@@ -79,9 +80,12 @@ public partial class ResourcesPage : UserControl
 
     private void ShowEmpty(bool empty, bool filtered)
     {
+        // The frameworks are there also without the hub: its failure is told above them.
+        bool failed = ShowsBazaar && _view is { State: not BazaarState.Ok };
+        empty |= failed;
         Empty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         if (!empty) return;
-        bool failed = ShowsBazaar && _view is { State: not BazaarState.Ok };
+        filtered &= !failed;
         TxtEmpty.Text = filtered ? I18n.T("str.bz.nothing")
             : !ShowsBazaar ? I18n.T("str.bz.empty_mine")
             : _asking || _view is null ? I18n.T("str.bz.asking")
@@ -111,7 +115,7 @@ public partial class ResourcesPage : UserControl
         try { _view = await Task.Run(() => host.ListBazaarAsync(CancellationToken.None)); }
         catch (Exception ex) { _view = new BazaarView(BazaarState.Unreachable, ex.Message, [], []); }
         _asking = false;
-        UpdatesKnown?.Invoke(_view.Rows.Count(r => r.CanUpdate));
+        UpdatesKnown?.Invoke(_view.Frameworks.Concat(_view.Rows).Count(r => r.CanUpdate));
         Refresh();
     }
 
@@ -156,10 +160,10 @@ public partial class ResourcesPage : UserControl
         else Refresh();
     }
 
-    private void OnToggle(object sender, RoutedEventArgs e)
+    private async void OnToggle(object sender, RoutedEventArgs e)
     {
-        if (CardOf(sender) is not { } card || _host is null) return;
-        _host.SetResourceWanted(card.Id, !card.Runs);
+        if (CardOf(sender) is not { } card || _host is not { } host) return;
+        if (!await host.SetFrameworkWantedAsync(card.Id, !card.Runs)) host.SetResourceWanted(card.Id, !card.Runs);
         Refresh();
     }
 

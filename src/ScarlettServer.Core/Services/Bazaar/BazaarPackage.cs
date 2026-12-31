@@ -18,7 +18,8 @@ public static class BazaarPackage
     };
 
     /// <summary>Leaves the files of the resource in <paramref name="folder"/>, whose name has to be the one of the resource.</summary>
-    public static void Extract(string zip, string id, string folder)
+    /// <param name="several">It is a set: a folder with many resources inside, and no manifest of its own.</param>
+    public static void Extract(string zip, string id, string folder, bool several = false)
     {
         try
         {
@@ -42,6 +43,7 @@ public static class BazaarPackage
                     file.Write(part, 0, n);
                 }
             }
+            if (several) return;
             if (ManifestParser.LoadFromFolder(folder) is not { } manifest) throw new InvalidDataException("it has no manifest");
             if (!manifest.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException($"its manifest says '{manifest.Id}'");
         }

@@ -151,6 +151,10 @@ public sealed class FrameworkTests : IDisposable
         string res = Path.Combine(_dir, "res");
         Assert.Equal(["col/beside.sql", "col/[SQL]/legacy.sql"], MissingTables.Beside(res, [Path.Combine(res, "col", "[core]", "one"), Path.Combine(res, "alone")]).Select(f => f.Resource + "/" + f.File));
 
+        // Its two folders, copied one beside the other to the one of all the resources. A file that is loose there is of nobody.
+        foreach (string name in new[] { "flat/[SQL]/legacy.sql", "flat/[core]/one/own.sql", "flat/loose.sql" }) Put(_dir, name, "SELECT 1");
+        Assert.Equal(["flat/[SQL]/legacy.sql"], MissingTables.Beside(Path.Combine(_dir, "flat"), [Path.Combine(_dir, "flat", "[core]", "one")]).Select(f => f.Resource + "/" + f.File));
+
         // The ones for another version, or that take something away, are for somebody that knows it.
         foreach (string name in new[] { "a.sql", "migrate.sql", "sql/b.sql", "uninstall.sql", "sql/x/update_2.sql" }) Put(_dir, "r/" + name, "SELECT 1");
         Assert.Equal(["a.sql", "sql/b.sql"], MissingTables.Of("r", Path.Combine(_dir, "r")).Select(f => f.File));

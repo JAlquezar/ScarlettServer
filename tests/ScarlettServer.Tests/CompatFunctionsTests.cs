@@ -68,11 +68,12 @@ public sealed class CompatFunctionsTests
         if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(file, text);
         Assert.Equal((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), text);
         // The ones that answer and do nothing go apart: they are not offered.
-        string idle = string.Join('\n', ScriptWorld.IdleNames.Order(StringComparer.Ordinal)) + "\n", idleFile = Path.Combine(repo, "docs", "compat", "functions-idle-server.txt");
+        string idle = string.Join('\n', ScriptWorld.IdleNames.OrderBy(i => i.Name, StringComparer.Ordinal).Select(i => $"{i.Name}: {i.Why}")) + "\n", idleFile = Path.Combine(repo, "docs", "compat", "functions-idle-server.txt");
         if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(idleFile, idle);
         Assert.Equal((await File.ReadAllTextAsync(idleFile)).ReplaceLineEndings("\n"), idle);
-        Assert.Empty(ScriptWorld.IdleNames.Intersect(srv.Host.ScriptWorld!.FunctionNames));
-        Assert.Equal(ScriptWorld.IdleNames.Count(), ScriptWorld.IdleNames.Distinct().Count());
+        List<string> silent = [.. ScriptWorld.IdleNames.Select(i => i.Name)];
+        Assert.Empty(silent.Intersect(srv.Host.ScriptWorld!.FunctionNames));
+        Assert.Equal(silent.Count, silent.Distinct().Count());
     }
 
     /// <summary>The same bytes are in selfcheck_scripts.cpp of ScarlettLauncher ("fivem: an order of the server").</summary>

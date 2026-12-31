@@ -18,7 +18,11 @@ public sealed record BazaarRow(BazaarItem Item, string? Installed)
 }
 
 /// <summary><paramref name="Others"/> came from the bazaar and the hub does not offer them any more: they go on, without updates.</summary>
-public sealed record BazaarView(BazaarState State, string Reason, IReadOnlyList<BazaarRow> Rows, IReadOnlyList<(string Id, string Version)> Others);
+public sealed record BazaarView(BazaarState State, string Reason, IReadOnlyList<BazaarRow> Rows, IReadOnlyList<(string Id, string Version)> Others)
+{
+    /// <summary>ESX and QBCore. They come from their own repositories, so they are here also when the hub does not answer.</summary>
+    public IReadOnlyList<BazaarRow> Frameworks { get; init; } = [];
+}
 
 /// <summary>The bazaar in this server: what the hub offers, and putting it, changing it and taking it away with everything running.</summary>
 public sealed partial class ServerApiHost
@@ -52,7 +56,8 @@ public sealed partial class ServerApiHost
         // One that comes with the server is not offered: there is nothing to install.
         BazaarRow[] rows = catalog.Items.Where(i => here.ContainsKey(i.Id) || !Resources.IsBase(i.Id)).Select(i => new BazaarRow(i, here.GetValueOrDefault(i.Id))).ToArray();
         if (catalog.State == BazaarState.Ok) _bazaarRows = rows;
-        return new BazaarView(catalog.State, catalog.Reason, rows, here.Where(h => rows.All(r => !r.Item.Id.Equals(h.Key, StringComparison.OrdinalIgnoreCase))).Select(h => (h.Key, h.Value)).ToList());
+        return new BazaarView(catalog.State, catalog.Reason, rows, here.Where(h => FindSet(h.Key) is null && rows.All(r => !r.Item.Id.Equals(h.Key, StringComparison.OrdinalIgnoreCase))).Select(h => (h.Key, h.Value)).ToList())
+            { Frameworks = [.. _sets.Select(s => new BazaarRow(s.Item, here.GetValueOrDefault(s.Id)))] };
     }
 
     /// <summary>Before the resources are read: the scripts of Scarlett that were installed are the ones of this server, if it brings newer ones.</summary>
@@ -95,8 +100,12 @@ public sealed partial class ServerApiHost
         await _bazaarTurn.WaitAsync(ct);
         try
         {
+            FrameworkSet? set = FindSet(id);
             string said = action switch
             {
+                BazaarAction.Remove when set is not null => await RemoveSetAsync(set),
+                BazaarAction.Update when set is not null => await UpdateSetAsync(set, progress, ct),
+                BazaarAction.Install when set is not null => await InstallSetAsync(set, progress, ct),
                 BazaarAction.Remove => await RemoveAsync(id),
                 BazaarAction.Update => await UpdateAsync(id, progress, ct),
                 _ => await InstallAsync(id, progress, ct),

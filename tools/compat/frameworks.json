@@ -1,0 +1,283 @@
+{
+  "_": "The official repositories of ESX and QBCore, each one at the commit that was tried. The server downloads them from there when its owner installs one, and frameworks.ps1 runs them in the bench. Nothing of theirs is kept here. 'at' is a folder of the person who runs the bench. 'contentSha256' is the one of its files: see FrameworkSets.cs.",
+  "sets": [
+    {
+      "id": "esx",
+      "title": "ESX",
+      "core": "es_extended",
+      "version": "2026.12.31",
+      "authors": [
+        "ESX Framework"
+      ],
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/esx-framework/esx_core",
+      "summaryEn": "A base for a roleplay server: characters, money, jobs and an inventory. It brings 18 resources, and most of the ones written for ESX need it.",
+      "summaryEs": "Una base para un servidor de rol: personajes, dinero, trabajos e inventario. Trae 18 recursos, y casi todos los escritos para ESX lo necesitan.",
+      "limitsEn": "Clothes, animations and places are the ones of GTA V: they do not show, or have to be changed in its configuration. Nobody has played it in GTA VI yet.",
+      "limitsEs": "La ropa, las animaciones y los lugares son los de GTA V: no se ven o hay que cambiarlos en su configuración. Nadie lo ha jugado aún en GTA VI.",
+      "name": "ESX",
+      "kind": "esx",
+      "size": 2531769,
+      "repositories": [
+        {
+          "at": "esx_core",
+          "url": "https://github.com/esx-framework/esx_core.git",
+          "commit": "03c3fc7cf41c91663d24b55b7989bc12e39ebc98",
+          "into": "",
+          "contentSha256": "49635e82dd680fd184405e42201c16358b48e8ad1bc2357ff27eee7119024c17"
+        }
+      ]
+    },
+    {
+      "id": "qbcore",
+      "title": "QBCore",
+      "core": "qb-core",
+      "version": "2026.12.31",
+      "authors": [
+        "QBCore Framework"
+      ],
+      "license": "GPL-3.0",
+      "homepage": "https://github.com/qbcore-framework",
+      "summaryEn": "A base for a roleplay server, with more things already made than ESX: police, doctors, shops, houses, a garage and a phone. It brings 33 resources.",
+      "summaryEs": "Una base para un servidor de rol, con más cosas hechas que ESX: policía, médicos, tiendas, casas, garaje y móvil. Trae 33 recursos.",
+      "limitsEn": "Clothes, animations, interiors and places are the ones of GTA V: they do not show, or have to be changed in its configuration. Nobody has played it in GTA VI yet.",
+      "limitsEs": "La ropa, las animaciones, los interiores y los lugares son los de GTA V: no se ven o hay que cambiarlos en su configuración. Nadie lo ha jugado aún en GTA VI.",
+      "name": "QBCore",
+      "kind": "qb",
+      "size": 79732052,
+      "repositories": [
+        {
+          "at": "qbcore/menuv",
+          "url": "https://github.com/qbcore-fivem/menuv.git",
+          "commit": "8bdcf433132e2e074de4f8eb7f7e8e48326e8623",
+          "into": "[standalone]/menuv",
+          "contentSha256": "eac5360e049d8ff83092263cf7f12e8505129df0b818efbf7fc54fe08447f759"
+        },
+        {
+          "at": "qbcore/progressbar",
+          "url": "https://github.com/qbcore-fivem/progressbar.git",
+          "commit": "6e9381de6637bd443a8eaf1a6da0d339d8cebb15",
+          "into": "[standalone]/progressbar",
+          "contentSha256": "b923bc5b59d8a91a930e3cbdfe59477e67e733c3336c5186eb7dd3a67cc11b1c"
+        },
+        {
+          "at": "qbcore/qb-adminmenu",
+          "url": "https://github.com/qbcore-framework/qb-adminmenu.git",
+          "commit": "9d36ed18ffa8fa28a5b08476397e08788bfcd1e4",
+          "into": "[qb]/qb-adminmenu",
+          "contentSha256": "7f9d4cc8e4ee632dc892ef69fc3af0e5a9b984117ef31a09d2938d44be7cc7d0"
+        },
+        {
+          "at": "qbcore/qb-ambulancejob",
+          "url": "https://github.com/qbcore-framework/qb-ambulancejob.git",
+          "commit": "19bb190d7c41e6b79d836a45d7498bd3762d0bd4",
+          "into": "[qb]/qb-ambulancejob",
+          "contentSha256": "e6fc08f8e250347932e68d56aeb27f3663976b4cf98cf5382835d3d68b993efa"
+        },
+        {
+          "at": "qbcore/qb-apartments",
+          "url": "https://github.com/qbcore-framework/qb-apartments.git",
+          "commit": "d9d40baaa69ecf556e270f6fcc3accaffbee6ebb",
+          "into": "[qb]/qb-apartments",
+          "contentSha256": "2e7870960c526c2cea701a9db1d8e987a329eb8e023149e4e55ad651d8742a17"
+        },
+        {
+          "at": "qbcore/qb-banking",
+          "url": "https://github.com/qbcore-framework/qb-banking.git",
+          "commit": "b2dee4eae9eb9374f6adb303d9bf31cb1ddc3be8",
+          "into": "[qb]/qb-banking",
+          "contentSha256": "2781e01569b4e106f8fecf8b221397252ad64b57b8ebdf4e91fb5485b96cd50c"
+        },
+        {
+          "at": "qbcore/qb-cityhall",
+          "url": "https://github.com/qbcore-framework/qb-cityhall.git",
+          "commit": "020f041465c6b6fcdb7421e6bf1b82ab92b22d19",
+          "into": "[qb]/qb-cityhall",
+          "contentSha256": "1bcc1474f1c5b3ce6168211ce8e8b7125406cff5ee4fee927a622e53a76865c2"
+        },
+        {
+          "at": "qbcore/qb-clothing",
+          "url": "https://github.com/qbcore-framework/qb-clothing.git",
+          "commit": "8cca4009dd473ab30c30e443ecad50830b816ed7",
+          "into": "[qb]/qb-clothing",
+          "contentSha256": "c306ead20b26c02ef3380fced730b063cf9f381117fec1cf96566b7fc504313c"
+        },
+        {
+          "at": "qbcore/qb-core",
+          "url": "https://github.com/qbcore-framework/qb-core.git",
+          "commit": "9b3cddcce93e5e12cbcf6b47b866b687d32ac7bf",
+          "into": "[qb]/qb-core",
+          "contentSha256": "1fe742206bb9fc35c976aabd58bd78b3465700713a3714b4338c8454b276ccda"
+        },
+        {
+          "at": "qbcore/qb-doorlock",
+          "url": "https://github.com/qbcore-framework/qb-doorlock.git",
+          "commit": "4a8e911d7543f762691e27b4b0a7afd877890aee",
+          "into": "[qb]/qb-doorlock",
+          "contentSha256": "7e871657af5b2ecfcbc28b57bd927badde03a0f0b1b1d409fc0332eeb6f6795c"
+        },
+        {
+          "at": "qbcore/qb-garages",
+          "url": "https://github.com/qbcore-framework/qb-garages.git",
+          "commit": "f22a09f2e8c0d887e8b167e171bdbb24fdd48f9e",
+          "into": "[qb]/qb-garages",
+          "contentSha256": "de8c7b63dca7a9f6987f370bb078b7091a251b153e0833958d466659c895caee"
+        },
+        {
+          "at": "qbcore/qb-houses",
+          "url": "https://github.com/qbcore-framework/qb-houses.git",
+          "commit": "3f2478557f22e4f063c7f1cbe3a994993101c54f",
+          "into": "[qb]/qb-houses",
+          "contentSha256": "722a92494d93964aac25a9d3e065328d4ca7e5238392a0154c1d1d18109016e3"
+        },
+        {
+          "at": "qbcore/qb-hud",
+          "url": "https://github.com/qbcore-framework/qb-hud.git",
+          "commit": "65d102aeb0de7e2ab08319bc619e85d4c4f55334",
+          "into": "[qb]/qb-hud",
+          "contentSha256": "bbed88a1bdc9908031074a7d60d92c9d73bc2b87cd67f31b0d5adcf1dda03808"
+        },
+        {
+          "at": "qbcore/qb-input",
+          "url": "https://github.com/qbcore-framework/qb-input.git",
+          "commit": "379f8b7467709ea8a5dac3c800063e8118900297",
+          "into": "[qb]/qb-input",
+          "contentSha256": "e364005f1873252e444d749fc32eed36f05be1cc90e6639027b9357a2dffdee7"
+        },
+        {
+          "at": "qbcore/qb-interior",
+          "url": "https://github.com/qbcore-framework/qb-interior.git",
+          "commit": "0af85e04673eeee832dd607b8972fe02e9795e72",
+          "into": "[qb]/qb-interior",
+          "contentSha256": "6e30b45104e538b54cde7b0d2d744f6203ed87b21acfb9eaf81f3121d0b239cc"
+        },
+        {
+          "at": "qbcore/qb-inventory",
+          "url": "https://github.com/qbcore-framework/qb-inventory.git",
+          "commit": "dc3d07fc60139de569df38c5ac178ed4cada4577",
+          "into": "[qb]/qb-inventory",
+          "contentSha256": "612757a00f877c09b28b0d3e968ba3390c17815314057603c12576ac310c137d"
+        },
+        {
+          "at": "qbcore/qb-loading",
+          "url": "https://github.com/qbcore-framework/qb-loading.git",
+          "commit": "6b13442b9e7cd1bcbe0be8dd2b4604f07a999cb2",
+          "into": "[qb]/qb-loading",
+          "contentSha256": "ca03b7829c4a857b82e0dfb0422a093b40aac0c424ae035d81476ec90f5bd446"
+        },
+        {
+          "at": "qbcore/qb-management",
+          "url": "https://github.com/qbcore-framework/qb-management.git",
+          "commit": "67510bb0f7c440f31d4e64269ed01f47ac4fc59d",
+          "into": "[qb]/qb-management",
+          "contentSha256": "51b1c41f3f78498c383e0fa37326c9a7ac7a1b3a1f9b3db8fe47b6477fce0aeb"
+        },
+        {
+          "at": "qbcore/qb-menu",
+          "url": "https://github.com/qbcore-framework/qb-menu.git",
+          "commit": "d82abeeb758a0c7b48622dc5b6831dcd0ecd82c8",
+          "into": "[qb]/qb-menu",
+          "contentSha256": "c0cc8f924e649c43c093d922903bfa872d0d69d2664fa52fac4b4f30c409cd35"
+        },
+        {
+          "at": "qbcore/qb-minigames",
+          "url": "https://github.com/qbcore-framework/qb-minigames.git",
+          "commit": "f930a9fe84e5350c816087505c73997fada46888",
+          "into": "[qb]/qb-minigames",
+          "contentSha256": "be0207cf074003bfd933c71348f99a14969d59a8dfbea2aceb0dacbdf305f7b8"
+        },
+        {
+          "at": "qbcore/qb-multicharacter",
+          "url": "https://github.com/qbcore-framework/qb-multicharacter.git",
+          "commit": "85a03c4f3bdc100e898b9fb65614a9ce914fe926",
+          "into": "[qb]/qb-multicharacter",
+          "contentSha256": "c793050d34c761670501431af277c5a67184da2eff90133ffd33cbb992e478e6"
+        },
+        {
+          "at": "qbcore/qb-phone",
+          "url": "https://github.com/qbcore-framework/qb-phone.git",
+          "commit": "333e8132359b1c50c31c2bc6db8e8a64db6c93f6",
+          "into": "[qb]/qb-phone",
+          "contentSha256": "82ae85b55a0e20448f9bc64b0becb0c23b95c441a82bb227e3a9f4e0d225d3e6"
+        },
+        {
+          "at": "qbcore/qb-policejob",
+          "url": "https://github.com/qbcore-framework/qb-policejob.git",
+          "commit": "3ad3d190fa4d294f75506e2e3837b1124bfeb005",
+          "into": "[qb]/qb-policejob",
+          "contentSha256": "4b2b40f25d2eec3795d426ae305b2a18e3c16c9c04ee217fc694c31a568cfa4f"
+        },
+        {
+          "at": "qbcore/qb-radialmenu",
+          "url": "https://github.com/qbcore-framework/qb-radialmenu.git",
+          "commit": "3fa42401c53254bd5e37f94ccd5afdb5e22a48ad",
+          "into": "[qb]/qb-radialmenu",
+          "contentSha256": "1906a615d057f73c609bd761d1fc04a709e2426cbe673e2c881239f0d2defc16"
+        },
+        {
+          "at": "qbcore/qb-shops",
+          "url": "https://github.com/qbcore-framework/qb-shops.git",
+          "commit": "16aec230fede3ab8aa453e76a8344aad08fd3706",
+          "into": "[qb]/qb-shops",
+          "contentSha256": "ba34f88e0ced3cc8b04099336a0ecc8556b261883bfda073b8a0f65ec4816c14"
+        },
+        {
+          "at": "qbcore/qb-smallresources",
+          "url": "https://github.com/qbcore-framework/qb-smallresources.git",
+          "commit": "e69a95786ef29e53d962e4e0ec57eef36e195561",
+          "into": "[qb]/qb-smallresources",
+          "contentSha256": "9af1ff4fd019d2f4eabf20f80b92333b98db6f40d3d2d7e7f639d26c5bcd367a"
+        },
+        {
+          "at": "qbcore/qb-spawn",
+          "url": "https://github.com/qbcore-framework/qb-spawn.git",
+          "commit": "0cb18b1ea2d6b55bdfec45abd6c3002f88173f00",
+          "into": "[qb]/qb-spawn",
+          "contentSha256": "4980276ff911d66f1547c6bdd3bcaf6b63bed6d4b7ee29a47b845a117066ce94"
+        },
+        {
+          "at": "qbcore/qb-target",
+          "url": "https://github.com/qbcore-framework/qb-target.git",
+          "commit": "a3ea78b283421336e28198fb6f2142119f1b8f0a",
+          "into": "[qb]/qb-target",
+          "contentSha256": "ed9f826d30d3eba68f8c45a8aa2c5e4a6f8c768c4f9d329c8bbf667b79a86795"
+        },
+        {
+          "at": "qbcore/qb-taxijob",
+          "url": "https://github.com/qbcore-framework/qb-taxijob.git",
+          "commit": "b8e664a8248777d54a60ae86b57160ca467f91cf",
+          "into": "[qb]/qb-taxijob",
+          "contentSha256": "2755b339d460d9cfb43d085d7d54d999a38388a98728c60762e279c9406836c8"
+        },
+        {
+          "at": "qbcore/qb-vehicleshop",
+          "url": "https://github.com/qbcore-framework/qb-vehicleshop.git",
+          "commit": "e8652970aca3324d2a18a440f3d3871715338da8",
+          "into": "[qb]/qb-vehicleshop",
+          "contentSha256": "cdb9eed304a0747394f6378568cb9cbf524753e02efedd280a43982ad521f2e6"
+        },
+        {
+          "at": "qbcore/qb-weapons",
+          "url": "https://github.com/qbcore-framework/qb-weapons.git",
+          "commit": "95be25450eef743bac1e97482bf6fedec8dfafc3",
+          "into": "[qb]/qb-weapons",
+          "contentSha256": "fa09f67062c97d85bc3fb74fa85478683d3aa03785aa97c347ff2d3063b04754"
+        },
+        {
+          "at": "qbcore/qb-weathersync",
+          "url": "https://github.com/qbcore-framework/qb-weathersync.git",
+          "commit": "f7ae442137ff0cd2e62fee75e2f963465c5429be",
+          "into": "[qb]/qb-weathersync",
+          "contentSha256": "1e113e839eb5489d4a0e7dba1e78f3c9d3d59ca6804677c7893ff88dc8a5e981"
+        },
+        {
+          "at": "PolyZone",
+          "url": "https://github.com/mkafrin/PolyZone.git",
+          "commit": "0f9003080706d61ff29b9b3db5332d407632d4df",
+          "into": "[standalone]/PolyZone",
+          "contentSha256": "1bd6e90f5a410dd3ff3a49edc7d637e1ce85c69e72a1d1d9bcaccc248c66f995"
+        }
+      ]
+    }
+  ]
+}

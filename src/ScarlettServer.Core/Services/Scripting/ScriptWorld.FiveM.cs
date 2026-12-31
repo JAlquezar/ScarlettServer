@@ -21,14 +21,15 @@ public sealed partial class ScriptWorld
         ("", "taking a weapon away, and its parts, have no function that is verified", "RemoveWeaponFromPed RemoveAllPedWeapons GiveWeaponComponentToPed RemoveWeaponComponentFromPed"),
         ("0", "the server does not know which weapon somebody has in the hand, nor their armour", "GetSelectedPedWeapon GetCurrentPedWeapon GetPedArmour"),
         ("0", "the server only keeps vehicles and people: an object is made by a script of the client", "CreateObject CreateObjectNoOffset"),
+        ("0", "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle", "CreatePedInsideVehicle"),
         ("l", "the server only keeps vehicles and people: an object is made by a script of the client", "GetAllObjects"),
         ("", "nobody has verified this function in this game", "SetPedToRagdoll SetVehicleColours SetVehicleCustomPrimaryColour SetVehicleCustomSecondaryColour SetPedComponentVariation SetPedPropIndex SetPedHairColor SetPedHeadBlendData"),
     ];
 
     private readonly HashSet<(uint, string)> _idleTold = [];
 
-    /// <summary>Those names, for docs/compat/functions-idle-server.txt.</summary>
-    public static IEnumerable<string> IdleNames => Idle.SelectMany(i => i.Names.Split(' '));
+    /// <summary>Those names, each with its reason, for docs/compat/functions-idle-server.txt.</summary>
+    public static IEnumerable<(string Name, string Why)> IdleNames => Idle.SelectMany(i => i.Names.Split(' ').Select(n => (n, i.Why)));
 
     private void DefineFiveM()
     {

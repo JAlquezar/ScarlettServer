@@ -33,7 +33,8 @@ public static class MissingTables
 
     /// <summary>
     /// The files that a collection keeps outside its resources, as ESX does: beside them, or in a folder of the collection that is called
-    /// sql, with or without brackets. They go first, because they bring the tables with everything that the collection puts in them.
+    /// sql, with or without brackets. That folder also counts when somebody took it out to the one of all the resources. They go first,
+    /// because they bring the tables with everything that the collection puts in them.
     /// </summary>
     public static IReadOnlyList<Source> Beside(string root, IEnumerable<string> directories)
     {
@@ -41,13 +42,13 @@ public static class MissingTables
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var found = new List<Source>();
         foreach (string directory in directories)
-            for (string? group = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory))); group is not null && group.Length > top.Length && group.StartsWith(top, StringComparison.OrdinalIgnoreCase); group = Path.GetDirectoryName(group))
+            for (string? group = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory))); group is not null && group.Length >= top.Length && group.StartsWith(top, StringComparison.OrdinalIgnoreCase); group = Path.GetDirectoryName(group))
             {
                 if (!seen.Add(group)) break;
                 string name = Path.GetFileName(group);
                 try
                 {
-                    foreach (string place in Directory.EnumerateDirectories(group).Where(d => Path.GetFileName(d).Trim('[', ']').Equals("sql", StringComparison.OrdinalIgnoreCase)).Prepend(group))
+                    foreach (string place in Directory.EnumerateDirectories(group).Where(d => Path.GetFileName(d).Trim('[', ']').Equals("sql", StringComparison.OrdinalIgnoreCase)).Concat(group.Length > top.Length ? [group] : Array.Empty<string>()).Order(StringComparer.OrdinalIgnoreCase))
                         found.AddRange(Directory.EnumerateFiles(place, "*.sql").Where(f => !NotForStart.Any(w => Path.GetFileName(f).Contains(w, StringComparison.OrdinalIgnoreCase)) && new FileInfo(f).Length <= MaxFileBytes)
                             .Order(StringComparer.OrdinalIgnoreCase).Select(f => new Source(name, Path.GetRelativePath(group, f).Replace('\\', '/'), File.ReadAllText(f))));
                 }

@@ -23,13 +23,14 @@ public sealed class BazaarInstaller(string resourcesDir, Func<string, bool> has)
     public IReadOnlyList<(string Id, string Version)> Installed() =>
         _ledger.Read().Where(e => Directory.Exists(Home(e.Key))).Select(e => (e.Key, e.Value.Version)).OrderBy(e => e.Key, StringComparer.OrdinalIgnoreCase).ToList();
 
-    public BazaarChange Install(BazaarItem item, string zip)
+    /// <param name="several">A set of resources, as ESX.</param>
+    public BazaarChange Install(BazaarItem item, string zip, bool several = false)
     {
         if (has(item.Id) || Directory.Exists(Home(item.Id))) throw new BazaarRefusedException(BazaarRefusal.NameTaken, item.Id);
         CheckNeeds(item);
         return Staged(item.Id, ready =>
         {
-            BazaarPackage.Extract(zip, item.Id, ready);
+            BazaarPackage.Extract(zip, item.Id, ready, several);
             Dictionary<string, string> files = BazaarLedger.FilesOf(ready);
             Directory.CreateDirectory(Path.Combine(resourcesDir, Group));
             Directory.Move(ready, Home(item.Id));
@@ -39,13 +40,13 @@ public sealed class BazaarInstaller(string resourcesDir, Func<string, bool> has)
         });
     }
 
-    public BazaarChange Update(BazaarItem item, string zip)
+    public BazaarChange Update(BazaarItem item, string zip, bool several = false)
     {
         InstalledResource before = Entry(item.Id);
         CheckNeeds(item);
         return Staged(item.Id, ready =>
         {
-            BazaarPackage.Extract(zip, item.Id, ready);
+            BazaarPackage.Extract(zip, item.Id, ready, several);
             Dictionary<string, string> files = BazaarLedger.FilesOf(ready);
             List<string> kept = BringOwn(item.Id, before, files, ready);
             string backup = BackupPath(item.Id, before.Version);

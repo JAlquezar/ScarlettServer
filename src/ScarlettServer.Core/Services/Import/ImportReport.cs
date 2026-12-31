@@ -50,7 +50,7 @@ public static class ImportReport
         return lines.Count == 0 ? "-" : string.Join(" ", lines);
     }
 
-    private static bool IsFunction(ImportNote n) => n.Key is "str.import.function" or "str.import.functionAsked";
+    private static bool IsFunction(ImportNote n) => n.Key is "str.import.function" or "str.import.functionAsked" or "str.import.functionIdle";
     private static string Say(ImportNote n) => n.Args.Length == 0 ? I18n.T(n.Key) : I18n.F(n.Key, [.. n.Args.Select(Code)]);
 
     /// <summary>Names come from files of others: nothing in them may become a link, a heading or another cell.</summary>

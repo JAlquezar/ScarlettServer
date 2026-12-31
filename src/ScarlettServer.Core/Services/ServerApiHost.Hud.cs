@@ -22,6 +22,9 @@ public sealed partial class ServerApiHost
             ("mysql_connection_string", "mysql://scarlett@localhost/scarlett", false),
             ("gamename", "gta6", true),
             ("scarlett_language", I18n.CurrentCode, true),
+            // ESX and QBCore speak the language of the server.
+            ("esx:locale", I18n.CurrentCode, true),
+            ("qb_locale", I18n.CurrentCode, true),
             ("scarlett_version", CurrentServerVersion, true),
             (GameFunctionOption.Convar, GameFunctionOption.Normalize(_config.Natives), true),
             (GameFunctionOption.OffConvar, _config.NativesOff, true),

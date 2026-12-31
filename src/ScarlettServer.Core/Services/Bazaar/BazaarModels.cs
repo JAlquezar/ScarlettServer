@@ -31,7 +31,7 @@ public sealed record BazaarCatalog(BazaarState State, IReadOnlyList<BazaarItem> 
 /// <summary><paramref name="KeptFiles"/> are the ones that the owner had changed: the new ones are beside, ending in ".new".</summary>
 public sealed record BazaarChange(string Id, string Version, IReadOnlyList<string> KeptFiles, string? BackupFolder);
 
-public enum BazaarRefusal { NameTaken, NeedsMissing, NeededBy, BadPackage, NotInstalled, NotOffered, NoCatalog }
+public enum BazaarRefusal { NameTaken, NeedsMissing, NeededBy, BadPackage, NotInstalled, NotOffered, NoCatalog, OneFramework }
 
 /// <summary>Something that was not done, and nothing changed. Its message is for the owner of the server.</summary>
 public sealed class BazaarRefusedException(BazaarRefusal why, string id, string detail = "", Exception? inner = null)

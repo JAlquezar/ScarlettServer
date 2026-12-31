@@ -171,6 +171,7 @@ public static partial class ServerImport
             if (OfferedFunctions.Of(client).Contains(name)) continue;
             // A shared file runs on both sides, and half of it is usually behind IsDuplicityVersion().
             if (shared && OfferedFunctions.Of(!client).Contains(name)) continue;
+            if ((OfferedFunctions.WhyIdle(client, name) ?? (shared ? OfferedFunctions.WhyIdle(!client, name) : null)) is { } nothing) { f.Say(ImportVerdict.Partly, "str.import.functionIdle", name, nothing); continue; }
             string why = OfferedFunctions.WhyNot(client, name) ?? "";
             f.Say(asks ? ImportVerdict.Works : ImportVerdict.Partly, asks ? "str.import.functionAsked" : "str.import.function", name, why);
         }

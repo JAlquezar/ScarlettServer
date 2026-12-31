@@ -141,13 +141,14 @@ public sealed partial class ServerApiHost
     }, PlainLetters);
 
     /// <summary>Starts or stops a resource in the engine that is running. False when there is no such resource.</summary>
-    public bool SetResourceRunning(string id, bool running)
+    /// <param name="prepared">Its tables and its permissions were already looked at, with the ones of others.</param>
+    public bool SetResourceRunning(string id, bool running, bool prepared = false)
     {
         lock (_engineGate)
         {
             if (!Resources.SetRunning(id, running)) return false;
             if (!_resourcesOpen) return true;
-            if (running && Resources.Find(id) is { } found) StartResource(found.Manifest, found.Directory);
+            if (running && Resources.Find(id) is { } found) StartResource(found.Manifest, found.Directory, prepared);
             else if (_world is { } world) world.Post(() => world.Stop(id));
             else Scripts.StopResource(id);
             return true;
@@ -167,9 +168,9 @@ public sealed partial class ServerApiHost
 
     public IReadOnlyList<string> FormatDialects() => _world?.Dialects ?? [];
 
-    private void StartResource(ParsedResourceManifest manifest, string directory)
+    private void StartResource(ParsedResourceManifest manifest, string directory, bool prepared = false)
     {
-        Prepare([(manifest, directory)]);
+        if (!prepared) Prepare([(manifest, directory)]);
         if (_world is { } world) world.Post(() => world.Start(manifest, directory));
         else if (Scripts.IsRuntimeAvailable) Scripts.StartResource(manifest, directory);
     }

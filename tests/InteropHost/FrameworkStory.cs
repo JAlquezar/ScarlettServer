@@ -32,9 +32,9 @@ internal static partial class FrameworkStory
 
     public static async Task<int> RunAsync(string[] args)
     {
-        I18n.Apply("en");
+        I18n.Apply(args.Length > 5 ? args[5] : "en");
         (string exe, string temp, string result, string kind, string root) = (args[0], args[1], args[2], args[3], args[4]);
-        bool esx = kind == "esx";
+        bool esx = kind == "esx", empty = root == "install";
         void Hear(ServerApiHost host) => host.Log += line => { lock (Server) Server.Add(line); };
         await using var srv = new UdpTestServer(c =>
         {
@@ -44,12 +44,32 @@ internal static partial class FrameworkStory
         }, host =>
         {
             Hear(host);
+            if (empty) return;
             CopyAll(root, host.Resources.DirectoryPath);
+            PutStory(host);
+        });
+
+        void PutStory(ServerApiHost host)
+        {
             string story = Path.Combine(host.Resources.DirectoryPath, "story");
             Directory.CreateDirectory(story);
             File.Copy(Path.Combine(AppContext.BaseDirectory, "story", kind + ".lua"), Path.Combine(story, "server.lua"));
             File.WriteAllText(Path.Combine(story, "fxmanifest.lua"), $"fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\ndependency '{(esx ? "es_extended" : "qb-core")}'\n");
-        });
+        }
+
+        if (empty)
+        {
+            // What the guide says to somebody that has never put one: one order, and nothing else.
+            string set = esx ? "esx" : "qbcore";
+            ConsoleCommandProcessor.TryExecute($"/bazaar install {set}", srv.Host, srv.Config);
+            string? Answer() { lock (Server) return Server.FirstOrDefault(l => l.Contains("[ADMIN] [bazaar]", StringComparison.Ordinal) || l.Contains("[WARN] [bazaar]", StringComparison.Ordinal)); }
+            await Until(() => Answer() is not null, 280);
+            Check("an empty server gets it with one order", srv.Host.CoreOf(set) is { Running: true }, Answer() ?? "nothing was said");
+            root = Path.Combine(srv.Host.Resources.DirectoryPath, "[bazaar]", set);
+            PutStory(srv.Host);
+            srv.Host.Resources.ScanAndReload();
+            srv.Host.SetResourceRunning("story", true);
+        }
 
         string[] mine = [.. Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Select(f => Path.GetFileName(Path.GetDirectoryName(f)!).ToLowerInvariant()).Distinct().Order()];
         await Until(() => mine.All(srv.Host.Resources.IsRunning), 40);

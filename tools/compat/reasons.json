@@ -18,8 +18,69 @@
       "resource": "pma-test",
       "text": "there is no export 'setRadioChannel' in resource 'pma-voice'",
       "why": "Necesita `pma-voice`, que no viene en la carpeta: hay que instalarlo aparte"
+    },
+    {
+      "resource": "qb-multicharacter",
+      "text": "server.lua:110",
+      "why": "Fallo suyo: al elegir personaje escribe en su registro el Discord del jugador, y falla si no tiene. El personaje ya está cargado y sigue. En FiveM pasa igual"
+    },
+    {
+      "resource": "qb-clothing",
+      "text": "client.lua:1064",
+      "why": "Fallo suyo: pide la ropa guardada antes de que el personaje nuevo tenga una. En FiveM pasa igual"
+    },
+    {
+      "resource": "qb-shops",
+      "text": "client/main.lua:188",
+      "why": "Fallo suyo: usa `qb-target` nada más arrancar, sin esperarlo. Según el orden, sus dependientes no llevan menú hasta reiniciarlo. En FiveM pasa igual"
     }
   ],
+  "steps": {
+    "an empty server gets it with one order": "Un servidor vacío lo instala con una orden, desde sus repositorios oficiales",
+    "every resource starts in the server": "Arrancan todos los recursos en el servidor",
+    "both enter, and every client script runs": "Entran dos jugadores y arrancan todos los scripts en su PC",
+    "each one has the character that it wrote": "Cada uno crea su personaje",
+    "the pay arrives": "Cobra la nómina",
+    "one pays the other, and the money adds up": "Uno paga al otro y las cuentas cuadran",
+    "it changes jobs": "Cambia de trabajo",
+    "it uses a thing of its inventory": "Usa un objeto del inventario",
+    "the bank shows the money of the character": "El banco de Scarlett enseña el dinero de su personaje",
+    "it offers the character that is near, by its name": "El banco ofrece al personaje que está cerca, por su nombre",
+    "it sends once, also when the request arrives twice": "Un envío repetido se cobra una sola vez",
+    "what a page invents moves nothing": "Lo que una página se inventa no mueve dinero",
+    "cash goes to the bank, as one movement": "Ingresa efectivo en el banco, como un solo movimiento",
+    "a contact is kept, and a message arrives": "Guarda un contacto y le llega un mensaje",
+    "it leaves, comes back and is who it was": "Sale, vuelve y es quien era",
+    "the server restarts and both are who they were": "El servidor se reinicia y los dos son quienes eran",
+    "their phone keeps its number and what it moved": "El móvil conserva su número y sus movimientos"
+  },
+  "idle": {
+    "how long somebody can be under the water is not known": "Se desconoce cuánto puede aguantar alguien bajo el agua: responde siempre que está entero.",
+    "how much fuel or oil a vehicle has is not known: it always says that it is full": "Se desconoce cuánta gasolina o aceite tiene un vehículo: responde siempre que está lleno.",
+    "nobody has verified this function in this game": "Nadie ha comprobado esa función en la build 1.0.2.1, y no se llama a una función del juego sin comprobar.",
+    "taking a weapon away, and its parts, have no function that is verified": "No hay una función comprobada en la build 1.0.2.1 para quitar un arma ni para sus accesorios. Dar un arma y munición sí funciona.",
+    "that measure of a vehicle has no function that is verified": "Ese dato del vehículo no tiene una función comprobada en la build 1.0.2.1.",
+    "the animations of GTA V are not in this game": "Las animaciones de GTA V no están en GTA VI: tienen otros nombres.",
+    "the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this": "La ropa y la cara de GTA V no están en GTA VI. La de este juego se cambia con `SetPlayerOutfitPiece`.",
+    "the colour, the name and the group of a mark of the map have no function that is verified": "El icono sale en el mapa, pero su color, su nombre y su grupo no tienen una función comprobada en la build 1.0.2.1.",
+    "the colours and the parts of the vehicles have no function that is verified": "Los colores y las piezas de los vehículos no tienen una función comprobada en la build 1.0.2.1.",
+    "the doors of the buildings have no function that is verified": "Las puertas de los edificios no tienen una función comprobada en la build 1.0.2.1.",
+    "the drawings of GTA V (scaleform and textures) are not in this game": "Los dibujos de GTA V (scaleform y texturas) no están en GTA VI.",
+    "the game has no box to write in: a page (NUI) can have one": "GTA VI no tiene esa caja para escribir. Una página del recurso (NUI) sí puede tenerla.",
+    "the game has not said which name each vehicle has": "No se sabe qué nombre visible tiene cada vehículo de GTA VI.",
+    "the names of the streets and of the districts are not read from this game yet": "Los nombres de calles y barrios de GTA VI todavía no se leen.",
+    "the names over the heads are the ones of Scarlett": "Los nombres sobre las cabezas los pone Scarlett.",
+    "the panels of the screen of this game have no function that is verified": "Los paneles de la pantalla (radar, avisos del juego) no tienen una función comprobada en la build 1.0.2.1.",
+    "the particles and the effects of the screen of GTA V are not in this game": "Las partículas y los efectos de pantalla de GTA V no están en GTA VI.",
+    "the phone and the photos of GTA V are not in this game": "El teléfono y las fotos de GTA V no están en GTA VI.",
+    "the police, the traffic and the scenes of GTA V are not the ones of this game": "La policía, el tráfico y las escenas de la calle de GTA V no son los de GTA VI.",
+    "the server does not know which weapon somebody has in the hand, nor their armour": "El servidor no sabe qué arma lleva alguien en la mano ni su chaleco: solo su PC lo sabe.",
+    "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle": "El servidor crea a las personas en la calle: `TaskWarpPedIntoVehicle` las sube a un vehículo.",
+    "the server only keeps vehicles and people: an object is made by a script of the client": "El servidor solo guarda vehículos y personas. Un objeto lo crea un script del cliente.",
+    "the sounds of GTA V are not in this game: a page (NUI) can sound": "Los sonidos de GTA V no están en GTA VI. Una página del recurso (NUI) sí puede sonar.",
+    "the weather of this game has other names, and nobody has checked them": "El tiempo atmosférico de GTA VI tiene otros nombres y nadie los ha comprobado.",
+    "who can hurt whom is decided by the server: /pvp": "Quién puede herir a quién lo decide el servidor con `/pvp`."
+  },
   "reasons": [
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las formas del cuerpo.",
@@ -239,6 +300,16 @@
       ],
       "names": [
         "TakeVimpScreenshot"
+      ]
+    },
+    {
+      "why": "FiveM tampoco la tiene en el servidor: es un fallo del recurso. En el cliente sí funciona.",
+      "en": "FiveM does not have it in the server either: it is a mistake of the resource. In the client it works.",
+      "sides": [
+        "server"
+      ],
+      "names": [
+        "GetClosestVehicle"
       ]
     }
   ]

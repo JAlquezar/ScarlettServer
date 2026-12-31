@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-phone'
 author 'Scarlett'
 description 'A phone with icons, and the same icons in the phone of the game. Any resource can add its own with one call, and ask for the number and the money of a player'
-version '1.7.0'
+version '1.7.1'
 license 'Apache-2.0'
 
 shared_scripts { 'config.lua', 'texts.lua' }

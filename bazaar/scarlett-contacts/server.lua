@@ -26,6 +26,13 @@ local function state(player)
     table.sort(chats, function(a, b) return a.t > b.t end)
     local open, chat = looking[player], nil
     if open and open ~= '' then chat = { number = open, name = names[open], here = here[open] or phone:GetPlayerByNumber(open) ~= nil, list = Store.talk(me, open) } end
+    -- Of a place, the page only learns how far it is.
+    local ped = chat and GetPlayerPed(player)
+    for _, message in ipairs(chat and chat.list or {}) do
+        local at = message.p
+        message.p = nil
+        if at and DoesEntityExist(ped) then message.d = math.floor(#(GetEntityCoords(ped) - vector3(at[1], at[2], at[3]))) end
+    end
     local no = {}
     for number in pairs(blocked) do no[#no + 1] = number end
     return {

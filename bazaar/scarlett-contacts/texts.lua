@@ -2,9 +2,9 @@
 Texts = {
     en = {
         contacts = 'Contacts', messages = 'Messages', back = 'Back', home = 'Back to the phone', yesterday = 'Yesterday',
-        my_number = 'Your number', share = 'Give it to who is near', add = 'Add', playing = 'Playing now', near = 'Next to you', no_contacts = 'Nobody yet. Add somebody with their number, or give yours to who is near',
+        my_number = 'Your number', share = 'Share it nearby', add = 'Add', playing = 'Playing now', near = 'Next to you', no_contacts = 'Nobody yet. Add somebody with their number, or give yours to who is near',
         new_contact = 'New contact', edit = 'Edit', name = 'Name', name_hint = 'How you will find them', number = 'Number', number_hint = '555-0142', save = 'Save',
-        write = 'Message', pay = 'Send money', remove = 'Delete', remove_sure = 'Yes, delete', block = 'Block', block_sure = 'Yes, block', unblock = 'Unblock',
+        write = 'Message', pay = 'Send money', remove = 'Delete contact', remove_sure = 'Yes, delete', block = 'Block', block_sure = 'Yes, block', unblock = 'Unblock',
         is_blocked = 'Blocked: what they write does not reach you', here_now = 'Playing now',
         new_chat = 'New', write_to = 'Write to', use_number = 'Write to {0}', no_chats = 'No messages yet. Write the first one', no_words = 'Say something. If they are not here, they will read it when they come back',
         text_hint = 'Message', send = 'Send', place = 'Where I am', on_map = 'Put it on the map', a_place = 'A place on the map', you = 'You: {0}',
@@ -15,12 +15,13 @@ Texts = {
         blocked = 'Blocked', unblocked = 'Unblocked', marked = 'It is on your map for five minutes', cleared = 'Conversation deleted',
         arrived = '{0}: {1}', bad_number = 'That number does not exist', bad_name = 'Write a name', full = 'There is no room for more contacts', yourself = 'That is your own number',
         muted = 'You are silenced: you cannot send messages', later = 'Not so fast', empty_text = 'Write something', not_ready = 'Choose your character first', no_app = 'That application is not here',
+        gave_number = 'you gave your number', from_here = '{0} from here', not_in_book = 'Not in your contacts', more = 'More',
     },
     es = {
         contacts = 'Contactos', messages = 'Mensajes', back = 'Atrás', home = 'Volver al móvil', yesterday = 'Ayer',
-        my_number = 'Tu número', share = 'Dárselo a quien está cerca', add = 'Añadir', playing = 'Jugando ahora', near = 'A tu lado', no_contacts = 'Aún no hay nadie. Añade a alguien con su número, o da el tuyo a quien tengas cerca',
+        my_number = 'Tu número', share = 'Compartir aquí cerca', add = 'Añadir', playing = 'Jugando ahora', near = 'A tu lado', no_contacts = 'Aún no hay nadie. Añade a alguien con su número, o da el tuyo a quien tengas cerca',
         new_contact = 'Contacto nuevo', edit = 'Editar', name = 'Nombre', name_hint = 'Como lo vas a buscar', number = 'Número', number_hint = '555-0142', save = 'Guardar',
-        write = 'Mensaje', pay = 'Enviar dinero', remove = 'Borrar', remove_sure = 'Sí, borrar', block = 'Bloquear', block_sure = 'Sí, bloquear', unblock = 'Desbloquear',
+        write = 'Mensaje', pay = 'Enviar dinero', remove = 'Borrar contacto', remove_sure = 'Sí, borrar', block = 'Bloquear', block_sure = 'Sí, bloquear', unblock = 'Desbloquear',
         is_blocked = 'Bloqueado: lo que escriba no te llega', here_now = 'Jugando ahora',
         new_chat = 'Nuevo', write_to = 'Escribir a', use_number = 'Escribir al {0}', no_chats = 'Aún no hay mensajes. Escribe el primero', no_words = 'Di algo. Si no está, lo leerá cuando vuelva',
         text_hint = 'Mensaje', send = 'Enviar', place = 'Dónde estoy', on_map = 'Ponerlo en el mapa', a_place = 'Un sitio en el mapa', you = 'Tú: {0}',
@@ -31,5 +32,6 @@ Texts = {
         blocked = 'Bloqueado', unblocked = 'Desbloqueado', marked = 'Está en tu mapa durante cinco minutos', cleared = 'Conversación borrada',
         arrived = '{0}: {1}', bad_number = 'Ese número no existe', bad_name = 'Escribe un nombre', full = 'No caben más contactos', yourself = 'Ese es tu propio número',
         muted = 'Estás silenciado: no puedes enviar mensajes', later = 'Más despacio', empty_text = 'Escribe algo', not_ready = 'Elige antes tu personaje', no_app = 'Esa aplicación no está aquí',
+        gave_number = 'has dado tu número', from_here = 'A {0} de aquí', not_in_book = 'No está en tus contactos', more = 'Más',
     },
 }

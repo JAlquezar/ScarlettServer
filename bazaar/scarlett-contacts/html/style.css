@@ -1,31 +1,75 @@
-/* Scarlett Contacts (Apache-2.0). The sky just after the sun goes down behind the title. The rest is of the kit. */
-:root { --tint: #7d3f86; --ground: #1d152b; }
-.my { display: flex; align-items: baseline; justify-content: space-between; gap: 1vh; }
-.my small { font-size: 1.8vh; color: var(--quiet); }
-.my .big { font-size: 4.4vh; }
-.my + .buttons { margin: 1vh 0 1.2vh; }
-.here { flex: none; width: 1.2vh; height: 1.2vh; border-radius: 50%; background: #6fe0a0; }
+/* Scarlett Contacts (Apache-2.0). Two applications: the messages are of the night, and the contacts are a book, white. The rest is of the kit. */
+:root { --tint: #1a1533; --ground: #0d0a1e; --accent: #ff7aa8; --on-accent: #2c0a1c; --raised: rgb(206 196 255 / .13); --line: rgb(206 196 255 / .14); --quiet: rgb(230 224 255 / .68); --on-chosen: #1a1533; --quiet-chosen: rgb(26 21 51 / .7); --sunset: linear-gradient(165deg, #ffb06a, #ff5f97 55%, #b44fd0); }
+[data-app="contacts"] {
+  --tint: #f1f2f7; --ground: #e6e8f0; --ink: #17162a; --quiet: rgb(23 22 42 / .66); --raised: #fff; --line: rgb(23 22 42 / .12); --accent: #5b3fd6; --on-accent: #fff;
+  --alert: #c3203c; --bad: #b81c38; --good: #0f7a52; --chosen: #17162a; --on-chosen: #fff; --quiet-chosen: rgb(255 255 255 / .74);
+}
+
+/* ---- the book ---- */
+.mine-card { position: relative; margin-bottom: 1vh; padding: 1.6vh 1.8vh; border-radius: 1.8vh; background: var(--sunset); color: #2a0b22; }
+.mine-card small { display: block; font-size: 1.7vh; font-weight: 600; }
+.mine-card .press { width: 100%; margin-top: 1.2vh; background: rgb(255 255 255 / .38); }
+.mine-card .press.on { background: var(--chosen); color: var(--on-chosen); }
 .card { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.card .face { width: 11vh; height: 11vh; margin-bottom: 1.4vh; font-size: 4.6vh; line-height: 11vh; }
-.who { max-width: 100%; font-size: 3vh; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
-.state { display: flex; align-items: center; justify-content: center; gap: .9vh; margin-top: .6vh; color: var(--quiet); }
-.fixed { margin-top: 1.4vh; padding: 0 1.2vh; }
+.card .face { width: 10vh; height: 10vh; margin-bottom: 1vh; font-size: 4.2vh; line-height: 10vh; }
+.card .face.here::after { width: 2.2vh; height: 2.2vh; border-width: .5vh; margin: 0; }
+.name { max-width: 100%; font-size: 3vh; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.state { margin-top: .8vh; padding: .3vh 1.3vh; border-radius: 1.6vh; background: var(--raised); color: var(--good); font-size: 1.7vh; font-weight: 600; text-wrap: balance; }
+.state.no { color: inherit; }
+.does { display: flex; gap: .9vh; margin: 1.6vh 0 .8vh; }
+.does:empty { display: none; }
+.does .press { flex: 1 1 0; flex-direction: column; gap: .4vh; padding: 1.1vh .8vh; font-size: 1.8vh; }
+.does .press:not(.on) .glyph { color: var(--accent); }
+.fixed { margin-top: 1.4vh; padding: 0 1.4vh; }
 .fixed small { display: block; font-size: 1.6vh; color: var(--quiet); }
-.row > .time { flex: none; align-self: flex-start; padding-top: .5vh; font-size: 1.6vh; color: var(--quiet); }
-.on.row > .time { color: inherit; }
+
+/* ---- the conversations ---- */
+.view-chats .row { min-height: 7vh; }
+.view-chats .row .face { width: 5vh; height: 5vh; line-height: 5vh; font-size: 2vh; }
+.view-chats .row + .row::before { left: 7.3vh; }
+.view-chats .strip { margin-bottom: .8vh; }
+.new strong { font-weight: 700; }
+.new:not(.on) > span > small { color: var(--ink); }
+.row > .side { flex: none; align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: .4vh; padding-top: .35vh; }
+.side .dot { min-width: 2.4vh; padding: 0 .6vh; border-radius: 1.2vh; background: var(--accent); color: var(--on-accent); font-size: 1.6vh; line-height: 2.4vh; font-weight: 700; text-align: center; }
+.warn { display: flex; align-items: center; gap: 1vh; margin-bottom: 1vh; padding: .9vh 1.2vh; border-radius: var(--corner); background: var(--raised); font-size: 1.7vh; line-height: 1.25; }
 
 .view-chat { padding-top: .6vh; }
 .view-chat > :first-child:not(.empty) { margin-top: auto; }
-.said { max-width: 82%; margin-top: .5vh; padding: .8vh 1.3vh; border-radius: 1.9vh; overflow-wrap: anywhere; user-select: text; }
-.theirs { align-self: flex-start; background: rgb(255 255 255 / .14); border-bottom-left-radius: .4vh; }
-.mine.said { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: .4vh; }
-.pause { align-self: center; margin: 1.4vh 0 .4vh; font-size: 1.6vh; color: var(--quiet); }
-.gives { display: flex; flex-direction: column; gap: .3vh; min-width: 20vh; }
+.peer { display: flex; align-items: center; gap: 1.1vh; font-weight: 400; }
+.peer .face { width: 4.6vh; height: 4.6vh; line-height: 4.6vh; }
+.peer > span { min-width: 0; }
+.peer b, .peer small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-stretch: 100%; letter-spacing: 0; }
+.peer b { font-size: 2.1vh; line-height: 1.15; font-weight: 700; }
+.peer small { font-size: 1.6vh; line-height: 1.2; color: var(--quiet); }
+.said { max-width: 82%; margin-top: 1vh; padding: .8vh 1.4vh; border-radius: 1.9vh; line-height: 1.28; overflow-wrap: anywhere; user-select: text; }
+.goes-on { margin-top: .35vh; }
+.theirs { align-self: flex-start; background: var(--raised); }
+.theirs.ends { border-bottom-left-radius: .4vh; }
+/* The sun goes down along the conversation: the last ones are the pinkest. */
+.mine { align-self: flex-end; background: linear-gradient(color-mix(in oklab, #ffb06a var(--sun), #ff72a6), color-mix(in oklab, #ffb06a calc(var(--sun) * .8), #ff72a6)); color: #2c0a1c; }
+.mine.ends { border-bottom-right-radius: .4vh; }
+.pause { align-self: center; margin: 1.6vh 0 .2vh; font-size: 1.6vh; font-weight: 500; color: var(--quiet); }
+.gives { width: 26vh; padding: 1vh; }
+.gives strong, .gives small { display: block; }
+.gives strong { font-weight: 600; }
 .gives small { font-size: 1.6vh; opacity: .8; }
-.gives strong { font-size: 2.1vh; }
-.gives .press { flex: none; min-height: 4.2vh; margin-top: .6vh; }
+.gives .press { display: flex; width: 100%; min-height: 4.4vh; font-size: 1.85vh; white-space: nowrap; margin-top: 1vh; }
+.names { display: flex; align-items: center; gap: 1.1vh; }
+.names p { min-width: 0; }
+.in-book { display: flex !important; align-items: center; gap: .5vh; margin-top: .9vh; }
+.in-book .glyph { width: 1.8vh; height: 1.8vh; }
+.place { padding: 0 0 1vh; overflow: hidden; }
+.place > :not(svg) { margin-inline: 1.2vh; width: auto; }
+.place .press { width: calc(100% - 2.4vh); }
+.streets { display: block; width: 100%; height: 10vh; margin-bottom: .8vh; background: #dfe4d8; fill: none; stroke: #fff; stroke-width: 3; }
+.streets .water { fill: #8fc7dc; stroke: none; }
+.streets .wide { stroke: #f6c667; stroke-width: 4; }
+.streets .pin { fill: #e23d74; stroke: none; }
+.streets .eye { fill: #fff; stroke: none; }
+
 .quick { display: flex; gap: .7vh; margin: 0 -1.8vh .9vh; padding: 0 1.8vh; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 1.8vh; }
 .quick .press { flex: none; min-height: 4vh; padding: 0 1.4vh; border-radius: 2vh; font-weight: 500; }
-.write { display: flex; gap: .8vh; }
-.write .field { flex: 1; min-width: 0; margin: 0; padding: 1vh 1.4vh; border-radius: 2.5vh; }
-.write .press { flex: none; border-radius: 2.5vh; }
+.write { display: flex; align-items: center; gap: .8vh; }
+.write .field { flex: 1; min-width: 0; margin: 0; padding: .95vh 1.6vh; border-radius: 2.5vh; }
+.write .press { flex: none; width: 4.9vh; min-height: 4.9vh; padding: 0; border-radius: 50%; }

@@ -82,7 +82,7 @@ function Store.talk(number, other)
     if not since then return list end
     for _, message in ipairs(read('chat:' .. pair(number, other)).list or {}) do
         if message.i >= since and (message.f == number or not message.no) then
-            list[#list + 1] = { i = message.i, mine = message.f == number, x = message.x, k = message.k, t = message.t, name = message.name }
+            list[#list + 1] = { i = message.i, mine = message.f == number, x = message.x, k = message.k, t = message.t, name = message.name, p = message.p }
         end
     end
     return list

@@ -212,6 +212,8 @@ public sealed class OfficialContactsTests
         await s.State(a, "place", w => w.Map(3).Text("to").Text(carl).Text("x").Int(-5000).Text("p").Array(3).Int(1).Int(2).Int(3));
         string state = await s.State(c, "look", Chat(ana));
         Assert.Contains("k:place", state);
+        Assert.Contains("d:780", state);  // how far it is, and not where
+        Assert.DoesNotContain("p:[", state);
         string i = state.Split("{i:").Length > 1 ? state.Split("{i:")[1].Split(',', '}')[0] : "1";
         s.Order(c, "mark", w => w.Map(2).Text("number").Text(ana).Text("i").Int(long.Parse(i)));
         await c.Until(() => Events(c, "mark").Any(), "the place does not go to the map");

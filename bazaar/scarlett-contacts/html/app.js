@@ -9,37 +9,37 @@ const isBlocked = (s, number) => s.blocked.includes(number);
 // ---- contacts ----
 views.contacts = s => {
   const known = p => s.contacts.some(c => same(c, p)), near = s.people.filter(p => p.near && !known(p)), others = s.people.filter(p => !p.near && !known(p));
-  const line = p => row({ title: nameOf(p), sub: phone(p.number), face: nameOf(p), side: p.here && s.contacts.includes(p) ? make('i', 'here') : null, press: () => go('contact', { number: p.number, name: p.name }), key: 'to ' + p.number });
+  const line = p => row({ title: nameOf(p), sub: phone(p.number), face: nameOf(p), here: p.here && s.contacts.includes(p), press: () => go('contact', { number: p.number, name: p.name }), key: 'to ' + p.number });
+  // A long book has its letters, as the ones of paper.
+  const letter = p => ([...p.name.normalize('NFD')][0] ?? '#').toUpperCase();
+  const book = s.contacts.length > 7 ? s.contacts.flatMap((p, i) => [letter(p) !== letter(s.contacts[i - 1] ?? { name: '' }) && part(letter(p)), line(p)]) : s.contacts.map(line);
   return {
     title: say('contacts'),
-    action: press(say('add'), () => { forget('name', 'number'); go('edit', {}); }, { key: 'add' }),
+    action: press(say('add'), () => { forget('name', 'number'); go('edit', {}); }, { key: 'add', icon: 'plus', bare: true }),
     body: [
-      make('p', 'my', make('small', '', say('my_number')), make('strong', 'big', phone(s.number))),
-      s.messages && buttons(press(say('share'), () => order('share'), { key: 'share' })),
-      s.contacts.map(line),
+      make('div', 'mine-card', make('small', '', say('my_number')), big(phone(s.number), 5.4), s.messages && press(say('share'), () => order('share'), { key: 'share', icon: 'share' })),
+      book,
       near.length ? [part(say('near')), ...near.map(line)] : [],
       others.length ? [part(say('playing')), ...others.map(line)] : [],
-      !s.contacts.length && !s.people.length && empty(say('no_contacts')),
+      !s.contacts.length && !s.people.length && empty(say('no_contacts'), 'person'),
     ].flat(),
   };
 };
 
 views.contact = (s, about) => {
   const saved = inBook(s, about.number), who = saved ?? s.people.find(p => same(p, about)) ?? about, blocked = isBlocked(s, about.number);
+  const there = who.here ?? s.people.some(p => same(p, about));
   return {
     title: '',
     body: [
-      make('div', 'card', face(nameOf(who)), make('p', 'who', nameOf(who)), note(phone(about.number))),
-      blocked ? make('p', 'state', say('is_blocked')) : (who.here ?? s.people.some(p => same(p, about))) && make('p', 'state', make('i', 'here'), say('here_now')),
-      buttons(
-        s.messages && press(say('write'), () => go('chat', about), { main: true, key: 'write' }),
-        s.bank && press(say('pay'), () => leave('bank', { to: about.number, name: nameOf(who) }), { key: 'pay' }),
+      make('div', 'card', face(nameOf(who), there), make('p', 'name', nameOf(who)), who.name && note(phone(about.number)), (blocked || there) && make('p', blocked ? 'state no' : 'state', say(blocked ? 'is_blocked' : 'here_now'))),
+      make('div', 'does',
+        s.messages && here().view !== 'about' && press(say('write'), () => go('chat', about), { key: 'write', icon: 'chat' }),
+        s.bank && press(say('pay'), () => leave('bank', { to: about.number, name: nameOf(who) }), { key: 'pay', icon: 'cash' }),
       ),
-      buttons(
-        press(say(saved ? 'edit' : 'add_them'), () => { forget('name', 'number'); go('edit', { number: about.number, name: who.name ?? '' }); }, { key: 'edit' }),
-        press(say(blocked ? 'unblock' : 'block'), () => order('block', { number: about.number, on: !blocked }), { sure: blocked ? '' : say('block_sure'), key: 'block' }),
-        saved && press(say('remove'), () => order('remove', { number: about.number }), { sure: say('remove_sure'), key: 'remove' }),
-      ),
+      row({ title: say(saved ? 'edit' : 'add_them'), icon: saved ? 'pencil' : 'plus', press: () => { forget('name', 'number'); go('edit', { number: about.number, name: who.name ?? '' }); }, key: 'edit' }),
+      row({ title: say(blocked ? 'unblock' : 'block'), icon: 'block', press: () => order('block', { number: about.number, on: !blocked }), sure: blocked ? '' : say('block_sure'), key: 'block', bad: !blocked }),
+      saved && row({ title: say('remove'), icon: 'trash', press: () => order('remove', { number: about.number }), sure: say('remove_sure'), key: 'remove', bad: true }),
     ],
   };
 };
@@ -49,65 +49,86 @@ views.edit = (s, about) => {
   const name = field('name', { label: say('name'), hint: say('name_hint'), value: about.name ?? '', max: 32, first: true });
   return {
     title: say(about.number ? 'edit' : 'new_contact'),
-    body: [name, about.number ? make('p', 'fixed', make('small', '', say('number')), make('strong', '', phone(about.number))) : field('number', { label: say('number'), hint: say('number_hint'), max: 12, digits: true })],
-    foot: [buttons(press(say('save'), save, { main: true, off: !number || !written('name') }))],
+    body: [make('div', 'card', face(written('name') || about.name || '')), name, about.number ? make('p', 'fixed', make('small', '', say('number')), make('strong', '', phone(about.number))) : field('number', { label: say('number'), hint: say('number_hint'), max: 12, digits: true })],
+    foot: [buttons(press(say('save'), save, { main: true, icon: 'check', off: !number || !written('name') }))],
   };
 };
 
 // ---- messages ----
-const summary = c => { const text = c.kind === 'place' ? say('a_place') : c.kind === 'card' ? say('gives_number') : c.text; return c.mine ? say('you', text) : text; };
+const summary = c => { const text = c.kind === 'place' ? say('a_place') : c.kind === 'card' ? say(c.mine ? 'gave_number' : 'gives_number') : c.text; return c.mine ? say('you', text) : text; };
 
-views.chats = s => ({
-  title: say('messages'),
-  action: press(say('new_chat'), () => { forget('to'); go('write_to'); }, { key: 'new' }),
-  body: [
-    s.logged && note(say('logged')),
-    s.chats.length ? s.chats.map(c => row({ title: nameOf(c), sub: summary(c), face: nameOf(c), side: make('span', 'time', when(c.t)), dot: c.unread, press: () => go('chat', { number: c.number }), key: 'chat ' + c.number })) : empty(say('no_chats')),
-  ],
-});
+views.chats = s => {
+  // Whom to write to with one key: who is in the book, playing, and has no conversation yet that is seen at once.
+  const there = s.contacts.filter(p => p.here && !s.chats.slice(0, 4).some(c => same(c, p)));
+  const line = (c, i) => {
+    const one = row({ title: nameOf(c), sub: summary(c), face: nameOf(c), here: c.here, side: make('span', 'side', make('small', '', daysAgo(c.t) === 1 ? say('yesterday') : when(c.t)), c.unread ? make('b', 'dot', c.unread > 99 ? '99+' : c.unread) : null), press: () => go('chat', { number: c.number }), key: 'chat ' + c.number, first: i === 0 });
+    one.classList.toggle('new', c.unread > 0);
+    return one;
+  };
+  return {
+    title: say('messages'),
+    action: press(say('new_chat'), () => { forget('to'); go('write_to'); }, { key: 'new', icon: 'pencil', bare: true }),
+    body: [
+      s.logged && make('p', 'warn', glyph('shield'), make('span', '', say('logged'))),
+      there.length > 1 && strip(there.map(p => ({ name: p.name, here: true, key: 'to ' + p.number, press: () => go('chat', { number: p.number }) }))),
+      s.chats.length ? s.chats.map(line) : empty(say('no_chats'), 'chat'),
+    ].flat(),
+  };
+};
 
 views.write_to = s => {
   const number = written('to'), open = to => go('chat', { number: to });
   const others = s.people.filter(p => !s.contacts.some(c => same(c, p)));
-  const line = p => row({ title: nameOf(p), sub: phone(p.number), face: nameOf(p), press: () => open(p.number), key: 'to ' + p.number });
+  const line = p => row({ title: nameOf(p), sub: phone(p.number), face: nameOf(p), here: p.here ?? s.people.includes(p), press: () => open(p.number), key: 'to ' + p.number });
   return {
     title: say('write_to'),
     body: [
       field('to', { label: say('number'), hint: say('number_hint'), max: 12, digits: true, enter: () => number && open(number) }),
-      number && buttons(press(say('use_number', phone(number)), () => open(number), { main: true, key: 'use' })),
+      number && buttons(press(say('use_number', phone(number)), () => open(number), { main: true, key: 'use', icon: 'chat' })),
       s.contacts.length ? [part(say('contacts')), ...s.contacts.map(line)] : [],
       others.length ? [part(say(others.every(p => p.near) ? 'near' : 'playing')), ...others.map(line)] : [],
     ].flat(),
   };
 };
 
-function bubble(s, m, before) {
-  const pause = !before || m.t - before.t > 600, side = m.mine ? 'mine' : 'theirs';
-  const said = m.k === 'place' ? make('div', `said ${side} gives`, make('span', '', say('a_place')), !m.mine && press(say('on_map'), () => quietly('mark', { number: here().about.number, i: m.i }), { key: 'map ' + m.i }))
-    : m.k === 'card' ? make('div', `said ${side} gives`, make('small', '', say(m.mine ? 'my_number' : 'gives_number')), make('strong', '', m.name ?? ''), make('span', '', phone(m.mine ? s.number : here().about.number)),
-      !m.mine && (inBook(s, here().about.number) ? make('small', '', say('in_contacts')) : press(say('add_them'), () => order('keep', { number: here().about.number, name: m.name ?? phone(here().about.number) }), { key: 'add ' + m.i })))
+const far = meters => meters < 1000 ? `${Math.round(meters / 10) * 10} m` : `${new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(meters / 1000)} km`;
+// Some streets, a canal and a pin. It is not the place: that one is seen on the map of the game.
+const streets = () => drawn('svg', { viewBox: '0 0 120 52', class: 'streets', preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' },
+  drawn('path', { d: 'M-5 44C25 34 38 50 62 40S100 22 126 30V60H-5z', class: 'water' }), drawn('path', { d: 'M18-5 30 60M52-5 60 60M88-5 84 60M-5 12 126 6M-5 28 126 20' }), drawn('path', { d: 'M-5 2C40 6 70 26 126 48', class: 'wide' }),
+  drawn('path', { d: 'M60 32s-9-8.5-9-15a9 9 0 0 1 18 0c0 6.5-9 15-9 15z', class: 'pin' }), drawn('circle', { cx: 60, cy: 17, r: 3.2, class: 'eye' }));
+
+/** One message, and before it when it was, if some time went by. The ones that somebody says in a row go together. */
+function bubble(s, m, before, after, left) {
+  const newDay = !before || daysAgo(m.t) !== daysAgo(before.t), pause = newDay || m.t - before.t > 600, number = here().about.number;
+  const ends = !after || Boolean(after.mine) !== Boolean(m.mine) || after.t - m.t > 600;
+  const side = `${m.mine ? 'mine' : 'theirs'}${!pause && Boolean(before.mine) === Boolean(m.mine) ? ' goes-on' : ''}${ends ? ' ends' : ''}`;
+  const said = m.k === 'place' ? make('div', `said ${side} gives place`, streets(), make('p', '', make('strong', '', say('a_place')), typeof m.d === 'number' && make('small', '', say('from_here', far(m.d)))), !m.mine && press(say('on_map'), () => quietly('mark', { number, i: m.i }), { key: 'map ' + m.i, icon: 'pin' }))
+    : m.k === 'card' ? make('div', `said ${side} gives`, make('div', 'names', face(m.name ?? ''), make('p', '', make('strong', '', m.name ?? ''), make('small', '', phone(m.mine ? s.number : number)))),
+      !m.mine && (inBook(s, number) ? make('small', 'in-book', glyph('check'), say('in_contacts')) : press(say('add_them'), () => order('keep', { number, name: m.name ?? phone(number) }), { key: 'add ' + m.i, icon: 'plus' })))
     : make('p', `said ${side}`, m.x);
-  return [pause && make('p', 'pause', when(m.t)), said];
+  said.style.setProperty('--sun', `${Math.min(100, left * 14)}%`);
+  return [pause && make('p', 'pause', newDay ? `${dayOf(m.t)}, ${hourOf(m.t)}` : hourOf(m.t)), said];
 }
 
 views.chat = (s, about) => {
   const chat = s.chat?.number === about.number ? s.chat : null, who = inBook(s, about.number) ?? s.people.find(p => same(p, about)) ?? { number: about.number };
   const send = text => { if (text && !app.waiting) { order('send', { to: about.number, text }); write('text', ''); } };
   const text = field('text', { hint: say('text_hint'), max: s.longest, first: true, enter: () => send(written('text')) });
+  const there = chat?.here ?? who.here;
   return {
-    title: nameOf(who), atEnd: true,
-    action: press('\u22ee', () => go('about', about), { key: 'about' }),
-    body: chat ? chat.list.length ? chat.list.flatMap((m, i) => bubble(s, m, chat.list[i - 1])) : [empty(say('no_words'))] : [],
+    title: make('span', 'peer', face(nameOf(who), there), make('span', '', make('b', '', nameOf(who)), make('small', '', there ? say('here_now') : who.name ? phone(about.number) : say('not_in_book')))), atEnd: true,
+    action: press(say('more'), () => go('about', about), { key: 'about', icon: 'more', bare: true }),
+    body: chat ? chat.list.length ? chat.list.flatMap((m, i) => bubble(s, m, chat.list[i - 1], chat.list[i + 1], chat.list.length - 1 - i)) : [empty(say('no_words'), 'chat')] : [],
     foot: [
-      !written('text') && make('div', 'quick', ...[1, 2, 3, 4].map(i => press(say('quick' + i), () => send(say('quick' + i)), { key: 'quick' + i })), s.places && press(say('place'), () => order('place', { to: about.number }), { key: 'place' })),
-      make('div', 'write', text, written('text') ? press(say('send'), () => send(written('text')), { main: true, key: 'send' }) : null),
+      !written('text') && make('div', 'quick', ...[1, 2, 3, 4].map(i => press(say('quick' + i), () => send(say('quick' + i)), { key: 'quick' + i }))),
+      make('div', 'write', s.places && !written('text') && press(say('place'), () => order('place', { to: about.number }), { key: 'place', icon: 'pin', bare: true }), text, written('text') ? press(say('send'), () => send(written('text')), { main: true, key: 'send', icon: 'arrow', bare: true }) : null),
     ],
   };
 };
 
 views.about = (s, about) => {
   const v = views.contact(s, about);
-  v.body.push(buttons(press(say('clear'), () => order('clear', { number: about.number }), { sure: say('clear_sure'), key: 'clear' })));
+  v.body.push(row({ title: say('clear'), icon: 'erase', press: () => order('clear', { number: about.number }), sure: say('clear_sure'), key: 'clear', bad: true }));
   return v;
 };
 
@@ -127,6 +148,6 @@ begin = (id, about) => {
 happened = m => {
   if (!m.good) return;
   if (m.key === 'saved' && here().view === 'edit') { trail.pop(); moved(); }
-  if (m.key === 'removed' && here().view === 'contact') trail.pop();
+  if (m.key === 'removed' && here().view === 'contact' && trail.length > 1) trail.pop();
   if (m.key === 'cleared') { trail = trail.slice(0, 1); moved(); }
 };

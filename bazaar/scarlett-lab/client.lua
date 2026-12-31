@@ -214,5 +214,3 @@ end)
 RegisterNetEvent('scarlett-lab:answered', function(id, result, words) print(('%s: %s %s'):format(id, result, words)) end)
 
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then stop() end end)
-
-TriggerEvent('chat:addSuggestion', '/lab', text('help'))

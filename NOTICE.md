@@ -204,3 +204,9 @@ The new look of the phone, and the loading screen (v2.17.0):
   public documentation of VISE (`letilav0/VISE`, `docs/ui`, MIT). No image, font or file of the game or of VISE is included.
 - `scarlett-loadscreen` is original Apache-2.0 work. `vimp-loadscreen` (VI-MP, GPL-3.0) was read to know what a loading screen offers to the
   owner of a server: title, text, pictures, tips and links. No code, text or picture of it is included.
+
+The chat with a page (v2.18.0):
+- `BaseResources/chat` is original Apache-2.0 work. `system-resources/chat` of `citizenfx/fivem` (source-available) and the resource `chat` of VI-MP
+  (GPL-3.0) were read for the names of their events and for what players expect: the arrows for what was sent before, PageUp and PageDown, and
+  three ways of being seen. How Tab and the arrows choose is the one of our own console. No code, text or style of them is included.
+- `html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).

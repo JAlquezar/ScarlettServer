@@ -143,6 +143,47 @@ end
 local MORE = 'scarlett-phone:more'
 local placed = {}  -- the icons that it has of ours
 
+-- Its own icons, as they were read in the game, build 1.0.2.1: these names, or their numbers, are the ones of 'hide', 'lock' and 'replaces'.
+local ICONS = {
+    settings = 0xA4FEB6F7, social = 0xC55F9698, houses = 0x67158214, weather = 0x5E18DE2B, news = 0x6EAF6B7D, snapmatic = 0x590C3B27, gallery = 0x1A7E17BC,
+    fitness = 0x00945AD8, bank = 0x0C727881, camera = 0x25584DB6, contacts = 0xDAAF4950, taxi = 0xC703DB5F, scooter = 0xBB08193C, messages = 0xDE4C1007,
+}
+-- A name, a number or a list of them, as a list of numbers.
+local function iconsOf(which, owner)
+    local all = {}
+    for _, one in ipairs(type(which) == 'table' and which or { which }) do
+        local id = ICONS[one] or math.tointeger(tonumber(one))
+        if id then all[#all + 1] = id else print(("%s: '%s' is not an icon of the phone of the game"):format(owner, one)) end
+    end
+    return all
+end
+local hidden = iconsOf(game.hide, 'config.lua')
+local gone, many = {}, 0  -- the ones that nobody wants there now
+-- The ones that were not there the last time that the game counted the room. One that comes back does it the next time that the phone is out.
+local absent
+local function size(set) local n = 0 for _ in pairs(set) do n = n + 1 end return n end
+
+-- The ones of config.lua, and the ones that an application of ours replaces while it is there. 'setr scarlett_phone_game all' in the server
+-- brings them all back.
+local function hide()
+    if not ScarlettPhoneHide or game.icons == false then return end
+    local want, all = {}, 0
+    if GetConvar('scarlett_phone_game', '') ~= 'all' then
+        for _, id in ipairs(hidden) do want[id] = true end
+        for _, app in ipairs(apps) do for _, id in ipairs(app.replaces) do want[id] = true end end
+    end
+    for id in pairs(gone) do if not want[id] then ScarlettPhoneHide(id, false) end end
+    for id in pairs(want) do
+        all = all + 1
+        if not gone[id] then ScarlettPhoneHide(id, true) end
+    end
+    gone, many = want, all
+    local _, out = ScarlettPhoneState()
+    if not out then return end
+    absent = absent or {}
+    for id in pairs(gone) do absent[id] = true end
+end
+
 -- The drawings of the applications of the game, for the icons of html/app.js that go with them. The rest have the one of its settings.
 -- They were read in the game, build 1.0.2.1: a picture of a resource cannot be there yet.
 local DRAWINGS = {
@@ -173,7 +214,8 @@ local function place()
     if game.icons == false or not ScarlettPhoneAdd then return end
     local _, out, room = ScarlettPhoneState()
     if out then return end  -- the player has it in the hand: when it is put away
-    room = room or 2 + #(game.hide or {})  -- until it has been out once
+    -- Until it has been out once there are two. The ones that went since then left theirs.
+    room = room and math.max(1, room + many - (absent and size(absent) or many)) or 2 + many
     local want = {}
     -- With none yet, the icon is there too: it opens the phone of the screen, that says where they come from.
     if #apps > room or #apps == 0 then want[1] = { id = MORE, label = words.apps } end
@@ -189,7 +231,11 @@ local function place()
 end
 
 AddEventHandler('scarlett:gamePhone', function(out)
-    if out then return end
+    if out then
+        absent = {}
+        for id in pairs(gone) do absent[id] = true end
+        return
+    end
     if inGame then close() end  -- it was put away with a page in it
     place()
 end)
@@ -210,8 +256,9 @@ AddEventHandler('scarlett-phone:touched', function(id)
 end)
 
 if ScarlettPhoneAdd and game.icons ~= false then
-    for _, id in ipairs(game.hide or {}) do ScarlettPhoneHide(id, true) end
-    for _, id in ipairs(game.lock or {}) do ScarlettPhoneLock(id, true) end
+    for _, id in ipairs(iconsOf(game.lock, 'config.lua')) do ScarlettPhoneLock(id, true) end
+    hide()
+    AddConvarChangeListener('scarlett_phone_game', function() hide() place() end)
 end
 
 -- ---- the icons ----
@@ -235,8 +282,9 @@ local function add(app, owner)
     table.insert(apps, at and before.order == order and at or last + 1, {
         id = app.id, label = app.label, icon = text(app.icon) or 'square', color = text(app.color) or '#5B6770',
         bar = text(app.bar) or '#20262B', picture = app.picture or DRAWINGS[app.icon], event = app.event, command = app.command, owner = owner,
-        order = order, keys = app.keys == true, dot = before and before.dot or 0,
+        order = order, keys = app.keys == true, dot = before and before.dot or 0, replaces = iconsOf(app.replaces, owner),
     })
+    hide()
     if owner ~= GetCurrentResourceName() then dropShortcuts(owner) end
     place()
     if shown then paint() end
@@ -248,6 +296,7 @@ local function remove(id)
     if not at then return end
     table.remove(apps, at)
     if ScarlettPhoneRemove then ScarlettPhoneRemove(id) end  -- now, also if it is in the hand
+    hide()
     place()
     if inside == id then home() elseif shown then paint() end
 end
@@ -315,6 +364,7 @@ RegisterCommand(command, function()
     told = true
     TriggerEvent('chat:addMessage', { args = { words.there } })
 end, false)
+TriggerEvent('chat:addSuggestion', '/' .. command, words.key)
 RegisterKeyMapping(command, words.key, 'keyboard', other and 'F6' or Config.key)
 
 shortcuts()

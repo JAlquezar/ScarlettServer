@@ -1,0 +1,19 @@
+-- {0} and {1} are numbers, names or lists.
+Texts = {
+    en = {
+        write = 'Write a message, or / for an order', complete = 'Complete', choose = 'Choose', use = 'Use it', send = 'Send', close = 'Close', older = 'Older', before = 'What you sent before', page_up = 'PgUp', enter = 'Enter',
+        new_one = '1 new message', new_many = '{0} new messages', far = '{0} m',
+        number = 'It has to be a number', between = 'From {0} to {1}', least = '{0} or more', most = 'Up to {0}', one_of = 'One of these: {0}', nobody = 'Nobody with that name is here',
+        chat = 'How you see the chat', style = 'Over the game, or inside a window', time = 'Seconds that a message stays on the screen', size = 'The size of the letters', show = 'When it is seen: auto, always or never (only when you open it)', reset = 'As it was at first',
+        seconds = 'seconds', now = 'style {0}, time {1}, size {2}, show {3}. To change it: /chat window, /chat transparent, /chat time 30, /chat large, /chat always', cannot = 'You can write: {0}',
+        keys = 'The keys of this server', bind = 'Changes a key: /bind phone F6', order = 'order', key = 'key', disconnect = 'Leaves the server', discord = 'Whether your Discord shows this server',
+    },
+    es = {
+        write = 'Escribe un mensaje, o / para una orden', complete = 'Completar', choose = 'Elegir', use = 'Usar', send = 'Enviar', close = 'Cerrar', older = 'Más antiguos', before = 'Lo que enviaste antes', page_up = 'RePág', enter = 'Intro',
+        new_one = '1 mensaje nuevo', new_many = '{0} mensajes nuevos', far = 'a {0} m',
+        number = 'Tiene que ser un número', between = 'De {0} a {1}', least = '{0} o más', most = 'Hasta {0}', one_of = 'Uno de estos: {0}', nobody = 'No hay nadie con ese nombre',
+        chat = 'Cómo ves el chat', style = 'Sobre el juego, o dentro de un recuadro', time = 'Segundos que se queda un mensaje en pantalla', size = 'El tamaño de la letra', show = 'Cuándo se ve: auto, always (siempre) o never (solo al abrirlo)', reset = 'Como estaba al principio',
+        seconds = 'segundos', now = 'style {0}, time {1}, size {2}, show {3}. Para cambiarlo: /chat window, /chat transparent, /chat time 30, /chat large, /chat always', cannot = 'Puedes escribir: {0}',
+        keys = 'Las teclas de este servidor', bind = 'Cambia una tecla: /bind phone F6', order = 'orden', key = 'tecla', disconnect = 'Sale del servidor', discord = 'Si tu Discord muestra este servidor',
+    },
+}

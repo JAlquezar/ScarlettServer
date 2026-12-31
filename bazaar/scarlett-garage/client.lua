@@ -46,5 +46,3 @@ CreateThread(function()
 end)
 
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then unmark() end end)
-
-TriggerEvent('chat:addSuggestion', '/garage', text('help'))

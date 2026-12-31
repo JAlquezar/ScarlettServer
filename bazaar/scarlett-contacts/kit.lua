@@ -1,9 +1,10 @@
 -- The kit of the applications of Scarlett Phone (Apache-2.0). Copy kit.lua, kit_server.lua, html/kit.js, html/kit.css and html/kit.woff2 to your resource: they need nothing else.
 -- This is the side of the player: the icon, when the page opens and closes, and what goes between the page and the server.
 --
---   PhoneApp({ id, label, icon, color, bar, order, mouse, words, language, data, opened, closed })
+--   PhoneApp({ id, label, icon, color, bar, order, mouse, replaces, words, language, data, opened, closed })
 --       bar                 what is behind the clock: the same colour as --tint in your style.css
 --       mouse               true if your page needs a cursor. Without it, it is used with the arrows while the player walks
+--       replaces            the icon of the game that yours takes the place of, as 'bank': it is not there while yours is. See config.lua of scarlett-phone
 --       words, language      what the page writes with say('...')
 --       data()               something more for the page each time that it opens. It can be missing
 --       opened(), closed()   if you want to know. They can be missing
@@ -56,7 +57,7 @@ local function show(app, place, about)
 end
 
 local function addIcon(app)
-    phone('AddApp', { id = app.id, label = app.label, icon = app.icon, color = app.color, bar = app.bar, picture = app.picture, order = app.order, keys = not app.mouse, event = ME .. ':phone:' .. app.id })
+    phone('AddApp', { id = app.id, label = app.label, icon = app.icon, color = app.color, bar = app.bar, picture = app.picture, order = app.order, replaces = app.replaces, keys = not app.mouse, event = ME .. ':phone:' .. app.id })
     if app.dot then phone('Dot', app.id, app.dot) end
 end
 

@@ -776,6 +776,7 @@ GetRainLevel
 GetRatioOfClosestPointOnLine
 GetRaycastResult
 GetRealWorldTime
+GetRegisteredCommands
 GetRelationshipBetweenPeds
 GetRenderTargetHashOfEntity
 GetRenderedCharacterHeight

@@ -121,8 +121,6 @@ end)
 
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then unmark() end end)
 
-TriggerEvent('chat:addSuggestion', '/race', text('help'))
-
 -- The page, in the phone. Everything that it does is one of the orders of the chat.
 if Config.phone ~= false then
     local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language

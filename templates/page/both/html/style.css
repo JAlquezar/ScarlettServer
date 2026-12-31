@@ -1,0 +1,23 @@
+/* What is not painted is the game: the body stays transparent. Everything is measured in vh, and it looks the same at 1080p and at 4K. */
+:root { --case: #24434c; --edge: #3b6470; --ink: #eef5f4; --quiet: #b4cbcf; --drum: #0c1719; --lever: #ffcf3f; --on-lever: #1b2a2e; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; display: grid; place-items: center end; padding-right: 6vh; background: transparent; color: var(--ink); font: 2vh/1.35 Bahnschrift, "Segoe UI", sans-serif; user-select: none; }
+
+#panel { width: 38vh; padding: 2.4vh; display: grid; gap: 1.2vh; border-radius: 2.4vh; background: var(--case); box-shadow: inset 0 0 0 .25vh var(--edge); }
+h1 { font-size: 2.4vh; font-weight: 600; }
+
+/* The number, as in a counter of the ones that are pressed with the thumb: each digit has its drum. */
+#total { display: flex; gap: .5vh; }
+#total span { flex: 1; padding: 1vh 0; border-radius: .6vh; background: linear-gradient(#000, var(--drum) 35% 65%, #000); font-size: 7vh; line-height: 1; font-weight: 600; font-stretch: 75%; text-align: center; font-variant-numeric: tabular-nums; }
+#total .empty { color: #45585c; }
+#total .turned { animation: turn .18s ease-out; }
+@keyframes turn { from { transform: translateY(-1.2vh); opacity: .3; } }
+
+#last { min-height: 2.7vh; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button { min-height: 5vh; border: 0; border-radius: 1vh; background: none; color: var(--quiet); font: inherit; font-weight: 600; cursor: pointer; }
+button:hover { color: var(--ink); }
+button.main { min-height: 6.4vh; background: var(--lever); color: var(--on-lever); font-size: 2.3vh; }
+button.main:active { transform: translateY(.3vh); }
+:focus-visible { outline: .3vh solid var(--ink); outline-offset: .3vh; }
+@media (prefers-reduced-motion: reduce) { #total .turned { animation: none; } }

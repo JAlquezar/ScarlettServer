@@ -158,7 +158,8 @@ public sealed partial class BotSimulatorService : IDisposable
             _workers[botId] = worker;
         }
 
-        _ = Task.Run(() => RunWorkerLoopAsync(worker, apiHost, config.RelayPort, worker.Cts.Token), worker.Cts.Token);
+        CancellationToken stop = worker.Cts.Token;  // now: the source may be gone when the loop begins
+        _ = Task.Run(() => RunWorkerAsync(worker, apiHost, config.RelayPort, stop), stop);
         return ToInfo(worker);
     }
 
@@ -263,6 +264,33 @@ public sealed partial class BotSimulatorService : IDisposable
         w.ActiveSeat,
         w.ActiveVehNetId);
 
+    /// <summary>The whole life of a bot. What fails before its first packet is said, once, and it begins again.</summary>
+    private async Task RunWorkerAsync(BotWorker w, ServerApiHost apiHost, int relayPort, CancellationToken ct)
+    {
+        string said = "";
+        while (!ct.IsCancellationRequested)
+        {
+            try { await RunWorkerLoopAsync(w, apiHost, relayPort, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                if (said != ex.Message) apiHost.EmitLog("WARN", "bot", $"Bot '{w.Name}' could not begin, it tries again: {ex.Message}");
+                said = ex.Message;
+            }
+            try { await Task.Delay(250, ct); } catch (OperationCanceledException) { break; }
+        }
+
+        // Another one may have its name by now: then the session and the place in the world are of that one.
+        lock (_spawnGate)
+        {
+            if (!_workers.TryGetValue(w.BotId, out BotWorker? now) || ReferenceEquals(now, w))
+            {
+                apiHost.UnregisterInternalSession(w.BotId);
+                apiHost.WorldSync.RemoveEntity(w.BotId);
+            }
+        }
+        apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' detenido.");
+    }
+
     private async Task RunWorkerLoopAsync(BotWorker w, ServerApiHost apiHost, int relayPort, CancellationToken ct)
     {
         (byte[] seed, byte[] pub) = Snet2Ed25519.GenerateKeyPair();
@@ -307,10 +335,6 @@ public sealed partial class BotSimulatorService : IDisposable
                 try { await Task.Delay(250, ct); } catch (OperationCanceledException) { break; }
             }
         }
-
-        apiHost.UnregisterInternalSession(w.BotId);
-        apiHost.WorldSync.RemoveEntity(w.BotId);
-        apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' detenido.");
     }
 
     public void Dispose() => Stop();

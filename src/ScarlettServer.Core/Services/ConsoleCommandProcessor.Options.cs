@@ -124,6 +124,11 @@ public static partial class ConsoleCommandProcessor
                 else Report($"{arg} -> {apiHost.SettingShown(arg) ?? "without a value"}{(value.Length > 0 ? ". To keep it after closing the server, write it in server.cfg" : "")}");
                 return true;
 
+            case "js":
+                if (arg.Length > 0 && config.JavaScript != IsOn(arg)) { Change(() => config.JavaScript = IsOn(arg)); apiHost.RestartForJavaScript(); }
+                Report($"JavaScript in the resources -> {(config.JavaScript ? "ON" : "OFF")}");
+                return true;
+
             case "frameworks":
                 if (arg.Length > 0) Change(() => apiHost.SetFrameworks(IsOn(arg)));
                 Report($"Frameworks -> {(config.Frameworks ? "ON" : "OFF")}{(apiHost.FrameworksRunning is { Count: > 0 } running ? $", running: {string.Join(", ", running)}" : "")}");

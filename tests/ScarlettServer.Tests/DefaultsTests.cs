@@ -202,6 +202,25 @@ public sealed class DefaultsTests : IDisposable
     }
 
     [Fact]
+    public async Task JavaScriptAndLua_InOneResource_InTheOrderOfTheManifest_AndToTheClientsToo()
+    {
+        await using UdpTestServer srv = Open(
+            ("mix/fxmanifest.lua", "server_scripts { '1.js', '2.lua', '3.js' }\nclient_scripts { 'c.js', 'c.lua', 'c.ts' }\nserver_exports { 'InJs', 'InLua', 'Nowhere' }"),
+            ("mix/1.js", "console.log('one'); function InJs(n) { return 'js ' + n; }"),
+            ("mix/2.lua", "print('two') function InLua(n) return 'lua ' .. n end"),
+            ("mix/3.js", "console.log('three'); RegisterCommand('jscmd', (from, args, raw) => console.log('command', from, args.join('+'), raw)); setTimeout(() => console.log(exports.mix.InLua(1), exports.mix.InJs(2)), 1);"),
+            ("mix/c.js", "console.log('client')"), ("mix/c.lua", "print('client')"), ("mix/c.ts", "let a: number;"));
+        await Say("lua 1 js 2");
+        string all = All();
+        Assert.True(all.IndexOf("] one", StringComparison.Ordinal) < all.IndexOf("] two", StringComparison.Ordinal) && all.IndexOf("] two", StringComparison.Ordinal) < all.IndexOf("] three", StringComparison.Ordinal), all);
+        Assert.True(ConsoleCommandProcessor.TryExecute("/jscmd a b", srv.Host, srv.Config));
+        await Say("command 0 a+b jscmd a b");
+        Assert.Contains("c.ts: only Lua and JavaScript run on the client", All());
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "Ana");
+        await c.Until(() => c.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "mix"), "the client was not told");
+    }
+
+    [Fact]
     public async Task JavaScript_ThatNeverEnds_OrFails_DoesNotStopTheOthers()
     {
         await using UdpTestServer srv = Open(

@@ -1,0 +1,4 @@
+/* The colours of this application. What each one is for is written in kit.css. */
+:root { --ground: #2e2a3b; --raised: #3f3a50; --line: #554e6a; --ink: #f3f0f7; --quiet: #bdb5cc; --accent: #ffd7a0; --on-accent: #2e2a3b; }
+.view-note .words { margin-top: 1vh; font-size: 2.4vh; line-height: 1.4; overflow-wrap: anywhere; user-select: text; }
+.view-note .words + .note { margin-top: 1.2vh; }

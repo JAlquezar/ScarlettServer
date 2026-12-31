@@ -43,7 +43,6 @@ public sealed partial class ScriptWorld
                 Running? target = Find(a.ReadString());
                 string export = a.ReadString();
                 byte[] passed = a.ReadBytes().ToArray();
-                if (target?.Js is not null && As(vm, passed, p => ExportOfJs(target, export, p)) is { } answer) return answer;
                 return Forward(vm, target, VmEntry.Export, new MpWriter().Array(3).Text(export).TextBytes(passed));
             case HostCall.CallRef:
                 Running? owner = Find((uint)a.ReadInt());
@@ -89,13 +88,12 @@ public sealed partial class ScriptWorld
     private bool Deliver(string name, byte[] args, int? player, bool net)
     {
         _cancelled.Push(false);
-        DeliverToLua(name, args, player, net);
-        DeliverToJs(name, args, player?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", net);
+        DeliverToAll(name, args, player, net);
         _lastCancelled = _cancelled.Pop();
         return !_lastCancelled;
     }
 
-    private void DeliverToLua(string name, byte[] args, int? player, bool net)
+    private void DeliverToAll(string name, byte[] args, int? player, bool net)
     {
         if (!_listeners.TryGetValue(name, out HashSet<uint>? who)) return;
         var entry = new MpWriter().Array(4).Text(name);

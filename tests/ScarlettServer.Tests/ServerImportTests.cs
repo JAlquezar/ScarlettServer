@@ -48,6 +48,9 @@ public sealed class ServerImportTests : IDisposable
         Put("resources/off/fxmanifest.lua", "server_script 'gone.lua'");
         Put("resources/node/fxmanifest.lua", "server_script 'index.js'");
         Put("resources/node/index.js", "const fs = require('fs'); const x = require('./own'); import y from 'node:path';");
+        Put("resources/web/fxmanifest.lua", "client_script 'c.js'\nserver_script 's.js'");
+        Put("resources/web/c.js", "// NoOne(1)\nconst Mine = (a) => a, { Other } = {}; class Box {}\nconst re = /[/\"]Nobody(/, s = `Nobody(${1})`, half = 4 / 2;\nnew Box(); Mine(1); Other(); x.Method(); T(1); Number('3'); setTick(() => { DrawRect(0, 0, 1, 1); });\nif (typeof MaybeThis === 'function') MaybeThis();\nSetVehicleTuningPart(1); NoSuchThing(2);");
+        Put("resources/web/s.js", "GetPlayerPing(source); emitNet('a', -1);");
         Put("resources/friend/fxmanifest.lua", "dependency 'node'\nserver_script 'a.lua'");
         Put("resources/friend/a.lua", "print(1)");
         Put("resources/locked/fxmanifest.lua", "server_script 'a.lua'");
@@ -71,6 +74,9 @@ public sealed class ServerImportTests : IDisposable
         Assert.Null(Note(r["framework"], "function", "GetPlayerPing"));
         Assert.Equal((ImportVerdict.Partly, false), (r["off"].Verdict, r["off"].Started));
         Assert.Equal("fs, path", Note(r["node"], "node")!.Args[0]);
+        Assert.Equal(ImportVerdict.Partly, r["web"].Verdict);
+        Assert.Equal(["MaybeThis", "NoSuchThing", "SetVehicleTuningPart"], r["web"].Notes.Select(n => n.Args[0]).Order());
+        Assert.NotNull(Note(r["web"], "functionAsked", "MaybeThis"));
         Assert.Equal(ImportVerdict.No, r["friend"].Verdict);
         Assert.NotNull(Note(r["friend"], "needsBroken", "node"));
         Assert.NotNull(Note(r["locked"], "locked"));

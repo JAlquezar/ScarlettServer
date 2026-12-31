@@ -180,6 +180,8 @@ local function answer(fn, args, ticket)
     return WAITING
 end
 
+core.answer = answer
+
 local exported = {}
 entry[2] = function(name, args, ticket)
     local fn = exported[name]
@@ -429,7 +431,7 @@ end
 
 -- ---------------------------------------------------------------- everything else comes from the host
 
-local missing = {}
+local missing, theirs = {}, {}
 setmetatable(G, {
     __metatable = false,
     __index = function(_, name)
@@ -437,10 +439,20 @@ setmetatable(G, {
         local number = host(FIND, name)
         if not number then missing[name] = true; return nil end
         local fn = function(...) return host(INVOKE, number, ...) end
+        theirs[name] = true
         rawset(G, name, fn)
         return fn
     end,
 })
+
+-- What is written here, for the JavaScript of the same resource. Without arguments it only says whether it is there. What the host has and
+-- what the scripts write are not: JavaScript asks the host itself.
+entry[100] = function(name, args, ticket)
+    local fn = not theirs[name] and G.rawget(G, name)
+    if type(fn) ~= "function" or core.info(fn, "S").source ~= "=scarlett" then return 0 end
+    if not args then return 1 end
+    return core.answer(fn, args, ticket)
+end
 
 -- By its hash. FiveM needs to be told what comes back and where the game may write; here the table of functions knows it, so those
 -- marks are taken away and only the arguments go.

@@ -29,6 +29,8 @@
     <EmbeddedResource Include="BaseResources\**\*" LogicalName="base/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The scripts of Scarlett: for the servers that brought them from the bazaar, and the phone for all. See OfficialResources and BaseResources. -->
     <EmbeddedResource Include="..\..\bazaar\*\**\*" LogicalName="official/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- What /resource new makes. See ResourceTemplates. -->
+    <EmbeddedResource Include="..\..\templates\**\*" LogicalName="templates/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

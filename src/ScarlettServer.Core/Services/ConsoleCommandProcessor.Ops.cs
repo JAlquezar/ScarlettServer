@@ -117,9 +117,10 @@ public static partial class ConsoleCommandProcessor
                     apiHost.EmitLog(ok ? "ADMIN" : "WARN", "cmd", ok ? $"Stopped resource '{arg2.Trim()}'" : $"Unknown resource '{arg2.Trim()}'");
                     onUiRefresh?.Invoke();
                 }
+                else if (arg1.Equals("new", StringComparison.OrdinalIgnoreCase)) NewResource(arg2, apiHost, onUiRefresh);
                 else
                 {
-                    apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|stop <id>>");
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|stop <id>|new <empty|page|phone> <name> [js]>");
                 }
                 return true;
 

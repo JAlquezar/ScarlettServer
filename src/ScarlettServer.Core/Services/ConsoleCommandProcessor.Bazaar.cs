@@ -5,6 +5,28 @@ namespace ScarlettServer.Services;
 /// <summary>/bazaar, for the servers without a window. It asks the hub, so its answers come a moment later.</summary>
 public static partial class ConsoleCommandProcessor
 {
+    /// <summary>/resource new empty|page|phone name [js]</summary>
+    private static void NewResource(string about, ServerApiHost apiHost, Action? onUiRefresh)
+    {
+        string[] words = about.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length is not (2 or 3) || (words.Length == 3 && words[2].ToLowerInvariant() is not ("js" or "lua")))
+        {
+            apiHost.EmitLog("WARN", "cmd", "Usage: /resource new <empty|page|phone> <name> [js]");
+            return;
+        }
+        string kind = words[0].ToLowerInvariant(), name = words[1];
+        if (Resources.ResourceTemplates.Create(apiHost.Resources.DirectoryPath, kind, name, words.Length == 3 && words[2].Equals("js", StringComparison.OrdinalIgnoreCase)) is { } why)
+        {
+            apiHost.EmitLog("WARN", "cmd", why);
+            return;
+        }
+        apiHost.Resources.ScanAndReload();
+        apiHost.SetResourceWanted(name, true);
+        apiHost.Logs.WriteAudit("Console", "resource new", name, kind);
+        apiHost.EmitLog("ADMIN", "cmd", $"Made {Path.Combine(apiHost.Resources.DirectoryPath, name)}. {(kind == "phone" ? "It has an icon in the phone" : $"Write /{name} in the game")}. When a file is saved, it starts again by itself");
+        onUiRefresh?.Invoke();
+    }
+
     private static void Bazaar(string what, string value, ServerApiHost host, Action? onUiRefresh)
     {
         BazaarAction? action = what.ToLowerInvariant() switch { "install" => BazaarAction.Install, "update" => BazaarAction.Update, "remove" => BazaarAction.Remove, _ => null };

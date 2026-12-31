@@ -4,7 +4,8 @@
 #ifndef SCARLETT_SCRIPT_EXPORTS
 #define SCARLETT_SCRIPT_EXPORTS
 #endif
-#include "scarlett_vm_internal.h"
+#include "resource_clock.h"
+#include "resource_js.h"
 #include "resource_values.h"
 #include "resource_tables.h"
 #include "resource_compat.h"
@@ -21,49 +22,15 @@ extern "C" {
 #include <memory>
 #include <unordered_map>
 
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
-#include <time.h>
-#endif
-
 using namespace scarlett;
 using values::Bytes;
 
 namespace
 {
 constexpr int kHookEvery = 250;
-// In a game, a stretch may last this many times its limit if the thread was not working all that time. In the server never: everybody waits for it.
-constexpr uint64_t kBusyClient = 4, kBusyServer = 1;
-constexpr int kMaxNested = 12;           // calls from one resource to another, and back
-constexpr size_t kMaxFunctions = 8192;   // given to other resources and still alive
-constexpr uint64_t kFunctionGraceMs = 30000;
 constexpr lua_Integer kMaxSpan = 1 << 22;  // elements that one library call may walk through
 constexpr lua_Integer kMaxSort = 1 << 18;
 const char kParkMark = 0, kProxies = 0, kFunctions = 0;
-
-thread_local uint64_t g_elsewhereUs = 0;  // spent by other machines, called from the one that is running
-thread_local int g_nested = 0;
-
-/// What this thread has worked. While other programs have the processor it does not advance.
-uint64_t WorkedUs()
-{
-#ifdef _WIN32
-    FILETIME made{}, ended{}, kernel{}, user{};
-    if (!GetThreadTimes(GetCurrentThread(), &made, &ended, &kernel, &user)) return ScarlettSteadyUs();
-    const auto whole = [](const FILETIME& t) { return (uint64_t(t.dwHighDateTime) << 32 | t.dwLowDateTime) / 10; };
-    return whole(kernel) + whole(user);
-#else
-    timespec t{};
-    return clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) == 0 ? uint64_t(t.tv_sec) * 1000000 + uint64_t(t.tv_nsec) / 1000 : ScarlettSteadyUs();
-#endif
-}
 
 struct Thread
 {
@@ -79,7 +46,7 @@ struct Given { int anchor = LUA_NOREF; int32_t held = 0; uint64_t touched = 0; }
 class Machine final : public values::FunctionBridge
 {
 public:
-    Machine(const char* name, const ScarlettResourceSetup& setup) : name_(name ? name : ""), setup_(setup) {}
+    Machine(const char* name, const ScarlettResourceSetup& setup) : name_(name ? name : ""), setup_(setup), clock_(setup.is_server != 0) {}
     ~Machine() override { if (L_) { closing_ = true; lua_close(L_); } }
 
     bool Open(char* err, uint32_t cap)
@@ -158,6 +125,8 @@ public:
         out = stats_;
         out.threads = uint32_t(threads_.size());
         out.functions = uint32_t(given_.size());
+        out.cpu_us = clock_.usedUs;
+        out.cuts = clock_.cuts;
     }
 
     static Machine* Of(lua_State* s) { return *static_cast<Machine**>(lua_getextraspace(s)); }
@@ -169,53 +138,18 @@ public:
         steps_ += steps;
         if (steps_ < 1u << 16) return;
         steps_ = 0;
-        if (killing_ || Late()) Cut(s);
-    }
-
-    /// Whether this stretch has had its time. A computer that is busy with something else, as when the game loads, is not a slow script:
-    /// what counts is what the thread worked, up to a limit that nobody passes.
-    bool Late()
-    {
-        const uint64_t now = ScarlettSteadyUs();
-        if (now <= deadline_) return false;
-        if (now > lastDeadline_) return true;
-        const uint64_t all = WorkedUs() - workedBefore_, worked = all > lentUs_ ? all - lentUs_ : 0;
-        if (worked >= limitUs_) return true;
-        deadline_ = now + (std::max)(limitUs_ - worked, uint64_t(2000));
-        return false;
+        if (clock_.killing || clock_.Late()) Cut(s);
     }
 
 private:
     struct LoadCall { const char* file; const char* code; uint32_t len; };
     struct EntryCall { uint32_t entry; const uint8_t* args; uint32_t len; ScarlettReplyFn reply; void* ctx; };
 
-    /// One stretch of script. The limit starts again with each one, but not when a machine is entered while it is already running.
-    struct Slice
+    struct Slice : Stretch
     {
-        Slice(Machine& m, uint32_t ms) : m_(m), outer_(m.depth_++ == 0), started_(ScarlettSteadyUs()), elsewhere_(g_elsewhereUs), scratch_(m.scratchUsed_)
-        {
-            ++g_nested;
-            if (!outer_) return;
-            m.limitUs_ = uint64_t(ms) * 1000;
-            m.deadline_ = started_ + m.limitUs_;
-            m.lastDeadline_ = started_ + m.limitUs_ * (m.setup_.is_server ? kBusyServer : kBusyClient);
-            m.workedBefore_ = WorkedUs();
-            m.lentUs_ = 0;
-            m.killing_ = false;
-            m.steps_ = 0;
-        }
-        ~Slice()
-        {
-            const uint64_t all = ScarlettSteadyUs() - started_;
-            const uint64_t inside = g_elsewhereUs - elsewhere_;
-            --g_nested;
-            m_.scratchUsed_ = scratch_;
-            if (--m_.depth_ == 0) { m_.stats_.cpu_us += all > inside ? all - inside : 0; m_.killing_ = false; }
-            g_elsewhereUs = elsewhere_ + all;
-        }
+        Slice(Machine& m, uint32_t ms) : Stretch(m.clock_, ms), m_(m), scratch_(m.scratchUsed_) { if (Outer()) m.steps_ = 0; }
+        ~Slice() { m_.scratchUsed_ = scratch_; }
         Machine& m_;
-        bool outer_;
-        uint64_t started_, elsewhere_;
         size_t scratch_;
     };
 
@@ -226,9 +160,9 @@ private:
         if (nsize == 0) { m->stats_.memory_bytes -= old; std::free(ptr); return nullptr; }
         if (nsize > old && m->stats_.memory_bytes + (nsize - old) > m->setup_.max_memory_bytes) return nullptr;
         // Few instructions can copy a lot of memory. This stops them, because the hook only counts instructions.
-        if (nsize > old + 65536 && m->depth_ > 0 && m->Late())
+        if (nsize > old + 65536 && m->clock_.depth > 0 && m->clock_.Late())
         {
-            if (!m->killing_) { m->killing_ = true; ++m->stats_.cuts; }
+            m->clock_.Cut();
             return nullptr;
         }
         void* p = std::realloc(ptr, nsize);
@@ -240,19 +174,19 @@ private:
 
     [[noreturn]] void Cut(lua_State* s)
     {
-        if (!killing_) { killing_ = true; ++stats_.cuts; }
+        clock_.Cut();
         // From here on every instruction fails, so no pcall can keep the script going.
         if (lua_gethookcount(s) != 1) lua_sethook(s, Hook, LUA_MASKCOUNT, 1);
         // Lua turns hooks off while one runs, and leaves them off in a thread that dies here: its `defer` blocks would have no limit.
         s->allowhook = 1;
-        luaL_error(s, "the script ran for too long without a Wait and was cut");
+        luaL_error(s, kCutText);
         std::abort();
     }
 
     static void Hook(lua_State* s, lua_Debug*)
     {
         Machine* m = Of(s);
-        if (m->killing_ || m->Late()) m->Cut(s);
+        if (m->clock_.killing || m->clock_.Late()) m->Cut(s);
         if (lua_gethookcount(s) != kHookEvery) lua_sethook(s, Hook, LUA_MASKCOUNT, kHookEvery);
     }
 
@@ -297,10 +231,7 @@ private:
         active_ = s;
         const uint64_t elsewhere = g_elsewhereUs;
         const int32_t rc = setup_.host ? setup_.host(setup_.user_data, fn, out.data(), uint32_t(out.size()), OnReply, &in) : -1;
-        const uint64_t lent = g_elsewhereUs - elsewhere;
-        deadline_ += lent;
-        lastDeadline_ += lent;
-        lentUs_ += lent;
+        clock_.Lend(g_elsewhereUs - elsewhere);
         active_ = before;
         lua_settop(s, first - 1);
         const int n = Unpack(s, in.data(), in.size(), this);
@@ -377,7 +308,7 @@ private:
 
     void Push(lua_State* s, uint32_t instance, uint32_t ref) override
     {
-        if (instance == setup_.instance)
+        if (instance == setup_.instance && (ref & kJsFunction) == 0)
         {
             const auto it = given_.find(ref);
             if (it == given_.end()) lua_pushnil(s); else lua_rawgeti(s, LUA_REGISTRYINDEX, it->second.anchor);
@@ -671,7 +602,7 @@ private:
     static int Original(lua_State* s)
     {
         Machine* m = Of(s);
-        if (m->killing_ || m->Late()) m->Cut(s);
+        if (m->clock_.killing || m->clock_.Late()) m->Cut(s);
         const int args = lua_gettop(s);
         lua_pushvalue(s, lua_upvalueindex(1));
         lua_insert(s, 1);
@@ -841,11 +772,10 @@ private:
     lua_State* L_ = nullptr;
     lua_State* active_ = nullptr;  // innermost state that is running, while something is
     int core_ = LUA_NOREF;
-    bool killing_ = false, closing_ = false;
-    int depth_ = 0;
+    Clock clock_;
+    bool closing_ = false;
     size_t steps_ = 0;
-    uint64_t limitUs_ = 0, lastDeadline_ = 0, workedBefore_ = 0, lentUs_ = 0;
-    uint64_t deadline_ = 0, now_ = 0, nextSweep_ = 0;
+    uint64_t now_ = 0, nextSweep_ = 0;
     uint32_t lastThread_ = 0, current_ = 0, resumeFrom_ = 0, lastFunction_ = 0;
     std::map<uint32_t, Thread> threads_;
     std::unordered_map<uint32_t, Given> given_;
@@ -853,6 +783,172 @@ private:
     std::vector<std::unique_ptr<Bytes>> scratch_;
     size_t scratchUsed_ = 0;
     ScarlettResourceStats stats_{};
+};
+
+/// What the host has: one resource, with its Lua machine and, if it brings scripts of that language, the one of JavaScript.
+class Resource
+{
+public:
+    Resource(const char* name, const ScarlettResourceSetup& setup) : name_(name ? name : ""), setup_(setup)
+    {
+        ScarlettResourceSetup mine = setup;
+        mine.user_data = this;
+        mine.host = [](void* self, uint32_t fn, const uint8_t* p, uint32_t n, ScarlettReplyFn reply, void* ctx) { return static_cast<Resource*>(self)->Host(kLua, fn, p, n, reply, ctx); };
+        lua_ = std::make_unique<Machine>(name, mine);
+    }
+
+    bool Open(char* err, uint32_t cap) { return lua_->Open(err, cap); }
+
+    int32_t Load(const char* file, const char* code, uint32_t len, uint64_t now, char* err, uint32_t cap)
+    {
+        now_ = now;
+        if (!IsJs(file)) return lua_->Load(file, code, len, now, err, cap);
+        if (!js_)
+        {
+            ScarlettResourceSetup mine = setup_;
+            mine.user_data = this;
+            mine.host = [](void* self, uint32_t fn, const uint8_t* p, uint32_t n, ScarlettReplyFn reply, void* ctx) { return static_cast<Resource*>(self)->Host(kJs, fn, p, n, reply, ctx); };
+            js_ = OpenJs(name_.c_str(), mine, now, err, cap);
+            if (!js_) return -2;
+        }
+        return js_->Load(file, code, len, now, err, cap);
+    }
+
+    int32_t Enter(uint32_t entry, const uint8_t* p, uint32_t n, uint64_t now, ScarlettReplyFn reply, void* ctx, char* err, uint32_t cap)
+    {
+        now_ = now;
+        if (!js_) return lua_->Enter(entry, p, n, now, reply, ctx, err, cap);
+        if (entry == SCARLETT_ENTRY_REF) return First(p, n) & kJsFunction ? js_->Enter(entry, p, n, now, reply, ctx, err, cap) : lua_->Enter(entry, p, n, now, reply, ctx, err, cap);
+        Bytes lua{ 0x90 };
+        const int32_t rc = lua_->Enter(entry, p, n, now, Copy, &lua, err, cap);
+        const int64_t said = rc == 0 ? First(lua.data(), lua.size()) : 0;
+        // An event and an answer are for both. The rest is for whoever has it, and Lua is asked first.
+        const bool both = entry == SCARLETT_ENTRY_EVENT || entry == SCARLETT_ENTRY_RESOLVE;
+        const bool second = both || (rc == 0 && said == 0 && (entry == SCARLETT_ENTRY_EXPORT || entry == SCARLETT_ENTRY_PAGE));
+        if (!second) { if (rc == 0 && reply) reply(ctx, lua.data(), uint32_t(lua.size())); return rc; }
+        Bytes js{ 0x90 };
+        char why[2048]{};
+        const int32_t rcJs = js_->Enter(entry, p, n, now, Copy, &js, why, sizeof(why));
+        if (rcJs != 0 && rc == 0) WriteErr(err, cap, why);
+        if (rc != 0 || rcJs != 0) return rc != 0 ? rc : rcJs;
+        if (entry == SCARLETT_ENTRY_EVENT)
+        {
+            const int64_t also = First(js.data(), js.size());
+            js.assign(1, 0x91);
+            values::PutInt(js, said > 0 && also > 0 ? said + also : (std::max)(said, also) > 0 ? (std::max)(said, also) : (std::min)(said, also));
+        }
+        if (reply) reply(ctx, js.data(), uint32_t(js.size()));
+        return 0;
+    }
+
+    void Tick(uint64_t now, uint32_t budgetUs, uint64_t* next)
+    {
+        now_ = now;
+        uint64_t mine = UINT64_MAX, other = UINT64_MAX;
+        const uint64_t start = ScarlettSteadyUs();
+        lua_->Tick(now, budgetUs, &mine);
+        if (js_)
+        {
+            const uint64_t used = ScarlettSteadyUs() - start;
+            js_->Tick(now, budgetUs == 0 ? 0 : uint32_t(used < budgetUs ? budgetUs - used : 1), &other);
+        }
+        if (next) *next = (std::min)(mine, other);
+    }
+
+    void Hold(uint32_t function, int32_t delta)
+    {
+        if ((function & kJsFunction) == 0) lua_->Hold(function, delta);
+        else if (js_) js_->Hold(function, delta);
+    }
+
+    void Stats(ScarlettResourceStats& out) const
+    {
+        lua_->Stats(out);
+        if (!js_) return;
+        ScarlettResourceStats more{};
+        js_->Stats(more);
+        out.memory_bytes += more.memory_bytes; out.peak_memory_bytes += more.peak_memory_bytes; out.cpu_us += more.cpu_us;
+        out.threads += more.threads; out.cuts += more.cuts; out.functions += more.functions; out.errors += more.errors;
+    }
+
+private:
+    enum Side : uint8_t { kLua = 1, kJs = 2 };
+
+    static void Copy(void* to, const uint8_t* p, uint32_t n) { static_cast<Bytes*>(to)->assign(p, p + n); }
+
+    static bool IsJs(const char* file)
+    {
+        const std::string name = file ? file : "";
+        for (const char* end : { ".js", ".mjs", ".cjs" })
+        {
+            const size_t n = std::strlen(end);
+            if (name.size() < n) continue;
+            size_t i = 0;
+            while (i < n && std::tolower(static_cast<unsigned char>(name[name.size() - n + i])) == end[i]) ++i;
+            if (i == n) return true;
+        }
+        return false;
+    }
+
+    /// The first value of a message, when it is a small whole number or a truth; 0 when it is something else.
+    static int64_t First(const uint8_t* p, size_t n)
+    {
+        if (n < 2 || (p[0] & 0xF0) != 0x90) return 0;
+        const uint8_t b = p[1];
+        if (b <= 0x7F || b >= 0xE0) return int8_t(b);
+        if (b == 0xC3) return 1;
+        const int bytes = b == 0xCC || b == 0xD0 ? 1 : b == 0xCD || b == 0xD1 ? 2 : b == 0xCE || b == 0xD2 ? 4 : b == 0xCF || b == 0xD3 ? 8 : 0;
+        if (bytes == 0 || n < size_t(2 + bytes)) return 0;
+        uint64_t v = 0;
+        for (int i = 0; i < bytes; ++i) v = (v << 8) | p[2 + i];
+        const int unused = 64 - 8 * bytes;
+        return b >= 0xD0 ? int64_t(v << unused) >> unused : int64_t(v);
+    }
+
+    int32_t Host(Side who, uint32_t fn, const uint8_t* p, uint32_t n, ScarlettReplyFn reply, void* ctx)
+    {
+        // The host knows the resource, not its machines: it is told when the first one begins to listen and when the last one stops.
+        if (fn == SCARLETT_HOST_LISTEN && n >= 2)
+        {
+            const bool on = p[n - 1] == 0xC3;
+            uint8_t& now = listens_[std::string(reinterpret_cast<const char*>(p), n - 1)];
+            const bool before = now != 0;
+            now = uint8_t(on ? now | who : now & ~who);
+            const bool after = now != 0;
+            if (!after) listens_.erase(std::string(reinterpret_cast<const char*>(p), n - 1));
+            if (before == after) { const uint8_t none = 0x90; reply(ctx, &none, 1); return 0; }
+        }
+        // Between the two machines the tickets go below zero, and the host never sees them.
+        if (fn == SCARLETT_HOST_RESOLVE && who == kLua && js_ && First(p, n) < 0)
+        {
+            char why[2048]{};
+            const int32_t rc = js_->Enter(SCARLETT_ENTRY_RESOLVE, p, n, now_, reply, ctx, why, sizeof(why));
+            return rc == 0 ? 0 : Text(why, reply, ctx);
+        }
+        if (fn == kHostLua && who == kJs)
+        {
+            char why[2048]{};
+            const int32_t rc = lua_->Enter(kEntryLibrary, p, n, now_, reply, ctx, why, sizeof(why));
+            return rc == 0 ? 0 : Text(why, reply, ctx);
+        }
+        return setup_.host ? setup_.host(setup_.user_data, fn, p, n, reply, ctx) : -1;
+    }
+
+    static int32_t Text(const char* why, ScarlettReplyFn reply, void* ctx)
+    {
+        Bytes out;
+        values::PutArrayHeader(out, 1);
+        values::PutString(out, why, std::strlen(why));
+        reply(ctx, out.data(), uint32_t(out.size()));
+        return 1;
+    }
+
+    const std::string name_;
+    const ScarlettResourceSetup setup_;
+    std::unique_ptr<Machine> lua_;
+    std::unique_ptr<JsSide> js_;
+    std::unordered_map<std::string, uint8_t> listens_;  // the event, as it travels, and which machines listen to it
+    uint64_t now_ = 0;
 };
 } // namespace
 
@@ -871,38 +967,38 @@ SCARLETT_SCRIPT_API void* scarlett_resource_create(const char* name, const Scarl
     if (!setup || setup->struct_size != sizeof(ScarlettResourceSetup)) { WriteErr(err, cap, "the host was built for another version"); return nullptr; }
     try
     {
-        auto machine = std::make_unique<Machine>(name, *setup);
-        return machine->Open(err, cap) ? machine.release() : nullptr;
+        auto resource = std::make_unique<Resource>(name, *setup);
+        return resource->Open(err, cap) ? resource.release() : nullptr;
     }
     catch (...) { WriteErr(err, cap, "not enough memory"); return nullptr; }
 }
 
-SCARLETT_SCRIPT_API void scarlett_resource_destroy(void* vm) { delete static_cast<Machine*>(vm); }
+SCARLETT_SCRIPT_API void scarlett_resource_destroy(void* vm) { delete static_cast<Resource*>(vm); }
 
 SCARLETT_SCRIPT_API int32_t scarlett_resource_load(void* vm, const char* file, const char* code, uint32_t len, uint64_t now, char* err, uint32_t cap)
 {
-    return vm ? static_cast<Machine*>(vm)->Load(file, code, len, now, err, cap) : -1;
+    return vm ? static_cast<Resource*>(vm)->Load(file, code, len, now, err, cap) : -1;
 }
 
 SCARLETT_SCRIPT_API int32_t scarlett_resource_tick(void* vm, uint64_t now, uint32_t budgetUs, uint64_t* next)
 {
     if (!vm) return -1;
-    static_cast<Machine*>(vm)->Tick(now, budgetUs, next);
+    static_cast<Resource*>(vm)->Tick(now, budgetUs, next);
     return 0;
 }
 
 SCARLETT_SCRIPT_API int32_t scarlett_resource_enter(void* vm, uint32_t entry, const uint8_t* args, uint32_t len, uint64_t now,
     ScarlettReplyFn reply, void* ctx, char* err, uint32_t cap)
 {
-    return vm ? static_cast<Machine*>(vm)->Enter(entry, args, len, now, reply, ctx, err, cap) : -1;
+    return vm ? static_cast<Resource*>(vm)->Enter(entry, args, len, now, reply, ctx, err, cap) : -1;
 }
 
-SCARLETT_SCRIPT_API void scarlett_resource_hold(void* vm, uint32_t function, int32_t delta) { if (vm) static_cast<Machine*>(vm)->Hold(function, delta); }
+SCARLETT_SCRIPT_API void scarlett_resource_hold(void* vm, uint32_t function, int32_t delta) { if (vm) static_cast<Resource*>(vm)->Hold(function, delta); }
 
 SCARLETT_SCRIPT_API int32_t scarlett_resource_stats(void* vm, ScarlettResourceStats* out)
 {
     if (!vm || !out) return -1;
-    static_cast<Machine*>(vm)->Stats(*out);
+    static_cast<Resource*>(vm)->Stats(*out);
     return 0;
 }
 

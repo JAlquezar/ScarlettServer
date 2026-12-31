@@ -23,12 +23,13 @@ public sealed class ScriptPackages
     public static string Sha(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
     /// <summary>Null when the resource has nothing for the client.</summary>
-    public ScriptPackage? Build(ParsedResourceManifest m, string directory, Action<string> warn, Func<string, (ParsedResourceManifest Manifest, string Directory)?>? others = null, ScriptDialect dialect = ScriptDialect.FiveM)
+    public ScriptPackage? Build(ParsedResourceManifest m, string directory, Action<string> warn, Func<string, (ParsedResourceManifest Manifest, string Directory)?>? others = null, ScriptDialect dialect = ScriptDialect.FiveM, bool javaScript = true)
     {
         _blobs.TryRemove(m.Id, out _);
         if (!m.ClientDistribute) return null;
         List<string> scripts = m.SharedScripts.Concat(m.ClientScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (string js in scripts.Where(p => !IsLua(p)).ToList()) { warn($"{js}: only Lua runs on the client"); scripts.Remove(js); }
+        foreach (string other in scripts.Where(p => !IsScript(p)).ToList()) { warn($"{other}: only Lua and JavaScript run on the client"); scripts.Remove(other); }
+        if (!javaScript) scripts.RemoveAll(IsJs);
         // The pages go although the manifest forgot them in its files.
         List<string> files = m.Files.Where(f => !scripts.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
         foreach (string? page in new[] { ManifestParser.PageFile(m), ManifestParser.LoadScreenFile(m) })
@@ -111,4 +112,7 @@ public sealed class ScriptPackages
     }
 
     public static bool IsLua(string path) => path.EndsWith(".lua", StringComparison.OrdinalIgnoreCase);
+    /// <summary>The same endings as in resource_vm.cpp.</summary>
+    public static bool IsJs(string path) => new[] { ".js", ".mjs", ".cjs" }.Any(end => path.EndsWith(end, StringComparison.OrdinalIgnoreCase));
+    public static bool IsScript(string path) => IsLua(path) || IsJs(path);
 }

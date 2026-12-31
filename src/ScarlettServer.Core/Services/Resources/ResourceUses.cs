@@ -13,7 +13,7 @@ public static partial class ResourceUses
     private const int MaxScriptBytes = 1 << 20;
 
     /// <summary>A line that is not inside a function calls when the file is read: exports['name']:Something() or exports.name.Something().</summary>
-    [GeneratedRegex(@"^(?![ \t]|--)[^\n]*?\bexports(?:\s*\[\s*['""]([\w.-]+)['""]\s*\]|\.(\w+))\s*[:.\[]", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(?![ \t]|--|//)[^\n]*?\bexports(?:\s*\[\s*['""]([\w.-]+)['""]\s*\]|\.(\w+))\s*[:.\[]", RegexOptions.Multiline)]
     private static partial Regex CallWhileLoading();
 
     public static IReadOnlySet<string> Of(ParsedResourceManifest m, string directory)
@@ -22,7 +22,7 @@ public static partial class ResourceUses
         foreach (string script in m.SharedScripts.Concat(m.ServerScripts).Concat(m.ClientScripts).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (ManifestParser.SplitForeign(script) is { } foreign) { used.Add(foreign.Resource); continue; }
-            if (!script.EndsWith(".lua", StringComparison.OrdinalIgnoreCase) || ManifestParser.SafePath(directory, script) is not { } path) continue;
+            if (!ScriptPackages.IsScript(script) || ManifestParser.SafePath(directory, script) is not { } path) continue;
             try
             {
                 if (new FileInfo(path).Length > MaxScriptBytes) continue;

@@ -60,9 +60,6 @@ public sealed partial class ScriptWorld
         if (!_visitors.TryGetValue(door.Number, out Visitor? v) || v.Cards.FirstOrDefault(c => c.Id == cardId) is not { } card || Find(card.Owner) is not { } r) return;
         byte[] args = new MpWriter().Array(2).Int(door.Number).Text(json).ToArray();
         Enter(r, VmEntry.Event, new MpWriter().Array(4).Text("#card").Int(door.Number).Bool(false).TextBytes(args).ToArray());
-        if (r.Js is null) return;
-        r.Js.DispatchEvent("#card", door.Number.ToString(CultureInfo.InvariantCulture), args, out string error);
-        Complain(r, error);
     });
 
     /// <summary>What the resources gave to deferrals.handover goes with the rest that the loading screen finds in window.nuiHandoverData.</summary>

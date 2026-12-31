@@ -59,11 +59,31 @@ foreach ($mark in $marks) {
 [System.IO.File]::WriteAllText($bounded, $text, [System.Text.UTF8Encoding]::new($false))
 $luaSources = @($luaSources | Where-Object { (Split-Path $_ -Leaf) -ne 'lstrlib.c' }) + $bounded
 
-$qjsSources = @('dtoa.c', 'libregexp.c', 'libunicode.c', 'quickjs.c') | ForEach-Object { Join-Path $qjsDir $_ }
+# QuickJS asks whether to go on every so many steps, but not inside the functions that walk through a list that only says that it is long,
+# nor while it looks for a text inside another (scarlett_js_spend, in resource_js.cpp).
+$boundedJs = Join-Path $objDir 'quickjs_bounded.c'
+$text = [System.IO.File]::ReadAllText((Join-Path $qjsDir 'quickjs.c')).Replace("`r`n", "`n")
+$marks = @(
+    @("#define JS_INTERRUPT_COUNTER_INIT 10000`n", "#define JS_INTERRUPT_COUNTER_INIT 200`nint scarlett_js_spend(size_t steps);`n"),
+    @("static int JS_TryGetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx, JSValue *pval)`n{`n    JSValue val;`n    JSAtom prop;`n    int present;`n",
+      "static int JS_TryGetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx, JSValue *pval)`n{`n    JSValue val;`n    JSAtom prop;`n    int present;`n    if (js_poll_interrupts(ctx)) { *pval = JS_EXCEPTION; return -1; }`n"),
+    @("JSValue JS_GetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx)`n{`n    JSAtom prop;`n    JSValue val;`n",
+      "JSValue JS_GetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx)`n{`n    JSAtom prop;`n    JSValue val;`n    if (js_poll_interrupts(ctx)) return JS_EXCEPTION;`n"),
+    @("                        int64_t idx, JSValue val)`n{`n    JSAtom prop;`n    int res;`n`n    if ((uint64_t)idx <= INT32_MAX) {`n        /* fast path for fast arrays */`n        return JS_SetPropertyValue(ctx, this_obj, js_int32(idx), val,`n",
+      "                        int64_t idx, JSValue val)`n{`n    JSAtom prop;`n    int res;`n    if (js_poll_interrupts(ctx)) { JS_FreeValue(ctx, val); return -1; }`n`n    if ((uint64_t)idx <= INT32_MAX) {`n        /* fast path for fast arrays */`n        return JS_SetPropertyValue(ctx, this_obj, js_int32(idx), val,`n"),
+    @("    if (psc->exception)`n", "    if (!psc->exception && js_poll_interrupts(ctx))`n        goto exception;`n    if (psc->exception)`n"),
+    @("static int string_cmp(JSString *p1, JSString *p2, int x1, int x2, int len)`n{`n    int i, c1, c2;`n", "static int string_cmp(JSString *p1, JSString *p2, int x1, int x2, int len)`n{`n    int i, c1, c2;`n    if (scarlett_js_spend((size_t)len)) return 1;`n")
+)
+foreach ($mark in $marks) {
+    if (($text.Length - $text.Replace($mark[0], '').Length) -ne $mark[0].Length) { throw "quickjs.c is not the expected one: $($mark[0])" }
+    $text = $text.Replace($mark[0], $mark[1])
+}
+[System.IO.File]::WriteAllText($boundedJs, $text, [System.Text.UTF8Encoding]::new($false))
+$qjsSources = @(@('dtoa.c', 'libregexp.c', 'libunicode.c') | ForEach-Object { Join-Path $qjsDir $_ }) + $boundedJs
 
 try {
     $luaFlags = "/I`"$luaDir`" " + '/nologo /c /TC /O2 /MT /W1 /DLUA_C99_MATHLIB /DGRIT_POWER_COMPOUND /DGRIT_POWER_INTABLE /DGRIT_POWER_TABINIT /DGRIT_POWER_SAFENAV /DGRIT_POWER_CCOMMENT /DGRIT_POWER_ANONDO /DGRIT_DEFER /DGRIT_POWER_OITER /DGRIT_COMPAT_IPAIRS /DGRIT_POWER_TCREATE /DGRIT_POWER_TTYPE /D_CRT_SECURE_NO_WARNINGS'
-    $qjsFlags = '/nologo /c /TC /std:c11 /experimental:c11atomics /O2 /MT /W1 /DQUICKJS_NG_BUILD /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0601 /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE'
+    $qjsFlags = "/I`"$qjsDir`" " + '/nologo /c /TC /std:c11 /experimental:c11atomics /O2 /MT /W1 /DQUICKJS_NG_BUILD /DWIN32_LEAN_AND_MEAN /D_WIN32_WINNT=0x0601 /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE'
     $cppFlags = "/nologo /c /TP /std:c++17 /EHsc /O2 /MT /W3 /I`"$root`" /I`"$luaDir`" /I`"$qjsDir`" /D_CRT_SECURE_NO_WARNINGS"
 
     $luaArgsFile = Join-Path $objDir 'lua_files.txt'
@@ -71,7 +91,7 @@ try {
     [System.IO.File]::WriteAllText($luaArgsFile, $luaQuoted, [System.Text.UTF8Encoding]::new($false))
 
     $qjsQuoted = ($qjsSources | ForEach-Object { "`"$_`"" }) -join ' '
-    $cppSources = "`"$root\cfxlua_vm.cpp`" `"$root\quickjs_vm.cpp`" `"$root\resource_vm.cpp`" `"$root\scarlett_script.cpp`""
+    $cppSources = "`"$root\cfxlua_vm.cpp`" `"$root\quickjs_vm.cpp`" `"$root\resource_vm.cpp`" `"$root\resource_js.cpp`" `"$root\scarlett_script.cpp`""
     $dllOut = Join-Path $outDir 'scarlett_script.dll'
 
     $batch = @"

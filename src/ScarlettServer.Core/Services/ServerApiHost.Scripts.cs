@@ -124,6 +124,7 @@ public sealed partial class ServerApiHost
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,
             Web = () => _config.ResourceWeb,
+            JavaScript = () => _config.JavaScript,
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
         foreach ((string name, string value, bool replicated) in StandardConvars()) world.Post(() => world.SetConvar(name, value, replicated));
@@ -164,6 +165,13 @@ public sealed partial class ServerApiHost
             foreach (string changed in world.WithAnotherDialect())
                 if (id == "*" || changed.Equals(id, StringComparison.OrdinalIgnoreCase)) _ = Task.Run(() => SetResourceRunning(changed, true));
         });
+    }
+
+    /// <summary>After /js: the resources that have some start again, with it or without it.</summary>
+    public void RestartForJavaScript()
+    {
+        if (_world is not { } world) return;
+        world.Post(() => { foreach (string id in world.WithJavaScript()) _ = Task.Run(() => SetResourceRunning(id, true)); });
     }
 
     public IReadOnlyList<string> FormatDialects() => _world?.Dialects ?? [];

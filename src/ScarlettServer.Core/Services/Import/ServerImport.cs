@@ -121,7 +121,7 @@ public static partial class ServerImport
         foreach ((bool client, List<string> files) in sides)
         {
             var lua = new StringBuilder();
-            foreach (string path in files) if (OneScript(f, all, path, client) is { } text) lua.Append(text).Append('\n');
+            foreach (string path in files) if (OneScript(f, all, path) is { } text) lua.Append(text).Append('\n');
             code[client] = lua.ToString();
             own.UnionWith(LuaCalls.Defined(code[client]));
         }
@@ -136,7 +136,7 @@ public static partial class ServerImport
     private static IEnumerable<string> Scripts(Found f, List<string> patterns) => ManifestParser.ExpandSafeGlobs(f.Folder, patterns).Take(MaxFiles);
 
     /// <summary>The Lua of a script without its comments, or null after writing down why it is not read.</summary>
-    private static string? OneScript(Found f, Dictionary<string, Found> all, string path, bool client)
+    private static string? OneScript(Found f, Dictionary<string, Found> all, string path)
     {
         string folder = f.Folder, file = path;
         if (ManifestParser.SplitForeign(path) is { } foreign)
@@ -147,21 +147,18 @@ public static partial class ServerImport
         }
         string kind = file.EndsWith(".net.dll", StringComparison.OrdinalIgnoreCase) ? ".dll" : Path.GetExtension(file).ToLowerInvariant();
         if (kind == ".dll") { f.Say(ImportVerdict.No, "str.import.csharp"); return null; }
-        if (kind is ".js" && client) { f.Say(OnlyJs(f) ? ImportVerdict.No : ImportVerdict.Partly, "str.import.clientJs"); return null; }
         if (ManifestParser.SafePath(folder, file) is not { } full) { f.Say(ImportVerdict.Partly, "str.import.noFile", path); return null; }
         if (Text(full) is not { } text) { f.Say(ImportVerdict.Partly, "str.import.big", path); return null; }
         if (text.StartsWith("FXAP", StringComparison.Ordinal)) { f.Say(ImportVerdict.No, "str.import.locked"); return null; }
-        if (kind is ".js")
+        if (ScriptPackages.IsJs(file))
         {
             string[] modules = [.. Module().Matches(text).Select(x => x.Groups[1].Value + x.Groups[2].Value).Select(n => n.StartsWith("node:", StringComparison.Ordinal) ? n[5..] : n).Distinct()];
             if (modules.Length > 0) f.Say(ImportVerdict.No, "str.import.node", string.Join(", ", modules.OrderBy(n => NodeModules.Contains(n) ? 0 : 1).Take(6)));
-            return null;
+            return JsCalls.AsLua(text, folder != f.Folder);
         }
         // What another resource lends is judged with that resource. Here only the names that it makes count.
         return kind != ".lua" ? null : folder == f.Folder ? LuaCalls.Bare(text) : string.Join('\n', LuaCalls.Defined(LuaCalls.Bare(text)).Select(n => n + " = 0"));
     }
-
-    private static bool OnlyJs(Found f) => !f.Manifest.ClientScripts.Concat(f.Manifest.SharedScripts).Any(s => s.EndsWith(".lua", StringComparison.OrdinalIgnoreCase));
 
     private static void Functions(Found f, bool client, string code, HashSet<string> own, HashSet<string> used, bool shared)
     {

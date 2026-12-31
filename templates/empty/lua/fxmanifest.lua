@@ -1,0 +1,11 @@
+fx_version 'cerulean'
+game 'gta6'
+scarlett_dialect 'fivem'  -- angles in degrees, as in FiveM. Without this line they are the ones of GTA VI, in radians
+
+name 'my-resource'
+author 'Me'
+version '1.0.0'
+
+shared_script 'config.lua'  -- the settings, for the two sides. Never a password: the players receive this file
+server_script 'server.lua'
+client_script 'client.lua'

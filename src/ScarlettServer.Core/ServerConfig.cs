@@ -100,6 +100,8 @@ public sealed class ServerConfig
     public bool Database { get; set; } = true;
     /// <summary>The tables that the resources bring in their .sql files and are missing are made alone. See /db tables.</summary>
     public bool DatabaseTables { get; set; } = true;
+    /// <summary>Scripts of the resources in JavaScript, here and in the players. See /js.</summary>
+    public bool JavaScript { get; set; } = true;
     /// <summary>ESX and QBCore get the permissions that they need when they start. See /frameworks.</summary>
     public bool Frameworks { get; set; } = true;
     /// <summary>What players do, the fights of characters and police, explosions and the whole state of vehicles. See /fullsync.</summary>

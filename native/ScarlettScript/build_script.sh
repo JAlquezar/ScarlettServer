@@ -43,11 +43,22 @@ for f in "$LUA_DIR"/*.c; do
 done
 
 QJS_FLAGS="-O2 -fPIC -std=c11 -D_GNU_SOURCE -DQUICKJS_NG_BUILD"
-for f in dtoa.c libregexp.c libunicode.c quickjs.c; do
+for f in dtoa.c libregexp.c libunicode.c; do
   cc $QJS_FLAGS -c "$QJS_DIR/$f" -o "$OBJ/${f%.c}.o"
 done
+# QuickJS asks whether to go on every so many steps, but not inside the functions that walk through a list that only says that it is long,
+# nor while it looks for a text inside another (scarlett_js_spend, in resource_js.cpp). The same changes as in build_script.ps1.
+sed -e 's|^#define JS_INTERRUPT_COUNTER_INIT 10000$|#define JS_INTERRUPT_COUNTER_INIT 200\nint scarlett_js_spend(size_t steps);|' \
+    -e '/^static int JS_TryGetPropertyInt64(.*pval)$/,/^$/ s|^    int present;$|&\n    if (js_poll_interrupts(ctx)) { *pval = JS_EXCEPTION; return -1; }|' \
+    -e '/^JSValue JS_GetPropertyInt64(/,/^$/ s|^    JSValue val;$|&\n    if (js_poll_interrupts(ctx)) return JS_EXCEPTION;|' \
+    -e '/^int JS_SetPropertyInt64(/,/^$/ s|^    int res;$|&\n    if (js_poll_interrupts(ctx)) { JS_FreeValue(ctx, val); return -1; }|' \
+    -e 's|^    if (psc->exception)$|    if (!psc->exception \&\& js_poll_interrupts(ctx))\n        goto exception;\n&|' \
+    -e '/^static int string_cmp(/,/^}/ s|^    int i, c1, c2;$|&\n    if (scarlett_js_spend((size_t)len)) return 1;|' \
+    "$QJS_DIR/quickjs.c" > "$OBJ/quickjs_bounded.c"
+[ "$(($(wc -l < "$OBJ/quickjs_bounded.c") - $(wc -l < "$QJS_DIR/quickjs.c")))" = 7 ] || { echo "quickjs.c is not the expected one" >&2; exit 1; }
+cc $QJS_FLAGS -I"$QJS_DIR" -c "$OBJ/quickjs_bounded.c" -o "$OBJ/quickjs.o"
 
-for f in cfxlua_vm.cpp quickjs_vm.cpp resource_vm.cpp scarlett_script.cpp; do
+for f in cfxlua_vm.cpp quickjs_vm.cpp resource_js.cpp resource_vm.cpp scarlett_script.cpp; do
   c++ -O2 -fPIC -std=c++17 -I"$ROOT" -I"$LUA_DIR" -I"$QJS_DIR" -c "$ROOT/$f" -o "$OBJ/${f%.cpp}.o"
 done
 

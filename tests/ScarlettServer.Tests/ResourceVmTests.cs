@@ -6,7 +6,7 @@ using Xunit;
 namespace ScarlettServer.Tests;
 
 /// <summary>The engine that runs one resource, and everything that a hostile one could try against it.</summary>
-public sealed class ResourceVmTests
+public sealed partial class ResourceVmTests
 {
     /// <summary>Several machines that can call each other, without the rest of the server.</summary>
     private sealed class Bench : IResourceVmHost, IDisposable
@@ -25,7 +25,7 @@ public sealed class ResourceVmTests
             if (code.Length > 0) Assert.True(Run(vm, code, out string error), error + "\n" + string.Join("\n", Log));
             return vm;
         }
-        public bool Run(ResourceVm vm, string code, out string error) => vm.Load("test.lua", Encoding.UTF8.GetBytes(code), Now, out error);
+        public bool Run(ResourceVm vm, string code, out string error, string file = "test.lua") => vm.Load(file, Encoding.UTF8.GetBytes(code), Now, out error);
         /// <summary>Moves the clock and runs everything that is due, like the server does. Returns when there is work again.</summary>
         public ulong Step(ulong ms = 0)
         {
@@ -73,7 +73,8 @@ public sealed class ResourceVmTests
                     _vms.Values.FirstOrDefault(v => v.Instance == instance)?.Hold((uint)args.ReadInt(), (int)args.ReadInt());
                     return MpWriter.Nothing;
                 }
-                case HostCall.Find: return args.ReadString() == "Fail" ? MpWriter.One(7L) : MpWriter.OneRaw(MpWriter.Nil);
+                case HostCall.Find: return args.ReadString() switch { "Fail" => MpWriter.One(7L), "ScarlettAnswerPage" => MpWriter.One(8L), _ => MpWriter.OneRaw(MpWriter.Nil) };
+                case HostCall.Invoke when args.ReadInt() == 8: Log.Add($"page {args.ReadInt()} {args.ReadInt()} {(args.ReadRaw().Length > 1 ? args.ReadString() : "")}"); return MpWriter.Nothing;
                 case HostCall.Invoke: throw new ScriptCallException("it failed on purpose");
                 case HostCall.BagGet: return _bags.TryGetValue((args.ReadString(), args.ReadString()), out byte[]? v) ? MpWriter.OneRaw(v) : MpWriter.OneRaw(MpWriter.Nil);
                 case HostCall.BagSet: _bags[(args.ReadString(), args.ReadString())] = args.ReadRaw().ToArray(); return MpWriter.Nothing;

@@ -26,6 +26,7 @@ public sealed record ScriptWorldServices
     public Func<bool> Web { get; init; } = () => true;
     /// <summary>What the owner chose with /dialect. It wins over the convar with the same name.</summary>
     public Func<string, string?> DialectSetting { get; init; } = _ => null;
+    public Func<bool> JavaScript { get; init; } = () => true;
     /// <summary>What a loading screen may show to the player with that name, as a JSON object. Null: no loading screens.</summary>
     public Func<string, string?> LoadScreenFacts { get; init; } = _ => null;
     /// <summary>Why that player left, for playerDropped.</summary>
@@ -75,10 +76,8 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     private sealed class Running
     {
         public required ResourceVm Vm { get; init; }
-        /// <summary>For its server scripts in JavaScript, when it has any.</summary>
-        public IScriptVm? Js { get; set; }
-        public HashSet<string> JsNet { get; } = new(StringComparer.Ordinal);
-        public ulong JsNextMs { get; set; }
+        /// <summary>Whether it brings scripts in JavaScript.</summary>
+        public bool Js { get; init; }
         public required string Directory { get; init; }
         public required ParsedResourceManifest Manifest { get; init; }
         public ScriptPackage? Package { get; set; }
@@ -169,15 +168,14 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
             bool more = false;
             foreach (Running r in _running.ToArray())
             {
-                if (Math.Min(r.NextMs, r.JsNextMs) > now || !_running.Contains(r)) continue;
+                if (r.NextMs > now || !_running.Contains(r)) continue;
                 r.NextMs = r.Vm.Tick(now, BudgetUs);
-                TickJs(r, now);
                 more |= r.NextMs <= now;
                 CheckCuts(r);
             }
             if (!more) break;
         }
-        ulong next = _running.Count == 0 ? ulong.MaxValue : _running.Min(r => Math.Min(r.NextMs, r.JsNextMs));
+        ulong next = _running.Count == 0 ? ulong.MaxValue : _running.Min(r => r.NextMs);
         return next == ulong.MaxValue ? next : Math.Max(next, now + FrameMs);
     }
 
@@ -186,7 +184,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
 
     private void CheckCuts(Running r)
     {
-        uint cuts = r.Vm.Stats().Cuts + (r.Js?.GetStats().WatchdogTrips ?? 0);
+        uint cuts = r.Vm.Stats().Cuts;
         if (cuts == r.CutsSeen) return;
         for (; r.CutsSeen != cuts; r.CutsSeen++) r.Cuts.Enqueue((long)Now);
         while (r.Cuts.Count > 0 && (long)Now - r.Cuts.Peek() > CutsWindowMs) r.Cuts.Dequeue();
@@ -202,6 +200,9 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
 
     // ---------------------------------------------------------------- resources
 
+    private static bool HasJs(ParsedResourceManifest m) => m.SharedScripts.Concat(m.ServerScripts).Concat(m.ClientScripts).Any(ScriptPackages.IsJs);
+    public IReadOnlyList<string> WithJavaScript() => _running.Where(r => HasJs(r.Manifest)).Select(r => r.Vm.Name).ToList();
+
     /// <summary>Starts a resource, or starts it again. Call it from the thread of the scripts.</summary>
     public bool Start(ParsedResourceManifest manifest, string directory)
     {
@@ -210,13 +211,13 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         void Warn(string text) => _s.Log("WARN", $"script:{id}", text);
 
         List<string> files = manifest.SharedScripts.Concat(manifest.ServerScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        List<string> js = files.Where(IsJs).ToList();
-        foreach (string other in files.Where(f => !ScriptPackages.IsLua(f) && !IsJs(f))) Warn($"{other}: only Lua and JavaScript run in the server");
-        files.RemoveAll(f => !ScriptPackages.IsLua(f));
+        foreach (string other in files.Where(f => !ScriptPackages.IsScript(f))) Warn($"{other}: only Lua and JavaScript run in the server");
+        files.RemoveAll(f => !ScriptPackages.IsScript(f));
+        if (!_s.JavaScript() && HasJs(manifest)) { Warn("its JavaScript does not run: /js is off"); files.RemoveAll(ScriptPackages.IsJs); }
         foreach (string problem in manifest.Problems) Warn(problem);
         (ScriptDialect dialect, string why) = DialectOf(manifest);
         foreach (string needed in manifest.Dependencies.Where(d => !d.StartsWith('/') && Find(d) is null)) Warn($"it needs '{needed}', that is not running");
-        ScriptPackage? package = Packages.Build(manifest, directory, Warn, OtherResource, dialect);
+        ScriptPackage? package = Packages.Build(manifest, directory, Warn, OtherResource, dialect, _s.JavaScript());
 
         // The event goes out before its scripts exist, so that somebody else can say no.
         if (!Emit("onResourceStarting", Args(id))) { Packages.Forget(id); Warn("another resource did not let it start"); return false; }
@@ -224,7 +225,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ResourceVm vm;
         try { vm = new ResourceVm(id, ++_lastInstance, true, _s.Limits, this) { Dialect = dialect }; }
         catch (InvalidOperationException ex) { Packages.Forget(id); _s.Log("ERROR", $"script:{id}", ex.Message); return false; }
-        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package, JsNextMs = js.Count == 0 ? ulong.MaxValue : 0 };
+        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package, Js = files.Any(ScriptPackages.IsJs) };
         _running.Add(r);
         ListChanged();
         bool ok = true;
@@ -235,7 +236,6 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
             ok &= LoadInto(r, name.StartsWith('@') ? name[1..] : $"{id}/{name}", File.ReadAllBytes(path));
         }
         DeclareExports(r, manifest.ServerExports);
-        ok &= StartJs(r, js);
         CheckCuts(r);
         if (package is not null) Broadcast(StartMessage(package));
         ChooseLoadScreen();
@@ -311,7 +311,6 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         Packages.Forget(id);
         if (r.Package is not null) Broadcast(new Net.ScriptMessage(Net.ScriptMessageKind.ResourceStop, id));
         _s.Entities?.DeleteAllOf(id);
-        r.Js?.Dispose();
         r.Vm.Dispose();
         _s.Log("INFO", $"script:{id}", reason);
     }
@@ -330,7 +329,11 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     private void DeclareExports(Running r, IEnumerable<string> names)
     {
         foreach (string name in names.Where(n => n.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') && !char.IsDigit(n[0])))
-            LoadInto(r, "exports", System.Text.Encoding.ASCII.GetBytes($"exports('{name}', function(...) return {name}(...) end)"));
+        {
+            string only = r.Js ? $"if rawget(_G, '{name}') then " : "", end = r.Js ? " end" : "";
+            LoadInto(r, "exports", System.Text.Encoding.ASCII.GetBytes($"{only}exports('{name}', function(...) return {name}(...) end){end}"));
+            if (r.Js) LoadInto(r, "exports.js", System.Text.Encoding.ASCII.GetBytes($"if (typeof {name} === 'function') exports('{name}', (...a) => {name}(...a))"));
+        }
     }
 
     /// <summary>By its name, or by one that it provides.</summary>
@@ -344,7 +347,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ResourceVmStats s = r.Vm.Stats();
         return (object)new
         {
-            resource = r.Vm.Name, engine = r.Js is null ? "CfxLua 2" : "CfxLua 2 + QuickJs", memoryBytes = s.MemoryBytes, peakMemoryBytes = s.PeakMemoryBytes, activeThreads = s.Threads,
+            resource = r.Vm.Name, engine = r.Js ? "CfxLua 2 + QuickJs" : "CfxLua 2", memoryBytes = s.MemoryBytes, peakMemoryBytes = s.PeakMemoryBytes, activeThreads = s.Threads,
             ticks = s.Ticks, watchdogTrips = s.Cuts, cpuUs = s.CpuUs, errors = s.Errors, functions = s.Functions,
         };
     }).ToList();

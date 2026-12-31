@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ScarlettServer.Services.Resources;
 
 namespace ScarlettServer.Services;
 
@@ -124,7 +125,8 @@ public sealed partial class ServerApiHost : IDisposable
         Commands = new AdminCommandQueue();
         World = new WorldCatalogService(dataDir);
         WorldSync = new WorldSyncService { Moved = Bot.Roads.Note };
-        Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath), Path.Combine(BaseDirectory, "base-resources")) { BaseWanted = name => Services.Resources.BaseResources.IsOn(_config.BaseResources, name), StaysStopped = name => Services.Resources.StoppedResources.Has(_config.StoppedResources, name) };
+        Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath), Path.Combine(BaseDirectory, "base-resources")) { BaseWanted = name => BaseResources.IsOn(_config, name),
+            StaysStopped = name => StoppedResources.Has(_config.StoppedResources, name) || (BaseResources.IsRoleplay(name) && !BaseResources.IsOn(_config, name)) };
         SaveTemplate = new ServerSaveTemplateService(dataDir);
         InitPlatformServices(dataDir);
     }

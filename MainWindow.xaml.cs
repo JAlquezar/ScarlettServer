@@ -72,6 +72,7 @@ public partial class MainWindow : Window
         RefreshSecurityViews();
         RefreshWorldViews();
         PageResources.UpdatesKnown += ShowResourceUpdates;
+        PageResources.ModuleChosen += ChooseModule;
         PageResources.Attach(_apiHost);
         ApplyEssentialsModeLayout();
         RefreshUiState();
@@ -86,15 +87,7 @@ public partial class MainWindow : Window
         if (_startServer)
             OnStartServer(sender, e);
 
-        if (_forceTour || !_config.OnboardingTourCompleted || _config.OnboardingTourVersion < ServerTourVersion)
-        {
-            Dispatcher.BeginInvoke(async () =>
-            {
-                await Task.Delay(320);
-                if (IsLoaded)
-                    StartServerTour();
-            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        }
+        if (!_config.ModeChosen) AskMode(); else StartTourIfNew();
     }
 
     private void ShowResourceUpdates(int count)

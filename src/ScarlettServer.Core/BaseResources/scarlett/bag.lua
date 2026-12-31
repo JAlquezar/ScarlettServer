@@ -30,6 +30,13 @@ end
 exports('CountItem', function(player, id) return count(tonumber(player), tostring(id)) end)
 exports('GiveItem', function(player, id, many) return give(tonumber(player), tostring(id), many) end)
 exports('TakeItem', function(player, id, many) return take(tonumber(player), tostring(id), many) end)
+-- What somebody carries: { id, label, many }.
+exports('GetBag', function(player)
+    local list = {}
+    for id, many in pairs(bagOf(tonumber(player)) or {}) do if things[id] then list[#list + 1] = { id = id, label = things[id].label, many = many } end end
+    table.sort(list, function(a, b) return a.id < b.id end)
+    return list
+end)
 exports('declareItem', function(id, item)
     things[tostring(id)] = { label = item.label or tostring(id), note = item.note, most = math.tointeger(item.most) or FITS, usable = item.usable, resource = GetInvokingResource() }
 end)

@@ -80,7 +80,7 @@ public static partial class ConsoleCommandProcessor
             case "mode":
                 if (WorldSyncService.ValidGameModes.Contains(arg1.ToLowerInvariant()))
                 {
-                    config.GameMode = arg1.ToLowerInvariant();
+                    (config.GameMode, config.ModeChosen) = (arg1.ToLowerInvariant(), true);
                     ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
                     apiHost.EmitLog("ADMIN", "cmd", $"GameMode -> {config.GameMode}");
                 }
@@ -267,6 +267,7 @@ public static partial class ConsoleCommandProcessor
         apiHost.WorldSync.SetEnvironment(config.Weather, setClock ? config.GameHour : running.GameHour,
             setClock ? config.GameMinute : running.GameMinute, config.TimeScale);
         apiHost.WorldSync.SetRules(config.GameMode, config.FriendlyFire, config.ScopeRadiusMeters);
+        apiHost.FollowGameMode();
         apiHost.WorldSync.SetPopulation(config.TrafficDensity, config.PedDensity, config.RandomCopsEnabled, config.SharedAmbientSync);
         apiHost.WorldSync.SetVoice(config.VoiceEnabled, config.VoiceProximityMeters);
         apiHost.WorldSync.LiveMenus = config.LiveMenus;

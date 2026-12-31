@@ -82,10 +82,12 @@ function draw() {
   }));
   at('options').children[chosen]?.scrollIntoView({ block: 'nearest' });
   at('more').textContent = asking ? asking.ask.note ?? '' : options().length === 0 ? menu.empty || words.empty : sure ? words.sure : now?.note ?? '';
+  // The ones that do not fit are not seen: the number says that they are there.
+  const list = at('options'), many = !asking && list.scrollHeight > list.clientHeight + 4 ? [make('span', `${chosen + 1} / ${options().length}`, 'count')] : [];
   at('keys').replaceChildren(...keys(
     (asking || can(now)) && ['Enter', asking ? words.send : words.pick],
     !asking && now?.choices?.length > 1 && ['← →', words.change],
-    menu.depth > 1 || (asking && !menu.asks) ? ['Esc', words.back] : ['Esc', words.close]));
+    menu.depth > 1 || (asking && !menu.asks) ? ['Esc', words.back] : ['Esc', words.close]), ...many);
 }
 
 function move(by) {

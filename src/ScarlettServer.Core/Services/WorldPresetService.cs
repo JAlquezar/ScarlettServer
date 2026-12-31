@@ -37,7 +37,7 @@ public static class WorldPresetService
             "rp-starter",
             "Roleplay Starter",
             "Structured RP with reduced random police chaos, mandatory Character Studio & Rules Gate, and disabled RDM.",
-            "freeroam",
+            "roleplay",
             FriendlyFire: false,
             TrafficDensity: 0.75,
             PedDensity: 0.8,

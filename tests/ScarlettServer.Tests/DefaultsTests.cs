@@ -59,7 +59,7 @@ public sealed class DefaultsTests : IDisposable
             foreach (string order in new[] { "/entities all", "/fullsync on", "/clientscripts on", "/netbatch on", "/livemenus on", "/anticheat record" }) Assert.Contains(order, said);
         }
         Assert.Null(ServerDefaults.TakeNotice(Settings));
-        Assert.Contains("\"DefaultsVersion\": 1", File.ReadAllText(Settings));  // written at once, not at the next change
+        Assert.Contains("\"DefaultsVersion\": 2", File.ReadAllText(Settings));  // written at once, not at the next change
 
         // From here on, it is what the owner says.
         (c.EntityAuthority, c.AntiCheat, c.FullSync, c.ClientScripts, c.NetBatching, c.LiveMenus) = ("off", "off", false, false, false, false);

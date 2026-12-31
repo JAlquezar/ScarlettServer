@@ -246,6 +246,8 @@ Scarlett.bag = {
     -- False, and why, if it does not fit.
     give = function(player, id, many) if core() then return core():GiveItem(player, id, many or 1) end return false end,
     take = function(player, id, many) return core() and core():TakeItem(player, id, many or 1) or false end,
+    -- Everything: { id, label, many }.
+    all = function(player) return core() and core():GetBag(player) or {} end,
 }
 
 -- Scarlett.place('bakery', { label = 'Bakery', use = function(player, place) return { title = 'Bakery', options = ... } end })

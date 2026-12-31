@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Bazaar;
+using ScarlettServer.Services.Resources;
 
 namespace ScarlettServer;
 
@@ -16,11 +17,15 @@ public partial class ResourcesPage : UserControl
     private bool _asking;
     private string? _aboutToRemove;
     private string _tag = "";
+    /// <summary>The resources that come with the server are one card, with its modules. Each one apart only when somebody asks to see them.</summary>
+    private bool _pieces;
     /// <summary>The one that is changing: its card is written again while it works.</summary>
     private (string Id, string Text, double Progress)? _working;
 
     /// <summary>How many of the bazaar have a new version, each time that it is known.</summary>
     public event Action<int>? UpdatesKnown;
+    /// <summary>A module of Scarlett is turned on or off. The window has the options of the server, and keeps them.</summary>
+    public event Action<string, bool>? ModuleChosen;
 
     public ResourcesPage() => InitializeComponent();
 
@@ -53,6 +58,9 @@ public partial class ResourcesPage : UserControl
         HashSet<string> brought = host.FromBazaar();
         Dictionary<string, string> sets = host.FromFrameworks();
         BazaarRow[] rows = _view is null ? [] : [.. _view.Frameworks, .. _view.Rows];
+        string text = TxtSearch.Text.Trim();
+        if (!_pieces && text.Length == 0) mine = [.. mine.Where(r => !IsOfTheServer(host, r.Id))];
+        ShowModules(host, visible: !ShowsBazaar && text.Length == 0);
         TabMine.Content = I18n.F("str.bz.tab_mine_fmt", mine.Count);
         TabBazaar.Content = rows.Length > 0 ? I18n.F("str.bz.tab_bazaar_fmt", rows.Length) : I18n.T("str.bz.tab_bazaar");
         BtnSample.Visibility = ShowsBazaar ? Visibility.Collapsed : Visibility.Visible;
@@ -63,12 +71,26 @@ public partial class ResourcesPage : UserControl
             ? [.. rows.Where(r => _tag.Length == 0 || r.Item.Tags.Contains(_tag)).Select(r => ResourceCard.Of(r, Here(r.Item.Id), host.IsRunning))]
             : [.. mine.OrderBy(r => Rank(host, r.Id)).ThenBy(r => r.Id, StringComparer.OrdinalIgnoreCase)
                 .Select(r => ResourceCard.Of(r, rows.FirstOrDefault(b => b.Installed is not null && b.Item.Id.Equals(r.Id, StringComparison.OrdinalIgnoreCase)), sets.TryGetValue(r.Id, out string? set) ? I18n.F("str.bz.from_set_fmt", set) : OriginOf(host, r.Id, brought), brought.Contains(r.Id), host.IsRunning))];
-        string text = TxtSearch.Text.Trim();
         ResourceCard[] cards = text.Length == 0 ? all : [.. all.Where(c => $"{c.Id} {c.Title} {c.Details} {c.Summary} {string.Join(' ', c.Tags)}".Contains(text, StringComparison.CurrentCultureIgnoreCase))];
         if (_working is { } w && cards.FirstOrDefault(c => c.Id == w.Id) is { } busy) (busy.Progress, busy.BusyText) = (w.Progress, w.Text);
         if (cards.FirstOrDefault(c => c.Id == _aboutToRemove) is { } asked) asked.Asked = true;
         Cards.ItemsSource = cards;
         ShowEmpty(cards.Length == 0, all.Length > 0);
+    }
+
+    private void ShowModules(ServerApiHost host, bool visible)
+    {
+        ScarlettCard.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        BtnPieces.Content = I18n.T(_pieces ? "str.srv.mod_hide" : "str.srv.mod_show");
+        Modules.ItemsSource = BaseResources.Modules.Select(m => ModuleRow.Of(m, host)).ToArray();
+    }
+
+    private void OnPieces(object sender, RoutedEventArgs e) { _pieces = !_pieces; Refresh(); }
+
+    private void OnModule(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is ModuleRow row && _host is { } host) ModuleChosen?.Invoke(row.Id, !row.On);
+        Refresh();
     }
 
     /// <summary>First what the owner chose, and at the end what comes with the server.</summary>

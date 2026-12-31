@@ -56,7 +56,7 @@ local function look(player)
         local out = mine ~= nil and mine.number == i
         cars[i] = { name = car.name, model = car.model, plate = car.plate, back = math.floor(car.price * Config.resale), out = out, locked = out and mine.locked }
     end
-    local cash, bank = GetPlayerMoney(player)
+    local cash, bank = Money.get(player)
     return { cash = cash, bank = bank, most = Config.most, cars = cars }
 end
 
@@ -85,14 +85,14 @@ end
 
 function orders.prices(player)
     for _, one in ipairs(Config.shop) do tell(player, 'shop', one.name, one.price, one.model) end
-    tell(player, 'money', GetPlayerMoney(player))
+    tell(player, 'money', Money.get(player))
 end
 
 function orders.buy(player, model)
     local one, cars = offered(model:lower()), load(player)
     if not one then return tell(player, 'unknown', model:sub(1, 24)) end
     if #cars >= Config.most then return tell(player, 'full', #cars) end
-    if not TakePlayerMoney(player, one.price, 'garage: ' .. one.model) then return tell(player, 'poor', one.price) end
+    if not Money.take(player, one.price, 'garage: ' .. one.model) then return tell(player, 'poor', one.price) end
     cars[#cars + 1] = { model = one.model, name = one.name, price = one.price, plate = plate() }
     SetResourceKvp('plate:' .. cars[#cars].plate, owner(player))
     save(player, cars)
@@ -152,7 +152,7 @@ function orders.sell(player, which)
     save(player, cars)
     DeleteResourceKvp('plate:' .. car.plate)
     if mine and mine.number > number then mine.number = mine.number - 1 end
-    if back >= 1 then GivePlayerMoney(player, back, 'garage: sold ' .. car.model) end
+    if back >= 1 then Money.give(player, back, 'garage: sold ' .. car.model) end
     tell(player, 'sold', car.name, back)
 end
 
@@ -180,6 +180,14 @@ RegisterNetEvent('scarlett-garage:order', function(name, about)
     if tooSoon(player) then return tell(player, 'later') end
     order(player, type(about) == 'string' and about:sub(1, 24) or '')
     TriggerClientEvent('scarlett-garage:state', player, look(player))
+end)
+
+-- exports['scarlett-garage']:Open(player, 'shop' or 'cars'), for a place of the map or for another resource.
+exports('Open', function(player, view)
+    player = tonumber(player)
+    if not player or not GetPlayerName(player) then return false end
+    orders[view == 'shop' and 'shop' or 'cars'](player)
+    return true
 end)
 
 AddEventHandler('playerDropped', function()

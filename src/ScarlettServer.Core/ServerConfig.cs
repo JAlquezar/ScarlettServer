@@ -60,6 +60,8 @@ public sealed class ServerConfig
     public bool SharedAmbientSync { get; set; } = true;
     /// <summary>Which defaults this file already has. Zero in the ones from before everything was on. See <see cref="ServerDefaults"/>.</summary>
     public int DefaultsVersion { get; set; }
+    /// <summary>The owner has chosen between free and roleplay, or had the server before that question existed.</summary>
+    public bool ModeChosen { get; set; }
     /// <summary>Entity registry: off, vehicles, traffic or all. See /entities.</summary>
     public string EntityAuthority { get; set; } = EntityAuthorityOption.All;
     /// <summary>The menus of the game open without stopping the world, and nothing slows it down. See /livemenus.</summary>

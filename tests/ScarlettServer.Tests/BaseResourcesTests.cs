@@ -122,7 +122,7 @@ public sealed class BaseResourcesTests
     {
         const string All = "chat,playerlist,playernames,playerblips,voice";
         await using UdpTestServer srv = Open();
-        foreach (string name in BaseResources.Names) Assert.True(srv.Host.Resources.IsRunning(name), name);
+        foreach (string name in BaseResources.Names) Assert.True(srv.Host.Resources.IsRunning(name) != BaseResources.IsRoleplay(name), name);  // that one goes with the mode
         ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
         await a.Until(() => Hud(a) == All, "the parts of the game");
         Assert.False(Said("WARN] [script:"));

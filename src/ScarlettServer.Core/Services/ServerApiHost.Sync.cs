@@ -251,6 +251,12 @@ public sealed partial class ServerApiHost
                     req.FriendlyFire ?? cur.FriendlyFire,
                     req.ScopeRadiusMeters ?? cur.ScopeRadiusMeters);
             }
+            if (req?.GameMode is not null)
+            {
+                _config.GameMode = WorldSync.GameMode;
+                ServerConfigStore.Save(_config, ConfigFilePath);
+                FollowGameMode();
+            }
             if (req?.TrafficDensity is not null || req?.PedDensity is not null || req?.RandomCops is not null || req?.SharedAmbient is not null || req?.VoiceEnabled is not null || req?.VoiceProximityMeters is not null)
             {
                 WorldSync.SetPopulation(

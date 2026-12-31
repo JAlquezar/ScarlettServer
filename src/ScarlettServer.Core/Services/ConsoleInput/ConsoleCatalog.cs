@@ -92,7 +92,7 @@ public static class ConsoleCatalog
         new("dialect",
             [Choice("dialect", Explained("dialect", "fivem", "gta6", "auto")).Maybe()],
             [From("resource", s => s.Resources(true)), Choice("dialect", Explained("dialect", "fivem", "gta6", "auto"))]),
-        new("base", [OnOff().Maybe()], [From("baseresource", _ => [.. Resources.BaseResources.Names.Select(n => new ConsoleOption(n))]), OnOff()]),
+        new("base", [OnOff().Maybe()], [From("baseresource", _ => [.. Resources.BaseResources.Modules.Select(m => m.Id).Union(Resources.BaseResources.Names).Select(n => new ConsoleOption(n))]), Choice("onoff", Explained("base", "on", "off", "copy"))]),
         new("web", [OnOff().Maybe()]),
         new("import", [Word("serverfolder")]),
         new("db", [OnOff().Maybe()], [Literal("import", "str.cmd.db.import"), Word("sqlfile")], [Literal("tables", "str.cmd.db.tables"), OnOff().Maybe()]),

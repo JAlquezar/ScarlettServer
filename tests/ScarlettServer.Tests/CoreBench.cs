@@ -22,6 +22,7 @@ internal sealed class CoreBench : IAsyncDisposable
         {
             c.EntityAuthority = "vehicles";
             c.BaseResources = string.Join(',', ScarlettServer.Services.Resources.BaseResources.Names.Except(wanted).Select(n => "-" + n));
+            if (wanted.Contains("scarlett-roleplay")) c.GameMode = "roleplay";
             configure?.Invoke(c);
         }, host =>
         {

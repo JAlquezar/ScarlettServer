@@ -12,10 +12,25 @@ public static class BaseResources
     private const string Prefix = "base/";
 
     private const string Phone = "scarlett-phone";
-    /// <summary>What a phone always has. Without the phone they have no place.</summary>
-    private static readonly string[] InThePhone = ["scarlett-bank", "scarlett-contacts"];
+    /// <summary>The menus, the money, the bag and the places, that others use.</summary>
+    private const string Core = "scarlett", City = "scarlett-city";
+    /// <summary>It is not turned on or off by itself: it is there when the mode of the server is roleplay.</summary>
+    public const string Roleplay = "scarlett-roleplay", RoleplayMode = "roleplay";
+
+    /// <summary>What one name of /base and one line of the window turn on and off together.</summary>
+    public sealed record Module(string Id, string[] Parts);
+    public static IReadOnlyList<Module> Modules { get; } =
+    [
+        new("chat", ["chat"]), new("admin", ["admin"]), new("menus", [Core]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
+        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("roleplay", [Roleplay]),
+    ];
+
+    /// <summary>The ones that have no place without another one.</summary>
+    private static readonly Dictionary<string, string> Needs = new(StringComparer.OrdinalIgnoreCase)
+        { ["scarlett-bank"] = Phone, ["scarlett-contacts"] = Phone, [City] = Core, [Roleplay] = Core };
+
     /// <summary>The ones of the bazaar that every server has. The loading screen gives way to the one of the owner: see ScriptWorld.ChooseLoadScreen.</summary>
-    private static readonly string[] FromBazaar = [Phone, .. InThePhone, "scarlett-loadscreen"];
+    private static readonly string[] FromBazaar = [.. Modules.SelectMany(m => m.Parts).Where(p => p.StartsWith("scarlett-", StringComparison.Ordinal)), "scarlett-loadscreen"];
 
     /// <summary>The ones for databases that people know are written for Node.js, that does not exist here: ours answers in their place.</summary>
     private static readonly string[] Databases = ["oxmysql", "mysql-async", "ghmattimysql"];
@@ -58,16 +73,23 @@ public static class BaseResources
     // ---------------------------------------------------------------- which ones are on: "" for all, "off" for none, or "-chat,-pvp"
 
     public static bool IsOff(string setting) => setting.Trim().Equals("off", StringComparison.OrdinalIgnoreCase);
-    public static bool IsOn(string setting, string name) => !IsOff(setting) && !Off(setting).Contains(name) && !(NeedsThePhone(name) && Off(setting).Contains(Phone));
-    private static bool NeedsThePhone(string name) => InThePhone.Contains(name, StringComparer.OrdinalIgnoreCase);
+    public static bool IsOn(string setting, string name) => !IsOff(setting) && !Off(setting).Contains(name) && (!Needs.TryGetValue(name, out string? other) || !Off(setting).Contains(other));
+    public static bool IsOn(ServerConfig config, string name) => IsOn(config.BaseResources, name) && (!IsRoleplay(name) || RoleplayMode.Equals(config.GameMode, StringComparison.OrdinalIgnoreCase));
+    public static bool IsRoleplay(string name) => Roleplay.Equals(name, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The resources of a name of /base: a module, or one of them. None if it is not known.</summary>
+    public static IReadOnlyList<string> PartsOf(string name) =>
+        Modules.FirstOrDefault(m => m.Id.Equals(name, StringComparison.OrdinalIgnoreCase))?.Parts ?? [.. Names.Where(n => n.Equals(name, StringComparison.OrdinalIgnoreCase))];
 
     public static string With(string setting, string name, bool on)
     {
         HashSet<string> off = IsOff(setting) ? new(Names, StringComparer.OrdinalIgnoreCase) : Off(setting);
-        if (on) off.Remove(name); else off.Add(name);
+        if (on) { off.Remove(name); if (Needs.TryGetValue(name, out string? other)) off.Remove(other); } else off.Add(name);
+        off.Remove(Roleplay);
         return string.Join(',', off.Order(StringComparer.Ordinal).Select(n => "-" + n));
     }
 
+    /// <summary>Without the one of roleplay, whatever is written there: the mode says it.</summary>
     private static HashSet<string> Off(string setting) =>
-        new(setting.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(p => p[0] == '-').Select(p => p[1..]), StringComparer.OrdinalIgnoreCase);
+        new(setting.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(p => p[0] == '-').Select(p => p[1..]).Where(p => !IsRoleplay(p)), StringComparer.OrdinalIgnoreCase);
 }

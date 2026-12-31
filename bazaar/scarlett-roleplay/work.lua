@@ -1,0 +1,159 @@
+-- Scarlett Roleplay (Apache-2.0). What the people of a job do to the ones that they have near. Each thing is looked at again when it is
+-- chosen: that they still work there, and that the other one is still near.
+local T, notify = Scarlett.text, Scarlett.notify
+local NEAR = 5.0
+
+local function license(player) return (GetPlayerIdentifierByType(player, 'license'):gsub('^license:', '')) end
+local function works(player, id) local _, _, mine = MyCrew(player, 'job') return OnDuty[player] and mine == id end
+local function isNear(player, other)
+    if player == other then return true end
+    for _, one in ipairs(Scarlett.near(player, NEAR + 2.0)) do if one.player == other then return true end end
+    return false
+end
+
+-- A menu with who is near. what: { title, me, fits, option(other) } where option is a line without its name.
+local function people(player, id, what)
+    return function()
+        local options = {}
+        local function add(other, label, value)
+            if what.fits and not what.fits(other) then return end
+            local line = what.option(other)
+            local act = line.action
+            line.label, line.value = label, line.value or value
+            if act then line.action = function(_, given)
+                if not works(player, id) then return false end
+                if not GetPlayerName(other) or not isNear(player, other) then return notify(player, T('They are too far away', 'Está demasiado lejos'), 'bad') end
+                return act(given)
+            end end
+            options[#options + 1] = line
+        end
+        if what.me then add(player, T('Myself', 'Yo')) end
+        for _, one in ipairs(Scarlett.near(player, NEAR)) do add(one.player, one.name, ('%d m'):format(math.floor(one.metres))) end
+        return { title = what.title, note = what.note, empty = what.empty or T('There is nobody near', 'No hay nadie cerca'), options = options }
+    end
+end
+
+-- ---------------------------------------------------------------- bills: the other one says yes or no
+
+local asked = {}  -- player -> until when nobody else asks them for money
+
+local function bill(player, other, id, amount)
+    local crew = Crews.job[id]
+    if (asked[other] or 0) > GetGameTimer() then return notify(player, T('They already have a bill to answer', 'Ya tiene una factura por contestar'), 'bad') end
+    asked[other] = GetGameTimer() + 30000
+    local name, done = Scarlett.name(player), false
+    local function answers(paid)
+        return function()
+            if done then return false end
+            done, asked[other] = true, nil
+            if not paid then notify(player, T('%s does not pay', '%s no paga', Scarlett.name(other)), 'bad') return false end
+            if not Scarlett.money.take(other, amount, 'bill: ' .. id) then
+                notify(other, T('You do not have that much', 'No tienes tanto'), 'bad')
+                notify(player, T('%s cannot pay', '%s no puede pagar', Scarlett.name(other)), 'bad')
+                return false
+            end
+            local own = GetPlayerName(player) and math.floor(amount * Config.share) or 0
+            if own > 0 and not Scarlett.money.give(player, own, 'bill: ' .. id, 'bank') then own = 0 end
+            MoveFund('job', id, amount - own)
+            notify(other, T('Paid: %s', 'Pagado: %s', Scarlett.cash(amount)), 'good')
+            notify(player, T('%s pays %s. %s is for you, in the bank', '%s paga %s. %s es para ti, en el banco', Scarlett.name(other), Scarlett.cash(amount), Scarlett.cash(own)), 'good')
+            return false
+        end
+    end
+    notify(player, T('Asked', 'Pedido'))
+    Scarlett.menu(other, { title = crew.label, note = T('%s asks you for %s', '%s te pide %s', name, Scarlett.cash(amount)), options = {
+        { label = T('Pay', 'Pagar'), value = Scarlett.cash(amount), action = answers(true) }, { label = T('Do not pay', 'No pagar'), action = answers(false) },
+    } })
+end
+
+-- ---------------------------------------------------------------- the police
+
+local cuffed = {}  -- player -> until when
+local function cuff(other, on)
+    cuffed[other] = on and GetGameTimer() + Config.cuffs * 60000 or nil
+    if not GetPlayerName(other) then return end
+    FreezeEntityPosition(GetPlayerPed(other), on)
+    notify(other, on and T('You are in handcuffs', 'Estás esposado') or T('You are free', 'Estás libre'), on and 'bad' or 'good')
+end
+exports('IsCuffed', function(player) return cuffed[tonumber(player)] ~= nil end)
+function LooseCuffs() for other, till in pairs(cuffed) do if GetGameTimer() > till then cuff(other, false) end end end
+AddEventHandler('playerDropped', function() local player = tonumber(source) cuffed[player], asked[player] = nil, nil end)
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then for other in pairs(cuffed) do FreezeEntityPosition(GetPlayerPed(other), false) end end
+end)
+
+local function fine(player, other, id, why, amount)
+    if not Scarlett.money.take(other, amount, 'fine: ' .. Scarlett.read(why, 'en')) then return notify(player, T('%s cannot pay', '%s no puede pagar', Scarlett.name(other)), 'bad') end
+    MoveFund('job', id, amount)
+    notify(other, T('You are fined %s: %s', 'Te multan con %s: %s', Scarlett.cash(amount), why), 'bad')
+    notify(player, T('%s pays %s', '%s paga %s', Scarlett.name(other), Scarlett.cash(amount)), 'good')
+end
+
+local function search(player, other, id)
+    notify(other, T('%s is searching you', '%s te está registrando', Scarlett.name(player)))
+    return function()
+        if not GetPlayerName(other) then return nil end
+        local options = {}
+        for _, it in ipairs(Scarlett.bag.all(other)) do
+            options[#options + 1] = { label = it.label, value = it.many, note = T('Choosing it takes one away', 'Al elegirlo le quitas una unidad'), action = function()
+                if not works(player, id) or not cuffed[other] or not isNear(player, other) or not Scarlett.bag.take(other, it.id, 1) then return end
+                if not Scarlett.bag.give(player, it.id, 1) then notify(player, T('Your bag is full: it is lost', 'Tu mochila está llena: se pierde')) end
+                notify(other, T('They take away: %s', 'Te quitan: %s', it.label), 'bad')
+            end }
+        end
+        return { title = Scarlett.name(other), note = T('In their pocket: %s', 'Lleva encima: %s', Scarlett.cash((Scarlett.money.get(other)) or 0)), empty = T('The bag is empty', 'La mochila está vacía'), options = options }
+    end
+end
+
+local does = {}
+function does.police(player, id)
+    return {
+        { label = T('Handcuffs', 'Esposas'), menu = people(player, id, { title = T('Handcuffs', 'Esposas'), option = function(other)
+            return { value = cuffed[other] and T('On', 'Puestas') or nil, action = function() cuff(other, not cuffed[other]) end }
+        end }) },
+        { label = T('Search', 'Registrar'), note = T('Only somebody in handcuffs', 'Solo a alguien esposado'), menu = people(player, id, { title = T('Search', 'Registrar'),
+            empty = T('There is nobody in handcuffs near', 'No hay nadie esposado cerca'), fits = function(other) return cuffed[other] ~= nil end,
+            option = function(other) return { action = function() return search(player, other, id) end } end }) },
+        { label = T('Fine', 'Multar'), menu = people(player, id, { title = T('Fine', 'Multar'), option = function(other)
+            return { action = function()
+                local options = {}
+                local function again(act) return function(_, given) if works(player, id) and GetPlayerName(other) and isNear(player, other) then act(given) end return false end end
+                for i, one in ipairs(Config.fines) do options[i] = { label = one.label, value = Scarlett.cash(one.amount), action = again(function() fine(player, other, id, one.label, one.amount) end) } end
+                options[#options + 1] = { label = T('Another amount', 'Otra cantidad'), ask = { type = 'number', max = Config.most }, action = again(function(amount) fine(player, other, id, T('a fine', 'una multa'), amount) end) }
+                return { title = Scarlett.name(other), options = options }
+            end }
+        end }) },
+    }
+end
+
+function does.doctor(player, id)
+    return { { label = T('Heal', 'Curar'), menu = people(player, id, { title = T('Heal', 'Curar'), me = true, option = function(other)
+        return { action = function()
+            RunServerCommand('heal ' .. license(other))
+            TriggerEvent('scarlett:healed', other)
+            notify(other, T('%s has healed you', '%s te ha curado', Scarlett.name(player)), 'good')
+            if other ~= player then notify(player, T('Healed: %s', 'Curado: %s', Scarlett.name(other)), 'good') end
+        end }
+    end }) } }
+end
+
+function does.mechanic(player, id)
+    return { { label = T('Repair', 'Reparar'), note = T('The vehicle where they are sitting', 'El vehículo donde están sentados'), menu = people(player, id, {
+        title = T('Repair', 'Reparar'), me = true, empty = T('There is nobody in a vehicle near', 'No hay nadie en un vehículo cerca'), fits = function(other) return GetVehiclePedIsIn(GetPlayerPed(other), false) ~= 0 end,
+        option = function(other) return { action = function()
+            RunServerCommand('fix ' .. license(other))
+            notify(player, T('Repaired', 'Reparado'), 'good')
+            if other ~= player then notify(other, T('%s has repaired your vehicle', '%s ha reparado tu vehículo', Scarlett.name(player)), 'good') end
+        end } end }) } }
+end
+
+-- The lines of the menu of who is working.
+function WorkOf(player, crew, id)
+    local options = does[crew.does] and does[crew.does](player, id) or {}
+    if crew.bills then
+        options[#options + 1] = { label = T('Ask for money', 'Cobrar'), menu = people(player, id, { title = T('Ask for money', 'Cobrar'), option = function(other)
+            return { ask = { type = 'number', max = Config.most, note = T('How much. They decide whether they pay', 'Cuánto. Esa persona decide si paga') }, action = function(amount) bill(player, other, id, amount) end }
+        end }) }
+    end
+    return options
+end

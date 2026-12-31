@@ -270,7 +270,7 @@ local function arrive(player, racer, now)
     tellRacers('finished', racer.name, racer.place, clock(time))
     if keepTime(player, time) then tell(-1, 'best', racer.name, clock(time)) end
     local prize = math.tointeger(Config.prizes[racer.place]) or 0
-    if prize > 0 and GivePlayerMoney(player, prize, 'race: ' .. race.track) then tell(player, 'prize', prize) end
+    if prize > 0 and Money.give(player, prize, 'race: ' .. race.track) then tell(player, 'prize', prize) end
     for _, one in pairs(race.racers) do
         if not one.place then
             if racer.place == 1 then race.ends = now + Config.after * 1000 tellRacers('hurry', Config.after) end

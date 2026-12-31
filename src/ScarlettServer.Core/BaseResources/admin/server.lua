@@ -87,7 +87,7 @@ function IsGod(player) return gods[player] == true end
 order('heal', { help = T('Heals you, or that player', 'Te cura, a ti o a ese jugador'), args = { OTHER } }, function(player, who)
     who = who or player
     console(player, 'heal ' .. license(who))
-    TriggerEvent('admin:healed', who)
+    TriggerEvent('scarlett:healed', who)
     notify(player, names(who, 'heal'), 'good')
 end)
 

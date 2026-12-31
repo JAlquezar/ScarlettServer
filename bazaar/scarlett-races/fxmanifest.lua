@@ -5,11 +5,11 @@ scarlett_dialect 'fivem'
 name 'scarlett-races'
 author 'Scarlett'
 description 'Record a track by driving it, race on it with laps and places, and keep the best times. In the chat and in the phone'
-version '1.3.0'
+version '1.4.0'
 license 'Apache-2.0'
 
 shared_scripts { 'config.lua', 'texts.lua' }
-server_scripts { 'kit_server.lua', 'server.lua', 'page.lua', 'orders.lua' }
+server_scripts { 'kit_server.lua', 'money.lua', 'server.lua', 'page.lua', 'orders.lua' }
 client_scripts { 'kit.lua', 'client.lua' }
 
 ui_page 'html/index.html'

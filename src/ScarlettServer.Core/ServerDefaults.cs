@@ -10,8 +10,8 @@ namespace ScarlettServer;
 /// </summary>
 public static class ServerDefaults
 {
-    /// <summary>1: synchronization, traffic, resources and record on by default (Server v2.5.30).</summary>
-    public const int Version = 1;
+    /// <summary>1: synchronization, traffic, resources and record on by default (Server v2.5.30). 2: free or roleplay is asked, only to the new ones.</summary>
+    public const int Version = 2;
 
     private static readonly ConcurrentDictionary<string, string> Notices = new(StringComparer.OrdinalIgnoreCase);
 
@@ -19,7 +19,9 @@ public static class ServerDefaults
     public static bool Upgrade(ServerConfig config, string path)
     {
         if (config.DefaultsVersion >= Version) return false;
+        config.ModeChosen = true;
         var now = new List<string>();
+        if (config.DefaultsVersion >= 1) { config.DefaultsVersion = Version; return true; }
         Turn(config.EntityAuthority != EntityAuthorityOption.All, "/entities all", () => config.EntityAuthority = EntityAuthorityOption.All);
         Turn(!config.FullSync, "/fullsync on", () => config.FullSync = true);
         Turn(!config.ClientScripts, "/clientscripts on", () => config.ClientScripts = true);

@@ -907,6 +907,7 @@
                               <TextBlock Text="{DynamicResource str.srv.lbl_mode}" Style="{StaticResource LabelSmall}"/>
                               <ComboBox x:Name="CmbGameMode" SelectedIndex="0">
                                 <ComboBoxItem Content="{DynamicResource str.srv.mode_freeroam}" Tag="freeroam"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.mode_roleplay}" Tag="roleplay"/>
                                 <ComboBoxItem Content="{DynamicResource str.srv.mode_deathmatch}" Tag="deathmatch"/>
                                 <ComboBoxItem Content="{DynamicResource str.srv.mode_race}" Tag="race"/>
                               </ComboBox>
@@ -1515,6 +1516,35 @@
             </Border>
           </Grid>
         </Grid>
+      </Grid>
+
+      <!-- A new server: free or roleplay. See MainWindow.Mode.cs -->
+      <Grid x:Name="ModeOverlay" Visibility="Collapsed" Panel.ZIndex="998" Background="#D906080D">
+        <Border Width="720" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#F5141924" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="14" Padding="28,26">
+          <StackPanel>
+            <TextBlock Text="{DynamicResource str.srv.mode_ask}" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="{DynamicResource str.srv.mode_ask_sub}" Style="{StaticResource PageSub}" TextWrapping="Wrap" Margin="0,4,0,20"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Button Grid.Column="0" x:Name="BtnModeFree" Click="OnChooseFree" Style="{StaticResource Btn}" Padding="20,18" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource str.srv.mode_free}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Text}"/>
+                    <TextBlock Text="{DynamicResource str.srv.mode_free_about}" FontSize="12.5" LineHeight="19" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Button>
+              <Button Grid.Column="2" x:Name="BtnModeRoleplay" Click="OnChooseRoleplay" Style="{StaticResource Btn}" Padding="20,18" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource str.srv.mode_rp}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Text}"/>
+                    <TextBlock Text="{DynamicResource str.srv.mode_rp_about}" FontSize="12.5" LineHeight="19" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Button>
+            </Grid>
+          </StackPanel>
+        </Border>
       </Grid>
 
       <!-- Interactive Spotlight Onboarding Overlay -->

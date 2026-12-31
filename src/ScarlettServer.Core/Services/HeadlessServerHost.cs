@@ -7,6 +7,7 @@ public sealed class HeadlessLaunchOptions
     public string? ConfigPath { get; init; }
     public string? ProfileName { get; init; }
     public string? Preset { get; init; }
+    public string? Mode { get; init; }
     public bool WithBot { get; init; }
     public int? HttpPort { get; init; }
     public int? UdpPort { get; init; }
@@ -43,6 +44,8 @@ public sealed class HeadlessServerHost : IDisposable
     public ScarlettUdpRelay UdpRelay { get; }
     public RelayProcess ExternalRelay { get; }
 
+    private readonly bool _tellMode;
+
     public HeadlessServerHost(HeadlessLaunchOptions opts)
     {
         string? resolvedConfig = opts.ConfigPath;
@@ -53,6 +56,8 @@ public sealed class HeadlessServerHost : IDisposable
         Config = ServerConfigStore.Load(resolvedConfig);
 
         ApplyOverrides(Config, opts);
+        _tellMode = !Config.ModeChosen && opts.Mode is null && opts.Preset is null;
+        Config.ModeChosen = true;  // nobody is here to answer: it is free, and the console says how to change it
         ApiHost = new ServerApiHost(resolvedConfig);
         UdpRelay = new ScarlettUdpRelay();
         ExternalRelay = new RelayProcess();
@@ -71,6 +76,7 @@ public sealed class HeadlessServerHost : IDisposable
         string? configPath = Environment.GetEnvironmentVariable("SCARLETT_CONFIG");
         string? profile = Environment.GetEnvironmentVariable("SCARLETT_PROFILE");
         string? preset = Environment.GetEnvironmentVariable("SCARLETT_PRESET");
+        string? mode = Environment.GetEnvironmentVariable("SCARLETT_MODE");
         int? httpPort = ParseIntEnv("SCARLETT_HTTP_PORT");
         int? udpPort = ParseIntEnv("SCARLETT_UDP_PORT");
         string? adminKey = Environment.GetEnvironmentVariable("SCARLETT_ADMIN_KEY");
@@ -97,6 +103,7 @@ public sealed class HeadlessServerHost : IDisposable
             else if (a.Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) configPath = args[++i];
             else if (a.Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) profile = args[++i];
             else if (a.Equals("--preset", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) preset = args[++i];
+            else if (a.Equals("--mode", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) mode = args[++i];
             else if (a.Equals("--http-port", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && int.TryParse(args[++i], out int hp)) httpPort = hp;
             else if (a.Equals("--udp-port", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && int.TryParse(args[++i], out int up)) udpPort = up;
             else if (a.Equals("--admin-key", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) adminKey = args[++i];
@@ -123,6 +130,7 @@ public sealed class HeadlessServerHost : IDisposable
             ConfigPath = string.IsNullOrWhiteSpace(configPath) ? null : configPath,
             ProfileName = string.IsNullOrWhiteSpace(profile) ? null : profile,
             Preset = string.IsNullOrWhiteSpace(preset) ? null : preset,
+            Mode = mode?.Trim().ToLowerInvariant() is { } wanted && WorldSyncService.ValidGameModes.Contains(wanted) ? wanted : null,
             WithBot = withBot,
             HttpPort = httpPort,
             UdpPort = udpPort,
@@ -156,6 +164,7 @@ public sealed class HeadlessServerHost : IDisposable
         }
 
         ApiHost.Start(Config);
+        if (_tellMode) ApiHost.EmitLog("INFO", "server", I18n.T("str.srv.mode_told"));
         if (string.Equals(Config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(Config.RelayExePath)
             && File.Exists(Config.RelayExePath))
@@ -186,6 +195,7 @@ public sealed class HeadlessServerHost : IDisposable
         if (!string.IsNullOrWhiteSpace(o.PublicHost)) cfg.PublicHost = o.PublicHost;
         if (!string.IsNullOrWhiteSpace(o.ServerName)) cfg.ServerName = o.ServerName;
         if (!string.IsNullOrWhiteSpace(o.Visibility)) cfg.Visibility = o.Visibility;
+        if (o.Mode is not null) cfg.GameMode = o.Mode;
     }
 
     private static int? ParseIntEnv(string name) =>

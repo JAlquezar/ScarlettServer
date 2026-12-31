@@ -1,0 +1,241 @@
+using System.IO;
+using ScarlettServer.Services.Scripting;
+using Xunit;
+
+namespace ScarlettServer.Tests;
+
+/// <summary>bazaar/scarlett-roleplay: jobs, bosses, funds, bills, the police, hunger and wounds. A minute lasts 60 ms where the clock matters.</summary>
+public sealed class RoleplayTests
+{
+    private const string Rp = "scarlett scarlett-roleplay";
+    private static CoreBench Open(string on = Rp, string settings = "", params (string, string)[] files) =>
+        new(on, null, [("server.cfg", "setr scarlett_language en\nset scarlett_needs off\n" + settings), .. files]);
+
+    [Fact]
+    public async Task ABoss_Hires_Promotes_Fires_AndHasTheFund()
+    {
+        await using CoreBench s = Open();
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10), ana = await s.EnterAsync("ana", "Ana", 12), eve = await s.EnterAsync("eve", "Eve", 11);
+        s.Do("/setjob boss police");
+        await boss.Told("Police: you are now Chief");
+        s.Do("/setjob eve police 1");
+        await eve.Told("Police: you are now Cadet");
+
+        await boss.Opens("job", "Police");
+        Assert.Equal(["Working", "The people", "The fund", "Leave the job"], boss.Labels);
+        await boss.Picks("The people", "The people");
+        await boss.Picks("Bring somebody in", "Who is near");
+        Assert.Equal(["Ana"], boss.Labels);
+        boss.Pick("Ana");
+        await ana.Sees("Police");
+        ana.Pick("Accept");
+        await ana.Told("Police: you are now Cadet");
+        await boss.Told("Ana is in");
+
+        await boss.Opens("job", "Police");
+        await boss.Picks("The people", "The people");
+        Assert.Equal(["Bring somebody in", "Boss", "Ana", "Eve"], boss.Labels);
+        await boss.Picks("Ana", "Ana");
+        await ana.Told("you are now Officer", () => boss.Picks("Raise", "Ana"));
+        await ana.Told("you are now Sergeant", () => boss.Picks("Raise", "Ana"));
+        Assert.Equal("true", $"{boss.Option("Raise")["off"]}".ToLowerInvariant());  // the next one is the rank of the boss
+
+        // A boss who no longer is one, with the menu still open.
+        s.Do("/setjob boss police 2");
+        await boss.Told("you are now Officer");
+        await boss.Told("You may not decide that", () => { boss.Pick("Throw out"); return Task.CompletedTask; });
+        s.Do("/setjob boss police 4");
+        await boss.Told("Police: you are now Chief");
+
+        // Somebody who is not here is fired too, and finds it when they come back.
+        s.Forget(eve);
+        s.Do("/kick eve bye");
+        Assert.True(await s.Until(() => s.Server.Host.GetOnlineSessions().Count == 2), "Eve is still here");
+        await boss.Opens("job", "Police");
+        await boss.Picks("The people", "The people");
+        Assert.Equal("Not here now", $"{boss.Option("Eve")["note"]}");
+        await boss.Picks("Eve", "Eve");
+        await boss.Picks("Throw out", "The people");
+        Assert.DoesNotContain("Eve", boss.Labels);
+        CoreBench.Person again = await s.EnterAsync("eve", "Eve", 11);
+        await again.Opens("job", "You have no job");
+        Assert.Equal(["Mechanic", "Taxi"], again.Labels);
+
+        await boss.Back("Police");
+        await boss.Picks("The fund", "The fund");
+        Assert.Equal("There is $5,000", $"{boss.Menu["note"]}");
+        await boss.Picks("Take out", "The fund", w => w.Int(4000));
+        Assert.Equal((9000L, 15_000L), s.Money("boss"));
+        await boss.Picks("Put in", "The fund", w => w.Int(500));
+        Assert.Equal("There is $1,500", $"{boss.Menu["note"]}");
+        Assert.Equal((8500L, 15_000L), s.Money("boss"));
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task ThePolice_AndABill()
+    {
+        await using CoreBench s = Open(Rp + " scarlett-city");
+        CoreBench.Person cop = await s.EnterAsync("cop", "Cop", 10, admin: true), ana = await s.EnterAsync("ana", "Ana", 12), far = await s.EnterAsync("far", "Far", 90);
+        s.Do("/setjob cop police 1");
+        s.Do("/setjob ana taxi 1");
+        await cop.Told("Police: you are now Cadet");
+        // Out of duty there is nothing to do to anybody.
+        await cop.Opens("job", "Police");
+        Assert.DoesNotContain("Fine", cop.Labels);
+        await cop.Told("You are working: Police", () => cop.Picks("Working", "Police"));
+        await cop.Picks("Fine", "Fine");
+        Assert.Equal(["Ana"], cop.Labels);
+        await cop.Picks("Ana", "Ana");
+        await ana.Told("You are fined $250: Dangerous driving", () => { cop.Pick("Dangerous driving"); return Task.CompletedTask; });
+        Assert.Equal((4750L, 15_000L), s.Money("ana"));
+
+        // Only somebody in handcuffs is searched.
+        await cop.Told("Here there is now", "place food");
+        ana.Client.Emit("scarlett:place:use", new MpWriter().Array(1).Int(1));
+        await ana.Sees("Food shop");
+        await ana.Told("in your bag", () => ana.Picks("Burger", "Food shop"));
+        await cop.Opens("job", "Police");
+        await cop.Picks("Search", "Search");
+        Assert.Empty(cop.Labels);
+        await cop.Back("Police");
+        await cop.Picks("Handcuffs", "Handcuffs");
+        await ana.Told("You are in handcuffs", () => cop.Picks("Ana", "Handcuffs"));
+        Assert.Equal("On", $"{cop.Option("Ana")["value"]}");
+        Assert.True(await s.Until(() => ana.Events("scarlett:order").Any(e => $"{e[0]}" == "FreezeEntityPosition")), "Ana can move");
+        await cop.Back("Police");
+        await cop.Picks("Search", "Search");
+        await ana.Told("Cop is searching you", () => cop.Picks("Ana", "Ana"));
+        await ana.Told("They take away: Burger", () => cop.Picks("Burger", "Ana"));
+        await cop.Opens("bag", "Your bag");
+        Assert.Equal(["Burger"], cop.Labels);
+
+        // The taxi asks, and the other one decides.
+        ana.Type("duty");
+        await ana.Told("You are working: Taxi");
+        await ana.Opens("job", "Taxi");
+        await ana.Picks("Ask for money", "Ask for money");
+        (long cash, long bank) = s.Money("ana");
+        ana.Pick("Cop", w => w.Int(100));
+        await cop.Sees("Taxi");
+        int bill = cop.Token;
+        await ana.Told("They already have a bill", () => ana.Picks("Cop", "Ask for money", w => w.Int(100)));
+        await ana.Told("Cop pays $100. $50 is for you", () => { cop.Pick("Pay"); return Task.CompletedTask; });
+        cop.Send(bill, 1);
+        await s.Quiet();
+        Assert.Equal((cash, bank + 50), s.Money("ana"));
+        Assert.Equal((4900L, 15_000L), s.Money("cop"));
+        await ana.Picks("Cop", "Ask for money", w => w.Int(100));
+        await cop.Sees("Taxi");
+        await ana.Told("Cop does not pay", () => { cop.Pick("Do not pay"); return Task.CompletedTask; });
+        Assert.Equal((4900L, 15_000L), s.Money("cop"));
+
+        // A call reaches the ones who are working.
+        await ana.Told("Far, at 78 m: my car does not start", () => { far.Type("call taxi my car does not start"); return Task.CompletedTask; });
+        await far.Told("nobody is working now", "call ambulance help");
+        await ana.Opens("job", "Taxi");
+        await ana.Picks("Calls", "Calls");
+        ana.Pick("Far");
+        Assert.True(await s.Until(() => ana.Events("scarlett-roleplay:mark").Any(e => $"{e[0]}" == "90")), "it is not on the map");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task ThePay_Hunger_AndTheHandcuffs_GoWithTheClock()
+    {
+        await using CoreBench s = Open(Rp + " scarlett-city", "set scarlett_needs auto\nset scarlett_roleplay_minute 60\n");
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10, admin: true), bea = await s.EnterAsync("bea", "Bea", 12);
+        s.Do("/setjob ana mechanic 1");
+        ana.Type("duty");
+        await ana.Told("Your pay as Mechanic: $100, in the bank");
+        await bea.Told("Help for who is not working: $40, in the bank");
+        // Without a food shop on the map nobody is hungry.
+        Assert.DoesNotContain(bea.Events("scarlett-roleplay:needs"), e => e.Count > 0 && e[0] is not null);
+        ana.Type("place food");
+        double Drink() => bea.Events("scarlett-roleplay:needs").LastOrDefault() is { Count: > 1 } e && e[1] is not null ? double.Parse($"{e[1]}", System.Globalization.CultureInfo.InvariantCulture) : 100;
+        Assert.True(await s.Until(() => Drink() < 85, 8000), "no thirst");
+        bea.Client.Emit("scarlett:place:use", new MpWriter().Array(1).Int(1));
+        await bea.Sees("Food shop");
+        await bea.Told("in your bag", () => bea.Picks("Water", "Food shop"));
+        double before = Drink();
+        bea.Type("useitem water");
+        Assert.True(await s.Until(() => Drink() > before + 5), "the water does nothing");
+        Assert.True(await s.Until(() => bea.Events("scarlett-city:health").Any()), "no health");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task AJobOfAnotherResource_AndWithoutAFramework()
+    {
+        await using CoreBench s = Open(Rp, "", ("baker/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\ndependency 'scarlett-roleplay'\nserver_script 's.lua'\n"), ("baker/s.lua", """
+            print('added', exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ranks = { { label = 'Helper', pay = 90 }, { label = 'Baker', pay = 130, boss = true } } }))
+            print('refused', exports['scarlett-roleplay']:AddJob('two words', { ranks = {} }))
+            AddEventHandler('scarlett:job', function(player, job) print(('job %d %s %s %s'):format(player, job and job.id, job and job.rank, job and job.duty)) end)
+            """));
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
+        await s.Say("added\ttrue");
+        await s.Say("refused\tfalse");
+        await ana.Opens("job", "You have no job");
+        await ana.Picks("Baker", "Baker");
+        await s.Say($"job {ana.Number} baker 1 false");
+        await ana.Picks("Working", "Baker");
+        await s.Say($"job {ana.Number} baker 1 true");
+        await ana.Picks("Leave the job", "You have no job");
+        s.Do("/setjob ana baker 9");  // over the highest: the highest
+        await ana.Told("Baker: you are now Baker");
+        s.Do("/resource stop baker");
+        await ana.Opens("job", "You have no job");
+        Assert.DoesNotContain("Baker", ana.Labels);
+        s.Do("/setgang ana tide");
+        await ana.Told("Black Tide: you are now Leader");
+        await ana.Opens("gang", "Black Tide");
+        Assert.Equal(["The people", "The fund", "Leave the gang"], ana.Labels);
+        ana.Type("setjob ana police");
+        await s.Quiet();
+        Assert.DoesNotContain(ana.Notices, n => n.Contains("Police"));
+    }
+
+    [Fact]
+    public async Task WithEsx_ItStaysQuiet()
+    {
+        await using CoreBench s = Open(Rp, "", ("es_extended/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'\n"), ("es_extended/s.lua", "exports('getSharedObject', function() return { GetPlayerFromId = function() end } end)"));
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
+        await ana.Told("decided by the framework", "job");
+    }
+
+    [Fact]
+    public async Task TheMode_TurnsItOnAndOff_AndClosesTheOldShop()
+    {
+        await using CoreBench s = new("scarlett scarlett-city");
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
+        bool Runs() => s.Server.Host.Resources.IsRunning("scarlett-roleplay");
+        Assert.False(Runs());
+        Assert.Equal("off", s.Server.Host.StateOfBase("scarlett-roleplay"));
+        s.Do("/mode roleplay");
+        Assert.True(await s.Until(Runs), "it did not start");
+        Assert.Equal("roleplay", s.Server.Host.WorldSync.GameMode);
+        await ana.Opens("job", "You have no job");
+        s.Do("/base roleplay off");
+        Assert.True(await s.Until(() => !Runs()), "it did not stop");
+        Assert.Equal(("freeroam", "freeroam"), (s.Server.Config.GameMode, s.Server.Host.WorldSync.GameMode));
+        s.Do("/base roleplay on");
+        Assert.True(await s.Until(Runs), "it did not start again");
+        Assert.Equal("roleplay", s.Server.Config.GameMode);
+
+        // Without what it needs it is not there either, and turning on the city brings it back.
+        s.Do("/base menus off");
+        Assert.True(await s.Until(() => !Runs() && !s.Server.Host.Resources.IsRunning("scarlett-city")), "they run without the menus");
+        s.Do("/base city on");
+        Assert.True(await s.Until(() => Runs() && s.Server.Host.Resources.IsRunning("scarlett-city") && s.Server.Host.Resources.IsRunning("scarlett-garage")), string.Join("\n", s.Server.Host.FormatBaseResources()));
+
+        // A copy of the owner follows the mode too.
+        s.Do("/base roleplay copy");
+        string config = Path.Combine(s.Server.Host.Resources.DirectoryPath, "scarlett-roleplay", "config.lua");
+        Assert.True(File.Exists(config));
+        Assert.True(await s.Until(Runs) && !s.Server.Host.Resources.IsBase("scarlett-roleplay"), "the copy does not run");
+        s.Do("/mode freeroam");
+        Assert.True(await s.Until(() => !Runs()), "the copy goes on");
+        s.Do("/mode roleplay");
+        Assert.True(await s.Until(Runs), "the copy did not start");
+    }
+}

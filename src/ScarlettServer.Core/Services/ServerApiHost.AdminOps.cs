@@ -41,6 +41,7 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Unknown world preset." });
                 return true;
             }
+            FollowGameMode();
             UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
             Logs.WriteAudit("RemoteAPI", "apply_preset", preset.Id, preset.Name);
             EmitLog("INFO", "world", $"World preset applied: {preset.Name} ({preset.Id})");

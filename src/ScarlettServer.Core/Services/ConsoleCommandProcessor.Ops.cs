@@ -32,6 +32,7 @@ public static partial class ConsoleCommandProcessor
                 if (WorldPresetService.TryApply(arg1, config, apiHost.WorldSync, configPath, out WorldPresetInfo? preset) && preset is not null)
                 {
                     apiHost.UpdateConfig(config);
+                    apiHost.FollowGameMode();
                     apiHost.UdpRelay?.BroadcastRaw($"WORLD:{apiHost.WorldSync.SerializeCompactState()}");
                     apiHost.Logs.WriteAudit("Console", "apply_preset", preset.Id, preset.Name);
                     apiHost.EmitLog("ADMIN", "cmd", $"Preset '{preset.Id}' applied ({preset.Name}).");

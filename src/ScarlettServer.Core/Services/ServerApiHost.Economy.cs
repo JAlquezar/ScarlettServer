@@ -54,6 +54,14 @@ public sealed partial class ServerApiHost
                 return true;
             }
 
+            if (IsRoleplay)
+            {
+                // Weapons and cars from anywhere would leave the shops of the city without a reason.
+                Commands.Enqueue(session.PlayerId, "announce", new Dictionary<string, string> { ["text"] = I18n.T("str.srv.shop_closed_rp") });
+                await WriteJsonAsync(ctx.Response, 503, new { ok = false, code = "roleplay", message = I18n.T("str.srv.shop_closed_rp") });
+                return true;
+            }
+
             ShopCatalogEntry? entry = CoreEconomy.FindItem(req?.ItemId);
             if (entry is null)
             {

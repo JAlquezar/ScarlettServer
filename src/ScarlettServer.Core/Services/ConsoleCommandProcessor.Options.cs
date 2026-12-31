@@ -86,6 +86,11 @@ public static partial class ConsoleCommandProcessor
                 foreach (string line in apiHost.FormatDialects()) Report(line);
                 return true;
 
+            case "base" when value.Equals("copy", StringComparison.OrdinalIgnoreCase):
+                if (apiHost.CopyBaseResource(arg) is { } copy) Report($"Copied to {copy}. Change it there: it is the one that runs now.");
+                else apiHost.EmitLog("WARN", "cmd", $"There is no '{arg}' among the resources of the server");
+                return true;
+
             case "base":
                 if (arg.Length > 0 && !apiHost.SetBaseResource(value.Length > 0 ? arg : null, IsOn(value.Length > 0 ? value : arg), Change))
                 {

@@ -45,7 +45,7 @@ public sealed class WorldSyncService
         ["clear", "clouds", "rain", "thunder", "fog", "sunset"];
 
     public static readonly string[] ValidGameModes =
-        ["freeroam", "deathmatch", "race"];
+        ["freeroam", "roleplay", "deathmatch", "race"];
 
     private static readonly JsonSerializerOptions CompactJson = new()
     {

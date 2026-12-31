@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Bazaar;
+using ScarlettServer.Services.Resources;
 
 namespace ScarlettServer;
 
@@ -98,6 +99,18 @@ public sealed class ResourceCard : INotifyPropertyChanged
 
     /// <summary>A newer hub may use a word that this version does not have in its languages.</summary>
     public static string TagName(string tag) => I18n.T("str.bz.tag." + tag) is var text && text.StartsWith("str.", StringComparison.Ordinal) ? tag : text;
+}
+
+/// <summary>A module of Scarlett: some resources of the server that are turned on and off together.</summary>
+public sealed record ModuleRow(string Id, string Title, string About, bool On, string Note)
+{
+    public static ModuleRow Of(BaseResources.Module module, ServerApiHost host)
+    {
+        string[] states = [.. module.Parts.Select(host.StateOfBase)];
+        bool on = states.Any(s => s != "off");
+        string note = !on || states.All(s => s == "on") ? "" : states.Contains("the one of your folder") ? I18n.T("str.srv.mod_yours") : host.IsRunning && states.Contains("stopped") ? I18n.T("str.srv.mod_part") : "";
+        return new(module.Id, I18n.T("str.srv.mod_" + module.Id), I18n.T($"str.srv.mod_{module.Id}_about"), on, note.Length > 0 ? "  " + note : "");
+    }
 }
 
 /// <summary>Cards in one or two columns, with the ones of the same row equally tall.</summary>

@@ -20,9 +20,9 @@ h1 { font-size: 5.2vh; font-weight: 800; font-stretch: 75%; line-height: 1; text
 #options .danger b { color: #ffb3a6; }
 #options .off { cursor: default; }
 #options .off b { color: var(--quiet); font-weight: 400; }
-#options .on { background: linear-gradient(90deg, #fff 62%, rgb(255 255 255 / .6) 88%, rgb(255 255 255 / .2)); text-shadow: none; }
+#options .on { background: linear-gradient(90deg, #fff 82%, rgb(255 255 255 / .7)); text-shadow: none; }
 #options .on :is(b, span) { color: var(--dark); }
-#options .on.sure { background: linear-gradient(90deg, #ff9d8a 62%, rgb(255 157 138 / .6) 88%, rgb(255 157 138 / .2)); }
+#options .on.sure { background: linear-gradient(90deg, #ff9d8a 82%, rgb(255 157 138 / .7)); }
 #options i { font-style: normal; cursor: pointer; padding: 0 .5vh; }
 
 #more { margin-top: 1.6vh; min-height: 2.6vh; color: var(--quiet); font-size: 1.95vh; }
@@ -33,6 +33,7 @@ h1 { font-size: 5.2vh; font-weight: 800; font-stretch: 75%; line-height: 1; text
 #text::selection { background: var(--accent); color: var(--dark); }
 #wrong { margin-top: 1vh; color: #ffd27a; font-size: 1.95vh; }
 
+#keys .count { margin-left: auto; color: var(--quiet); font-variant-numeric: tabular-nums; }
 #keys { display: flex; gap: 2.4vh; margin-top: 2vh; font-size: 1.65vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; white-space: nowrap; }
 kbd { display: inline-block; min-width: 2.4vh; margin-right: .8vh; padding: 0 .6vh; border-radius: .5vh; background: #fff; color: var(--dark); font: inherit; font-weight: 700; line-height: 2.4vh; text-align: center; text-shadow: none; }
 

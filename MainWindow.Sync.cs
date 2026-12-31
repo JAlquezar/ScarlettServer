@@ -101,6 +101,7 @@ public partial class MainWindow
         _apiHost.UpdateConfig(_config);
         _apiHost.WorldSync.SetEnvironment(weather, hour, minute, scale);
         _apiHost.WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
+        FollowMode();
         _apiHost.WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled, _config.SharedAmbientSync);
         _apiHost.WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
         _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
@@ -157,6 +158,7 @@ public partial class MainWindow
         ServerConfigStore.Save(_config, _configPath);
         _apiHost.UpdateConfig(_config);
         _apiHost.WorldSync.SetRules(mode, friendlyFire, scopeMeters);
+        FollowMode();
         _apiHost.UdpRelay?.BroadcastRaw($"WORLD:{_apiHost.WorldSync.SerializeCompactState()}");
         PopulateSyncFields();
         RefreshUiState();

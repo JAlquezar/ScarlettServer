@@ -1,0 +1,49 @@
+-- Scarlett Roleplay (Apache-2.0). Change what you want: when the resource is updated, your file stays.
+-- A text is written once, or once for each language: { en = '...', es = '...' }.
+Config = {
+    -- Every so many minutes who is working is paid, in the bank. help: what the others get. 0 for nothing.
+    pay_every = 15,
+    help = 40,
+    -- When somebody pays a bill: which part is for who made it. The rest goes to the fund of the job.
+    share = 0.5,
+    -- The highest bill and the highest fine.
+    most = 20000,
+    -- Minutes until somebody who eats and drinks nothing has nothing left. At zero they lose health, and never die of it.
+    food = 120,
+    drink = 80,
+    -- A hit that leaves somebody under this part of their health makes them bleed until a bandage or a doctor. They never die of it.
+    bleeds_under = 0.4,
+    -- Minutes that handcuffs last if nobody takes them off.
+    cuffs = 10,
+
+    -- open: anybody may take it with /job. The others are hired by a boss, or by the owner with /setjob.
+    -- does: what they do to the people near. police, doctor and mechanic. bills: they may ask for money.
+    -- The ranks go from the lowest to the highest. A boss hires, promotes, fires, and takes money from the fund.
+    jobs = {
+        police = { label = { en = 'Police', es = 'Policía' }, does = 'police', fund = 5000, ranks = {
+            { label = { en = 'Cadet', es = 'Cadete' }, pay = 150 }, { label = { en = 'Officer', es = 'Agente' }, pay = 220 }, { label = { en = 'Sergeant', es = 'Sargento' }, pay = 300 },
+            { label = { en = 'Chief', es = 'Jefe' }, pay = 400, boss = true },
+        } },
+        ambulance = { label = { en = 'Ambulance', es = 'Ambulancia' }, does = 'doctor', bills = true, fund = 5000, ranks = {
+            { label = { en = 'Trainee', es = 'En prácticas' }, pay = 150 }, { label = { en = 'Paramedic', es = 'Paramédico' }, pay = 230 }, { label = { en = 'Doctor', es = 'Médico' }, pay = 310 },
+            { label = { en = 'Director', es = 'Director' }, pay = 400, boss = true },
+        } },
+        mechanic = { label = { en = 'Mechanic', es = 'Mecánico' }, does = 'mechanic', bills = true, open = true, fund = 2000, ranks = {
+            { label = { en = 'Apprentice', es = 'Aprendiz' }, pay = 100 }, { label = { en = 'Mechanic', es = 'Mecánico' }, pay = 170 }, { label = { en = 'Owner', es = 'Dueño' }, pay = 250, boss = true },
+        } },
+        taxi = { label = { en = 'Taxi', es = 'Taxi' }, bills = true, open = true, fund = 1000, ranks = {
+            { label = { en = 'Driver', es = 'Conductor' }, pay = 110 }, { label = { en = 'Manager', es = 'Encargado' }, pay = 200, boss = true },
+        } },
+    },
+
+    -- The owner puts the first boss with /setgang. Nobody pays them: their fund is what they put in it.
+    gangs = {
+        flamingos = { label = 'Flamingos', ranks = { { label = { en = 'New', es = 'Nuevo' } }, { label = { en = 'Member', es = 'Miembro' } }, { label = { en = 'Leader', es = 'Líder' }, boss = true } } },
+        tide = { label = { en = 'Black Tide', es = 'Marea Negra' }, ranks = { { label = { en = 'New', es = 'Nuevo' } }, { label = { en = 'Member', es = 'Miembro' } }, { label = { en = 'Leader', es = 'Líder' }, boss = true } } },
+    },
+
+    fines = {
+        { label = { en = 'Dangerous driving', es = 'Conducción peligrosa' }, amount = 250 }, { label = { en = 'Driving somebody else\'s vehicle', es = 'Conducir un vehículo ajeno' }, amount = 600 },
+        { label = { en = 'Carrying a weapon', es = 'Llevar un arma' }, amount = 900 }, { label = { en = 'Attacking somebody', es = 'Agredir a alguien' }, amount = 1500 },
+    },
+}

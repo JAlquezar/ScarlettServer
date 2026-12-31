@@ -1,0 +1,14 @@
+fx_version 'cerulean'
+game 'gta6'
+scarlett_dialect 'fivem'
+
+name 'scarlett-roleplay'
+author 'Scarlett'
+description 'What a roleplay server needs: jobs with ranks, pay and bosses, gangs, calls, hunger, thirst and wounds'
+version '1.0.0'
+license 'Apache-2.0'
+
+dependency 'scarlett'
+shared_scripts { '@scarlett/lib.lua', 'config.lua' }
+server_scripts { 'crews.lua', 'work.lua', 'staff.lua', 'server.lua', 'body.lua' }
+client_script 'client.lua'

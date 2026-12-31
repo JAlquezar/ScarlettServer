@@ -47,7 +47,7 @@ public sealed partial class ServerApiHost
     }
 
     private bool HasResource(string name) =>
-        Resources.Find(name) is not null || (BaseResources.Names.Contains(name, StringComparer.OrdinalIgnoreCase) && BaseResources.IsOn(_config.BaseResources, name));
+        Resources.Find(name) is not null || (BaseResources.Names.Contains(name, StringComparer.OrdinalIgnoreCase) && BaseResources.IsOn(_config, name));
 
     public async Task<BazaarView> ListBazaarAsync(CancellationToken ct)
     {

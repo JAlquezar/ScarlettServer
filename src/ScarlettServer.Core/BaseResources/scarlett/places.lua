@@ -35,6 +35,12 @@ AddEventHandler('onResourceStop', function(name)
     for kind, place in pairs(kinds) do if place.resource == name then kinds[kind] = nil tellAll() end end
 end)
 
+exports('CountPlaces', function(kind)
+    local many = 0
+    for _, p in ipairs(points) do if p.kind == kind and kinds[kind] then many = many + 1 end end
+    return many
+end)
+
 local function byId(id) for i, p in ipairs(points) do if p.id == id then return p, i end end end
 local function far(player, p) return #(GetEntityCoords(GetPlayerPed(player)) - vector3(p.x, p.y, p.z)) end
 

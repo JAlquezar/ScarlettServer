@@ -7,6 +7,7 @@ local SOFT = 200.0  -- from less than this height it goes down to the ground by 
 local flying, god, moving = nil, false, nil
 local soft = nil    -- they have just come down: until it ends the fall does not count
 local frozen = nil
+local trip = nil    -- on the way to the mark: { thing, from }
 
 RegisterCommand('admin-menu', function() TriggerServerEvent('admin:open') end, false)
 RegisterKeyMapping('admin-menu', Scarlett.read(Scarlett.text('Menu of the administration', 'Menú de administración')), 'keyboard', Config.key)
@@ -52,12 +53,22 @@ local function land()
     end)
 end
 
+local function back()
+    local thing, from = trip.thing, trip.from
+    trip = nil
+    if not DoesEntityExist(thing) then return end
+    SetEntityCoordsNoOffset(thing, from.x, from.y, from.z, false, false, false)
+    hold(thing, false)
+end
+
 -- Nobody knows how high the ground is until that part of the city is there. If it does not come, they go back.
 RegisterNetEvent('admin:mark', function()
+    if trip then return end
     if flying then return Scarlett.notify(Scarlett.text('Come down first: /fly', 'Baja antes: /fly'), 'bad') end
     if not IsWaypointActive() then return Scarlett.notify(Scarlett.text('Put a mark on the map first', 'Pon antes una marca en el mapa'), 'bad') end
     local to, thing = GetWaypointCoords(), what()
-    local from, found, ground = GetEntityCoords(thing), false, 0.0
+    local found, ground = false, 0.0
+    trip = { thing = thing, from = GetEntityCoords(thing) }
     hold(thing, true)
     SetEntityCoordsNoOffset(thing, to.x, to.y, HIGH, false, false, false)
     local last = GetGameTimer() + 8000
@@ -66,11 +77,9 @@ RegisterNetEvent('admin:mark', function()
         Wait(100)
         found, ground = GetGroundZFor_3dCoord(to.x, to.y, HIGH, false)
     until found or GetGameTimer() > last or not DoesEntityExist(thing)
-    if DoesEntityExist(thing) then
-        if found then SetEntityCoordsNoOffset(thing, to.x, to.y, math.max(ground, 0.0) + 1.0, false, false, false)
-        else SetEntityCoordsNoOffset(thing, from.x, from.y, from.z, false, false, false) end
-        hold(thing, false)
-    end
+    if not trip then return end
+    if found then trip.from = vector3(to.x, to.y, math.max(ground, 0.0) + 1.0) end
+    back()
     if not found then Scarlett.notify(Scarlett.text('The ground of that place does not arrive. You are back', 'El suelo de ese sitio no llega. Has vuelto'), 'bad') end
 end)
 
@@ -94,7 +103,7 @@ end
 
 RegisterNetEvent('admin:fly', function(on)
     if not on then if flying then land() end return end
-    if flying then return end
+    if flying or trip then return end
     local mine = {}
     flying, moving = mine, what()
     hold(moving, true)
@@ -121,6 +130,7 @@ end)
 AddEventHandler('onClientResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     if flying then land() end
+    if trip then back() end
     if soft and not god then SetEntityInvincible(PlayerPedId(), false) end
     if frozen then frozen = nil FreezeEntityPosition(PlayerPedId(), false) end
 end)

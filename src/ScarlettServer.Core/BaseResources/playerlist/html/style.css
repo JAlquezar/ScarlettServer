@@ -1,0 +1,38 @@
+/* The list of players of Scarlett (Apache-2.0). Everything is measured in vh, so that it looks the same at any resolution. */
+@font-face { font-family: "Scarlett Phone"; src: url("kit.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: block; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: 2vh/1.2 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; cursor: default; }
+
+#list { --row: min(5vh, 72vh / var(--lines)); position: fixed; top: 9vh; left: 50%; transform: translateX(-50%); width: 74vh; max-width: 94vw; padding: 2.6vh 2.6vh 2.2vh; border-radius: 1.6vh; background: linear-gradient(rgb(30 16 40 / .93), rgb(20 12 28 / .9)); box-shadow: 0 1.4vh 5vh rgb(0 0 0 / .45); animation: comes .16s ease-out; }
+#list.c2 { width: 112vh; }
+#list.c3 { width: 146vh; }
+#list.c4 { width: 170vh; }
+@keyframes comes { from { opacity: 0; transform: translate(-50%, -1.2vh); } }
+
+header { display: flex; align-items: baseline; gap: 3vh; margin: 0 .8vh 1.8vh; }
+h1 { flex: 1; min-width: 0; font-size: 4.2vh; line-height: 1.05; font-weight: 800; font-stretch: 75%; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header p { font-size: 2.6vh; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .7); white-space: nowrap; }
+header b { font-size: 4.2vh; font-weight: 800; font-stretch: 80%; color: #ff86b4; }
+
+#players { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--lines), var(--row)); grid-auto-columns: minmax(0, 1fr); column-gap: 1.4vh; }
+.c1 #players { grid-auto-flow: row; grid-template-rows: none; grid-auto-rows: var(--row); }
+li { display: flex; align-items: center; gap: 1.1vh; min-width: 0; padding: 0 .9vh; border-radius: .9vh; font-size: min(2vh, var(--row) * .5); font-variant-numeric: tabular-nums; }
+li.me { background: #fff; color: #20172a; }
+li b { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.id { flex: none; width: 3.2ch; text-align: right; font-size: .9em; opacity: .72; }
+.face { flex: none; display: grid; place-items: center; width: calc(var(--row) * .74); height: calc(var(--row) * .74); border-radius: 50%; font-style: normal; font-weight: 700; font-size: .8em; color: #fff; }
+.badge, .you { flex: none; padding: .15em .6em; border-radius: 1em; font-size: .8em; font-weight: 600; background: rgb(255 134 180 / .22); color: #ffc2d8; }
+.you { background: #20172a; color: #fff; }
+.me .badge { background: #f6d3e0; color: #7a1f45; }
+.ping { flex: none; margin-left: auto; font-size: .85em; opacity: .75; }
+.signal { flex: none; display: flex; align-items: flex-end; gap: .22vh; height: 1.5em; padding-bottom: .22em; }
+.signal i { width: .38vh; border-radius: .1vh; background: currentColor; opacity: .25; }
+.signal i:nth-child(1) { height: 30%; } .signal i:nth-child(2) { height: 53%; } .signal i:nth-child(3) { height: 76%; } .signal i:nth-child(4) { height: 100%; }
+.signal { color: #9be88b; }
+.me .signal { color: #1d7a35; }
+.s2 { color: #ffcf6b; } .me .s2 { color: #8a5a00; }
+.s1 { color: #ff9d8a; } .me .s1 { color: #b3261e; }
+.s4 i, .s3 i:nth-child(-n+3), .s2 i:nth-child(-n+2), .s1 i:first-child { opacity: 1; }
+#alone { margin: 1.4vh .9vh 0; color: rgb(255 255 255 / .7); }
+@media (prefers-reduced-motion: reduce) { #list { animation: none; } }

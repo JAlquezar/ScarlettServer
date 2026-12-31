@@ -138,7 +138,7 @@ public sealed class BaseResourcesTests
     [Fact]
     public async Task AllOfThemRun_AndDecideWhatTheGameDraws()
     {
-        const string All = "chat,playerlist,playernames,playerblips,voice";
+        const string All = "chat,playernames,playerblips,voice,-shop";
         await using UdpTestServer srv = Open();
         foreach (string name in BaseResources.Names) Assert.True(srv.Host.Resources.IsRunning(name) != BaseResources.IsRoleplay(name), name);  // that one goes with the mode
         ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
@@ -146,7 +146,7 @@ public sealed class BaseResourcesTests
         Assert.False(Said("WARN] [script:"));
         Assert.False(Said("ERROR] [script:"));
 
-        foreach (string part in ScriptWorld.HudParts)
+        foreach (string part in ScriptWorld.HudParts.Where(p => p != "playerlist"))  // the list has a page of its own
         {
             string without = string.Join(',', All.Split(',').Where(p => p != part));
             Do(srv, $"/base {part} off");
@@ -155,7 +155,7 @@ public sealed class BaseResourcesTests
             await a.Until(() => Hud(a) == All, $"with {part} again");
         }
         Do(srv, "/base off");
-        await a.Until(() => Hud(a) == All && !srv.Host.Resources.IsRunning("chat"), "without resources the game draws everything, as before");
+        await a.Until(() => Hud(a) == string.Join(',', ScriptWorld.HudParts) && !srv.Host.Resources.IsRunning("chat"), "without resources the game draws everything, as before");
         Do(srv, "/base on");
         await a.Until(() => srv.Host.Resources.IsRunning("chat"), "and with them again");
     }
@@ -170,7 +170,7 @@ public sealed class BaseResourcesTests
             ("pma-voice/fxmanifest.lua", "game 'gta5'\nprovide 'voice'\nclient_script 'c.lua'\n"), ("pma-voice/c.lua", ""));
         ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
         // The chat with a page and the names with a script draw their own. The list says nothing, so the one of the game stays.
-        await a.Until(() => Hud(a) == "playerlist,playerblips,voice", $"the parts of the game: {Hud(a)}");
+        await a.Until(() => Hud(a) == "playerlist,playerblips,voice,-shop", $"the parts of the game: {Hud(a)}");
         Assert.False(srv.Host.Resources.IsBase("chat"));
     }
 
@@ -219,7 +219,7 @@ public sealed class BaseResourcesTests
 
         // Without the resource, nobody has a chat.
         Do(srv, "/base chat off");
-        await a.Until(() => Hud(a) == "playerlist,playernames,playerblips,voice", "no chat");
+        await a.Until(() => Hud(a) == "playernames,playerblips,voice,-shop", "no chat");
         await Task.Delay(1100);
         Chat(a, "into the void");
         await a.Pump();

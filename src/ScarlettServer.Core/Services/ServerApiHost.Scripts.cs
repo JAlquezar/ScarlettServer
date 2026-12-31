@@ -141,11 +141,15 @@ public sealed partial class ServerApiHost
 
     private static readonly System.Text.Json.JsonSerializerOptions PlainLetters = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    /// <summary>"server" arrives to the page as a message, and "handover" is what it finds in window.nuiHandoverData.</summary>
+    /// <summary>set scarlett_autostart off: the game waits in its title for the player, as when they play alone.</summary>
+    public const string AutoStart = "scarlett_autostart";
+
+    /// <summary>"server" arrives to the page as a message, and "handover" is what it finds in window.nuiHandoverData. "start" is for the plugin: whether it passes the title by itself.</summary>
     private string? LoadScreenFacts(string player) => NuiOption.Normalize(_config.Nui) == NuiOption.Off ? null : System.Text.Json.JsonSerializer.Serialize(new
     {
         server = new { hostname = _config.ServerName, desc = _config.Description, tags = _config.Tags, players = UdpRelay?.ActivePeers ?? 0, max = _config.MaxPlayers },
         handover = new { name = player },
+        start = !(_serverConvars.TryGetValue(AutoStart, out var set) && set.Value.Equals("off", StringComparison.OrdinalIgnoreCase)),
     }, PlainLetters);
 
     /// <summary>Starts or stops a resource in the engine that is running. False when there is no such resource.</summary>

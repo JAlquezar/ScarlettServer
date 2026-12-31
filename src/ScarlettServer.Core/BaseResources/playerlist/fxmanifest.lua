@@ -3,8 +3,10 @@ game 'common'
 scarlett_dialect 'fivem'
 
 author 'Scarlett'
-description 'The list of who is in the server (F2)'
-version '1.0.0'
+description 'The list of who is in the server (F2). A resource may write something next to a name: Player(id).state:set("badge", "Police", true)'
+version '2.0.0'
 
--- The game of each player already draws it: this resource is what turns it on and off. One of your own with the same name takes its place.
-scarlett_native_hud 'yes'
+server_script 'server.lua'
+client_script 'client.lua'
+ui_page 'html/index.html'
+files { 'html/index.html', 'html/style.css', 'html/app.js', 'html/kit.woff2' }

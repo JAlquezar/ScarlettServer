@@ -24,6 +24,7 @@ h1 { max-width: 150vh; font-size: var(--size, 13vh); line-height: .98; font-weig
 footer { margin-top: 4vh; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6vh 6vh; align-items: baseline; }
 #bar { grid-column: 1 / -1; height: .7vh; background: rgb(255 255 255 / .24); overflow: hidden; }
 #bar i { position: relative; display: block; height: 100%; width: 100%; background: var(--accent, #ff86b4); transform-origin: left; transform: scaleX(var(--done, 0)); transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); }
+.steady #bar i { transition: transform .2s linear; }
 /* A light that goes along it: the first step takes the longest, and something has to say that it is not stopped. */
 #bar { position: relative; }
 #bar::after { content: ""; position: absolute; inset: 0; width: 24vh; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); animation: along 2.6s ease-in-out infinite; }

@@ -139,6 +139,7 @@ public sealed class ScriptWorldTests
         System.Text.Json.JsonElement facts = System.Text.Json.JsonDocument.Parse(s.Facts).RootElement;
         Assert.Equal("Costa \"Ñandú\"", facts.GetProperty("server").GetProperty("hostname").GetString());
         Assert.Equal("Ana", facts.GetProperty("handover").GetProperty("name").GetString());
+        Assert.True(facts.GetProperty("start").GetBoolean());
         Dictionary<string, string> files = await c.DownloadAsync(s.Digest);
         Assert.Equal(["*", "web/load.css", "web/load.html"], files.Keys.Order(StringComparer.Ordinal));
 

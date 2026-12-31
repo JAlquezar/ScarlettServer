@@ -40,20 +40,26 @@ if (config.seconds > 0 && pictures.length > 1) {
 
 // ---- how far ----
 let far = 0, started = 0, total = 0;
+let stage;  // 'open', 'resources', 'city' or 'in'. The launchers from before do not say it, and then it is guessed from how far it is
 function step() {
-  const all = total > 0 && started >= total;
-  const [what, count] = far >= .999 ? [text.in] : far < .3 ? [text.game] : all ? [text.city] : [text.resources, total ? ` ${started} / ${total}` : ''];
-  at('step').textContent = what + (count ?? '');
+  const now = stage ?? (far >= .999 ? 'in' : far < .3 ? 'open' : total > 0 && started >= total ? 'city' : 'resources');
+  at('step').textContent = { open: text.game, city: text.city, in: text.in }[now] ?? text.resources + (total ? ` ${started} / ${total}` : '');
   at('bar').style.setProperty('--done', far);
   at('bar').setAttribute('aria-valuenow', Math.round(far * 100));
   if (!(config.seconds > 0)) show(far);
   // It is closed a second after all is ready. That second is for the game to appear little by little.
-  document.body.classList.toggle('in', far >= .999 && !ask.has('at'));
+  document.body.classList.toggle('in', now === 'in' && !ask.has('at'));
 }
 const told = {
   vimpServer(m) {
     name(m.hostname, m.desc);
     if (config.players !== false && m.max > 0) at('players').textContent = m.players > 0 ? text.players.replace('{0}', m.players).replace('{1}', m.max) : text.first;
+  },
+  scarlettStage(m) {
+    if (!['open', 'resources', 'city', 'in'].includes(m.stage)) return;
+    stage = m.stage;
+    document.body.classList.add('steady');  // it also says how far it is many times each second: the bar follows it, and does not run ahead
+    step();
   },
   loadProgress(m) { far = Math.min(1, Math.max(0, Number(m.loadFraction) || 0)); step(); },
   onLogLine(m) { const count = /^(\d+) \/ (\d+)$/.exec(m.message ?? ''); if (count) { [started, total] = [Number(count[1]), Number(count[2])]; step(); } },
@@ -78,8 +84,12 @@ if (!window.nuiHandoverData && !window.GetParentResourceName) {
   told.vimpServer(ask.has('long') ? { hostname: 'La ciudad que no duerme: roleplay serio en español', desc: 'Trabajos, negocios y una policía que contesta. Lee las normas en nuestro Discord antes de entrar, y preséntate a quien encuentres', players: 118, max: 128 } : { hostname: 'Vice Nights', desc: lang === 'es' ? 'Carreras, garajes y buena gente' : 'Races, garages and good people', players: 7, max: 32 });
   if (ask.has('at')) { told.onLogLine({ message: '5 / 12' }); told.loadProgress({ loadFraction: ask.get('at') }); }
   else {
-    told.loadProgress({ loadFraction: .1 });
-    for (let i = 0; i <= 12; i++) setTimeout(() => { told.onLogLine({ message: `${i} / 12` }); told.loadProgress({ loadFraction: .3 + .5 * i / 12 }); }, 3000 + i * 500);
-    setTimeout(() => told.loadProgress({ loadFraction: 1 }), 11000);
+    const begin = performance.now(), run = setInterval(() => {
+      const now = Math.min(1, (performance.now() - begin) / 12000), count = Math.min(12, Math.max(0, Math.floor((now - .7) / .02)));
+      told.scarlettStage({ stage: now < .7 ? 'open' : now < .94 ? 'resources' : now < 1 ? 'city' : 'in' });
+      if (now >= .7) told.onLogLine({ message: `${count} / 12` });
+      told.loadProgress({ loadFraction: now });
+      if (now >= 1) clearInterval(run);
+    }, 100);
   }
 }

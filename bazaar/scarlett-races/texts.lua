@@ -41,12 +41,13 @@ Texts = {
         page = {
             app = 'Races', back = 'Back', home = 'Back to the phone', yesterday = 'Yesterday',
             record = 'Record', no_tracks = 'There are no tracks yet', may_record = 'Drive the first one: press Record', may_not = 'Whoever looks after this server can record them',
-            points = '{0} points, {1} km', circuit = 'Circuit', sprint = 'From one end to the other',
-            opens = '{0} prepares a race', runs = 'Race in progress', starts_in = 'It starts in {0} s', laps = 'Laps: {0}', lap = 'Laps', join = 'Join', leave = 'Leave the race', leave_sure = 'Yes, leave', racers = 'Racers', finished = 'Finished', racing = '{0} of {1}', ready = 'Ready',
+            circuit = 'Circuit', sprint = 'One way',
+            opens = '{0} prepares a race', runs = 'Race in progress', lap = 'Laps', join = 'Join', leave = 'Leave the race', leave_sure = 'Yes, leave', racers = 'Racers', finished = 'Finished', racing = '{0} of {1}', ready = 'Ready',
             start = 'Start a race', start_help = 'The others have {0} seconds to join. You need a vehicle, and to be at the start', busy = 'There is another race now',
             best = 'Best times', no_best = 'Nobody has finished it with these laps', delete = 'Delete the track', delete_sure = 'Yes, delete it',
             new_track = 'New track', name = 'Name', name_hint = 'port, dam-2', name_help = 'Letters, numbers and dashes: 3 to 24', begin = 'Begin here', in_car = 'You have to be driving. Each point is taken while you drive',
             recording = 'Recording', drive = 'Drive it. To race in laps, finish where you began', save = 'Save', cancel = 'Throw it away', cancel_sure = 'Yes, throw it away', more_points = '{0} points more and it can be saved', less = 'Fewer laps', more = 'More laps', no_app = 'That application is not here',
+            one_lap = 'Lap', length = 'Length', kind = 'Kind', author = 'Made by', marks = 'Points',
         },
     },
     es = {
@@ -90,12 +91,13 @@ Texts = {
         page = {
             app = 'Carreras', back = 'Atrás', home = 'Volver al móvil', yesterday = 'Ayer',
             record = 'Grabar', no_tracks = 'Aún no hay circuitos', may_record = 'Conduce el primero: pulsa Grabar', may_not = 'Quien lleva este servidor puede grabarlos',
-            points = '{0} puntos, {1} km', circuit = 'Circuito', sprint = 'De punta a punta',
-            opens = '{0} prepara una carrera', runs = 'Carrera en marcha', starts_in = 'Empieza en {0} s', laps = 'Vueltas: {0}', lap = 'Vueltas', join = 'Apuntarme', leave = 'Dejar la carrera', leave_sure = 'Sí, dejarla', racers = 'Corredores', finished = 'Ha llegado', racing = '{0} de {1}', ready = 'Listo',
+            circuit = 'Circuito', sprint = 'Solo ida',
+            opens = '{0} prepara una carrera', runs = 'Carrera en marcha', lap = 'Vueltas', join = 'Apuntarme', leave = 'Dejar la carrera', leave_sure = 'Sí, dejarla', racers = 'Corredores', finished = 'Ha llegado', racing = '{0} de {1}', ready = 'Listo',
             start = 'Empezar una carrera', start_help = 'Los demás tienen {0} segundos para apuntarse. Hace falta un vehículo y estar en la salida', busy = 'Ahora hay otra carrera',
             best = 'Mejores tiempos', no_best = 'Nadie lo ha terminado con estas vueltas', delete = 'Borrar el circuito', delete_sure = 'Sí, borrarlo',
             new_track = 'Circuito nuevo', name = 'Nombre', name_hint = 'puerto, presa-2', name_help = 'Letras, números y guiones: de 3 a 24', begin = 'Empezar aquí', in_car = 'Tienes que ir conduciendo. Los puntos se toman mientras conduces',
             recording = 'Grabando', drive = 'Condúcelo. Para dar vueltas, termina donde empezaste', save = 'Guardar', cancel = 'Descartar', cancel_sure = 'Sí, descartar', more_points = 'Faltan {0} puntos para guardarlo', less = 'Menos vueltas', more = 'Más vueltas', no_app = 'Esa aplicación no está aquí',
+            one_lap = 'Vuelta', length = 'Longitud', kind = 'Tipo', author = 'De', marks = 'Puntos',
         },
     },
 }

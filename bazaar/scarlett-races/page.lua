@@ -18,6 +18,8 @@ local function tracks()
         if i > 60 then break end
         local track = Races.load(name)
         list[i] = { name = name, points = #track.points, km = Races.long(track) / 1000, loop = track.loop == true, shape = shape(track.points, 40), author = track.author }
+        local first = Races.best(name, 1)[1]
+        if first then list[i].record = { name = first.name, time = Races.clock(first.time) } end
     end
     return list
 end
@@ -27,7 +29,11 @@ local function state(player)
     if look.all then now.tracks, look.all = tracks(), nil end
     if look.track and Races.load(look.track) then
         now.best = { track = look.track, laps = look.laps, list = {} }
-        for i, one in ipairs(Races.best(look.track, look.laps)) do now.best.list[i] = { name = one.name, time = Races.clock(one.time) } end
+        local who, first = GetPlayerIdentifierByType(player, 'license') or GetPlayerIdentifier(player, 0), nil
+        for i, one in ipairs(Races.best(look.track, look.laps)) do
+            first = first or one.time
+            now.best.list[i] = { name = one.name, time = Races.clock(one.time), gap = i > 1 and ('+%.3f'):format((one.time - first) / 1000) or nil, mine = one.who == who or nil }
+        end
     end
     local mine = Races.recording(player)
     if mine then
@@ -36,10 +42,10 @@ local function state(player)
         now.recording.at = { math.floor(at.x), math.floor(at.y) }
     end
     if race then
-        now.race = { track = race.track, laps = race.laps, by = race.by, open = race.state == 'ready', starts = math.max(0, (race.starts - GetGameTimer()) // 1000), total = race.total, racers = {} }
+        now.race = { track = race.track, laps = race.laps, by = race.by, open = race.state == 'ready', starts = math.max(0, (race.starts - GetGameTimer()) // 1000), total = race.total, racers = {}, clock = race.began and GetGameTimer() - race.began or nil }
         for i, one in ipairs(Races.standings()) do
             local at = GetEntityCoords(GetPlayerPed(one.player))
-            now.race.racers[i] = { player = one.player, name = one.racer.name, passed = one.racer.passed, place = one.racer.place, at = { math.floor(at.x), math.floor(at.y) } }
+            now.race.racers[i] = { player = one.player, name = one.racer.name, passed = one.racer.passed, place = one.racer.place, time = one.racer.place and Races.clock(one.racer.when - race.began) or nil, at = { math.floor(at.x), math.floor(at.y) } }
         end
     end
     return now

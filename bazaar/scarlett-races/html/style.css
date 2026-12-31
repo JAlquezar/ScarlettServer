@@ -1,26 +1,63 @@
-/* Scarlett Races (Apache-2.0). The last light on the asphalt behind the title, and the yellow of its line. The rest is of the kit. */
-:root { --tint: #a34a35; --ground: #1b1719; --accent: #ffcf4a; --on-accent: #2b2109; }
-.way { flex: none; width: 7vh; height: 7vh; }
+/* Scarlett Races (Apache-2.0). A timing board: asphalt, the yellow of its line, and the red and white of the kerbs. The rest is of the kit. */
+:root { --tint: #17181d; --ground: #0c0d10; --accent: #ffd02e; --on-accent: #221a00; --raised: rgb(255 255 255 / .1); --on-chosen: #17181d; --quiet-chosen: rgb(23 24 29 / .7); --corner: .9vh; }
+.way { flex: none; display: block; width: 7vh; height: 7vh; }
 .way path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.way .road { stroke: rgb(0 0 0 / .5); stroke-width: 9; }
-.way .line { stroke: var(--accent); stroke-width: 2.6; }
-.on .way .road { stroke: #20172a; }
-.way.wide { width: calc(100% + 3.6vh); height: auto; margin: 0 -1.8vh; background: rgb(0 0 0 / .22); }
-.way.wide .road { stroke: #141113; stroke-width: 15; }
-.way.wide .line { stroke-width: 2.4; stroke-dasharray: 9 7; stroke-linecap: butt; }
+.way .road { stroke: #33353d; stroke-width: 9; }
+.way .line { stroke: var(--accent); stroke-width: 2.4; }
+.way.wide { width: calc(100% + 3.6vh); height: auto; margin: 0 -1.8vh; background: linear-gradient(#23352b, #1b2a23); }
+.way .kerb { stroke: #f4f1ea; stroke-width: 17; stroke-linecap: butt; }
+.way .kerb.red { stroke: #e0322f; stroke-dasharray: 7 7; }
+.way.wide .road { stroke: #2b2d34; stroke-width: 12.5; }
+.way.wide .line { stroke-width: 1.4; stroke-dasharray: 7 6; stroke-linecap: butt; opacity: .85; }
 .way .coming { stroke: var(--quiet); stroke-width: 2.4; stroke-dasharray: 2 5; }
-.way .start { fill: #fff; stroke: #141113; stroke-width: 2; }
-.way .racer { fill: #b9b1b4; stroke: #141113; stroke-width: 2; }
-.way .racer.me { fill: var(--accent); }
-.facts { display: flex; align-items: center; justify-content: space-between; gap: 1vh; padding: 1.2vh 0 .6vh; }
-.facts .big { font-size: 5.4vh; }
-.light { width: 1.8vh; height: 1.8vh; flex: none; border-radius: 50%; background: var(--alert); animation: light 1.2s steps(2, jump-none) infinite; }
+.start rect { fill: #fff; }
+.start .dark { fill: #17181d; }
+.racer { fill: #fff; stroke: #17181d; stroke-width: 2; }
+.racer.me { fill: var(--accent); }
+.on .way .road { stroke: #17181d; }
+
+.laps { flex: none; font-size: 1.9vh; font-weight: 600; color: var(--quiet); }
+.view-home .row { min-height: 8.4vh; }
+.view-home .row + .row::before { left: 9.3vh; }
+.row > .held { flex: none; text-align: right; }
+.held b { display: block; font-weight: 700; font-stretch: 85%; font-variant-numeric: tabular-nums; }
+.held small { max-width: 9vh; }
+.row > .light { margin: 0 2.4vh; }
+.light { width: 2.2vh; height: 2.2vh; flex: none; border-radius: 50%; background: var(--alert); animation: light 1.2s steps(2, jump-none) infinite; }
 @keyframes light { to { opacity: .25; } }
+
+.stepper { display: flex; align-items: center; justify-content: space-between; margin: 1.4vh 0 1vh; padding: .6vh; border-radius: 3.2vh; background: rgb(0 0 0 / .4); }
+.stepper p { display: flex; align-items: baseline; gap: .8vh; }
+.stepper .big { font-size: 4.2vh; }
+.stepper .press { flex: none; width: 5.2vh; min-height: 5.2vh; padding: 0; border-radius: 50%; }
+
+/* The board. */
+.time { position: relative; display: flex; align-items: center; gap: 1.3vh; min-height: 5.6vh; margin: 0 -1.8vh; padding: .5vh 1.8vh; }
+.time:nth-child(odd) { background: rgb(255 255 255 / .045); }
+.time > .big { flex: none; width: 3.4vh; font-size: 3vh; text-align: center; }
+.time > span { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 1vh; }
+.time strong { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time small { flex: none; font-size: 1.7vh; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.time .clock { flex: none; font-weight: 700; font-stretch: 85%; font-variant-numeric: tabular-nums; }
+.time.first > .big { color: var(--accent); }
+.time.own { background: var(--accent); color: var(--on-accent); }
+.time.own .big, .time.own small { color: inherit; }
+.done { position: absolute; left: 0; bottom: 0; width: var(--done); height: .3vh; background: var(--accent); }
+.own .done { background: var(--on-accent); }
+
+.grid { display: flex; align-items: center; justify-content: space-between; gap: 1.4vh; padding: 1.4vh 0; }
+.grid .big { font-size: 4.8vh; }
+.grid .big small { margin-left: .8vh; font-size: 2.4vh; font-weight: 600; letter-spacing: 0; color: var(--quiet); }
+.grid .running { font-size: 4.2vh; color: var(--accent); }
+.lights { display: flex; gap: .8vh; padding: .8vh; border-radius: 2.6vh; background: #050506; }
+.lights i { width: 2.9vh; height: 2.9vh; border-radius: 50%; background: #2e1514; }
+.lights .lit { background: #ff3a30; box-shadow: 0 0 1.6vh rgb(255 58 48 / .7); }
+
+/* Behind the banner, the squares of the flag. */
+.banner { margin: 0 -1.8vh 1.2vh; padding: 3vh 1.8vh 1.8vh; color: var(--on-accent); background: repeating-conic-gradient(#17181d 0 25%, #fff 0 50%) 0 0 / 2vh 2vh repeat-x, var(--accent); background-size: 2vh 2vh, auto; }
+.banner > strong { display: block; font-size: 2.4vh; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
+.banner .grid { padding: 1.2vh 0 0; }
+.banner .press:not(.on) { background: rgb(34 26 0 / .16); }
+.banner .main:not(.on) { background: var(--on-accent); color: var(--accent); }
+.under { margin-top: 1.2vh; }
 @media (prefers-reduced-motion: reduce) { .light { animation: none; } }
-.stepper { display: flex; align-items: center; gap: 1vh; margin: .2vh 0 1vh; }
-.stepper span { flex: 1; font-weight: 500; }
-.stepper .press { flex: none; width: 5.4vh; padding: 0; font-size: 2.6vh; }
-.stepper .big { min-width: 5vh; font-size: 3.6vh; text-align: center; }
-.banner { margin: 0 -1.8vh 1vh; padding: 1.4vh 1.8vh 1.8vh; background: rgb(12 8 10 / .5); border-left: .45vh solid var(--accent); }
-.banner p:first-child { font-size: 2.3vh; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
-.under { margin-top: 1vh; }

@@ -76,6 +76,7 @@ public sealed class OfficialRacesTests
         Assert.Contains("by:Ana", state);
         await s.State(b, "leave", wait: 320);
         await s.Hear(a, "go");
+        Assert.Contains("clock:", await s.State(a, "look"));
         foreach ((double x, double y, int point) in new[] { (100.0, 0.0, 1), (100, 100, 2), (0, 100, 3), (0, 0, 4) })
         {
             await Go(s, a, car, x, y);
@@ -85,7 +86,9 @@ public sealed class OfficialRacesTests
         state = await s.State(a, "look", Track("one"));
         Assert.Contains("best:{", state);
         Assert.Contains("name:Ana", state);
+        Assert.Contains("mine:true", state);
         Assert.DoesNotContain("race:{", state);
+        Assert.Matches(@"record:\{[^}]*time:0:", await s.State(a, "look", w => w.Map(1).Text("all").Bool(true)));
         Assert.Contains("tracks:[]", await s.State(a, "delete", Track("one"), wait: 320));
         Assert.Empty(s.Complaints);
     }

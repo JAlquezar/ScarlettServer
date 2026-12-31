@@ -68,6 +68,41 @@ public sealed class DefaultsTests : IDisposable
         Assert.Null(ServerDefaults.TakeNotice(Settings));
     }
 
+    /// <summary>Free or roleplay is asked to a new server, and never to one that people already play on.</summary>
+    [Fact]
+    public void TheMode_IsAskedOnlyToANewServer_AndOneOfBeforeStaysAsItWas()
+    {
+        Assert.False(ServerConfigStore.Load(Settings).ModeChosen);
+        // The last version before the question: the owner had turned something off, and it stays off.
+        File.WriteAllText(Settings, "{ \"DefaultsVersion\": 1, \"FullSync\": false, \"BaseResources\": \"-chat\", \"GameMode\": \"race\" }");
+        ServerConfig c = ServerConfigStore.Load(Settings);
+        Assert.Equal((true, "race", false, "-chat"), (c.ModeChosen, c.GameMode, c.FullSync, c.BaseResources));
+        Assert.Null(ServerDefaults.TakeNotice(Settings));
+        Assert.True(ServerConfigStore.Load(Settings).ModeChosen);
+    }
+
+    [Theory]
+    [InlineData("--mode roleplay", "roleplay", false)]
+    [InlineData("--mode ROLEPLAY", "roleplay", false)]
+    [InlineData("--mode nothing", "freeroam", true)]
+    [InlineData("", "freeroam", true)]
+    public void WithoutAWindow_TheModeIsAnOption_AndIfNobodySaysItTheLogDoes(string args, string mode, bool told)
+    {
+        int http = FreePort(tcp: true), udp = FreePort(tcp: false);
+        var log = new List<string>();
+        for (int start = 0; start < 2; start++)
+        {
+            using var host = new HeadlessServerHost(HeadlessServerHost.ParseArgs([.. (start == 0 ? args : "").Split(' ', StringSplitOptions.RemoveEmptyEntries), "--config", Settings, "--http-port", $"{http}", "--udp-port", $"{udp}"]));
+            (host.Config.EnableMasterDirectory, host.Config.EnableLanDiscovery) = (false, false);
+            lock (log) log.Clear();
+            host.ApiHost.Log += line => { lock (log) log.Add(line); };
+            host.Start(withBot: false);
+            Assert.Equal(mode, host.Config.GameMode);
+            Assert.Equal(mode == "roleplay", host.ApiHost.Resources.IsBase("scarlett-roleplay"));
+            lock (log) Assert.Equal(told && start == 0, log.Any(l => l.Contains("/mode roleplay")));
+        }
+    }
+
     [Fact]
     public void WhatAProgramWritesOff_IsRespected()
     {

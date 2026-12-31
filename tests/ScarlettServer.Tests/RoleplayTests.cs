@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http.Json;
 using ScarlettServer.Services.Scripting;
 using Xunit;
 
@@ -215,8 +216,12 @@ public sealed class RoleplayTests
         Assert.True(await s.Until(Runs), "it did not start");
         Assert.Equal("roleplay", s.Server.Host.WorldSync.GameMode);
         await ana.Opens("job", "You have no job");
+        async Task<string> Buy() => await (await s.Server.Http.PostAsJsonAsync("/api/economy/buy", new { sessionToken = s.Server.Host.GetOnlineSessions()[0].SessionToken, itemId = "sanchez" })).Content.ReadAsStringAsync();
+        Assert.Contains("\"roleplay\"", await Buy());
+        Assert.Equal((5000L, 15_000L), s.Money("ana"));
         s.Do("/base roleplay off");
         Assert.True(await s.Until(() => !Runs()), "it did not stop");
+        Assert.Contains("\"ok\":true", (await Buy()).Replace(" ", ""));
         Assert.Equal(("freeroam", "freeroam"), (s.Server.Config.GameMode, s.Server.Host.WorldSync.GameMode));
         s.Do("/base roleplay on");
         Assert.True(await s.Until(Runs), "it did not start again");

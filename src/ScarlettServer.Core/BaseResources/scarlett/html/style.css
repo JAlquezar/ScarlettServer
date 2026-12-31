@@ -33,7 +33,7 @@ h1 { font-size: 5.2vh; font-weight: 800; font-stretch: 75%; line-height: 1; text
 #text::selection { background: var(--accent); color: var(--dark); }
 #wrong { margin-top: 1vh; color: #ffd27a; font-size: 1.95vh; }
 
-#keys .count { margin-left: auto; color: var(--quiet); font-variant-numeric: tabular-nums; }
+#keys .count { margin: 0 3.1vh 0 auto; color: var(--quiet); font-variant-numeric: tabular-nums; }
 #keys { display: flex; gap: 2.4vh; margin-top: 2vh; font-size: 1.65vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; white-space: nowrap; }
 kbd { display: inline-block; min-width: 2.4vh; margin-right: .8vh; padding: 0 .6vh; border-radius: .5vh; background: #fff; color: var(--dark); font: inherit; font-weight: 700; line-height: 2.4vh; text-align: center; text-shadow: none; }
 

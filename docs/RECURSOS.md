@@ -210,6 +210,7 @@ Arranca el servidor, entra en el juego, ve a donde quieras la tienda y escribe `
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | Lo que lleva cada uno | Servidor |
 | `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place` | Servidor |
 | `Scarlett.command(name, about, act)` | Una orden que se explica en el chat y llega ya comprobada | Servidor |
+| `Scarlett.hold(player, on)` | Deja a un jugador quieto y con las manos atadas, o lo suelta | Servidor |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Quién está cerca, y quién es quién | Servidor |
 
 Del lado del jugador no se escribe `player`: solo hay uno.
@@ -221,7 +222,8 @@ Del lado del jugador no se escribe `player`: solo hay uno.
 - Los menús viven en el servidor. Lo que llega del juego es solo "la opción 2 del menú que te acabo de enseñar", así que nadie puede elegir algo que no tiene delante.
 - Vuelve a comprobar en `action` lo que pudo cambiar con el menú abierto. En un sitio del mapa ya se comprueba que el jugador siga allí.
 - Los nombres de `Scarlett.data` y de los objetos son de todos los recursos: ponles el tuyo delante, como `bakery:visits`.
-- Si se apaga el núcleo (`/base menus off`), también se para lo que depende de él.
+- Si se apaga el núcleo (`/base menus off`), se paran con él nuestra ciudad y nuestro rol. Tu recurso sigue: sin el núcleo, `Scarlett.menu` avisa de que falta y el dinero responde que no se ha podido.
+- `Scarlett.hold(player, true)` deja quieto a un jugador, sin usar, dar ni comprar nada, como unas esposas. Termina con `false`, y también cuando se para tu recurso.
 
 ## En JavaScript
 

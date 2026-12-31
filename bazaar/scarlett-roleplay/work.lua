@@ -4,7 +4,8 @@ local T, notify = Scarlett.text, Scarlett.notify
 local NEAR = 5.0
 
 local function license(player) return (GetPlayerIdentifierByType(player, 'license'):gsub('^license:', '')) end
-local function works(player, id) local _, _, mine = MyCrew(player, 'job') return OnDuty[player] and mine == id end
+local cuffed = {}  -- player -> until when
+local function works(player, id) local _, _, mine = MyCrew(player, 'job') return OnDuty[player] and mine == id and not cuffed[player] end
 local function isNear(player, other)
     if player == other then return true end
     for _, one in ipairs(Scarlett.near(player, NEAR + 2.0)) do if one.player == other then return true end end
@@ -21,7 +22,7 @@ local function people(player, id, what)
             local act = line.action
             line.label, line.value = label, line.value or value
             if act then line.action = function(_, given)
-                if not works(player, id) then return false end
+                if not works(player, id) then notify(player, T('You cannot do that now', 'Ahora no puedes hacer eso'), 'bad') return false end
                 if not GetPlayerName(other) or not isNear(player, other) then return notify(player, T('They are too far away', 'Está demasiado lejos'), 'bad') end
                 return act(given)
             end end
@@ -33,19 +34,28 @@ local function people(player, id, what)
     end
 end
 
--- ---------------------------------------------------------------- bills: the other one says yes or no
+-- ---------------------------------------------------------------- questions: the other one says yes or no
 
-local asked = {}  -- player -> until when nobody else asks them for money
+local asked = {}  -- player -> until when nobody asks them anything else
+
+-- Whether that player may be asked now. Whoever says no is left alone for a while: answered(true) is the only thing that ends it before.
+function MayAsk(player, other)
+    if not GetPlayerName(other) or not isNear(player, other) then notify(player, T('They are too far away', 'Está demasiado lejos'), 'bad') return nil end
+    if (asked[other] or 0) > GetGameTimer() then notify(player, T('They have just been asked something: wait a little', 'Acaban de preguntarle algo: espera un poco'), 'bad') return nil end
+    local till = GetGameTimer() + 30000
+    asked[other] = till
+    return function(yes) if yes and asked[other] == till then asked[other] = nil end end
+end
 
 local function bill(player, other, id, amount)
-    local crew = Crews.job[id]
-    if (asked[other] or 0) > GetGameTimer() then return notify(player, T('They already have a bill to answer', 'Ya tiene una factura por contestar'), 'bad') end
-    asked[other] = GetGameTimer() + 30000
+    local crew, answered = Crews.job[id], MayAsk(player, other)
+    if not answered then return end
     local name, done = Scarlett.name(player), false
     local function answers(paid)
         return function()
             if done then return false end
-            done, asked[other] = true, nil
+            done = true
+            answered(paid)
             if not paid then notify(player, T('%s does not pay', '%s no paga', Scarlett.name(other)), 'bad') return false end
             if not Scarlett.money.take(other, amount, 'bill: ' .. id) then
                 notify(other, T('You do not have that much', 'No tienes tanto'), 'bad')
@@ -68,18 +78,17 @@ end
 
 -- ---------------------------------------------------------------- the police
 
-local cuffed = {}  -- player -> until when
 local function cuff(other, on)
     cuffed[other] = on and GetGameTimer() + Config.cuffs * 60000 or nil
     if not GetPlayerName(other) then return end
-    FreezeEntityPosition(GetPlayerPed(other), on)
+    Scarlett.hold(other, on)
     notify(other, on and T('You are in handcuffs', 'Estás esposado') or T('You are free', 'Estás libre'), on and 'bad' or 'good')
 end
 exports('IsCuffed', function(player) return cuffed[tonumber(player)] ~= nil end)
 function LooseCuffs() for other, till in pairs(cuffed) do if GetGameTimer() > till then cuff(other, false) end end end
 AddEventHandler('playerDropped', function() local player = tonumber(source) cuffed[player], asked[player] = nil, nil end)
 AddEventHandler('onResourceStop', function(name)
-    if name == GetCurrentResourceName() then for other in pairs(cuffed) do FreezeEntityPosition(GetPlayerPed(other), false) end end
+    if name == GetCurrentResourceName() then for other in pairs(cuffed) do Scarlett.hold(other, false) end end
 end)
 
 local function fine(player, other, id, why, amount)
@@ -129,7 +138,7 @@ end
 function does.doctor(player, id)
     return { { label = T('Heal', 'Curar'), menu = people(player, id, { title = T('Heal', 'Curar'), me = true, option = function(other)
         return { action = function()
-            RunServerCommand('heal ' .. license(other))
+            if not RunServerCommand('heal ' .. license(other)) then return notify(player, T('It could not be done', 'No se ha podido hacer'), 'bad') end
             TriggerEvent('scarlett:healed', other)
             notify(other, T('%s has healed you', '%s te ha curado', Scarlett.name(player)), 'good')
             if other ~= player then notify(player, T('Healed: %s', 'Curado: %s', Scarlett.name(other)), 'good') end
@@ -141,7 +150,7 @@ function does.mechanic(player, id)
     return { { label = T('Repair', 'Reparar'), note = T('The vehicle where they are sitting', 'El vehículo donde están sentados'), menu = people(player, id, {
         title = T('Repair', 'Reparar'), me = true, empty = T('There is nobody in a vehicle near', 'No hay nadie en un vehículo cerca'), fits = function(other) return GetVehiclePedIsIn(GetPlayerPed(other), false) ~= 0 end,
         option = function(other) return { action = function()
-            RunServerCommand('fix ' .. license(other))
+            if not RunServerCommand('fix ' .. license(other)) then return notify(player, T('It could not be done', 'No se ha podido hacer'), 'bad') end
             notify(player, T('Repaired', 'Reparado'), 'good')
             if other ~= player then notify(other, T('%s has repaired your vehicle', '%s ha reparado tu vehículo', Scarlett.name(player)), 'good') end
         end } end }) } }

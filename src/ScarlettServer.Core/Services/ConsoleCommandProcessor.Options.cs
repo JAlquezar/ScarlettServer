@@ -87,7 +87,12 @@ public static partial class ConsoleCommandProcessor
                 return true;
 
             case "base" when value.Equals("copy", StringComparison.OrdinalIgnoreCase):
-                if (apiHost.CopyBaseResource(arg) is { } copy) Report($"Copied to {copy}. Change it there: it is the one that runs now.");
+                if (apiHost.CopyBaseResource(arg, Change) is { } copy)
+                {
+                    string folder = apiHost.Resources.DirectoryPath;
+                    if (copy.Copied.Count > 0) Report($"Copied to {folder}: {string.Join(", ", copy.Copied)}. Change it there: it is the one that runs now.");
+                    if (copy.Already.Count > 0) Report($"Not copied, because your folder already has it: {string.Join(", ", copy.Already)}. It stays as it is.");
+                }
                 else apiHost.EmitLog("WARN", "cmd", $"There is no '{arg}' among the resources of the server");
                 return true;
 

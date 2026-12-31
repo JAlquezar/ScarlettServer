@@ -50,7 +50,7 @@ end
 RegisterNetEvent('scarlett:menu:pick', function(token, index, value)
     local player = tonumber(source)
     local mine = menus[player]
-    if not mine or mine.token ~= token or math.type(index) ~= 'integer' then return end
+    if not mine or math.type(token) ~= 'integer' or mine.token ~= token or math.type(index) ~= 'integer' then return end
     if index == -1 then return tellClosed(player) end
     if index ~= 0 then
         local option = mine.options[index]
@@ -66,6 +66,22 @@ RegisterNetEvent('scarlett:menu:pick', function(token, index, value)
     end
     mine.token = nil  -- only once
     TriggerEvent('scarlett:picked', mine.resource, player, token, index, value)
+end)
+
+-- ---------------------------------------------------------------- who is held: their game keeps them still, and here they do nothing with their hands
+
+local held = {}  -- player -> the resource that holds them
+function IsHeld(player)
+    if not held[player] then return false end
+    TriggerClientEvent('scarlett:notify', player, Scarlett.text('You cannot do that now', 'Ahora no puedes hacer eso'), 'bad')
+    return true
+end
+exports('HoldPlayer', function(player, on)
+    player = tonumber(player)
+    if not player or not GetPlayerName(player) then return false end
+    held[player] = on and caller() or nil
+    TriggerClientEvent('scarlett:hold', player, on == true)
+    return true
 end)
 
 -- ---------------------------------------------------------------- the money, and who plays
@@ -129,12 +145,13 @@ for _, player in ipairs(GetPlayers()) do follow(player) end
 
 AddEventHandler('playerDropped', function()
     local player = tonumber(source)
-    menus[player] = nil
+    menus[player], held[player] = nil, nil
     if whose[player] then kept[whose[player]] = nil end
     whose[player] = nil
 end)
 
 AddEventHandler('onResourceStop', function(name)
+    for player, resource in pairs(held) do if resource == name then held[player] = nil TriggerClientEvent('scarlett:hold', player, false) end end
     for player, menu in pairs(menus) do
         if menu.resource == name and name ~= GetCurrentResourceName() then
             menus[player] = nil

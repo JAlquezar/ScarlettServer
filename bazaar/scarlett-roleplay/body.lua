@@ -7,7 +7,7 @@ local fed = {}  -- player -> { food, drink }, from 0 to 100
 local function on()
     local how = GetConvar('scarlett_needs', 'auto')
     if how == 'on' or how == 'off' then return how == 'on' end
-    return exports.scarlett:CountPlaces('food') > 0
+    return GetResourceState('scarlett') == 'started' and exports.scarlett:CountPlaces('food') > 0
 end
 
 -- At nothing the bars go away.

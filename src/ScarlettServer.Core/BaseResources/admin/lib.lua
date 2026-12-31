@@ -70,7 +70,7 @@ local function run(f, player, ...) if server then return try(f, player, ...) end
 local function forget(player)
     local was = menus[player]
     menus[player] = nil
-    if was and was.token and core() then if server then core():closeMenu(player) else core():closeMenu() end end
+    if was and core() then if server then core():closeMenu(player) else core():closeMenu() end end
 end
 
 local function label(choice) return type(choice) == 'table' and (choice.label or choice.value) or choice end
@@ -137,7 +137,7 @@ end
 -- index: which one. 0 is back, and -1 that it was closed.
 AddEventHandler('scarlett:picked', function(resource, player, token, index, value)
     local state = resource == me and menus[player]
-    if not state or state.token ~= token then return end
+    if not state or not token or state.token ~= token then return end  -- without a token it is still doing the last one
     state.token = nil
     if index == -1 then menus[player] = nil return end
     if index == 0 then table.remove(state.stack) return draw(player, state) end
@@ -239,6 +239,12 @@ end
 function Scarlett.item(id, item)
     items[id] = item
     if core() then core():declareItem(id, without(item, 'use')) end
+end
+
+-- Still, and without using, giving or buying anything: handcuffs. Again with false, or when your resource stops, and they are free.
+function Scarlett.hold(player, on)
+    if core() then return core():HoldPlayer(player, on == true) end
+    FreezeEntityPosition(GetPlayerPed(player), on == true)
 end
 
 Scarlett.bag = {

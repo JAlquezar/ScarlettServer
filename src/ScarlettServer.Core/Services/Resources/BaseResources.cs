@@ -56,7 +56,7 @@ public static class BaseResources
             Write(Path.Combine(folder, path), content);
         }
         Write(Path.Combine(folder, "README.txt"), System.Text.Encoding.UTF8.GetBytes(
-            "The server writes these resources again each time that it starts.\r\nTo change one, copy its folder to 'resources': the copy takes its place.\r\nTo turn one off: /base <name> off\r\n"));
+            "The server writes these resources again each time that it starts.\r\nTo change one: /base <name> copy. It leaves a copy in 'resources', that takes its place.\r\nTo turn one off: /base <name> off\r\n"));
     }
 
     private static void Write(string path, byte[] content)

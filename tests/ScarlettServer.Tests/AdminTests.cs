@@ -65,11 +65,78 @@ public sealed class AdminTests
         Assert.Equal((0L, 0L), s.Money("ana"));
 
         boss.Type("freeze ana");
-        Assert.True(await s.Until(() => Order(ana, "FreezeEntityPosition") is not null), "not frozen");
+        Assert.True(await s.Until(() => $"{ana.Events("admin:freeze").LastOrDefault()?[0]}".ToLowerInvariant() == "true"), "not frozen");
         await boss.Told("weather: rain", "weather rain");
         Assert.True(await s.Until(() => s.Server.Config.Weather == "rain"), "the weather is the same");
         boss.Type("time 23 5");
         Assert.True(await s.Until(() => (s.Server.Config.GameHour, s.Server.Config.GameMinute) == (23, 5)), "the time is the same");
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>A name is chosen by its player: the id of somebody else is not a name, and an order never goes to who carries it.</summary>
+    [Fact]
+    public async Task AnOrderGoesToTheId_AndABanTakesThemOut()
+    {
+        await using CoreBench s = new("admin");
+        CoreBench.Person first = await s.EnterAsync("eve", "ana", 20), boss = await s.EnterAsync("boss", "Boss", 10, admin: true), ana = await s.EnterAsync("ana", "Belen", 50), late = await s.EnterAsync("zoe", "ANA", 30);
+        Assert.Equal("Player", s.Server.Host.GetOnlineSessions().Single(p => p.PlayerId == "zoe").Username);
+        s.Do("/god ana on");
+        Assert.Equal("true", (await Queues(s, "ana", "godmode"))["enabled"]);
+        Assert.Empty(Queued(s, "eve"));
+        Assert.Empty(Queued(s, "zoe"));
+
+        boss.Type("ban belen for cheating");
+        Assert.True(await s.Until(() => s.Server.Host.GetOnlineSessions().All(p => p.PlayerId != "ana")), "still here");
+        Assert.Equal(("ana", "for cheating"), s.Server.Host.Moderation.GetActiveBans().Select(b => (b.PlayerId, b.Reason)).Single());
+        Assert.False(s.Server.Host.IsPlayerOnline("ana"));
+        await Assert.ThrowsAnyAsync<Exception>(() => s.Server.JoinAsync("ana", "Belen"));
+        // Also who is not here, by the id. And nobody by a name that is not known.
+        s.Do("/kick eve");
+        s.Do("/ban eve");
+        s.Do("/ban nobody");
+        Assert.Equal(["ana", "eve"], s.Server.Host.Moderation.GetActiveBans().Select(b => b.PlayerId).Order());
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>What the owner copies to change it is still ours in what it may do, and is turned on and off as before.</summary>
+    [Fact]
+    public async Task ACopyOfTheOwner_DoesTheSame_AndFollowsBase()
+    {
+        await using CoreBench s = new("admin");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true);
+        ServerApiHost host = s.Server.Host;
+        s.Do("/base admin copy");
+        Assert.True(await s.Until(() => host.Resources.IsRunning("admin") && !host.Resources.IsBase("admin")), "the copy does not run");
+        await s.Say("Copied to");
+        await boss.Told("heal: Boss", "heal");
+        await Queues(s, "boss", "heal");
+        Assert.Equal("the one of your folder", host.StateOfBase("admin"));
+        s.Do("/base admin copy");
+        await s.Say("Not copied, because your folder already has it: admin");
+        s.Do("/base admin off");
+        Assert.True(await s.Until(() => !host.Resources.IsRunning("admin")), "the copy goes on");
+        Assert.Equal("off", host.StateOfBase("admin"));
+        s.Do("/base admin on");
+        Assert.True(await s.Until(() => host.Resources.IsRunning("admin")), "the copy did not come back");
+        // The owner stops it by hand: a change of the weather does not wake it up, and /base does.
+        s.Do("/resource stop admin");
+        s.Do("/weather rain");
+        await s.Quiet();
+        Assert.False(host.Resources.IsRunning("admin"));
+        s.Do("/base admin on");
+        Assert.True(await s.Until(() => host.Resources.IsRunning("admin")), "it does not start");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task WhenItIsTurnedOff_NobodyKeepsWhatItGave()
+    {
+        await using CoreBench s = new("admin");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true);
+        boss.Type("god");
+        Assert.Equal("true", (await Queues(s, "boss", "godmode"))["enabled"]);
+        s.Do("/base admin off");
+        Assert.Equal("false", (await Queues(s, "boss", "godmode"))["enabled"]);
         Assert.Empty(s.Complaints);
     }
 
@@ -157,8 +224,8 @@ public sealed class AdminTests
             var config = new ServerConfig { BaseResources = "off", EnableMasterDirectory = false, EnableLanDiscovery = false };
             ServerConfigStore.Save(config, path);
             using var host = new ServerApiHost(path);
-            foreach (string line in new[] { "/god", "/god nobody", "/car nobody sultan", "/give", "/heal nobody", "/fix nobody" }) Assert.True(ConsoleCommandProcessor.TryExecute(line, host, config, path), line);
-            foreach (string name in new[] { "god", "heal", "fix", "car", "give" }) Assert.NotNull(ConsoleCatalog.Find(name));
+            foreach (string line in new[] { "/god", "/god nobody", "/car nobody sultan", "/give", "/heal nobody", "/fix nobody", "/ban", "/ban nobody" }) Assert.True(ConsoleCommandProcessor.TryExecute(line, host, config, path), line);
+            foreach (string name in new[] { "god", "heal", "fix", "car", "give", "ban" }) Assert.NotNull(ConsoleCatalog.Find(name));
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }

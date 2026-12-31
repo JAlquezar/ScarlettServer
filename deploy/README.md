@@ -48,7 +48,7 @@ sudo systemctl enable --now scarlett-server
 
 ## 4. Pterodactyl Panel
 
-Import `deploy/pterodactyl-egg-scarlett.json` as a `PTDL_v2` Egg, allocate TCP `27020` + UDP `27019`, and optionally set `SCARLETT_ADMIN_KEY`, `SCARLETT_RCON_PASSWORD`, and `SCARLETT_PRESET`.
+Import `deploy/pterodactyl-egg-scarlett.json` as a `PTDL_v2` Egg, allocate TCP `27020` + UDP `27019`, and optionally set `SCARLETT_ADMIN_KEY`, `SCARLETT_RCON_PASSWORD`, `SCARLETT_PRESET`, and `SCARLETT_MODE`.
 
 ---
 
@@ -59,6 +59,7 @@ Import `deploy/pterodactyl-egg-scarlett.json` as a `PTDL_v2` Egg, allocate TCP `
 | `--config <path>` | `SCARLETT_CONFIG` | Path to `server-config.json` |
 | `--profile <name>` | `SCARLETT_PROFILE` | Multi-instance profile under `profiles/<name>/` |
 | `--preset <id>` | `SCARLETT_PRESET` | Apply `freeroam`, `rp-starter`, or `sandbox` |
+| `--mode <mode>` | `SCARLETT_MODE` | `freeroam` or `roleplay`. Without it, a server that already exists keeps the one it has |
 | `--http-port <port>` | `SCARLETT_HTTP_PORT` | HTTP API & `/admin` port (default `27020`) |
 | `--udp-port <port>` | `SCARLETT_UDP_PORT` | UDP SNET2 relay port (default `27019`) |
 | `--admin-key <key>` | `SCARLETT_ADMIN_KEY` | Enables `/api/admin/*` and `/admin` login |

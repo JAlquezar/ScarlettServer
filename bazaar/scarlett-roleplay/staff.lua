@@ -46,10 +46,13 @@ local function hire(player, kind, id)
             local _, _, theirs = MyCrew(near.player, kind)
             if theirs ~= id then options[#options + 1] = { label = near.name, action = function()
                 if not IsBoss(player, kind, id) then return false end
+                local answered = MayAsk(player, near.player)
+                if not answered then return end
                 notify(player, T('Asked', 'Pedido'))
                 Scarlett.menu(near.player, { title = crew.label, note = T('%s wants you with them', '%s quiere que entres', Scarlett.name(player)), options = {
                     { label = T('Accept', 'Aceptar'), action = function()
                         -- The one who asked may have gone, or be nobody there now.
+                        answered(true)
                         if not GetPlayerName(player) or not IsBoss(player, kind, id) then return false end
                         local owner = Owner(near.player)
                         if owner then SetCrew(owner, kind, id, 1, Scarlett.name(near.player)) TellRank(owner, crew, 1) notify(player, T('%s is in', '%s entra', near.name), 'good') end

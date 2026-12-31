@@ -48,6 +48,7 @@ public static class ConsoleCatalog
             [Literal("clear", "str.cmd.bot.clear")]),
         new("players", None),
         new("kick", [Player(), Rest("reason").Maybe()]),
+        new("ban", [Player(), Rest("reason").Maybe()]),
         new("warn", [Player(), Rest("reason").Maybe()]),
         new("mute", [Player()]),
         new("unmute", [Player()]),

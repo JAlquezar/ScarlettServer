@@ -48,7 +48,7 @@ RegisterNetEvent('scarlett:place:use', function(id)
     local player = tonumber(source)
     local p = byId(id)
     local kind = p and kinds[p.kind]
-    if not kind or far(player, p) > kind.reach + 2.0 or GetEntityHealth(GetPlayerPed(player)) <= 0 then return end
+    if not kind or far(player, p) > kind.reach + 2.0 or GetEntityHealth(GetPlayerPed(player)) <= 0 or IsHeld(player) then return end
     TriggerEvent('scarlett:placeUsed', kind.resource, player, { id = p.id, kind = p.kind, at = vector3(p.x, p.y, p.z) })
 end)
 

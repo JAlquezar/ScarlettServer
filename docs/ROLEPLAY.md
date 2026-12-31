@@ -163,7 +163,7 @@ A resource that lets you go in the air on purpose, as a parachute jump, needs `s
 
 - The bank, the contacts and the messages of Scarlett use the character and the money of ESX or QBCore.
 - QBCore brings its own phone, that also opens with M. Then the one of Scarlett opens with F6 or with `/apps`.
-- The garage, the races and the groups of Scarlett still use the money of Scarlett.
+- The garage and the races of Scarlett use the money of ESX or QBCore too.
 
 ### Changing something, stopping it or taking it away
 

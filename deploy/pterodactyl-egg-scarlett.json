@@ -67,6 +67,16 @@
       "user_editable": true,
       "rules": "nullable|string|in:freeroam,rp-starter,sandbox",
       "field_type": "text"
+    },
+    {
+      "name": "Mode",
+      "description": "Optional: freeroam (everything but the roleplay module) or roleplay. Empty keeps the one that the server has.",
+      "env_variable": "SCARLETT_MODE",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|in:freeroam,roleplay",
+      "field_type": "text"
     }
   ]
 }

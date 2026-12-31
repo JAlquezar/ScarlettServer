@@ -34,6 +34,11 @@ public sealed class CoreTests
             } }
         end
         Scarlett.command('shop', { help = 'Opens the shop' }, function(player) Scarlett.menu(player, shop) end)
+        Scarlett.command('slow', {}, function(player) Scarlett.menu(player, { title = 'Slow', options = {
+            { label = 'Wait', action = function() Wait(400) print('waited') end },
+            { label = 'Leave', action = function(player) Scarlett.close(player) end },
+        } }) end)
+        Scarlett.command('hands', {}, function(player) Scarlett.hold(player, true) end)
         Scarlett.command('ask', {}, function(player) Scarlett.ask(player, { title = 'Your age', type = 'number', max = 120 }, function(_, n) print('age', n) return false end) end)
         Scarlett.command('stone', {}, function(player) print('stone', Scarlett.bag.give(player, 'stone', 2)) end)
         Scarlett.command('sum', { console = true, args = { { name = 'a', type = 'number', min = 1, max = 5 }, { name = 'who', type = 'player', optional = true }, { name = 'rest', type = 'text', optional = true } } },
@@ -207,6 +212,87 @@ public sealed class CoreTests
         a.Type("cash");
         await a.Client.Until(() => a.Events("scarlett:money").Any(), "the money is not shown");
         Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>While an action goes on its menu has no number: an answer without one is not an answer.</summary>
+    [Fact]
+    public async Task AnActionRunsOnce_AlsoWhileItWaits_AndMayCloseItsMenu()
+    {
+        await using CoreBench s = Open(Shop);
+        CoreBench.Person a = await s.EnterAsync("a", "Ana");
+        await a.Opens("slow", "Slow");
+        int token = a.Token;
+        a.Pick("Wait");
+        for (int i = 0; i < 5; i++)
+        {
+            a.Client.Emit("scarlett:menu:pick", new MpWriter().Array(2).Text(null).Int(1));
+            a.Client.Emit("scarlett:menu:pick", new MpWriter().Array(2).Int(token).Int(1));
+            await s.Quiet(40);
+        }
+        await a.Sees("Slow");
+        await s.Quiet(500);
+        Assert.Single(s.Log, l => l.Contains("waited"));
+        a.Pick("Leave");
+        await a.Closed();
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task WhoIsHeld_DoesNothingWithTheirHands_UntilItsResourceStops()
+    {
+        await using CoreBench s = Open(Shop);
+        CoreBench.Person a = await s.EnterAsync("a", "Ana", 10, admin: true);
+        string Held() => $"{a.Events("scarlett:hold").LastOrDefault()?[0]}".ToLowerInvariant();
+        await a.Told("Here there is now", "place kiosk");
+        await a.Opens("shop", "Shop");
+        await a.Told("Bought", () => a.Picks("Water", "Shop"));
+        a.Type("hands");
+        Assert.True(await s.Until(() => Held() == "true"), "not held");
+        await a.Told("You cannot do that now", "useitem water");
+        await a.Opens("bag", "Your bag");
+        await a.Picks("Water", "Water");
+        await a.Told("You cannot do that now", () => a.Picks("Throw one away", "Water"));
+        await a.Told("You cannot do that now", () => { a.Client.Emit("scarlett:place:use", new MpWriter().Array(1).Int(1)); return Task.CompletedTask; });
+        Assert.DoesNotContain(s.Log, l => l.Contains("drinks") || l.Contains("at\t"));
+        s.Do("/resource stop shop");
+        Assert.True(await s.Until(() => Held() == "false"), "still held");
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>Two resources with the same order: the last one has it, and when it stops the other one has it again.</summary>
+    [Fact]
+    public async Task AnOrderOfTwoResources_GoesBackToTheFirst()
+    {
+        static (string, string)[] One(string name) => [($"{name}/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'"), ($"{name}/s.lua", $"RegisterCommand('who', function() print('it is {name}') end)")];
+        await using CoreBench s = new("scarlett", null, [.. One("aaa"), .. One("bbb")]);
+        await s.Say("[script:bbb] started");
+        s.Do("/resource restart bbb");
+        await s.Quiet(200);
+        s.Do("/who");
+        await s.Say("it is bbb");
+        Assert.DoesNotContain(s.Log, l => l.Contains("it is aaa"));
+        s.Do("/resource stop bbb");
+        await s.Quiet(200);
+        s.Do("/who");
+        await s.Say("it is aaa");
+        s.Do("/resource stop aaa");
+        await s.Quiet(200);
+        s.Do("/who");
+        await s.Say("Unknown command '/who'");
+    }
+
+    /// <summary>An order about a player says to the script whether it was given.</summary>
+    [Fact]
+    public async Task AScriptKnowsWhetherItsOrderWasGiven()
+    {
+        await using CoreBench s = new("scarlett", null, ("server.cfg", "add_ace resource.giver command.give allow\n"), ("giver/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'"),
+            ("giver/s.lua", "RegisterCommand('try', function(_, a) print('given', RunServerCommand('give ' .. a[1] .. ' pistol'), RunServerCommand('heal ' .. a[1])) end)"));
+        CoreBench.Person a = await s.EnterAsync("a", "Ana");
+        s.Do("/try a");
+        await s.Say("given\ttrue\tfalse");  // it may not heal
+        Assert.Equal("pistol", s.Server.Host.Commands.PollForPlayer("a").Single().Payload["itemId"]);
+        s.Do("/try nobody");
+        await s.Say("given\tfalse\tfalse");
     }
 
     [Fact]

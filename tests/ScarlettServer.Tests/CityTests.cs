@@ -114,6 +114,18 @@ public sealed class CityTests
         await ana.Picks(piece, piece);
         await ana.Picks("Throw it away", "Your clothes");
         Assert.Empty(ana.Labels);
+
+        // Somebody who leaves before their game answers has what they paid.
+        await Enters(ana, 1, "Clothes shop");
+        await ana.Picks("For her", "For her");
+        await ana.Picks("Tops & Tees", "Tops & Tees");
+        await ana.Picks(piece, "Tops & Tees");
+        Assert.Equal((4880L, 15_000L), s.Money("ana"));
+        s.Forget(ana);
+        s.Do("/kick ana");
+        ana = await s.EnterAsync("ana", "Ana", 11);
+        await ana.Opens("clothes", "Your clothes");
+        Assert.Equal([piece], ana.Labels);
         Assert.Empty(s.Complaints);
     }
 

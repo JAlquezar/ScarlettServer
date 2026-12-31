@@ -140,9 +140,7 @@ public static partial class ConsoleCommandProcessor
             case "bucket":
                 if (!string.IsNullOrWhiteSpace(arg1) && int.TryParse(arg2, NumberStyles.Integer, CultureInfo.InvariantCulture, out int bucketId))
                 {
-                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
-                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
-                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    ActiveSession? target = FindOnline(apiHost, arg1);
                     string targetId = target?.PlayerId ?? arg1.Trim();
                     if (target is null && apiHost.UdpRelay?.FindPlayer(targetId) is null) { apiHost.EmitLog("WARN", "cmd", $"Player '{arg1}' not online."); return true; }
                     apiHost.UdpRelay?.SetPlayerRoutingBucket(targetId, bucketId);
@@ -164,9 +162,7 @@ public static partial class ConsoleCommandProcessor
                 if (!string.IsNullOrWhiteSpace(arg1))
                 {
                     bool doMute = cmd == "mute";
-                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
-                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
-                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    ActiveSession? target = FindOnline(apiHost, arg1);
                     string targetId = target?.PlayerId ?? arg1.Trim();
                     if (doMute) apiHost.UdpRelay?.MuteVoice(targetId);
                     else apiHost.UdpRelay?.UnmuteVoice(targetId);
@@ -179,9 +175,7 @@ public static partial class ConsoleCommandProcessor
             case "kick":
                 if (!string.IsNullOrWhiteSpace(arg1))
                 {
-                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
-                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
-                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    ActiveSession? target = FindOnline(apiHost, arg1);
                     if (target is null)
                     {
                         apiHost.EmitLog("WARN", "cmd", $"Player '{arg1}' not online.");
@@ -191,6 +185,11 @@ public static partial class ConsoleCommandProcessor
                     apiHost.KickPlayer(target.PlayerId, reason);
                     onUiRefresh?.Invoke();
                 }
+                return true;
+
+            case "ban":
+                Ban(arg1, arg2, apiHost);
+                onUiRefresh?.Invoke();
                 return true;
 
             case "creator":
@@ -205,9 +204,7 @@ public static partial class ConsoleCommandProcessor
                         onUiRefresh?.Invoke();
                         return true;
                     }
-                    ActiveSession? target = apiHost.GetOnlineSessions().FirstOrDefault(s =>
-                        s.Username.Equals(arg1, StringComparison.OrdinalIgnoreCase)
-                        || s.PlayerId.Equals(arg1, StringComparison.OrdinalIgnoreCase));
+                    ActiveSession? target = FindOnline(apiHost, arg1);
                     string targetId = target?.PlayerId ?? arg1.Trim();
                     apiHost.Players.ResetCharacterCreation(targetId);
                     apiHost.Commands.Enqueue(targetId, "creator", new Dictionary<string, string>

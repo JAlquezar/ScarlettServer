@@ -126,7 +126,7 @@ public sealed partial class ServerApiHost : IDisposable
         World = new WorldCatalogService(dataDir);
         WorldSync = new WorldSyncService { Moved = Bot.Roads.Note };
         Resources = new ResourcePackService(ServerConfigStore.ResourcesDirectory(configPath), Path.Combine(BaseDirectory, "base-resources")) { BaseWanted = name => BaseResources.IsOn(_config, name),
-            StaysStopped = name => StoppedResources.Has(_config.StoppedResources, name) || (BaseResources.IsRoleplay(name) && !BaseResources.IsOn(_config, name)) };
+            StaysStopped = name => StoppedResources.Has(_config.StoppedResources, name) || ((BaseResources.IsRoleplay(name) || IsCopy(name)) && !BaseResources.IsOn(_config, name)) };
         SaveTemplate = new ServerSaveTemplateService(dataDir);
         InitPlatformServices(dataDir);
     }
@@ -248,7 +248,8 @@ public sealed partial class ServerApiHost : IDisposable
         return _sessions.Values.Any(s => s.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase));
     }
 
-    public void ExecuteAdminAction(string playerId, string type, Dictionary<string, string>? payload = null, string actor = "HostUI")
+    /// <returns>Whether it is on its way to the player.</returns>
+    public bool ExecuteAdminAction(string playerId, string type, Dictionary<string, string>? payload = null, string actor = "HostUI")
     {
         payload ??= new Dictionary<string, string>();
         if (type == "set_money"
@@ -272,12 +273,13 @@ public sealed partial class ServerApiHost : IDisposable
         }
 
         if (!Commands.Enqueue(playerId, type, payload))
-            return;
+            return false;
 
         RegisterAntiCheatAdminEffect(playerId, type, payload);
         Logs.WriteAudit(actor, type, playerId, string.Join(",", payload.Select(kv => $"{kv.Key}={kv.Value}")));
         Log?.Invoke($"[{DateTime.Now:HH:mm:ss}] [ADMIN] {type} -> {playerId}");
         StateChanged?.Invoke();
+        return true;
     }
 
     private async Task AcceptLoopAsync(CancellationToken ct)

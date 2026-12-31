@@ -45,7 +45,7 @@ AddEventHandler('onResourceStop', function(name)
 end)
 
 local function use(player, id)
-    if not things[id] or not things[id].usable or GetEntityHealth(GetPlayerPed(player)) <= 0 then return end
+    if not things[id] or not things[id].usable or GetEntityHealth(GetPlayerPed(player)) <= 0 or IsHeld(player) then return end
     if take(player, id, 1) then TriggerEvent('scarlett:use', things[id].resource, player, id) end
 end
 
@@ -55,7 +55,7 @@ local function hand(player, id)
         for _, other in ipairs(Scarlett.near(player, 4.0)) do
             options[#options + 1] = { label = other.name, action = function()
                 if not things[id] or #(GetEntityCoords(GetPlayerPed(player)) - GetEntityCoords(GetPlayerPed(other.player))) > 6.0 then return end
-                if count(player, id) < 1 then return end
+                if IsHeld(player) or count(player, id) < 1 then return end
                 if not give(other.player, id, 1) then return Scarlett.notify(player, Scarlett.text('%s has no room', '%s no tiene sitio', other.name), 'bad') end
                 take(player, id, 1)
                 Scarlett.notify(player, Scarlett.text('%s for %s', '%s para %s', things[id].label, other.name), 'good')
@@ -73,7 +73,7 @@ local function one(player, id)
         return { title = thing.label, note = thing.note, options = {
             thing.usable and { label = Scarlett.text('Use', 'Usar'), action = function() use(player, id) end },
             { label = Scarlett.text('Give to somebody', 'Dar a alguien'), menu = hand(player, id) },
-            { label = Scarlett.text('Throw one away', 'Tirar una unidad'), danger = true, action = function() take(player, id, 1) end },
+            { label = Scarlett.text('Throw one away', 'Tirar una unidad'), danger = true, action = function() if not IsHeld(player) then take(player, id, 1) end end },
         } }
     end
 end

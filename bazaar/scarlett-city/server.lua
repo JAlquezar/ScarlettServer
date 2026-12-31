@@ -8,13 +8,18 @@ local function buy(player, price, why, give)
     if not Scarlett.money.take(player, price, 'city: ' .. why) then return notify(player, T('It costs %s, and you do not have it', 'Cuesta %s, y no los tienes', Scarlett.cash(price)), 'bad') end
     if give() then return true end
     Scarlett.money.give(player, price, 'city: ' .. why .. ' back')
+    notify(player, T('It could not be given to you. You have your money back', 'No se te ha podido dar. Tienes tu dinero de vuelta'), 'bad')
 end
 
 -- ---------------------------------------------------------------- what is used
 
 for id, thing in pairs(Config.things) do
     Scarlett.item(id, { label = thing.label, note = thing.note, most = thing.most, use = function(player)
-        if thing.health and thing.health >= 1 then RunServerCommand('heal ' .. license(player))
+        if thing.health and thing.health >= 1 then
+            if not RunServerCommand('heal ' .. license(player)) then  -- they keep it
+                Scarlett.bag.give(player, id, 1)
+                return notify(player, T('It does not work now', 'Ahora no funciona'), 'bad')
+            end
         elseif thing.health then TriggerClientEvent('scarlett-city:health', player, thing.health) end
         -- scarlett-roleplay hears it: hunger, thirst and wounds are its business.
         TriggerEvent('scarlett:consumed', player, { id = id, food = thing.food or 0, drink = thing.drink or 0, stops = thing.stops == true })
@@ -86,7 +91,7 @@ end
 local pieces = {}  -- number -> { label, price, kind }
 for _, kind in ipairs(Clothes or {}) do for _, piece in ipairs(kind.pieces) do pieces[piece[1]] = { label = piece[3], price = kind.price, kind = kind } end end
 local MOST = 60
-local trying = {}  -- player -> { piece, price }: what they have just paid, until their game says that it could
+local trying = {}  -- player -> { piece, price }: what they have just bought, while their game can still say that it does not fit them
 
 local function mine(player) local all = Scarlett.data.get(player, 'city:clothes') return type(all) == 'table' and all or {} end
 local function has(all, piece) for i, one in ipairs(all) do if one == piece then return i end end end
@@ -97,15 +102,12 @@ local function wear(player, piece)
     local about = pieces[piece]
     if trying[player] or not about then return end
     if #all >= MOST then return notify(player, T('Your wardrobe is full: throw something away with /clothes', 'Tu armario está lleno: tira algo con /clothes'), 'bad') end
-    if not buy(player, about.price, 'clothes', function() return true end) then return end
+    -- It is theirs from now on: they may leave, or this may stop, before their game answers.
+    if not buy(player, about.price, 'clothes', function() all[#all + 1] = piece return Scarlett.data.set(player, 'city:clothes', all) end) then return end
     trying[player] = { piece = piece, price = about.price }
     TriggerClientEvent('scarlett-city:wear', player, piece)
     local now = trying[player]
-    SetTimeout(8000, function()  -- a game that does not answer: it is theirs
-        if trying[player] ~= now then return end
-        trying[player] = nil
-        if GetPlayerName(player) then all = mine(player) all[#all + 1] = piece Scarlett.data.set(player, 'city:clothes', all) end
-    end)
+    SetTimeout(8000, function() if trying[player] == now then trying[player] = nil end end)
 end
 
 RegisterNetEvent('scarlett-city:worn', function(piece, fine)
@@ -114,12 +116,14 @@ RegisterNetEvent('scarlett-city:worn', function(piece, fine)
     if not now or now.piece ~= piece then return end
     trying[player] = nil
     if fine ~= true then
+        local all = mine(player)
+        local at = has(all, piece)
+        if not at then return end  -- they have thrown it away
+        table.remove(all, at)
+        Scarlett.data.set(player, 'city:clothes', all)
         Scarlett.money.give(player, now.price, 'city: clothes back')
         return notify(player, T('That does not fit you now. You have your money back', 'Eso no te queda ahora. Tienes tu dinero de vuelta'), 'bad')
     end
-    local all = mine(player)
-    all[#all + 1] = piece
-    Scarlett.data.set(player, 'city:clothes', all)
     notify(player, T('%s, yours for ever: /clothes', '%s, tuyo para siempre: /clothes', pieces[piece].label), 'good')
 end)
 AddEventHandler('playerDropped', function() trying[tonumber(source)] = nil end)

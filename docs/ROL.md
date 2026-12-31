@@ -163,7 +163,7 @@ Un recurso que te suelte en el aire a propósito, como un salto en paracaídas, 
 
 - El banco, los contactos y los mensajes de Scarlett usan el personaje y el dinero de ESX o de QBCore.
 - QBCore trae su propio móvil, que también se abre con M. En ese caso el de Scarlett se abre con F6 o con `/apps`.
-- El garaje, las carreras y los grupos de Scarlett todavía usan el dinero de Scarlett.
+- El garaje y las carreras de Scarlett también usan el dinero de ESX o de QBCore.
 
 ### Cambiar algo, pararlo o quitarlo
 

@@ -1,21 +1,41 @@
 namespace ScarlettServer.Services;
 
-/// <summary>What the panel does to a player with its buttons, written: /god, /heal, /fix, /car and /give.</summary>
+/// <summary>What the panel does to a player with its buttons, written: /god, /heal, /fix, /car, /give and /ban.</summary>
 public static partial class ConsoleCommandProcessor
 {
-    private static void OrderPlayer(string cmd, string who, string rest, ServerApiHost apiHost)
+    /// <summary>For a script: an order about a player is given at once, and it knows whether it was. Nothing if it is another order.</summary>
+    public static bool? TryOrderPlayer(string line, ServerApiHost apiHost)
+    {
+        string[] words = line.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+        string cmd = words.Length > 0 ? words[0].ToLowerInvariant() : "";
+        return cmd is "god" or "heal" or "fix" or "car" or "give" ? OrderPlayer(cmd, words.ElementAtOrDefault(1) ?? "", words.ElementAtOrDefault(2) ?? "", apiHost) : null;
+    }
+
+    private static void Ban(string who, string reason, ServerApiHost apiHost)
+    {
+        // Also one who has already gone, by the id.
+        (string Id, string Name)? found = FindOnline(apiHost, who) is { } here ? (here.PlayerId, here.Username) : apiHost.Players.GetById(who) is { } known ? (known.PlayerId, known.Username) : null;
+        if (found is not { } target)
+        {
+            apiHost.EmitLog("WARN", "cmd", who.Length == 0 ? "Usage: /ban <player> [reason]" : $"Player '{who}' is not online. One who has gone is banned by the id, that the panel shows.");
+            return;
+        }
+        apiHost.BanPlayer(target.Id, target.Name, null, string.IsNullOrWhiteSpace(reason) ? "Banned from the server console." : reason, null, includeIp: false, actor: "Console");
+    }
+
+    private static bool OrderPlayer(string cmd, string who, string rest, ServerApiHost apiHost)
     {
         if (FindOnline(apiHost, who) is not { } target)
         {
             apiHost.EmitLog("WARN", "cmd", who.Length == 0 ? $"Say who: /{cmd} <player>" : $"Player '{who}' is not online.");
-            return;
+            return false;
         }
         string[] words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string first = words.Length > 0 ? words[0] : "";
         if (cmd is "car" or "give" && first.Length == 0)
         {
             apiHost.EmitLog("WARN", "cmd", cmd == "car" ? "Usage: /car <player> <model>" : "Usage: /give <player> <item> [quantity]");
-            return;
+            return false;
         }
         string quantity = words.Length > 1 && int.TryParse(words[1], out int n) ? Math.Clamp(n, 1, 9999).ToString(System.Globalization.CultureInfo.InvariantCulture) : "1";
         (string type, Dictionary<string, string> payload) = cmd switch
@@ -26,6 +46,6 @@ public static partial class ConsoleCommandProcessor
             "car" => ("spawn_entity", new() { ["entity"] = first, ["warpInto"] = "true" }),
             _ => ("give_item", new() { ["itemId"] = first, ["name"] = first, ["quantity"] = quantity }),
         };
-        apiHost.ExecuteAdminAction(target.PlayerId, type, payload, "Console");
+        return apiHost.ExecuteAdminAction(target.PlayerId, type, payload, "Console");
     }
 }

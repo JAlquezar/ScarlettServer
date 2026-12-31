@@ -32,6 +32,7 @@ public sealed partial class ServerApiHost
 
         string player = string.IsNullOrWhiteSpace(req?.PlayerName) ? "Player" : CleanUsername(req.PlayerName);
         string playerId = string.IsNullOrWhiteSpace(req?.PlayerId) ? $"anon-{player.ToLowerInvariant()}" : req.PlayerId.Trim();
+        if (!player.Equals(playerId, StringComparison.OrdinalIgnoreCase) && Players.GetById(player) is not null) player = "Player";  // the id of somebody else is not a name
 
         if (!IsAcceptablePlayerId(playerId))
         {

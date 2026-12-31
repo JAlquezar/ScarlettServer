@@ -3,12 +3,22 @@ local T, notify = Scarlett.text, Scarlett.notify
 -- set scarlett_roleplay_minute 1000: a minute lasts a second. To try the pay, the hunger and the handcuffs without waiting.
 MINUTE = math.max(20, GetConvarInt('scarlett_roleplay_minute', 60000))
 
+local waiting = {}  -- the orders that are not there yet: with ESX or QBCore, /job and the others are theirs
 local function command(name, about, act)
-    Scarlett.command(name, about, function(player, ...)
-        if Aside() then return notify(player, T('Here this is decided by the framework of the server', 'Aquí esto lo decide el framework del servidor'), 'bad') end
-        return act(player, ...)
-    end)
+    waiting[#waiting + 1] = function()
+        Scarlett.command(name, about, function(player, ...)
+            if Aside() then return notify(player, T('Here this is decided by the framework of the server', 'Aquí esto lo decide el framework del servidor'), 'bad') end
+            return act(player, ...)
+        end)
+    end
 end
+local function openOrders()
+    if Aside() then return end
+    local all = waiting
+    waiting = {}
+    for _, open in ipairs(all) do open() end
+end
+AddEventHandler('onResourceStop', function(name) if name ~= GetCurrentResourceName() then SetTimeout(1000, openOrders) end end)
 
 -- ---------------------------------------------------------------- working or not
 
@@ -117,6 +127,7 @@ for kind, about in pairs({ job = { T('Gives a player a job', 'Da un trabajo a un
         local owner = Owner(other)
         if not owner then return notify(player, T('It is not known yet who that player is', 'Todavía no se sabe quién es ese jugador'), 'bad') end
         local crew = Crews[kind][id]
+        if rank and not math.tointeger(rank) then return notify(player, T('The rank is a number like 1, 2 or 3', 'El grado es un número como 1, 2 o 3'), 'bad') end
         print(('%s: /set%s %s %s %s'):format(player == 0 and 'console' or GetPlayerName(player), kind, GetPlayerName(other), id, rank or ''))
         if not crew then SetCrew(owner, kind, nil) return notify(player, T('%s: none', '%s: ninguno', Scarlett.name(other)), 'good') end
         rank = math.min(math.tointeger(rank) or #crew.ranks, #crew.ranks)
@@ -143,15 +154,18 @@ CreateThread(function()
     while true do
         Wait(MINUTE)
         if not Aside() then
-            LooseCuffs()
+            -- What fails for one, or while another resource starts again, does not stop the clock of the others.
+            local function safely(act, ...) local fine, why = pcall(act, ...) if not fine then print('^1' .. tostring(why) .. '^7') end end
+            safely(LooseCuffs)
             for _, id in ipairs(GetPlayers()) do
                 local player = tonumber(id)
                 minutes[player] = (minutes[player] or 0) + 1
-                if minutes[player] >= Config.pay_every then minutes[player] = 0 pay(player) end
-                Hunger(player)
+                if minutes[player] >= Config.pay_every then minutes[player] = 0 safely(pay, player) end
+                safely(Hunger, player)
             end
         end
     end
 end)
 
+openOrders()
 TriggerEvent('scarlett-roleplay:ready')

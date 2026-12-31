@@ -244,10 +244,13 @@ public static partial class ConsoleCommandProcessor
         }
     }
 
-    private static ActiveSession? FindOnline(ServerApiHost apiHost, string query) =>
-        apiHost.GetOnlineSessions().FirstOrDefault(s =>
-            s.Username.Equals(query, StringComparison.OrdinalIgnoreCase)
-            || s.PlayerId.Equals(query, StringComparison.OrdinalIgnoreCase));
+    /// <summary>First by the id, that nobody chooses, and only then by the name.</summary>
+    private static ActiveSession? FindOnline(ServerApiHost apiHost, string query)
+    {
+        IReadOnlyList<ActiveSession> here = apiHost.GetOnlineSessions();
+        return here.FirstOrDefault(s => s.PlayerId.Equals(query, StringComparison.OrdinalIgnoreCase))
+            ?? here.FirstOrDefault(s => s.Username.Equals(query, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static Net.EntityAuthorityMode RegistryMode(ServerConfig config) =>
         EntityAuthorityOption.TryParse(config.EntityAuthority, out Net.EntityAuthorityMode mode) ? mode : Net.EntityAuthorityMode.Off;

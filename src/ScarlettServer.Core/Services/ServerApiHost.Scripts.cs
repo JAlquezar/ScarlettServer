@@ -91,8 +91,9 @@ public sealed partial class ServerApiHost
             Entities = new RelayScriptEntities(() => UdpRelay),
             LoadScreenFacts = LoadScreenFacts,
             WhyGone = id => _whyGone.TryRemove(id, out string? reason) ? reason : "disconnected",
-            RunConsole = line => { _ = Task.Run(() => ConsoleCommandProcessor.TryExecute("/" + line, this, _config, ConfigFilePath)); return true; },
+            RunConsole = line => ConsoleCommandProcessor.TryOrderPlayer(line, this) ?? RunLater(line),
             IsBase = Resources.IsBase,
+            MayOrder = name => Resources.IsBase(name) || IsCopy(name),
             AllHud = () => ScarlettServer.Services.Resources.BaseResources.IsOff(_config.BaseResources),
             SayInChat = (id, name, text, echo) => UdpRelay?.SayInChat(id, name, text, echo),
             MuteChat = (id, muted) => UdpRelay?.SetChatMuted(id, muted),
@@ -160,6 +161,13 @@ public sealed partial class ServerApiHost
             else Scripts.StopResource(id);
             return true;
         }
+    }
+
+    /// <summary>An order of the console, from a script. Outside its thread: many of them start and stop resources.</summary>
+    private bool RunLater(string line)
+    {
+        _ = Task.Run(() => ConsoleCommandProcessor.TryExecute("/" + line, this, _config, ConfigFilePath));
+        return true;
     }
 
     /// <summary>The units of a resource are decided when it starts, so the ones that change have to start again.</summary>

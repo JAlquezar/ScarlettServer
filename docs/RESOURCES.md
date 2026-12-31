@@ -210,6 +210,7 @@ Start the server, join with the game, go where you want the shop and write `/pla
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | What each one carries | Server |
 | `Scarlett.place(kind, place)` | Declares a kind of place, that the owner puts with `/place` | Server |
 | `Scarlett.command(name, about, act)` | An order that the chat explains, and that arrives already checked | Server |
+| `Scarlett.hold(player, on)` | Keeps a player still and with their hands tied, or lets them go | Server |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Who is near, and who is who | Server |
 
 On the side of the player, `player` is not written: there is only one.
@@ -221,7 +222,8 @@ On the side of the player, `player` is not written: there is only one.
 - The menus live on the server. What comes from the game is only "option 2 of the menu that you have just shown me", so nobody can choose what is not in front of them.
 - Check again in `action` what may have changed while the menu was open. In a place of the map it is already checked that the player is still there.
 - The names of `Scarlett.data` and of the things are shared by all the resources: put yours in front, like `bakery:visits`.
-- If the core is turned off (`/base menus off`), what depends on it stops too.
+- If the core is turned off (`/base menus off`), our city and our roleplay stop with it. Your resource goes on: without the core `Scarlett.menu` says that it is missing, and the money answers that it could not be done.
+- `Scarlett.hold(player, true)` keeps a player still, and without using, giving or buying anything, as handcuffs do. It ends with `false`, and also when your resource stops.
 
 ## In JavaScript
 

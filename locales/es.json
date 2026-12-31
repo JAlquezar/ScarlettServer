@@ -512,6 +512,7 @@
     "str.cmd.bot.clear": "Quita los bots",
     "str.cmd.players": "Dice quién está jugando y dónde, con el número que piden las órdenes de los recursos",
     "str.cmd.kick": "Expulsa a un jugador del servidor",
+    "str.cmd.ban": "Expulsa a un jugador, que no puede volver. Se deshace en el panel",
     "str.cmd.warn": "Envía un aviso a un jugador",
     "str.cmd.mute": "Silencia la voz de un jugador",
     "str.cmd.unmute": "Devuelve la voz a un jugador",

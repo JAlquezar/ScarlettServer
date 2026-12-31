@@ -110,7 +110,7 @@ public sealed partial class ScriptWorld
 
     private bool MayOrder(ResourceVm vm, string name, string how)
     {
-        if (_s.IsBase(vm.Name) || _s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}")) return true;
+        if (Find(vm.Instance) is { MayOrder: true } || _s.Ace.IsAllowed($"resource.{vm.Name}", $"command.{name}")) return true;
         _s.Log("WARN", $"script:{vm.Name}", $"{how}('{name}') needs: add_ace resource.{vm.Name} command.{name} allow");
         return false;
     }

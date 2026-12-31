@@ -19,9 +19,12 @@ local function order(name, command, act)
 end
 
 local function license(player) return (GetPlayerIdentifierByType(player, 'license'):gsub('^license:', '')) end
+-- Whether it was given. If this resource may not, the console of the server says what is missing.
 local function console(player, line)
     print(('%s: /%s'):format(player == 0 and 'console' or GetPlayerName(player), line))
-    RunServerCommand(line)
+    if RunServerCommand(line) then return true end
+    notify(player, T('The server has not done it: its console says why', 'El servidor no lo ha hecho: su consola dice por qué'), 'bad')
+    return false
 end
 local function names(player, what) return ('%s: %s'):format(what, GetPlayerName(player)) end
 
@@ -75,8 +78,9 @@ end)
 
 order('god', { help = T('Nothing hurts you, or that player. Again, and everything is as before', 'Nada te hace daño, a ti o a ese jugador. Otra vez, y todo como antes'), args = { OTHER } }, function(player, who)
     who = who or player
-    gods[who] = not gods[who] or nil
-    console(player, ('god %s %s'):format(license(who), gods[who] and 'on' or 'off'))
+    local on = not gods[who]
+    if not console(player, ('god %s %s'):format(license(who), on and 'on' or 'off')) then return end
+    gods[who] = on or nil
     TriggerClientEvent('admin:god', who, gods[who] == true)
     local text = gods[who] and T('Nothing can hurt %s', 'Nada puede dañar a %s', GetPlayerName(who)) or T('%s can be hurt again', '%s vuelve a recibir daño', GetPlayerName(who))
     notify(player, text, gods[who] and 'good' or nil)
@@ -86,21 +90,21 @@ function IsGod(player) return gods[player] == true end
 
 order('heal', { help = T('Heals you, or that player', 'Te cura, a ti o a ese jugador'), args = { OTHER } }, function(player, who)
     who = who or player
-    console(player, 'heal ' .. license(who))
+    if not console(player, 'heal ' .. license(who)) then return end
     TriggerEvent('scarlett:healed', who)
     notify(player, names(who, 'heal'), 'good')
 end)
 
 order('freeze', { help = T('That player cannot move. Again, and they can', 'Ese jugador no puede moverse. Otra vez, y puede'), args = { WHO } }, function(player, who)
     frozen[who] = not frozen[who] or nil
-    FreezeEntityPosition(GetPlayerPed(who), frozen[who] == true)
+    TriggerClientEvent('admin:freeze', who, frozen[who] == true)
     notify(player, names(who, frozen[who] and 'freeze' or 'unfreeze'))
 end)
 function IsFrozen(player) return frozen[player] == true end
 
 local function things() return Config.things end
 order('give', { help = T('Gives a player a weapon, ammunition or something to heal', 'Da a un jugador un arma, munición o algo para curarse'), args = { WHO, { name = T('thing', 'objeto'), type = 'choice', options = things }, { name = T('how many', 'cuántos'), type = 'number', min = 1, max = 9999, optional = true } } }, function(player, who, thing, many)
-    console(player, ('give %s %s %d'):format(license(who), thing, many or (thing == 'ammo' and 120 or 1)))
+    if not console(player, ('give %s %s %d'):format(license(who), thing, many or (thing == 'ammo' and 120 or 1))) then return end
     notify(player, ('%s: %s'):format(thing, GetPlayerName(who)), 'good')
 end)
 
@@ -129,7 +133,7 @@ for name, help in pairs({
         local text = names(who, name)
         print(('%s: /%s %s %s'):format(player == 0 and 'console' or GetPlayerName(player), name, GetPlayerName(who), reason))
         if quiet then SetPlayerChatMuted(who, name == 'mute') end
-        RunServerCommand(('%s %s %s'):format(name, license(who), reason))
+        if not RunServerCommand(('%s %s %s'):format(name, license(who), reason)) then return notify(player, T('The server has not done it: its console says why', 'El servidor no lo ha hecho: su consola dice por qué'), 'bad') end
         notify(player, text)
     end)
 end
@@ -140,14 +144,14 @@ local function carOf(player) local car = GetVehiclePedIsIn(GetPlayerPed(player),
 
 order('car', { help = T('Gives you a vehicle', 'Te da un vehículo'), args = { { name = T('model', 'modelo'), type = 'word', help = T('For example sultan', 'Por ejemplo sultan') } } }, function(player, model)
     if not model:match('^[%w_%-]+$') or #model > 48 then return notify(player, T('That is not the name of a model', 'Eso no es el nombre de un modelo'), 'bad') end
-    console(player, ('car %s %s'):format(license(player), model))
+    if not console(player, ('car %s %s'):format(license(player), model)) then return end
     notify(player, ('car: %s'):format(model))
 end)
 
 order('fix', { help = T('Repairs the vehicle where you are, or the one of that player', 'Repara el vehículo donde vas, o el de ese jugador'), args = { OTHER } }, function(player, who)
     who = who or player
     if not carOf(who) then return notify(player, T('There is no vehicle', 'No hay ningún vehículo'), 'bad') end
-    console(player, 'fix ' .. license(who))
+    if not console(player, 'fix ' .. license(who)) then return end
     notify(player, names(who, 'fix'), 'good')
 end)
 
@@ -169,11 +173,11 @@ end)
 
 local function weathers() return Config.weather end
 order('weather', { help = T('The weather for everybody', 'El tiempo que hace, para todos'), args = { { name = T('weather', 'tiempo'), type = 'choice', options = weathers } } }, function(player, weather)
-    console(player, 'weather ' .. weather)
+    if not console(player, 'weather ' .. weather) then return end
     notify(player, ('weather: %s'):format(weather))
 end)
 order('time', { help = T('What time it is, for everybody', 'Qué hora es, para todos'), args = { { name = T('hour', 'hora'), type = 'number', min = 0, max = 23 }, { name = T('minute', 'minuto'), type = 'number', min = 0, max = 59, optional = true } } }, function(player, hour, minute)
-    console(player, ('time %d %d'):format(math.floor(hour), math.floor(minute or 0)))
+    if not console(player, ('time %d %d'):format(math.floor(hour), math.floor(minute or 0))) then return end
     notify(player, ('time: %02d:%02d'):format(math.floor(hour), math.floor(minute or 0)))
 end)
 
@@ -201,6 +205,5 @@ AddEventHandler('playerDropped', function()
 end)
 AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
-    for player in pairs(frozen) do FreezeEntityPosition(GetPlayerPed(player), false) end
     for player in pairs(gods) do RunServerCommand(('god %s off'):format(license(player))) end
 end)

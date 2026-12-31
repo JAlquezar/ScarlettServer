@@ -35,6 +35,8 @@ public sealed record ScriptWorldServices
     public Func<string, bool> RunConsole { get; init; } = _ => false;
     /// <summary>Whether that resource came with the server.</summary>
     public Func<string, bool> IsBase { get; init; } = _ => false;
+    /// <summary>The ones that may give any order of the console: ours, and the copies of them that the owner made with /base.</summary>
+    public Func<string, bool> MayOrder { get; init; } = _ => false;
     /// <summary>True when the owner wants none of the resources of the server: then the game draws everything.</summary>
     public Func<bool> AllHud { get; init; } = () => false;
     /// <summary>(player, name, text, also to whoever wrote it).</summary>
@@ -84,6 +86,8 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         public bool Js { get; init; }
         public required string Directory { get; init; }
         public required ParsedResourceManifest Manifest { get; init; }
+        /// <summary>As it was when it started: while it stops, the list of resources may already be another.</summary>
+        public bool MayOrder { get; init; }
         public ScriptPackage? Package { get; set; }
         public Queue<long> Cuts { get; } = new();
         public uint CutsSeen { get; set; }
@@ -232,7 +236,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ResourceVm vm;
         try { vm = new ResourceVm(id, ++_lastInstance, true, _s.Limits, this) { Dialect = dialect }; }
         catch (InvalidOperationException ex) { Packages.Forget(id); _s.Log("ERROR", $"script:{id}", ex.Message); return false; }
-        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package, Js = files.Any(ScriptPackages.IsJs) };
+        var r = new Running { Vm = vm, Directory = directory, Manifest = manifest, Package = package, Js = files.Any(ScriptPackages.IsJs), MayOrder = _s.MayOrder(id) };
         _running.Add(r);
         ListChanged();
         bool ok = true;

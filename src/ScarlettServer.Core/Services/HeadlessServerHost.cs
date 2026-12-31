@@ -52,6 +52,8 @@ public sealed class HeadlessServerHost : IDisposable
         if (string.IsNullOrWhiteSpace(resolvedConfig) && !string.IsNullOrWhiteSpace(opts.ProfileName))
             resolvedConfig = DeploymentTools.ResolveProfileConfigPath(opts.ProfileName);
 
+        string targetFile = string.IsNullOrWhiteSpace(resolvedConfig) ? ServerConfigStore.DefaultPath : resolvedConfig;
+        bool isNew = !File.Exists(targetFile);
         ConfigPath = resolvedConfig;
         Config = ServerConfigStore.Load(resolvedConfig);
 
@@ -63,11 +65,15 @@ public sealed class HeadlessServerHost : IDisposable
         ExternalRelay = new RelayProcess();
         ApiHost.AttachUdpRelay(UdpRelay);
 
-        if (!string.IsNullOrWhiteSpace(opts.Preset))
-            WorldPresetService.TryApply(opts.Preset, Config, ApiHost.WorldSync, null, out _);
+        // In a container the preset comes each time that it starts: free or roleplay is only decided by it in a new server that does not say it.
+        string? mode = isNew && opts.Mode is null ? null : Config.GameMode;
+        if (!string.IsNullOrWhiteSpace(opts.Preset) && WorldPresetService.TryApply(opts.Preset, Config, ApiHost.WorldSync, null, out _) && mode is not null)
+        {
+            Config.GameMode = mode;
+            ApiHost.WorldSync.SetRules(mode, Config.FriendlyFire, Config.ScopeRadiusMeters);
+        }
 
-        string targetFile = string.IsNullOrWhiteSpace(resolvedConfig) ? ServerConfigStore.DefaultPath : resolvedConfig;
-        if (!File.Exists(targetFile) || !string.IsNullOrWhiteSpace(opts.Preset))
+        if (isNew || !string.IsNullOrWhiteSpace(opts.Preset))
             ServerConfigStore.Save(Config, resolvedConfig);
     }
 

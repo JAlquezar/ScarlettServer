@@ -19,5 +19,7 @@ services:
       SCARLETT_ADMIN_KEY: "${SCARLETT_ADMIN_KEY:-}"
       SCARLETT_RCON_PASSWORD: "${SCARLETT_RCON_PASSWORD:-}"
       SCARLETT_PRESET: "${SCARLETT_PRESET:-}"
+      # freeroam or roleplay. Empty: the one that the server already has.
+      SCARLETT_MODE: "${SCARLETT_MODE:-}"
     volumes:
       - ./scarlett-data:/data

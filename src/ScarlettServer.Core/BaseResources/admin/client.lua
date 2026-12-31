@@ -4,8 +4,20 @@ local FORWARD, LEFT, BACK, RIGHT, UP, DOWN, FAST = 0x57, 0x41, 0x53, 0x44, 0x20,
 local SOFT = 200.0  -- from less than this height it goes down to the ground by itself
 
 local flying, god, moving = nil, false, nil
+local soft = nil    -- they have just come down: until it ends the fall does not count
+local frozen = nil
 
 RegisterNetEvent('admin:god', function(on) god = on == true end)
+
+RegisterNetEvent('admin:freeze', function(on)
+    local mine = on == true and {} or nil
+    frozen = mine
+    if not mine then return FreezeEntityPosition(PlayerPedId(), false) end
+    while frozen == mine do  -- also in the body that they have after dying
+        FreezeEntityPosition(PlayerPedId(), true)
+        Wait(1000)
+    end
+end)
 
 local function what()
     local me = PlayerPedId()
@@ -26,9 +38,14 @@ local function land()
     local found, ground = GetGroundZFor_3dCoord(at.x, at.y, at.z + 1.0, false)
     if found and at.z - ground < SOFT then SetEntityCoordsNoOffset(thing, at.x, at.y, ground + 1.0, false, false, false) end
     hold(thing, false)
-    local me = PlayerPedId()
-    SetEntityInvincible(me, true)  -- the last fall does not count
-    SetTimeout(5000, function() if not flying and not god then SetEntityInvincible(me, false) end end)
+    soft = {}
+    local mine, me = soft, PlayerPedId()
+    SetEntityInvincible(me, true)
+    SetTimeout(5000, function()
+        if soft ~= mine then return end
+        soft = nil
+        if not god then SetEntityInvincible(me, false) end
+    end)
 end
 
 local function step(at)
@@ -74,4 +91,10 @@ RegisterNetEvent('admin:fly', function(on)
     end
 end)
 
-AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() and flying then land() end end)
+-- Also when they leave the server. After this nothing else of here runs: whoever comes down now is left as they were.
+AddEventHandler('onClientResourceStop', function(name)
+    if name ~= GetCurrentResourceName() then return end
+    if flying then land() end
+    if soft and not god then SetEntityInvincible(PlayerPedId(), false) end
+    if frozen then frozen = nil FreezeEntityPosition(PlayerPedId(), false) end
+end)

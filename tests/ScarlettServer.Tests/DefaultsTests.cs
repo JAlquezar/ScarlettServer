@@ -103,6 +103,24 @@ public sealed class DefaultsTests : IDisposable
         }
     }
 
+    /// <summary>In a container the preset comes each time that it starts: it does not turn into roleplay a server that was already there, and the mode that is written wins.</summary>
+    [Theory]
+    [InlineData(null, "--preset rp-starter", "roleplay")]
+    [InlineData(null, "--preset rp-starter --mode freeroam", "freeroam")]
+    [InlineData(null, "--preset sandbox --mode roleplay", "roleplay")]
+    [InlineData("freeroam", "--preset rp-starter", "freeroam")]
+    [InlineData("roleplay", "--preset freeroam", "roleplay")]
+    [InlineData("freeroam", "--preset rp-starter --mode roleplay", "roleplay")]
+    public void APreset_DoesNotDecideTheMode_OfAServerThatWasThere(string? before, string args, string mode)
+    {
+        if (before is not null) File.WriteAllText(Settings, $"{{ \"DefaultsVersion\": 1, \"GameMode\": \"{before}\" }}");
+        using var host = new HeadlessServerHost(HeadlessServerHost.ParseArgs([.. args.Split(' '), "--config", Settings]));
+        Assert.Equal(mode, host.Config.GameMode);
+        Assert.Equal(mode, host.ApiHost.WorldSync.GameMode);
+        Assert.Equal(mode, ServerConfigStore.Load(Settings).GameMode);
+        Assert.Equal(!args.Contains("rp-starter"), host.Config.FriendlyFire);  // the rest of the preset is there
+    }
+
     [Fact]
     public void WhatAProgramWritesOff_IsRespected()
     {

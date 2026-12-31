@@ -103,7 +103,9 @@ public sealed class RoleplayTests
         await cop.Picks("Handcuffs", "Handcuffs");
         await ana.Told("You are in handcuffs", () => cop.Picks("Ana", "Handcuffs"));
         Assert.Equal("On", $"{cop.Option("Ana")["value"]}");
-        Assert.True(await s.Until(() => ana.Events("scarlett:order").Any(e => $"{e[0]}" == "FreezeEntityPosition")), "Ana can move");
+        string Held() => $"{ana.Events("scarlett:hold").LastOrDefault()?[0]}".ToLowerInvariant();
+        Assert.True(await s.Until(() => Held() == "true"), "Ana can move");
+        await ana.Told("You cannot do that now", "useitem burger");
         await cop.Back("Police");
         await cop.Picks("Search", "Search");
         await ana.Told("Cop is searching you", () => cop.Picks("Ana", "Ana"));
@@ -111,16 +113,25 @@ public sealed class RoleplayTests
         await cop.Opens("bag", "Your bag");
         Assert.Equal(["Burger"], cop.Labels);
 
-        // The taxi asks, and the other one decides.
+        // The taxi asks, and the other one decides. Not in handcuffs.
         ana.Type("duty");
         await ana.Told("You are working: Taxi");
+        await ana.Opens("job", "Taxi");
+        await ana.Picks("Ask for money", "Ask for money");
+        ana.Pick("Cop", w => w.Int(100));
+        await ana.Told("You cannot do that now");
+        await ana.Closed();
+        await cop.Opens("job", "Police");
+        await cop.Picks("Handcuffs", "Handcuffs");
+        await ana.Told("You are free", () => cop.Picks("Ana", "Handcuffs"));
+        Assert.True(await s.Until(() => Held() == "false"), "Ana is still held");
         await ana.Opens("job", "Taxi");
         await ana.Picks("Ask for money", "Ask for money");
         (long cash, long bank) = s.Money("ana");
         ana.Pick("Cop", w => w.Int(100));
         await cop.Sees("Taxi");
         int bill = cop.Token;
-        await ana.Told("They already have a bill", () => ana.Picks("Cop", "Ask for money", w => w.Int(100)));
+        await ana.Told("They have just been asked something", () => ana.Picks("Cop", "Ask for money", w => w.Int(100)));
         await ana.Told("Cop pays $100. $50 is for you", () => { cop.Pick("Pay"); return Task.CompletedTask; });
         cop.Send(bill, 1);
         await s.Quiet();
@@ -130,6 +141,8 @@ public sealed class RoleplayTests
         await cop.Sees("Taxi");
         await ana.Told("Cop does not pay", () => { cop.Pick("Do not pay"); return Task.CompletedTask; });
         Assert.Equal((4900L, 15_000L), s.Money("cop"));
+        // After a no they are left alone for a while.
+        await ana.Told("They have just been asked something", () => ana.Picks("Cop", "Ask for money", w => w.Int(100)));
 
         // A call reaches the ones who are working.
         await ana.Told("Far, at 78 m: my car does not start", () => { far.Type("call taxi my car does not start"); return Task.CompletedTask; });
@@ -182,6 +195,8 @@ public sealed class RoleplayTests
         await ana.Picks("Working", "Baker");
         await s.Say($"job {ana.Number} baker 1 true");
         await ana.Picks("Leave the job", "You have no job");
+        s.Do("/setjob ana baker 1.5");
+        await s.Say("The rank is a number like 1, 2 or 3");
         s.Do("/setjob ana baker 9");  // over the highest: the highest
         await ana.Told("Baker: you are now Baker");
         s.Do("/resource stop baker");
@@ -202,6 +217,38 @@ public sealed class RoleplayTests
         await using CoreBench s = Open(Rp, "", ("es_extended/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'\n"), ("es_extended/s.lua", "exports('getSharedObject', function() return { GetPlayerFromId = function() end } end)"));
         CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
         await ana.Told("decided by the framework", "job");
+    }
+
+    /// <summary>Turned on with ESX already there, it does not take its orders. When ESX goes, they are of this one.</summary>
+    [Fact]
+    public async Task TheOrdersOfAFramework_AreOfTheFramework()
+    {
+        await using CoreBench s = new("scarlett", null, ("es_extended/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'\n"),
+            ("es_extended/s.lua", "exports('getSharedObject', function() return { GetPlayerFromId = function() end } end)\nRegisterCommand('job', function() print('the job of ESX') end)"));
+        s.Do("/mode roleplay");
+        await s.Say("[script:scarlett-roleplay] started");
+        s.Do("/job");
+        await s.Say("the job of ESX");
+        s.Do("/mode freeroam");
+        s.Do("/mode roleplay");
+        s.Do("/resource stop es_extended");
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
+        await s.Quiet(1200);
+        await ana.Opens("job", "You have no job");
+    }
+
+    [Fact]
+    public async Task WithoutTheCoreForAWhile_TheClockGoesOn()
+    {
+        await using CoreBench s = Open(Rp, "set scarlett_needs auto\nset scarlett_roleplay_minute 40\n");
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
+        await ana.Told("Help for who is not working");
+        s.Do("/resource stop scarlett");
+        await s.Quiet(500);
+        s.Do("/resource start scarlett");
+        await s.Quiet(200);
+        int before = ana.Notices.Count(n => n.Contains("Help for who"));
+        Assert.True(await s.Until(() => ana.Notices.Count(n => n.Contains("Help for who")) > before + 1), string.Join("\n", s.Log.TakeLast(10)));
     }
 
     [Fact]
@@ -242,5 +289,16 @@ public sealed class RoleplayTests
         Assert.True(await s.Until(() => !Runs()), "the copy goes on");
         s.Do("/mode roleplay");
         Assert.True(await s.Until(Runs), "the copy did not start");
+        // Stopped by hand it stays stopped, whatever else is changed in the world.
+        s.Do("/resource stop scarlett-roleplay");
+        s.Do("/time 5");
+        await s.Quiet();
+        Assert.False(Runs());
+
+        // The copies of a module go with their module.
+        s.Do("/base city copy");
+        Assert.True(await s.Until(() => s.Server.Host.Resources.IsRunning("scarlett-city") && !s.Server.Host.Resources.IsBase("scarlett-city")), "the copy of the city does not run");
+        s.Do("/base city off");
+        Assert.True(await s.Until(() => !s.Server.Host.Resources.IsRunning("scarlett-city") && !s.Server.Host.Resources.IsRunning("scarlett-garage")), "the copy of the city goes on");
     }
 }

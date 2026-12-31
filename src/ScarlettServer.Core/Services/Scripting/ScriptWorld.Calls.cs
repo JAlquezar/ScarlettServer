@@ -145,7 +145,9 @@ public sealed partial class ScriptWorld
         foreach ((string name, HashSet<uint> who) in _listeners.ToArray())
             if (who.Remove(instance) && who.Count == 0) _listeners.Remove(name);
         _bagWatchers.Remove(instance);
-        foreach (string name in _commands.Where(c => c.Value.Instance == instance).Select(c => c.Key).ToArray()) _commands.TryRemove(name, out _);
+        foreach ((string name, Command c) in _commands.ToArray())
+            if (Without(c, instance) is not { } left) _commands.TryRemove(name, out _);
+            else if (left != c) _commands[name] = left;
         foreach (Call call in _calls.Values.Where(c => c.Target == instance || c.Caller == instance).ToArray())
         {
             _calls.Remove(call.Ticket);
@@ -156,13 +158,16 @@ public sealed partial class ScriptWorld
 
     // ---------------------------------------------------------------- commands
 
-    private sealed record Command(string Name, uint Instance, bool Restricted);
+    /// <param name="Under">Another resource that had already registered the same one: it has it again when this one stops.</param>
+    private sealed record Command(string Name, uint Instance, bool Restricted, Command? Under);
+    private static Command? Without(Command? c, uint instance) =>
+        c is null ? null : c.Instance == instance ? Without(c.Under, instance) : c.Under is null ? c : c with { Under = Without(c.Under, instance) };
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Command> _commands = new(StringComparer.OrdinalIgnoreCase);
 
     private void RegisterCommand(ResourceVm vm, string name, bool restricted)
     {
         if (name.Length is 0 or > 64 || name.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))) throw new ScriptCallException("a command is one word of up to 64 letters");
-        _commands[name] = new Command(name, vm.Instance, restricted);
+        _commands[name] = new Command(name, vm.Instance, restricted, Without(_commands.GetValueOrDefault(name), vm.Instance));
     }
 
     /// <summary>From any thread.</summary>

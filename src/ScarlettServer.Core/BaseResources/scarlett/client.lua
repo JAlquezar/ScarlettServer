@@ -25,6 +25,21 @@ end
 RegisterNetEvent('scarlett:notify', notify)
 exports('notify', notify)
 
+-- ---------------------------------------------------------------- being held still
+
+local held
+RegisterNetEvent('scarlett:hold', function(on)
+    local mine = on == true and {} or nil
+    held = mine
+    if not mine then return FreezeEntityPosition(PlayerPedId(), false) end
+    while held == mine do  -- also in the body that they have after dying
+        FreezeEntityPosition(PlayerPedId(), true)
+        Wait(1000)
+    end
+end)
+-- Also when they leave the server: nobody else would let them go.
+AddEventHandler('onClientResourceStop', function(name) if name == ME and held then held = nil FreezeEntityPosition(PlayerPedId(), false) end end)
+
 -- ---------------------------------------------------------------- the menu
 
 local function answer(index, value)

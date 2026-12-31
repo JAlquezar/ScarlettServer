@@ -416,7 +416,28 @@ El banco, los contactos, los mensajes, el grupo y las carreras están hechos con
 
 Arriba de cada uno está lo que ofrece. El kit se ocupa de lo que es fácil olvidar: un pedido que llega dos veces se hace una, hay una pausa entre dos órdenes del mismo jugador, nada se escribe como HTML, y se maneja con las flechas, el ratón y el mando.
 
-Abre `html/index.html` del banco en un navegador para verlo con datos de muestra. `?lang=es`, `?view=pay` y los demás están al final de su `app.js`.
+Estas son las piezas que más trabajo ahorran: unas caras entre las que elegir, una gráfica, unas cifras, una lista por días con un dibujo para cada cosa, y una orden que pregunta dos veces.
+
+```js
+views.home = s => ({
+  title: say('app'),
+  action: press(say('add'), () => go('add'), { icon: 'plus', bare: true }),
+  body: [
+    strip(s.friends.map(f => ({ name: f.name, here: f.here, press: () => go('friend', f) }))),
+    chart(s.prices, { tall: 8 }),
+    stats([say('today'), dollars(s.today)], [say('sold'), s.sold]),
+    part(dayOf(s.when), dollars(s.total)),
+    s.things.map(t => row({ title: t.name, sub: when(t.t), icon: 'car', side: dollars(t.price), press: () => go('thing', t) })),
+    row({ title: say('remove'), icon: 'trash', bad: true, sure: say('remove_sure'), press: () => order('remove') }),
+  ].flat(),
+});
+```
+
+Los nombres de los dibujos están en `GLYPHS`, en `kit.js`, y también vale el trazado de un SVG de 24 x 24. Mientras el servidor no contesta, la página enseña ella sola la forma de una lista.
+
+Para que la tuya no se parezca a las demás, cambia los colores en tu `style.css`: están explicados al principio de `kit.css`. Una aplicación clara se hace igual, con `--ink` y `--quiet` oscuros, y `--chosen` también oscuro, porque lo elegido se tiene que ver de lejos. Pon el color de `--tint` en el `bar` de `PhoneApp`: sobre uno claro, el reloj se escribe oscuro.
+
+Abre `html/index.html` del banco en un navegador para verlo con datos de muestra. `?lang=es`, `?view=pay` y los demás están al principio de su `preview.js`.
 
 ### De quién es el móvil, y su dinero
 

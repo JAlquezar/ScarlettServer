@@ -1,12 +1,14 @@
-/* The kit of the applications of Scarlett Phone (Apache-2.0). Everything is measured in vh. It is made to be at home in the menus of the game: what is
-   chosen is white and fades away, the titles are narrow capitals, and there is one pink. An application chooses its colours in :root, in its own file.
+/* The kit of the applications of Scarlett Phone (Apache-2.0). Everything is measured in vh. Each application looks like itself: it chooses its colours,
+   and how round its things are, in :root, in its own file. The rest, the sizes, what is chosen and what moves, is the same in all of them.
      --tint    behind its title       --ground  behind the rest          --raised  what can be touched      --line  between two things
      --ink     the text               --quiet   the text that matters less
-     --accent  the one thing that stands out, and --on-accent, what is written on it */
+     --accent  the one thing that stands out, and --on-accent, what is written on it
+     --chosen  behind what is chosen, and --on-chosen, what is written on it. It has to be seen from far: the phone is small in the hand
+     --corner  how round the buttons and the fields are                  --alert, --bad, --good   behind what cannot be undone, and the text of what is lost and won */
 @font-face { font-family: "Scarlett Phone"; src: url("kit.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: block; }
 :root {
-  --tint: #6b3d78; --ground: #21172c; --raised: rgb(255 255 255 / .1); --line: rgb(255 255 255 / .15); --ink: #fff; --quiet: rgb(255 255 255 / .68);
-  --accent: #ff86b4; --on-accent: #2c1022; --alert: #d93a4c; --chosen: linear-gradient(90deg, #fff 45%, rgb(255 255 255 / .66)); --on-chosen: #20172a;
+  --tint: #6b3d78; --ground: #21172c; --raised: rgb(255 255 255 / .1); --line: rgb(255 255 255 / .12); --ink: #fff; --quiet: rgb(255 255 255 / .66);
+  --accent: #ff86b4; --on-accent: #2c1022; --alert: #e0394e; --good: #6fe0a0; --bad: #ff8f98; --chosen: #fff; --on-chosen: #20172a; --quiet-chosen: rgb(32 23 42 / .68); --corner: 1.3vh;
 }
 * { box-sizing: border-box; margin: 0; }
 body { height: 100vh; overflow: hidden; background: transparent; color: var(--ink); font: 2vh/1.3 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; }
@@ -15,75 +17,124 @@ button, input, textarea { font: inherit; color: inherit; border: 0; background: 
 button { cursor: pointer; text-align: left; padding: 0; }
 :focus { outline: none; }
 i { font-style: normal; }
+.glyph { flex: none; display: block; width: 2.4vh; height: 2.4vh; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* scarlett-phone says where the page goes, in the phone of the game or in the one of the screen. */
 #app {
   position: fixed; right: var(--right); bottom: var(--bottom); width: var(--width); height: var(--height); border-radius: 0 0 var(--round) var(--round);
-  display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(var(--tint), var(--ground) 68%);
+  display: flex; flex-direction: column; overflow: hidden; color: var(--ink); background: linear-gradient(var(--tint), var(--ground) 60%);
+  box-shadow: 0 -.15vh var(--tint);  /* no line between it and the bar of the clock */
 }
-#head { flex: none; display: flex; align-items: center; gap: 1vh; min-height: 6.4vh; padding: 0 1.8vh; }
-#head h1 { flex: 1; min-width: 0; font-size: 3.5vh; line-height: 1.1; font-weight: 800; font-stretch: 75%; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#head { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 1.1vh; min-height: 6.2vh; padding: 0 1.8vh; }
+#head h1 { flex: 1; min-width: 0; font-size: 3vh; line-height: 1.15; font-weight: 700; font-stretch: 88%; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#head:not(:has(.press, .back, h1:not(:empty))) { min-height: 1.2vh; }
 #head h1:empty { display: none; }
 #head h1:empty + .press { margin-left: auto; }
-#head .press { flex: none; min-height: 3.6vh; padding: 0 1.4vh; font-size: 1.9vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; clip-path: polygon(.6vh 0, 100% 0, calc(100% - .6vh) 100%, 0 100%); }
-#head .back { flex: none; width: 4.2vh; height: 4.2vh; margin-left: -1vh; }
-#head .back::before { content: ""; display: block; width: 1.3vh; height: 1.3vh; margin: 0 auto; border: solid; border-width: 0 0 .35vh .35vh; transform: translateX(.3vh) rotate(45deg); }
+#head .press { flex: none; min-height: 4vh; padding: 0 1.4vh; font-size: 1.9vh; }
+#head .press.bare { width: 4.2vh; min-height: 4.2vh; padding: 0; border-radius: 50%; }
+#head .back { flex: none; width: 4.2vh; height: 4.2vh; margin-left: -1vh; border-radius: 50%; }
+#head .back::before { content: ""; display: block; width: 1.3vh; height: 1.3vh; margin: 0 auto; border: solid; border-width: 0 0 .32vh .32vh; transform: translateX(.3vh) rotate(45deg); }
+/* The server has been asked, and it has not answered yet. It is only seen if it takes a while. */
+#head::after { content: ""; position: absolute; left: 0; bottom: 0; width: 34%; height: .3vh; border-radius: .2vh; background: var(--accent); opacity: 0; }
+.waiting #head::after { animation: asks 1.1s .25s ease-in-out infinite alternate; }
+@keyframes asks { from { opacity: 1; } to { opacity: 1; left: 66%; } }
 
-#body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 1.8vh 1.6vh; display: flex; flex-direction: column; scrollbar-width: none; }
+#body { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 1.8vh 1.6vh; display: flex; flex-direction: column; scrollbar-width: none; }
 #body > * { flex: none; }
-#foot { flex: none; padding: 1vh 1.8vh; }
+#foot { position: relative; z-index: 1; flex: none; padding: 1vh 1.8vh; }
 #foot:empty { display: none; }
 #foot .buttons { margin: 0; }
 #foot .field + .buttons { margin-top: .9vh; }
-#notice { flex: none; margin: 0 1.8vh .8vh; padding: 1vh 1.2vh; background: rgb(24 16 31 / .92); border-left: .45vh solid var(--accent); font-weight: 500; animation: comes .18s ease-out; }
-#notice.no { border-color: var(--alert); background: #4a1826; }
+#body.goes-in, #body.goes-in + #foot { animation: goes-in .2s cubic-bezier(.2, .8, .3, 1); }
+#body.goes-back, #body.goes-back + #foot { animation: goes-back .2s cubic-bezier(.2, .8, .3, 1); }
+@keyframes goes-in { from { transform: translateX(6vh); opacity: 0; } }
+@keyframes goes-back { from { transform: translateX(-6vh); opacity: 0; } }
+
+#notice { position: relative; z-index: 3; flex: none; margin: 0 1.2vh .6vh; padding: 1.1vh 1.4vh; display: flex; align-items: center; gap: 1.1vh; border-radius: 1.3vh; background: #17121d; color: #fff; font-size: 1.9vh; font-weight: 500; line-height: 1.25; box-shadow: 0 .6vh 1.8vh rgb(0 0 0 / .35); animation: comes .2s cubic-bezier(.2, .8, .3, 1); }
+#notice .glyph { color: #6fe0a0; stroke-width: 2.6; }
+#notice.no { background: #5c1424; }
+#notice.no .glyph { color: #ffb0ac; }
 #notice:empty { display: none; }
-@keyframes comes { from { transform: translateY(1vh); opacity: 0; } }
+@keyframes comes { from { transform: translateY(1.6vh); opacity: 0; } }
 /* Which key does what, where the game writes it. */
-#keys { flex: none; height: 3.8vh; padding: 0 1.8vh; display: flex; align-items: center; justify-content: flex-end; gap: 1.6vh; font-size: 1.7vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; }
-#keys kbd { display: inline-block; min-width: 2.3vh; margin-left: .7vh; padding: 0 .5vh; border-radius: .5vh; background: #fff; color: #20172a; font: inherit; line-height: 2.3vh; text-align: center; }
+#keys { flex: none; height: 3.8vh; padding: 0 1.8vh; display: flex; align-items: center; justify-content: flex-end; gap: 1.8vh; font-size: 1.65vh; font-weight: 600; color: var(--quiet); }
+#keys kbd { display: inline-block; min-width: 2.3vh; margin-left: .7vh; padding: 0 .5vh; border-radius: .6vh; background: var(--ink); color: var(--ground); font: inherit; font-weight: 700; line-height: 2.3vh; text-align: center; }
 #keys:empty, .walk #home { display: none; }
 #home { flex: none; height: 3.4vh; cursor: pointer; }
 #home::before { content: ""; display: block; width: 13vh; height: .5vh; margin: auto; border-radius: 1vh; background: var(--quiet); }
-#home:hover::before { background: #fff; }
+#home:hover::before { background: var(--ink); }
 
 /* ---- the pieces of kit.js ---- */
-.big { font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.note { color: var(--quiet); }
-.part { margin: 2.2vh 0 0; padding-bottom: .5vh; font-size: 2vh; font-weight: 700; font-stretch: 78%; text-transform: uppercase; background: linear-gradient(90deg, var(--accent), transparent) bottom / 100% .2vh no-repeat; }
-.empty { margin: auto 0; padding: 2vh 0; font-size: 2.3vh; line-height: 1.3; color: var(--quiet); text-wrap: balance; }
+.big { font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { color: var(--quiet); text-wrap: pretty; }
+.part { display: flex; align-items: baseline; justify-content: space-between; gap: 1vh; margin: 2vh 0 .4vh; font-size: 1.75vh; font-weight: 600; color: var(--quiet); }
+.part b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.empty { margin: auto 0; padding: 2vh 1vh; font-size: 2.1vh; line-height: 1.35; text-align: center; color: var(--quiet); text-wrap: balance; }
+.empty .glyph { width: 8vh; height: 8vh; margin: 0 auto 1.6vh; padding: 2vh; border-radius: 50%; background: var(--raised); color: var(--accent); stroke-width: 1.6; }
+.stats { display: flex; margin: 1.2vh 0 0; }
+.stats > span { flex: 1 1 0; min-width: 0; padding: 0 1.2vh; border-left: .12vh solid var(--line); }
+.stats > span:first-child { padding-left: 0; border: 0; }
+.stats small, .stats b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats small { font-size: 1.6vh; color: var(--quiet); }
+.stats b { font-size: 2.2vh; line-height: 1.2; font-weight: 700; font-stretch: 85%; font-variant-numeric: tabular-nums; }
 
-.row { position: relative; width: calc(100% + 3.6vh); min-height: 6.2vh; margin: 0 -1.8vh; padding: .8vh 1.8vh; display: flex; align-items: center; gap: 1.3vh; }
-.row::after { content: ""; position: absolute; left: 1.8vh; right: 1.8vh; bottom: 0; height: .12vh; background: var(--line); }
+.row { position: relative; width: calc(100% + 2vh); min-height: 6.2vh; margin: 0 -1vh; padding: .7vh 1vh; display: flex; align-items: center; gap: 1.3vh; border-radius: var(--corner); }
+.row + .row::before { content: ""; position: absolute; left: 1vh; right: 1vh; top: 0; height: .1vh; background: var(--line); }
+.row:has(.face) + .row::before, .row:has(.tile) + .row::before { left: 6.7vh; }
+.row.on::before, .row.on + .row::before { opacity: 0; }
 .row > span { flex: 1; min-width: 0; }
 .row strong, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row strong { font-weight: 500; }
+.row strong { font-weight: 600; }
 .row small { font-size: 1.7vh; color: var(--quiet); }
 .row > b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-.row > .dot { min-width: 2.5vh; padding: 0 .6vh; border-radius: 1.25vh; background: var(--accent); color: var(--on-accent); font-size: 1.7vh; line-height: 2.5vh; font-weight: 700; text-align: center; }
+.row > b.good { color: var(--good); }
+.row > .dot { min-width: 2.5vh; padding: 0 .6vh; border-radius: 1.25vh; background: var(--accent); color: var(--on-accent); font-size: 1.6vh; line-height: 2.5vh; font-weight: 700; text-align: center; }
+.row > .glyph { color: var(--quiet); width: 2vh; height: 2vh; }
+.row.bad strong { color: var(--bad); }
 .row[aria-disabled="true"] { opacity: .5; }
-.face { flex: none; width: 4.4vh; height: 4.4vh; border-radius: 50%; background: var(--face); color: #fff; font-size: 1.9vh; font-weight: 600; line-height: 4.4vh; text-align: center; }
+.face { position: relative; flex: none; width: 4.4vh; height: 4.4vh; border-radius: 50%; background: linear-gradient(145deg, rgb(255 255 255 / .28), transparent 62%) var(--face); color: #fff; font-size: 1.8vh; font-weight: 700; font-stretch: 90%; line-height: 4.4vh; text-align: center; }
+.face.here::after { content: ""; position: absolute; right: 0; bottom: 0; width: 1.1vh; height: 1.1vh; border: .28vh solid var(--ground); box-sizing: content-box; border-radius: 50%; background: #35c97b; margin: -.2vh; }
+.strip { display: flex; gap: .4vh; margin: 0 -1.8vh; padding: 0 1vh; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 1vh; }
+.who { flex: none; width: 7.9vh; padding: 1vh .4vh .8vh; border-radius: var(--corner); text-align: center; }
+.who .face { display: block; width: 5.4vh; height: 5.4vh; margin: 0 auto .6vh; line-height: 5.4vh; font-size: 2.1vh; }
+.who span { display: block; font-size: 1.7vh; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile { flex: none; display: grid; place-items: center; width: 4.4vh; height: 4.4vh; border-radius: 1.2vh; background: var(--tile, var(--raised)); color: var(--on-tile, var(--ink)); }
+.tile .glyph { width: 2.3vh; height: 2.3vh; }
 
-.buttons { display: flex; flex-wrap: wrap; gap: .8vh; margin-top: 1.4vh; }
-.press { flex: 1 1 auto; min-height: 5vh; padding: .6vh 1.4vh; border-radius: .4vh; background: var(--raised); font-weight: 600; text-align: center; }
+.buttons { display: flex; flex-wrap: wrap; gap: .9vh; margin-top: 1.4vh; }
+.press { flex: 1 1 auto; min-height: 5.2vh; padding: .6vh 1.4vh; display: inline-flex; align-items: center; justify-content: center; gap: .9vh; border-radius: var(--corner); background: var(--raised); font-weight: 600; text-align: center; transition: transform .12s ease-out; }
+.press:active { transform: scale(.97); }
+.press .glyph { width: 2.2vh; height: 2.2vh; }
 .press.main { background: var(--accent); color: var(--on-accent); }
 .press[aria-disabled="true"] { opacity: .4; }
-.waiting .press, .waiting .row { transition: opacity .2s .15s; }
-.waiting .press.on { opacity: .6; }
+.waiting .press.on { opacity: .6; transition: opacity .2s .15s; }
 
-.field { margin-top: 1.4vh; padding: .8vh 1.2vh; border-radius: .4vh; background: var(--raised); cursor: text; }
+.field { margin-top: 1.4vh; padding: .9vh 1.4vh; border-radius: var(--corner); background: var(--raised); cursor: text; }
 .field > span { display: block; font-size: 1.6vh; color: var(--quiet); }
 .field input { display: block; width: 100%; height: 3vh; padding: 0; font-weight: 500; user-select: text; caret-color: var(--accent); }
 .field input::placeholder { color: inherit; opacity: .55; font-weight: 400; }
 
+.line { display: block; width: 100%; overflow: visible; }
+.line .area { fill: var(--accent); opacity: .16; }
+.line .way { fill: none; stroke: var(--accent); stroke-width: .32vh; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+/* Until the server says how everything is, the shape of what is going to come. */
+.ghost { height: 4.4vh; margin: .9vh 0; display: flex; align-items: center; gap: 1.3vh; opacity: 0; animation: ghost 1s .2s ease-in-out infinite alternate; }
+.ghost::before { content: ""; width: 4.4vh; height: 4.4vh; border-radius: 1.2vh; background: var(--raised); }
+.ghost::after { content: ""; flex: 1; height: 1.8vh; margin-right: calc(var(--n) * 2.6vh); border-radius: .9vh; background: var(--raised); }
+@keyframes ghost { from { opacity: .35; } to { opacity: 1; } }
+
 /* What is chosen. */
-.on.row, .on.press, .on.field { background: var(--chosen); color: var(--on-chosen); }
-.on.row small, .on.field > span { color: rgb(32 23 42 / .74); }
-.on.press { background: #fff; }
-.on.press.sure, .press.sure { background: var(--alert); color: #fff; }
-.on.press.sure { box-shadow: inset 0 0 0 .3vh #fff; }
-#head .on.back { color: var(--accent); }
-/* While it is written in, it is not white any more: every key is for it. */
-.on.field:focus-within { background: rgb(24 16 31 / .85); color: var(--ink); box-shadow: inset 0 0 0 .25vh var(--accent); }
-.on.field:focus-within > span { color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { #notice { animation: none; } }
+.on.row, .on.press, .on.field, .on.who, #head .on.back { background: var(--chosen); color: var(--on-chosen); }
+.on.row small, .on.row > .glyph, .on.field > span { color: var(--quiet-chosen); }
+.on.row > b, .on.row strong { color: inherit; }
+.on.row .tile { background: color-mix(in srgb, var(--on-chosen) 12%, transparent); color: var(--on-chosen); }
+.on.row .face.here::after, .on.who .face.here::after { border-color: var(--chosen); }
+.on.press.main { box-shadow: inset 0 0 0 .3vh var(--accent); }
+.on.press.sure, .press.sure, .on.row.sure, .row.sure { background: var(--alert); color: #fff; }
+.on.press.sure, .on.row.sure { box-shadow: 0 0 0 .3vh var(--ground), 0 0 0 .55vh var(--ink); }
+.row.sure strong { color: #fff; }
+/* While it is written in, every key is for it. */
+.on.field:focus-within { background: var(--ground); color: var(--ink); box-shadow: inset 0 0 0 .3vh var(--accent); }
+.on.field:focus-within > span { color: var(--quiet); }
+@media (prefers-reduced-motion: reduce) { #notice, #body, #body + #foot, .ghost, #head::after { animation: none !important; } .ghost { opacity: .7; } .press { transition: none; } }

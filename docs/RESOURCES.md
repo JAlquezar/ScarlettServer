@@ -416,7 +416,28 @@ The bank, the contacts, the messages, the group and the races are made with the 
 
 At the top of each one there is what it gives. The kit takes care of what is easy to forget: a request that arrives twice is done once, there is a pause between two orders of the same player, nothing is written as HTML, and it can be used with the arrows, the mouse and the controller.
 
-Open `html/index.html` of the bank in a browser to see it with sample data. `?lang=es`, `?view=pay` and the others are at the end of its `app.js`.
+These are the pieces that save the most work: some faces to choose from, a graph, some numbers, a list by days with a drawing for each thing, and an order that asks twice.
+
+```js
+views.home = s => ({
+  title: say('app'),
+  action: press(say('add'), () => go('add'), { icon: 'plus', bare: true }),
+  body: [
+    strip(s.friends.map(f => ({ name: f.name, here: f.here, press: () => go('friend', f) }))),
+    chart(s.prices, { tall: 8 }),
+    stats([say('today'), dollars(s.today)], [say('sold'), s.sold]),
+    part(dayOf(s.when), dollars(s.total)),
+    s.things.map(t => row({ title: t.name, sub: when(t.t), icon: 'car', side: dollars(t.price), press: () => go('thing', t) })),
+    row({ title: say('remove'), icon: 'trash', bad: true, sure: say('remove_sure'), press: () => order('remove') }),
+  ].flat(),
+});
+```
+
+The names of the drawings are in `GLYPHS`, in `kit.js`, and the path of an SVG of 24 x 24 works too. While the server has not answered, the page shows the shape of a list by itself.
+
+So that yours does not look like the others, change the colors in your `style.css`: they are explained at the top of `kit.css`. A light application is made in the same way, with `--ink` and `--quiet` dark, and `--chosen` dark too, because what is chosen has to be seen from far. Put the color of `--tint` in the `bar` of `PhoneApp`: over a light one the clock is written dark.
+
+Open `html/index.html` of the bank in a browser to see it with sample data. `?lang=es`, `?view=pay` and the others are at the top of its `preview.js`.
 
 ### Who has the phone, and their money
 

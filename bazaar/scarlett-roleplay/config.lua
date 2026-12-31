@@ -1,4 +1,4 @@
--- Scarlett Roleplay (Apache-2.0). Change what you want: when the resource is updated, your file stays.
+-- Scarlett Roleplay (Apache-2.0). To change it, write /base roleplay copy in the console: the copy is in your folder "resources", and is yours.
 -- A text is written once, or once for each language: { en = '...', es = '...' }.
 Config = {
     -- Every so many minutes who is working is paid, in the bank. help: what the others get. 0 for nothing.

@@ -146,6 +146,7 @@ GetStateBagValue
 GetVehicleNumberPlateText
 GetVehiclePedIsIn
 GetVimpServerTime
+GivePlayerBankMoney
 GivePlayerMoney
 GiveWeaponToPed
 GlobalState

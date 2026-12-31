@@ -1531,13 +1531,13 @@
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
               <Button Grid.Column="0" x:Name="BtnModeFree" Click="OnChooseFree" Style="{StaticResource Btn}" Padding="20,18" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
-                  <StackPanel>
+                  <StackPanel MinHeight="108">
                     <TextBlock Text="{DynamicResource str.srv.mode_free}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Text}"/>
                     <TextBlock Text="{DynamicResource str.srv.mode_free_about}" FontSize="12.5" LineHeight="19" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                   </StackPanel>
                 </Button>
               <Button Grid.Column="2" x:Name="BtnModeRoleplay" Click="OnChooseRoleplay" Style="{StaticResource Btn}" Padding="20,18" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
-                  <StackPanel>
+                  <StackPanel MinHeight="108">
                     <TextBlock Text="{DynamicResource str.srv.mode_rp}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Text}"/>
                     <TextBlock Text="{DynamicResource str.srv.mode_rp_about}" FontSize="12.5" LineHeight="19" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                   </StackPanel>

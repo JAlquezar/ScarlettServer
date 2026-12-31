@@ -1,4 +1,4 @@
--- Scarlett City (Apache-2.0). What each shop sells. Change what you want: when the resource is updated, your file stays.
+-- Scarlett City (Apache-2.0). What each shop sells. To change it, write /base city copy in the console: the copy is in your folder "resources", and is yours.
 -- A text is written once, or once for each language: { en = '...', es = '...' }. Remove a shop here and /place does not offer it.
 Config = {
     -- Things for the bag. most: how many fit. food and drink: how much hunger and thirst they take away, from 0 to 100, in a server with

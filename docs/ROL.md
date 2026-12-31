@@ -1,12 +1,91 @@
-# Un servidor de rol con ESX o QBCore
+# Un servidor de rol
 
-ESX y QBCore son bases hechas para FiveM: dan a cada jugador un personaje con nombre, dinero, trabajo e inventario. Casi todos los recursos de rol que hay por ahí piden una de las dos. Scarlett los instala por ti.
+Hay dos caminos, y se elige uno:
+
+- **El rol de Scarlett.** Viene dentro del servidor, hecho para GTA VI. Se enciende con una respuesta o una orden, y no hay que descargar nada.
+- **ESX o QBCore.** Son las bases de FiveM. Te convienen si ya tienes recursos hechos para una de ellas.
 
 English version: [ROLEPLAY.md](ROLEPLAY.md).
 
+## El rol de Scarlett
+
+Desde Scarlett Server v2.19.0. Al abrir por primera vez un servidor nuevo, el panel pregunta si es **Libre** o de **Rol**. Se puede cambiar cuando quieras, también con gente dentro:
+
+| Quiero | Cómo |
+|---|---|
+| Pasar a rol, o volver a libre | `/mode roleplay`, `/mode freeroam`, o "Modo de juego" en la página Mundo |
+| Arrancar en rol un servidor sin ventana | `--mode roleplay`, o la variable `SCARLETT_MODE=roleplay` |
+
+**Qué está comprobado.** Los trabajos, las bandas, el dinero, las multas, el hambre y las heridas pasan pruebas automáticas sobre un juego simulado. **Nadie lo ha jugado todavía en GTA VI.**
+
+### Poner la ciudad en marcha
+
+El mapa empieza vacío: tú decides dónde va cada cosa. Entra al juego como administrador, ve al sitio y escribe la orden.
+
+| Orden | Qué pone donde estás |
+|---|---|
+| `/place food`, `/place pharmacy`, `/place weapons` | Tienda de comida, farmacia y armería |
+| `/place clothes` | Tienda de ropa, con las prendas del juego |
+| `/place dealer`, `/place garage` | Concesionario, y garaje para guardar y sacar los coches |
+| `/place atm` | Cajero |
+| `/place remove` | Quita el sitio que tengas más cerca |
+
+Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, o con `/use`.
+
+### Trabajos y bandas
+
+- `/job` abre tu trabajo. Sin trabajo, enseña los que se cogen libremente: mecánico y taxi.
+- `/duty` empieza y termina de trabajar. Solo trabajando se cobra la nómina y llegan los avisos. Los demás reciben una ayuda pequeña.
+- `/call police hay un robo` avisa a quien esté trabajando, con el sitio en su mapa.
+- `/gang` abre tu banda.
+- `/setjob ana police 4` y `/setgang ana tide` son del dueño: con ellas pones al primer jefe. A partir de ahí, el jefe contrata, asciende, despide y lleva el fondo desde su menú.
+
+| Trabajo | Qué puede hacer con quien tiene cerca |
+|---|---|
+| Policía | Multar, esposar, y registrar a quien esté esposado |
+| Ambulancia | Curar, y pasar la factura |
+| Mecánico | Reparar el vehículo, y pasar la factura |
+| Taxi | Cobrar el viaje |
+
+Una factura la acepta quien la paga. La multa se cobra en el momento.
+
+### Hambre, sed y heridas
+
+El hambre y la sed empiezan cuando hay una tienda de comida en el mapa. Un golpe fuerte hace sangrar hasta usar una venda o encontrar a un médico. Ninguna de las tres mata: quitan vida hasta un punto y ahí se quedan.
+
+### Cambiarlo a tu gusto
+
+Escribe `/base roleplay copy`. Deja una copia en tu carpeta `resources`, y desde ese momento el servidor usa la tuya. En su `config.lua` están los trabajos, los grados, los sueldos, las bandas y las multas. Las tiendas y los precios, en `/base city copy`. Tu copia ya no se actualiza con el servidor: para volver a la nuestra, borra su carpeta.
+
+Otro recurso puede añadir lo suyo sin tocar esos archivos:
+
+```lua
+exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ranks = {
+    { label = 'Helper', pay = 90 }, { label = 'Baker', pay = 130, boss = true },
+} })
+```
+
+`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)` e `IsCuffed(player)` cuentan cómo está todo, y los eventos `scarlett:job` y `scarlett:gang` avisan de cada cambio. Cómo se hace un recurso, en [RECURSOS.md](RECURSOS.md).
+
+### Apagar una parte
+
+| Qué | Orden |
+|---|---|
+| Todo el rol | `/mode freeroam`, o `/base roleplay off` |
+| Las tiendas, la ropa y el garaje | `/base city off` |
+| El hambre y la sed | `set scarlett_needs off`. Con `on` las hay siempre |
+| Las heridas | `setr scarlett_injuries off` |
+| Los círculos y los puntos del mapa | `setr scarlett_places off` |
+
+En el modo Rol la tienda de F11 está cerrada: se compra en las del mapa. Si instalas ESX o QBCore, los trabajos los lleva esa base, y los de Scarlett se apartan solos.
+
+## Con ESX o QBCore
+
+ESX y QBCore son bases hechas para FiveM: dan a cada jugador un personaje con nombre, dinero, trabajo e inventario. Casi todos los recursos de rol que hay por ahí piden una de las dos. Scarlett los instala por ti.
+
 **Qué está comprobado.** Los dos arrancan sin cambiarles nada, y con dos jugadores se crea el personaje, se cobra, se paga, se cambia de trabajo, se usa un objeto, se sale y se vuelve, y todo sigue ahí al reiniciar. Es una prueba automática sobre un juego simulado. **Nadie lo ha jugado todavía en GTA VI.**
 
-## Cuál elegir
+### Cuál elegir
 
 | | ESX | QBCore |
 |---|---|---|
@@ -17,7 +96,7 @@ English version: [ROLEPLAY.md](ROLEPLAY.md).
 
 Elige uno. Cada uno tiene sus personajes y su dinero, y los dos a la vez se estorban: Scarlett no instala el segundo.
 
-## Instalarlo
+### Instalarlo
 
 1. Abre Scarlett Server y entra en **Recursos**, y ahí en **Bazar**.
 2. Pulsa **Instalar** en ESX o en QBCore.
@@ -28,7 +107,7 @@ En un servidor sin ventana, lo mismo es una orden de la consola: `/bazaar instal
 
 Se descargan de sus repositorios oficiales de GitHub, en la versión con la que se ha probado. Scarlett no los modifica ni guarda copias. Su licencia es GPL-3.0.
 
-## Lo que se hace solo
+### Lo que se hace solo
 
 En FiveM estas cosas se escriben a mano. Aquí no hace falta:
 
@@ -42,7 +121,7 @@ En FiveM estas cosas se escriben a mano. Aquí no hace falta:
 | Enseñar tu pantalla de carga, o la de Scarlett, en vez de la que traen ellos | `setr scarlett_loadscreen qb-loading`, o `esx_loadingscreen`, para ver la suya |
 | Dejarte en el suelo cuando un recurso te lleva a un sitio de GTA V | `setr scarlett_landing off` en la consola o en `server.cfg` |
 
-## Las primeras órdenes
+### Las primeras órdenes
 
 Se escriben en la consola del servidor. El número es el del jugador: lo ves con `/players`.
 
@@ -52,7 +131,7 @@ Se escriben en la consola del servidor. El número es el del jugador: lo ves con
 | Dar dinero | `/giveaccountmoney 1 bank 500` | `/givemoney 1 bank 500` |
 | Dar un objeto | `/giveitem 1 bread 3` | `/giveitem 1 sandwich 3` |
 
-## Lo que no vas a ver igual
+### Lo que no vas a ver igual
 
 Están hechos para GTA V, y GTA VI es otro juego. No es algo que se arregle instalando más cosas:
 
@@ -64,7 +143,7 @@ Están hechos para GTA V, y GTA VI es otro juego. No es algo que se arregle inst
 
 Cuando un recurso pide algo que aquí no hace nada, el registro lo dice una vez, con el motivo. Para saberlo antes de instalar cualquier recurso de FiveM, escribe `/import <carpeta>` en la consola: lo lee sin ejecutarlo y deja un informe.
 
-## Los sitios donde apareces
+### Los sitios donde apareces
 
 Un sitio de Los Santos puede ser aquí el aire, el subsuelo o el mar. Cuando un recurso de FiveM te mueve a más de 30 metros, Scarlett espera a que cargue la calle y te deja en el suelo. Si allí no hay suelo, te devuelve a donde estabas y te lo dice en el chat.
 
@@ -80,22 +159,22 @@ Para que los personajes nuevos aparezcan donde tú quieras:
 
 Un recurso que te suelte en el aire a propósito, como un salto en paracaídas, necesita `setr scarlett_landing off`.
 
-## El móvil
+### El móvil
 
 - El banco, los contactos y los mensajes de Scarlett usan el personaje y el dinero de ESX o de QBCore.
 - QBCore trae su propio móvil, que también se abre con M. En ese caso el de Scarlett se abre con F6 o con `/apps`.
 - El garaje, las carreras y los grupos de Scarlett todavía usan el dinero de Scarlett.
 
-## Cambiar algo, pararlo o quitarlo
+### Cambiar algo, pararlo o quitarlo
 
 - Sus archivos están en `resources/[bazaar]/esx` o `resources/[bazaar]/qbcore`. Al actualizar se conservan los que hayas cambiado, y el nuevo queda al lado, terminado en `.new`.
 - En **Recursos**, **Parar** detiene el conjunto entero y **Quitar** lo guarda en una copia. Los personajes siguen en la base de datos.
 
-## Si ya lo tienes descargado
+### Si ya lo tienes descargado
 
 Copia sus carpetas dentro de `resources` y vuelve a abrir el servidor. En ESX copia también la carpeta `[SQL]`: trae los trabajos y los objetos. No lo tengas a la vez copiado e instalado desde el bazar.
 
-## Si algo no va
+### Si algo no va
 
 | Ves | Haz |
 |---|---|

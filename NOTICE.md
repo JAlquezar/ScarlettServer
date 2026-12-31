@@ -210,3 +210,11 @@ The chat with a page (v2.18.0):
   (GPL-3.0) were read for the names of their events and for what players expect: the arrows for what was sent before, PageUp and PageDown, and
   three ways of being seen. How Tab and the arrows choose is the one of our own console. No code, text or style of them is included.
 - `html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).
+
+The core, the administration, the city and roleplay (v2.19.0):
+- `BaseResources/scarlett`, `BaseResources/admin`, `bazaar/scarlett-city` and `bazaar/scarlett-roleplay` are original Apache-2.0 work. What ESX and
+  QBCore (GPL-3.0) offer to a server was compared, system by system, to know what players and owners expect: jobs with ranks and bosses, a fund,
+  duty, bills, gangs, hunger and thirst, and orders for the staff. No code, text, price list or drawing of them is included.
+- `bazaar/scarlett-city/clothes.lua` has the numbers of the clothes that GTA VI already has, with names of ours. It comes from the catalogue of
+  the character menu of Scarlett (`WardrobeCatalog.h`). No model or texture is included.
+- `BaseResources/scarlett/html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).

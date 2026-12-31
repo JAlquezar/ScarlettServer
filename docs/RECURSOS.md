@@ -150,6 +150,79 @@ Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyM
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
+## El núcleo: menús, dinero, mochila y sitios
+
+Desde Scarlett Server v2.19.0, el recurso `scarlett` viene encendido y hace por ti lo que casi todos los recursos vuelven a escribir. Con dos archivos tienes una tienda entera: un sitio en el mapa, su menú, el cobro, un objeto que se guarda en la mochila y una orden con ayuda en el chat.
+
+```lua
+-- my-bakery/fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+
+dependency 'scarlett'
+shared_script '@scarlett/lib.lua'
+server_script 'server.lua'
+```
+
+```lua
+-- my-bakery/server.lua
+local PRICE = 12
+
+Scarlett.item('bread', { label = { en = 'Bread', es = 'Pan' }, most = 5, use = function(player)
+    Scarlett.notify(player, { en = 'Still warm', es = 'Todavía está caliente' }, 'good')
+    TriggerEvent('scarlett:consumed', player, { food = 30 })  -- for the hunger of roleplay
+end })
+
+local function buy(player)
+    if not Scarlett.money.take(player, PRICE, 'bakery') then
+        Scarlett.notify(player, { en = 'You have no money', es = 'No tienes dinero' }, 'bad')
+    elseif not Scarlett.bag.give(player, 'bread', 1) then
+        Scarlett.money.give(player, PRICE, 'bakery')
+        Scarlett.notify(player, { en = 'It does not fit', es = 'No te cabe' }, 'bad')
+    end
+end
+
+Scarlett.place('bakery', { label = { en = 'Bakery', es = 'Panadería' }, use = function(player)
+    return { title = { en = 'Bakery', es = 'Panadería' }, options = {
+        { label = { en = 'Bread', es = 'Pan' }, value = Scarlett.cash(PRICE), action = buy },
+    } }
+end })
+
+Scarlett.command('bread', {
+    help = { en = 'Gives bread to somebody', es = 'Da pan a alguien' }, admin = true,
+    args = { { name = 'loaves', type = 'number', min = 1, max = 5 }, { name = 'player', type = 'player', optional = true } },
+}, function(player, loaves, other)
+    Scarlett.bag.give(other or player, 'bread', loaves)
+end)
+```
+
+Arranca el servidor, entra en el juego, ve a donde quieras la tienda y escribe `/place bakery`. Quien pase por allí verá un círculo y lo abrirá con **E**.
+
+| Función | Qué hace | Lado |
+|---|---|---|
+| `Scarlett.menu(player, menu)` | Abre un menú, con el aspecto de los del servidor | Los dos |
+| `Scarlett.ask(player, question, answer)` | Hace una pregunta: un número o un texto | Los dos |
+| `Scarlett.notify(player, text, tone)` | Un aviso. El tono es `'good'`, `'bad'` o nada | Los dos |
+| `Scarlett.bar(id, bar)` | Una barra que se llena y se vacía, como la del hambre | Jugador |
+| `Scarlett.money.get`, `.take`, `.give` | El dinero del jugador: el de Scarlett, o el de ESX o QBCore si lo hay | Servidor |
+| `Scarlett.data.get`, `.set` | Lo que guardas de cada jugador | Servidor |
+| `Scarlett.item(id, item)` | Declara un objeto de la mochila | Servidor |
+| `Scarlett.bag.count`, `.give`, `.take`, `.all` | Lo que lleva cada uno | Servidor |
+| `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place` | Servidor |
+| `Scarlett.command(name, about, act)` | Una orden que se explica en el chat y llega ya comprobada | Servidor |
+| `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Quién está cerca, y quién es quién | Servidor |
+
+Del lado del jugador no se escribe `player`: solo hay uno.
+
+**Las opciones de un menú.** `label` es lo que se lee, `note` una segunda línea y `value` lo que va a la derecha. Al elegirla se llama a `action`. Lo que devuelve decide qué pasa después: un menú se abre encima, `false` lo cierra todo, y cualquier otra cosa vuelve a dibujar el mismo. Con `choices` se elige entre varios valores con las flechas de los lados, con `ask` se pide un número o un texto, `danger = true` pide pulsar dos veces y `off = true` la deja a la vista sin poder elegirla.
+
+**Un menú que cambia** es una función que lo devuelve: se llama cada vez que se dibuja. Así el dinero o las existencias salen siempre al día.
+
+- Los menús viven en el servidor. Lo que llega del juego es solo "la opción 2 del menú que te acabo de enseñar", así que nadie puede elegir algo que no tiene delante.
+- Vuelve a comprobar en `action` lo que pudo cambiar con el menú abierto. En un sitio del mapa ya se comprueba que el jugador siga allí.
+- Los nombres de `Scarlett.data` y de los objetos son de todos los recursos: ponles el tuyo delante, como `bakery:visits`.
+- Si se apaga el núcleo (`/base menus off`), también se para lo que depende de él.
+
 ## En JavaScript
 
 Un archivo que acaba en `.js` se ejecuta como JavaScript, en el servidor y en el juego del jugador. Un recurso puede tener archivos en los dos lenguajes: comparten los eventos, los exports y todo lo demás. Este es el servidor del regalo, y su manifiesto dice `server_script 'server.js'`:

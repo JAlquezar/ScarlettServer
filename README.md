@@ -33,7 +33,7 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 
 [docs/RESOURCES.md](docs/RESOURCES.md) makes one from nothing, with a page and an icon in the phone, and takes apart the official garage. En español: [docs/RECURSOS.md](docs/RECURSOS.md).
 
-[docs/ROLEPLAY.md](docs/ROLEPLAY.md) puts ESX or QBCore in an empty server with one button. En español: [docs/ROL.md](docs/ROL.md).
+[docs/ROLEPLAY.md](docs/ROLEPLAY.md) explains the roleplay that comes with the server (`/mode roleplay`), and how to put ESX or QBCore instead with one button. En español: [docs/ROL.md](docs/ROL.md).
 The official resources are in [bazaar](bazaar).
 
 ## HTTP Endpoints

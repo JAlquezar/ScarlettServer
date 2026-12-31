@@ -88,6 +88,39 @@ public sealed class GuideTests
     }
 
     [Fact]
+    public async Task TheBakery_SellsWithTheCore()
+    {
+        (string, string)[] files = [.. Blocks(Read("RESOURCES.md")).Select(b => (Code: b, Path: Regex.Match(b, @"\A-- (my-bakery/[\w./]+)")))
+            .Where(b => b.Path.Success).Select(b => (b.Path.Groups[1].Value, b.Code))];
+        Assert.Equal(2, files.Length);
+        await using var s = new CoreBench("scarlett", null, files);
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10, admin: true);
+        await ana.Told("Here there is now", "place bakery");
+        ana.Client.Emit("scarlett:place:use", new MpWriter().Array(1).Int(1));
+        await ana.Sees("Bakery");
+        await ana.Picks("Bread", "Bakery");
+        Assert.Equal((4988L, 15_000L), s.Money("ana"));
+        await ana.Told("Still warm", "useitem bread");
+        ana.Type("bread 5");
+        await s.Quiet();
+        await ana.Told("It does not fit", () => { ana.Pick("Bread"); return Task.CompletedTask; });
+        Assert.Equal((4988L, 15_000L), s.Money("ana"));
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>The two guides of roleplay say the same, and what they name exists.</summary>
+    [Fact]
+    public void TheGuidesOfRoleplay_AreTheSame()
+    {
+        string en = Read("ROLEPLAY.md"), es = Read("ROL.md");
+        Assert.Equal(Regex.Count(en, "^###? ", RegexOptions.Multiline), Regex.Count(es, "^###? ", RegexOptions.Multiline));
+        Assert.Equal(Regex.Count(en, "^\\|", RegexOptions.Multiline), Regex.Count(es, "^\\|", RegexOptions.Multiline));
+        string crews = string.Concat(Directory.EnumerateFiles(Path.Combine(OfficialScript.Repo, "bazaar", "scarlett-roleplay"), "*.lua").Select(File.ReadAllText));
+        foreach (string export in new[] { "AddJob", "GetJob", "GetGang", "GetWorking", "GetFund", "MoveFund", "IsCuffed" }) Assert.Contains($"exports('{export}'", crews);
+        foreach (string guide in new[] { en, es }) foreach (Match link in Regex.Matches(guide, @"\]\((?!https?:)([^)#]+)\)")) Assert.True(Path.Exists(Path.Combine(Docs, link.Groups[1].Value)), link.Value);
+    }
+
+    [Fact]
     public async Task TheGift_WorksToo_WithItsServerInJavaScript()
     {
         var log = new List<string>();

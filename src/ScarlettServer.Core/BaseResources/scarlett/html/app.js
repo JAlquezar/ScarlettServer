@@ -182,19 +182,38 @@ function notice({ text, tone }) {
   setTimeout(() => p.remove(), lasts + 450);
 }
 
-let counting;
-function showMoney({ cash: hand, bank, inHand, saved }) {
-  const line = (amount, moved, label) => {
-    const strong = make('strong');
-    strong.append(make('small', label));
-    if (moved) strong.append(make('em', (moved > 0 ? '+' : '') + cash(moved), moved < 0 ? 'less' : ''), ' ');
-    strong.append(cash(amount));
-    return strong;
+// The money is always there, small. When it changes it grows, says how much, and the figures run to the new ones.
+const GROWN = 4500, RUN = 700;
+const purse = { cash: { now: null }, bank: { now: null } };
+let growing;
+function amount(id, to, moved) {
+  const line = at(id), it = purse[id], from = it.now ?? to, begin = performance.now();
+  it.now = to;
+  line.querySelector('small').textContent = words[id] ?? '';
+  if (moved) {
+    line.querySelector('em').textContent = (moved > 0 ? '+' : '') + cash(moved);
+    line.querySelector('em').className = moved < 0 ? 'less' : '';
+  }
+  cancelAnimationFrame(it.frame);
+  const figures = line.querySelector('span'), run = time => {
+    const far = Math.min(1, (time - begin) / RUN);
+    figures.textContent = cash(far < 1 ? Math.round(from + (to - from) * (1 - (1 - far) ** 3)) : to);
+    if (far < 1) it.frame = requestAnimationFrame(run);
   };
-  at('money').replaceChildren(line(hand, inHand, words.cash), line(bank, saved, words.bank));
-  at('money').hidden = false;
-  clearTimeout(counting);
-  counting = setTimeout(() => { at('money').hidden = true; }, 6000);
+  if (from === to) figures.textContent = cash(to); else run(begin);
+}
+function showMoney({ money, look = 'moves', asks, hidden }) {
+  const box = at('money'), moves = !!(money.inHand || money.saved);
+  amount('cash', money.cash, money.inHand);
+  amount('bank', money.bank, money.saved);
+  box.classList.toggle('left', look === 'left');
+  box.classList.toggle('always', look === 'on' || look === 'left');
+  box.classList.toggle('covered', !!hidden);
+  box.hidden = false;
+  if (!asks && (!moves || look === 'off')) return;
+  box.classList.add('grown');
+  clearTimeout(growing);
+  growing = setTimeout(() => { box.classList.remove('grown'); for (const e of box.querySelectorAll('em')) e.textContent = ''; }, GROWN);
 }
 
 const LOW = .25, bars = new Map();  // id -> { row, full, timer }
@@ -239,7 +258,7 @@ addEventListener('message', ({ data }) => {
     case 'menu': open(data); drawPlace(); break;
     case 'close': shut(); break;
     case 'notice': notice(data); break;
-    case 'money': showMoney(data.money); break;
+    case 'money': showMoney(data); break;
     case 'bars': drawBars(Array.isArray(data.bars) ? data.bars : []); break;
     case 'place': place = data; drawPlace(); break;
   }

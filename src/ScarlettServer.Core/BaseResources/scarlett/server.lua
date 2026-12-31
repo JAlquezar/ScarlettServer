@@ -102,14 +102,6 @@ exports('GetMoney', function(player) return Framework().money(tonumber(player)) 
 exports('GetOwner', function(player) return Framework().owner(tonumber(player)) end)
 exports('GetName', function(player) return Framework().name(tonumber(player)) end)
 
-local function showMoney(player, inHand, saved)
-    local cash, bank = Framework().money(player)
-    if cash then TriggerClientEvent('scarlett:money', player, cash, bank, inHand or 0, saved or 0) end
-end
-AddEventHandler('scarlett:money', function(player, cash, bank) showMoney(tonumber(player), cash, bank) end)
-
-Scarlett.command('cash', { help = Scarlett.text('What you have in your pocket and in the bank', 'Lo que llevas encima y lo que tienes en el banco') }, function(player) showMoney(player) end)
-
 -- ---------------------------------------------------------------- what is kept of each player
 
 local kept, whose = {}, {}  -- owner -> what is kept, player -> the last owner

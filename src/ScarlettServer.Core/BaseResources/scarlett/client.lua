@@ -1,9 +1,10 @@
--- Scarlett, the core (Apache-2.0). The menus, the notices, the money and the bars of this player. One page draws all of it, for every resource.
+-- Scarlett, the core (Apache-2.0). The menus, the notices and the bars of this player. One page draws all of it, for every resource.
 local language = GetPlayerLanguage()
 local read = function(text) if text == nil then return nil end return Scarlett.read(text, language) end
 local ME = GetCurrentResourceName()
 
 local has = false  -- there is a page
+function HasPage() return has end
 local menu         -- the one that is open: { token, here, resource, data }
 local bars = {}    -- "resource/id" -> { label, full, colour }
 
@@ -120,14 +121,7 @@ end)
 RegisterNUICallback('close', function(_, cb) cb(true) close() end)
 AddEventHandler('scarlett:focusTaken', function(name) if name == ME then close() end end)
 
--- ---------------------------------------------------------------- the money and the bars
-
-local money
-RegisterNetEvent('scarlett:money', function(cash, bank, inHand, saved)
-    money = { cash = cash, bank = bank, inHand = inHand, saved = saved }
-    if has then return SendNUIMessage({ type = 'money', money = money }) end
-    if inHand == 0 and saved == 0 then notify(Scarlett.text('In your pocket %s, in the bank %s', 'Encima %s, en el banco %s', Scarlett.cash(cash), Scarlett.cash(bank))) end
-end)
+-- ---------------------------------------------------------------- the bars
 
 local function tellBars()
     local all = {}

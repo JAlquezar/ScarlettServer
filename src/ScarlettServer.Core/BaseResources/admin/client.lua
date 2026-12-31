@@ -1,11 +1,15 @@
--- Scarlett (Apache-2.0). What of the administration has to be done in the game of that player: flying.
+-- Scarlett (Apache-2.0). What of the administration has to be done in the game of that player: the key of the menu, flying, and going to the mark.
 --   W A S D where the camera looks, Space and Ctrl for up and down, Shift faster. In a vehicle that you drive, the vehicle flies.
 local FORWARD, LEFT, BACK, RIGHT, UP, DOWN, FAST = 0x57, 0x41, 0x53, 0x44, 0x20, 0x11, 0x10  -- keys of Windows
+local HIGH = 900.0  -- above anything of the map: from there the ground is looked for
 local SOFT = 200.0  -- from less than this height it goes down to the ground by itself
 
 local flying, god, moving = nil, false, nil
 local soft = nil    -- they have just come down: until it ends the fall does not count
 local frozen = nil
+
+RegisterCommand('admin-menu', function() TriggerServerEvent('admin:open') end, false)
+RegisterKeyMapping('admin-menu', Scarlett.read(Scarlett.text('Menu of the administration', 'Menú de administración')), 'keyboard', Config.key)
 
 RegisterNetEvent('admin:god', function(on) god = on == true end)
 
@@ -47,6 +51,28 @@ local function land()
         if not god then SetEntityInvincible(me, false) end
     end)
 end
+
+-- Nobody knows how high the ground is until that part of the city is there. If it does not come, they go back.
+RegisterNetEvent('admin:mark', function()
+    if flying then return Scarlett.notify(Scarlett.text('Come down first: /fly', 'Baja antes: /fly'), 'bad') end
+    if not IsWaypointActive() then return Scarlett.notify(Scarlett.text('Put a mark on the map first', 'Pon antes una marca en el mapa'), 'bad') end
+    local to, thing = GetWaypointCoords(), what()
+    local from, found, ground = GetEntityCoords(thing), false, 0.0
+    hold(thing, true)
+    SetEntityCoordsNoOffset(thing, to.x, to.y, HIGH, false, false, false)
+    local last = GetGameTimer() + 8000
+    repeat
+        RequestCollisionAtCoord(to.x, to.y, HIGH)
+        Wait(100)
+        found, ground = GetGroundZFor_3dCoord(to.x, to.y, HIGH, false)
+    until found or GetGameTimer() > last or not DoesEntityExist(thing)
+    if DoesEntityExist(thing) then
+        if found then SetEntityCoordsNoOffset(thing, to.x, to.y, math.max(ground, 0.0) + 1.0, false, false, false)
+        else SetEntityCoordsNoOffset(thing, from.x, from.y, from.z, false, false, false) end
+        hold(thing, false)
+    end
+    if not found then Scarlett.notify(Scarlett.text('The ground of that place does not arrive. You are back', 'El suelo de ese sitio no llega. Has vuelto'), 'bad') end
+end)
 
 local function step(at)
     if IsNuiFocused() then return at end  -- they are writing, or in a menu

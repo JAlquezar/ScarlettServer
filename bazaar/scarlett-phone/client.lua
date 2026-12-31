@@ -158,8 +158,10 @@ local function iconsOf(which, owner)
     return all
 end
 local hidden = iconsOf(game.hide, 'config.lua')
-local gone, many = {}, 0  -- the ones that are not there now
-local counted             -- how many were not there the last time that the game counted the room
+local gone, many = {}, 0  -- the ones that nobody wants there now
+-- The ones that were not there the last time that the game counted the room. One that comes back does it the next time that the phone is out.
+local absent
+local function size(set) local n = 0 for _ in pairs(set) do n = n + 1 end return n end
 
 -- The ones of config.lua, and the ones that an application of ours replaces while it is there. 'setr scarlett_phone_game all' in the server
 -- brings them all back.
@@ -177,7 +179,9 @@ local function hide()
     end
     gone, many = want, all
     local _, out = ScarlettPhoneState()
-    if out then counted = many end
+    if not out then return end
+    absent = absent or {}
+    for id in pairs(gone) do absent[id] = true end
 end
 
 -- The drawings of the applications of the game, for the icons of html/app.js that go with them. The rest have the one of its settings.
@@ -211,7 +215,7 @@ local function place()
     local _, out, room = ScarlettPhoneState()
     if out then return end  -- the player has it in the hand: when it is put away
     -- Until it has been out once there are two. The ones that went since then left theirs.
-    room = room and math.max(1, room + many - (counted or many)) or 2 + many
+    room = room and math.max(1, room + many - (absent and size(absent) or many)) or 2 + many
     local want = {}
     -- With none yet, the icon is there too: it opens the phone of the screen, that says where they come from.
     if #apps > room or #apps == 0 then want[1] = { id = MORE, label = words.apps } end
@@ -227,7 +231,11 @@ local function place()
 end
 
 AddEventHandler('scarlett:gamePhone', function(out)
-    if out then counted = many return end
+    if out then
+        absent = {}
+        for id in pairs(gone) do absent[id] = true end
+        return
+    end
     if inGame then close() end  -- it was put away with a page in it
     place()
 end)

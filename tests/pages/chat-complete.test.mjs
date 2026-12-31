@@ -60,6 +60,8 @@ test('the options, and what does not fit', () => {
   assert.deepEqual(values(at('/god ')), ['on', 'off']);
   assert.equal(at('/god of').items[0].help, 'as before');
   assert.equal(at('/god maybe').problem, 'one of: on, off');
+  const cars = [{ name: '/buy', help: '', params: [{ name: 'car', type: 'choice', options: Array.from({ length: 200 }, (_, i) => 'car' + i) }] }];
+  assert.equal(complete('/buy boat', 9, cars, [], words).problem, 'one of: car0, car1, car2, car3, car4, car5, car6, car7...');
   assert.deepEqual(at('/god ').usage, { parts: ['/god', '[on or off]'], active: 1 });
   assert.equal(at('/time 24').problem, 'from 0 to 23');
   assert.equal(at('/time x').problem, 'a number');

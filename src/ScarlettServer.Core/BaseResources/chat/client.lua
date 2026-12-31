@@ -46,26 +46,36 @@ end
 
 -- ---------------------------------------------------------------- the lines: they stay here, because the page may start again
 
-local MOST_LINES, LINES_PER_SECOND, MOST_LETTERS = 200, 60, 1000
-local lines, second, many = {}, 0, 0
+local MOST_LINES, MOST_LETTERS = 200, 1000
+local EACH_SECOND = { resource = 30, player = 60 }  -- apart: a resource that does not stop writing does not hide the players
+local lines, second, count = {}, 0, {}
 
 local function cut(text, most)
     text = tostring(text)
     return #text > most and text:sub(1, most):gsub('[\xC0-\xFF]?[\x80-\xBF]*$', '') .. '...' or text
 end
 
-local function add(author, text, colour)
-    local now = GetGameTimer()
-    if now // 1000 ~= second then second, many = now // 1000, 0 end
-    many = many + 1
-    if many > LINES_PER_SECOND or text == '' then return end
-    local line = { at = now, author = author, text = text, colour = colour }
-    lines[#lines + 1] = line
+local function keep(line)
+    local at = #lines
+    while at > 0 and lines[at].at > line.at do at = at - 1 end
+    table.insert(lines, at + 1, line)
     if #lines > MOST_LINES then table.remove(lines, 1) end
+end
+
+local function add(from, author, text, colour)
+    local now = GetGameTimer()
+    if now // 1000 ~= second then second, count = now // 1000, {} end
+    count[from] = (count[from] or 0) + 1
+    if count[from] > EACH_SECOND[from] or text == '' then return end
+    local line = { at = now, author = author, text = text, colour = colour }
+    keep(line)
     if has then SendNUIMessage({ type = 'line', line = line, now = now }) end
 end
 
-local function say(text) add('chat', text) end
+-- Without the page, the plugin draws it.
+local function say(text)
+    if has then add('player', 'chat', text) else TriggerEvent('chat:addMessage', { args = { 'chat', text } }) end
+end
 
 RegisterNetEvent('chat:addMessage', function(message)
     if type(message) ~= 'table' then message = { args = { message } } end
@@ -75,11 +85,11 @@ RegisterNetEvent('chat:addMessage', function(message)
     if author == '' then author = nil end
     local c = message.color or message.colour
     local colour = type(c) == 'table' and tonumber(c[1]) and tonumber(c[2]) and tonumber(c[3]) and { tonumber(c[1]), tonumber(c[2]), tonumber(c[3]) } or nil
-    add(author, cut(table.concat(parts, ' '), MOST_LETTERS), colour)
+    add('resource', author, cut(table.concat(parts, ' '), MOST_LETTERS), colour)
 end)
 
 -- What the players write, and what the plugin says by itself.
-AddEventHandler('scarlett:chatLine', function(author, text) add(author ~= '' and author or nil, cut(text, MOST_LETTERS)) end)
+AddEventHandler('scarlett:chatLine', function(author, text) add('player', author ~= '' and author or nil, cut(text, MOST_LETTERS)) end)
 
 RegisterNetEvent('chat:clear', function()
     lines = {}
@@ -97,7 +107,11 @@ end
 local function options(list)
     if type(list) ~= 'table' then return nil end
     local all = {}
-    for i, option in ipairs(list) do all[i] = type(option) == 'table' and { value = tostring(option.value), help = pick(option.help) } or tostring(option) end
+    for _, option in ipairs(list) do
+        if type(option) ~= 'table' then option = { value = option } end
+        local value = tostring(option.value)
+        if not value:find('%s') then all[#all + 1] = { value = value, help = pick(option.help) } end  -- the orders are cut by the spaces
+    end
     return all
 end
 
@@ -135,6 +149,10 @@ local function players()
     for _, player in ipairs(all) do if player.id ~= PlayerId() then player.far = near[player.id] end end
     return all
 end
+local function everybody()
+    local fine, all = pcall(players)
+    return fine and all or ScarlettPlayers()  -- without how far away they are, if the server turned those functions off
+end
 
 -- ---------------------------------------------------------------- the page
 
@@ -146,10 +164,14 @@ end
 
 -- The page asks each second until it has the chat: that way it also comes back after /nui off, or when its process starts again.
 RegisterNUICallback('ready', function(_, cb)
-    has = ScarlettChatTake(true)
+    local _, missed
+    has, _, missed = ScarlettChatTake(true)
     if not has then return cb({ on = false }) end
     shut()
-    cb({ on = true, now = GetGameTimer(), lines = lines, hints = hints(), words = words, settings = settings })
+    local now, fine, orders = GetGameTimer(), pcall(hints)
+    -- What the plugin drew until now. The lines of the resources were heard here.
+    for _, line in ipairs(missed) do keep({ at = now - line.ago, author = line.author ~= '' and line.author or nil, text = cut(line.text, MOST_LETTERS) }) end
+    cb({ on = true, now = now, lines = lines, hints = fine and orders or {}, words = words, settings = settings })
 end)
 
 AddEventHandler('scarlett:chatLost', function()
@@ -160,14 +182,15 @@ end)
 
 AddEventHandler('scarlett:chatOpen', function()
     if opened or not has then return end
+    SetNuiFocus(true, true)
+    if not IsNuiFocused() then return end  -- the player just took the control back
     local mine = {}
     opened = mine
-    SetNuiFocus(true, true)
-    SendNUIMessage({ type = 'open', players = players() })
+    SendNUIMessage({ type = 'open', players = everybody() })
     while true do
         Wait(2000)
         if opened ~= mine then return end
-        SendNUIMessage({ type = 'players', players = players() })
+        SendNUIMessage({ type = 'players', players = everybody() })
     end
 end)
 

@@ -40,12 +40,13 @@ function optionsOf(param, players) {
   return param.options.map(o => typeof o === 'object' && o ? { value: String(o.value), help: o.help || '' } : { value: String(o), help: '' });
 }
 
+const MOST_NAMED = 8;  // of the options, in a sentence
 /// What is wrong with a word that is already written, or an empty text.
 function wrong(param, word, players, words) {
   if (param.type === 'player') return players.some(p => String(p.id) === word || begins(p.name, word)) ? '' : words.nobody;
   if (param.type === 'choice') {
     const all = optionsOf(param, players).map(o => o.value);
-    return all.length === 0 || all.some(o => same(o, word)) ? '' : fill(words.oneOf, all.join(', '));
+    return all.length === 0 || all.some(o => same(o, word)) ? '' : fill(words.oneOf, all.slice(0, MOST_NAMED).join(', ') + (all.length > MOST_NAMED ? '...' : ''));
   }
   if (param.type !== 'number') return '';
   if (!/^-?\d+([.,]\d+)?$/.test(word)) return words.number;

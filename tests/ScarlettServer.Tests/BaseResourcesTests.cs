@@ -271,6 +271,11 @@ public sealed class BaseResourcesTests
         Assert.Contains("/bare", mine.Keys);
         foreach (string none in new[] { "/house", "/house burn", "/nobody-has-this", "/kick", "/players" }) Assert.DoesNotContain(none, mine.Keys);
 
+        // What stops is forgotten, by the server and by whoever knew it.
+        Do(srv, "/resource stop x");
+        await a.Until(() => Encoding.UTF8.GetString([.. a.Of(ScriptMessageKind.Event).Where(m => m.Name == "chat:removeSuggestion").SelectMany(m => m.Data)]) is var gone
+            && gone.Contains("/house buy") && gone.Contains("/house SELL") && gone.Contains("/bare"), "the orders of what stopped");
+
         // The chat starts again, and everybody tells it their orders again.
         int before = boss.Of(ScriptMessageKind.Event).Count(m => m.Name == "chat:addSuggestions");
         Do(srv, "/resource restart chat");

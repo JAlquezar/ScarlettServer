@@ -140,6 +140,7 @@ function draw() {
 
 function write(line) {
   if (!line) return;
+  if (line.text.length > input.maxLength) { session.close(); return draw(); }  // the server would cut it
   input.value = line.text;
   input.setSelectionRange(line.caret, line.caret);
   input.scrollLeft = input.scrollWidth;

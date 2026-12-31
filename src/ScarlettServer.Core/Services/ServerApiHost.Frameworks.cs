@@ -35,7 +35,7 @@ public sealed partial class ServerApiHost
     {
         GiveFrameworkRules(starting.Select(s => s.Manifest.Id).Where(IsFramework).ToList());
         if (!_config.Database || !_config.DatabaseTables) return;
-        List<MissingTables.Source> files = starting.SelectMany(s => MissingTables.Of(s.Manifest.Id, s.Directory)).ToList();
+        List<MissingTables.Source> files = [.. MissingTables.Beside(Resources.DirectoryPath, starting.Select(s => s.Directory)), .. starting.SelectMany(s => MissingTables.Of(s.Manifest.Id, s.Directory))];
         if (files.Count == 0) return;
         Database.Submit(session => MissingTables.Make(session, files), (made, error) =>
         {

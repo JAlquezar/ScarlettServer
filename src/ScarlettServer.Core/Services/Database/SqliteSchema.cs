@@ -19,9 +19,14 @@ public static class SqliteSchema
         CREATE TEMP VIEW scarlett_schema_columns AS
         SELECT 'def' AS TABLE_CATALOG, 'scarlett' AS TABLE_SCHEMA, m.name AS TABLE_NAME, c.name AS COLUMN_NAME, c.cid + 1 AS ORDINAL_POSITION, c.dflt_value AS COLUMN_DEFAULT,
             CASE WHEN c."notnull" OR c.pk THEN 'NO' ELSE 'YES' END AS IS_NULLABLE,
-            lower(replace(CASE WHEN instr(c.type, '(') THEN substr(c.type, 1, instr(c.type, '(') - 1) ELSE c.type END, '_text', '')) AS DATA_TYPE,
-            lower(replace(c.type, '_text', '')) AS COLUMN_TYPE,
+            CASE WHEN c.type LIKE 'integer%' THEN 'int' ELSE lower(replace(CASE WHEN instr(c.type, '(') THEN substr(c.type, 1, instr(c.type, '(') - 1) ELSE c.type END, '_text', '')) END AS DATA_TYPE,
+            CASE WHEN c.type = 'INTEGER' THEN 'int' ELSE lower(replace(c.type, '_text', '')) END AS COLUMN_TYPE,
             CASE WHEN c.type LIKE '%char(%' THEN CAST(substr(c.type, instr(c.type, '(') + 1) AS INTEGER) END AS CHARACTER_MAXIMUM_LENGTH,
+            CASE WHEN c.type LIKE 'decimal(%' OR c.type LIKE 'numeric(%' THEN CAST(substr(c.type, instr(c.type, '(') + 1) AS INTEGER) WHEN c.type LIKE 'decimal%' OR c.type LIKE 'numeric%' THEN 10
+                WHEN c.type LIKE 'tinyint%' THEN 3 WHEN c.type LIKE 'smallint%' THEN 5 WHEN c.type LIKE 'mediumint%' THEN 7 WHEN c.type LIKE 'bigint%' THEN 19 WHEN c.type LIKE 'int%' THEN 10
+                WHEN c.type LIKE 'float%' THEN 12 WHEN c.type LIKE 'double%' THEN 22 END AS NUMERIC_PRECISION,
+            CASE WHEN (c.type LIKE 'decimal(%' OR c.type LIKE 'numeric(%') AND instr(c.type, ',') THEN CAST(trim(substr(c.type, instr(c.type, ',') + 1)) AS INTEGER)
+                WHEN c.type LIKE 'decimal%' OR c.type LIKE 'numeric%' OR c.type LIKE '%int%' THEN 0 END AS NUMERIC_SCALE,
             CASE WHEN c.type LIKE '%char%' OR c.type LIKE '%text%' THEN 'utf8mb4' END AS CHARACTER_SET_NAME,
             CASE WHEN c.type LIKE '%char%' OR c.type LIKE '%text%' THEN 'utf8mb4_unicode_ci' END AS COLLATION_NAME,
             CASE WHEN c.pk THEN 'PRI' WHEN EXISTS (SELECT 1 FROM pragma_index_list(m.name) l JOIN pragma_index_info(l.name) i WHERE i.name = c.name AND i.seqno = 0 AND l."unique") THEN 'UNI'

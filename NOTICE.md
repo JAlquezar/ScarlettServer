@@ -173,3 +173,13 @@ The garage with its page, and the phone (v2.11.0):
 - 2026-12-31: `scarlett-bank`, `scarlett-contacts` and the pages of `scarlett-groups` and `scarlett-races` are original Apache-2.0 work, with
   their icons. `qbcore-framework/qb-phone` (GPL-3.0) and `esx-framework/esx_core` (GPL-3.0) were read to know what players expect from a phone
   and how those two keep the money. No code, text or drawing of them is included.
+
+ESX and QBCore (v2.15.0):
+- 2026-12-31: ESX (`esx-framework/esx_core`, commit `03c3fc7c`, GPL-3.0), QBCore (30 repositories, `menuv` and `progressbar` of the
+  organization `qbcore-framework`, today `qbcore-fivem`; `qb-core` at commit `9b3cddc`, GPL-3.0) and PolyZone (`mkafrin/PolyZone`, commit
+  `0f90030`, MIT) are run as they come, only in our test bench, to find what they miss here. Nothing of them is in this repository, in its
+  releases or in the bazaar: whoever wants them downloads them from their authors. `tests/InteropHost/FrameworkStory.cs` and `story/*.lua`
+  are our own and only call what those resources offer to others.
+- 2026-12-31: `citizenfx/fivem` (source-available) and its documentation were read for the order in which resources and their threads start,
+  what a nil or a text means where a number goes, and which file goes to the client. `native/ScarlettScript/resource_fivem.h`,
+  `ScriptWorld.FiveM.cs` and `Services/Database/MissingTables.cs` are original Apache-2.0 implementations.

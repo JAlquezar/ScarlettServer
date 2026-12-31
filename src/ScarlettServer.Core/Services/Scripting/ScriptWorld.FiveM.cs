@@ -40,7 +40,7 @@ public sealed partial class ScriptWorld
         })
             Define(name, (ResourceVm _, ref MpReader a) => { Order(name, entities, ref a); return Nothing; });
 
-        Define("GetPlayerTimeOnline", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m ? (_clock.ElapsedMilliseconds - m.Since) / 1000 : 0L));
+        Define("GetPlayerTimeOnline", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m ? ((long)Now - m.Since) / 1000 : 0L));
         Define("GetPlayerLastMsg", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.FindPlayer(m.Id)?.SilentMs ?? 0 : 0)));
 
         foreach ((string back, string why, string names) in Idle)

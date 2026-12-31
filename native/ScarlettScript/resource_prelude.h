@@ -103,7 +103,7 @@ Promise["catch"] = function(self, failed) return self:next(nil, failed) end
 
 function promise.new(start)
     local p = setmetatable({ state = 0, waiting = {} }, Promise)
-    if start then
+    if type(start) == "function" then  -- promise:new() gives itself
         local ok, err = pcall(start, function(v) p:resolve(v) end, function(e) p:reject(e) end)
         if not ok then p:reject(err) end
     end

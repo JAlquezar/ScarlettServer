@@ -580,6 +580,7 @@ private:
     static int LuaJsonDecode(lua_State* s)
     {
         Machine* m = Of(s);
+        if (lua_isnoneornil(s, 1)) { lua_pushnil(s); return 1; }  // what a database does not have: QBCore reads it before it asks
         size_t n = 0; const char* p = luaL_checklstring(s, 1, &n);
         values::JsonReader reader(p, n, m->Scratch());
         const int top = lua_gettop(s);
@@ -703,6 +704,13 @@ private:
         lua_getglobal(s, "table");
         lua_pushcfunction(s, tables::Clone); lua_setfield(s, -2, "clone");
         lua_pushcfunction(s, tables::Wipe); lua_setfield(s, -2, "wipe");
+        lua_pop(s, 1);
+        // A field that a vector does not have is nil, as in a table: there are resources that look for the w of one of three.
+        const lua_Float4 none{ 0, 0, 0, 0 };
+        lua_pushvector(s, none, LUA_VVECTOR3);
+        lua_newtable(s);
+        lua_pushcfunction(s, [](lua_State*) { return 0; }); lua_setfield(s, -2, "__index");
+        lua_setmetatable(s, -2);
         lua_pop(s, 1);
         m->Guard("string", "rep", SafeRep);
         m->Guard("string", "find", SafeFind);

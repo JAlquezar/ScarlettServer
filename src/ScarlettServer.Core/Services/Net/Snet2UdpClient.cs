@@ -12,6 +12,7 @@ public sealed class Snet2UdpClient : IDisposable
     private readonly UdpClient _udp;
     private readonly Snet2ClientSession _session;
     private readonly CancellationTokenSource _cts = new();
+    private bool _closed;
     private readonly Channel<Snet2Tlv> _inbox = Channel.CreateBounded<Snet2Tlv>(
         new BoundedChannelOptions(1024) { FullMode = BoundedChannelFullMode.DropOldest });
     private long _lastReceivedMs = Environment.TickCount64;
@@ -125,6 +126,8 @@ public sealed class Snet2UdpClient : IDisposable
 
     public void Dispose()
     {
+        if (_closed) return;
+        _closed = true;
         _cts.Cancel();
         _udp.Dispose();
         _cts.Dispose();

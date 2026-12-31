@@ -153,6 +153,14 @@ public sealed class ScriptWorldTests
         Assert.Empty(none.Screens);
     }
 
+    /// <summary>ESX writes its texts and settings in both lists. A pattern in files is not saying it, and a script of the client is.</summary>
+    [Fact]
+    public void AFileOfBothSides_GoesToTheClient_OnlyWhenItIsAmongItsScripts()
+    {
+        ParsedResourceManifest m = ManifestParser.ParseFxManifestStatic("server_scripts { 'config.lua', 'server.lua' }\nclient_scripts { 'config.lua', 'client.lua' }\nfiles { 'server.lua', 'x.json' }", "a");
+        Assert.Equal([true, false, true, true, false], new[] { "config.lua", "server.lua", "client.lua", "x.json", "y.json" }.Select(f => ManifestParser.IsForClient(m, f)));
+    }
+
     [Fact]
     public async Task Package_HasWhatTheClientNeeds_AndNeverAServerFile()
     {

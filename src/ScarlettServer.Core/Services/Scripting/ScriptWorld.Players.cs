@@ -9,7 +9,7 @@ public sealed partial class ScriptWorld
 {
     public const string GlobalBag = "global", PlayerBag = "player:", EntityBag = "entity:";
     private const int ClientBytesPerSecond = 128 << 10, ClientBurstBytes = 256 << 10;
-    private const int MaxEventBytes = 256 << 10, MaxClientValue = 8 << 10, MaxClientKeys = 64, MaxKeyBytes = 128;
+    private const int MaxEventBytes = 1 << 20, MaxStateBytes = 256 << 10, MaxClientValue = 8 << 10, MaxClientKeys = 64, MaxKeyBytes = 128;
 
     private sealed class Member
     {
@@ -192,6 +192,9 @@ public sealed partial class ScriptWorld
         ?? (_leaving?.Number == number ? _leaving : _visitors.GetValueOrDefault(number)?.Who);
     private Member? _leaving;
 
+    /// <summary>The number that the scripts give it, or zero when it is not in.</summary>
+    public int NumberOf(string playerId) => _members.TryGetValue(playerId, out Member? m) ? m.Number : 0;
+
     /// <summary>Everything that a rule may name to speak of this player.</summary>
     private bool May(Member m, string ace) => _s.Ace.IsAllowed(
         [$"player.{m.Number}", $"identifier.{m.Id}", .. IdentifiersOf(m).Select(i => "identifier." + i), $"group.{_s.RoleOf(m.Id)}"], ace);
@@ -205,7 +208,7 @@ public sealed partial class ScriptWorld
     private void BagSet(string bag, string key, byte[] value, bool replicated, Member? from = null)
     {
         if (bag.Length is 0 or > MaxKeyBytes || key.Length is 0 or > MaxKeyBytes) throw new ScriptCallException("the name of a state is too long, or empty");
-        if (value.Length > MaxEventBytes) throw new ScriptCallException($"a state may hold up to {MaxEventBytes >> 10} KB");
+        if (value.Length > MaxStateBytes) throw new ScriptCallException($"a state may hold up to {MaxStateBytes >> 10} KB");
         BagValue? old = _bags.GetValueOrDefault(bag)?.GetValueOrDefault(key);
         bool nil = value is [0xC0];
         if (old is null ? nil : old.Data.AsSpan().SequenceEqual(value) && (old.Replicated || !replicated)) return;

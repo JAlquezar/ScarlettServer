@@ -74,13 +74,16 @@ public static partial class ManifestParser
         return page.Length == 0 ? null : page;
     }
 
-    /// <summary>What a client may download: only what the manifest declares for it, and never a script of the server.</summary>
+    /// <summary>
+    /// What a client may download: only what the manifest declares for it. A script of the server goes only when its author also wrote it
+    /// among the ones of the client, as many do with their texts and settings: a wide pattern in files does not take it out.
+    /// </summary>
     public static bool IsForClient(ParsedResourceManifest m, string path)
     {
         string p = path.Replace('\\', '/');
-        bool shared = Has(m.SharedScripts);
-        if (Has(m.ServerScripts) && !shared) return false;
-        return shared || Has(m.ClientScripts) || Has(m.Files) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
+        if (Has(m.SharedScripts) || Has(m.ClientScripts)) return true;
+        if (Has(m.ServerScripts)) return false;
+        return Has(m.Files) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
             || p.Equals(LoadScreenFile(m), StringComparison.OrdinalIgnoreCase)
             || m.StreamAssets.Any(a => a.RelativePath.Equals(p, StringComparison.OrdinalIgnoreCase));
         bool Has(List<string> list) => list.Any(x => x.Replace('\\', '/').Equals(p, StringComparison.OrdinalIgnoreCase));

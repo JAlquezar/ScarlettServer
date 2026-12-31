@@ -31,6 +31,31 @@ public static class MissingTables
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
     }
 
+    /// <summary>
+    /// The files that a collection keeps outside its resources, as ESX does: beside them, or in a folder of the collection that is called
+    /// sql, with or without brackets. They go first, because they bring the tables with everything that the collection puts in them.
+    /// </summary>
+    public static IReadOnlyList<Source> Beside(string root, IEnumerable<string> directories)
+    {
+        string top = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var found = new List<Source>();
+        foreach (string directory in directories)
+            for (string? group = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory))); group is not null && group.Length > top.Length && group.StartsWith(top, StringComparison.OrdinalIgnoreCase); group = Path.GetDirectoryName(group))
+            {
+                if (!seen.Add(group)) break;
+                string name = Path.GetFileName(group);
+                try
+                {
+                    foreach (string place in Directory.EnumerateDirectories(group).Where(d => Path.GetFileName(d).Trim('[', ']').Equals("sql", StringComparison.OrdinalIgnoreCase)).Prepend(group))
+                        found.AddRange(Directory.EnumerateFiles(place, "*.sql").Where(f => !NotForStart.Any(w => Path.GetFileName(f).Contains(w, StringComparison.OrdinalIgnoreCase)) && new FileInfo(f).Length <= MaxFileBytes)
+                            .Order(StringComparer.OrdinalIgnoreCase).Select(f => new Source(name, Path.GetRelativePath(group, f).Replace('\\', '/'), File.ReadAllText(f))));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* what cannot be read is not imported, and its resource says what it misses */ }
+            }
+        return found;
+    }
+
     /// <summary>The files of all the resources together, since one may add a column to the table of another that comes later.</summary>
     public static IReadOnlyList<TablesMade> Make(ISqlSession session, IReadOnlyList<Source> files)
     {
@@ -75,7 +100,7 @@ public static class MissingTables
     private sealed class Run(ISqlSession session, IReadOnlyList<Source> files)
     {
         private readonly Dictionary<string, HashSet<string>> _columns = new(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<string> _new = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, int> _new = new(StringComparer.OrdinalIgnoreCase);  // and the file that made it
         private readonly HashSet<(int, string)> _brought = [];
         private readonly HashSet<List<SqlToken>> _done = [];
         private readonly (int Tables, int Columns, int Rows, int Left)[] _made = new (int, int, int, int)[files.Count];
@@ -109,7 +134,7 @@ public static class MissingTables
                 session.Run(string.Join(";\n", keys.Prepend(s).Select(Text)), SqlParameters.None, several: true);
                 _done.UnionWith(keys);
                 _columns.Remove(table);
-                _new.Add(table);
+                _new[table] = of;
                 _made[of].Tables++;
                 return true;
             }
@@ -146,7 +171,7 @@ public static class MissingTables
             try
             {
                 if (ColumnsOf(table).Count == 0) return;
-                if (!alter) { if (_new.Contains(table)) session.Run(Text(s), SqlParameters.None); return; }
+                if (!alter) { if (_new.ContainsKey(table)) session.Run(Text(s), SqlParameters.None); return; }
                 foreach (List<SqlToken> part in SqlText.Commas(s.Skip(after)).Where(p => p.Count > 1))
                 {
                     int at = part.Count > 2 && part[1].Is("COLUMN") ? 2 : 1;
@@ -155,7 +180,7 @@ public static class MissingTables
                     {
                         if (!ColumnsOf(table).Contains(part[at].Value)) AddColumn(of, table, part.Skip(at).ToList());
                     }
-                    else if (_new.Contains(table)) session.Run($"ALTER TABLE `{table.Replace("`", "``")}` {Text(part)}", SqlParameters.None);
+                    else if (_new.ContainsKey(table)) session.Run($"ALTER TABLE `{table.Replace("`", "``")}` {Text(part)}", SqlParameters.None);
                 }
             }
             catch (SqlException ex) { Problem(of, $"{table}: {ex.Message}"); }
@@ -164,7 +189,9 @@ public static class MissingTables
         public void Rows(int of, List<SqlToken> s, bool onlyNew)
         {
             (string table, _) = NameAt(s, 1);
-            if (_done.Contains(s) || onlyNew && !_new.Contains(table)) return;
+            if (_done.Contains(s) || onlyNew && !_new.ContainsKey(table)) return;
+            // Two files with the same table: the first one has made it and filled it.
+            if (_new.TryGetValue(table, out int maker) && maker != of && _brought.Contains((of, table.ToLowerInvariant()))) return;
             if (!onlyNew && _made[of].Tables + _made[of].Columns == 0)
             {
                 if (!_brought.Contains((of, table.ToLowerInvariant()))) _made[of].Left++;  // with the table in the same file, it was imported with it

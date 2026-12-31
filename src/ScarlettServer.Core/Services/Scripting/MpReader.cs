@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text;
 
 namespace ScarlettServer.Services.Scripting;
@@ -98,7 +99,10 @@ public ref struct MpReader
                 _at--;
                 double d = ReadNumber();
                 return d is >= long.MinValue and < long.MaxValue && Math.Floor(d) == d ? (long)d : throw Wrong("a whole number");
-            default: throw Wrong("a whole number");
+            default:
+                // As Lua does by itself: "12" is good where a number goes. There are resources that make their numbers by joining texts.
+                _at--;
+                return (b is >= 0xA0 and <= 0xBF or 0xD9 or 0xDA or 0xDB) && long.TryParse(ReadAsText(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long written) ? written : throw Wrong("a whole number");
         }
     }
 

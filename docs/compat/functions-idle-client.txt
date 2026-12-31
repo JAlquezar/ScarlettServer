@@ -135,6 +135,7 @@ NetworkSetEntityInvisibleToNetwork
 NetworkSetFriendlyFireOption
 NetworkSetInSpectatorMode
 NetworkSetLocalPlayerSyncLookAt
+NetworkUseHighPrecisionBlending
 PlayPedAmbientSpeechNative
 PlaySoundFromEntity
 PlaySoundFrontend

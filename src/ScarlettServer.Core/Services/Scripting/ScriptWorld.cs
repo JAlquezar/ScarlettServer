@@ -109,7 +109,10 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     public int RunningCount => _runningCount;
     /// <summary>Players whose game runs scripts.</summary>
     public int ListeningCount => _members.Values.Count(m => m.Listening);
-    private ulong Now => (ulong)_clock.ElapsedMilliseconds;
+    private ulong Now => (ulong)(_clock.ElapsedMilliseconds + Volatile.Read(ref _ahead));
+    private long _ahead;
+    /// <summary>For the tests: the scripts believe that this time has passed, and what they left for later is due.</summary>
+    public void Skip(TimeSpan time) { Interlocked.Add(ref _ahead, (long)time.TotalMilliseconds); Post(static () => { }); }
 
     /// <summary>Leaves something to do in the thread of the scripts.</summary>
     public void Post(Action job)

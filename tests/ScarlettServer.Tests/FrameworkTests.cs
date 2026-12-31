@@ -141,6 +141,16 @@ public sealed class FrameworkTests : IDisposable
         Assert.Equal(["rows.sql 0/0/0/1/0", "broken.sql 0/0/0/0/1"], MissingTables.Make(s, files).Select(Row));
         Assert.Equal("2", s.Run("SELECT COUNT(*) FROM jobs", SqlParameters.None).Rows.Single()[0]!.ToString());
 
+        // The same table in the file of the collection and in the one of a resource: the first one brings it with its rows.
+        MissingTables.Source[] twice = [F("all.sql", "CREATE TABLE `grades` (`name` VARCHAR(9), `label` VARCHAR(9), `pay` INT); INSERT INTO `grades` VALUES ('a', 'A', 1), ('b', 'B', 2);"),
+            F("core/grades.sql", "CREATE TABLE IF NOT EXISTS `grades` (`name` VARCHAR(9), `label` VARCHAR(9)); INSERT INTO `grades` VALUES ('a', 'A'); CREATE TABLE `other` (`x` INT);")];
+        Assert.Equal(["all.sql 1/0/2/0/0", "core/grades.sql 1/0/0/0/0"], MissingTables.Make(s, twice).Select(Row));
+
+        // What a collection keeps beside its resources, or in a folder of its own that is called sql, as ESX does. Not what is above it.
+        foreach (string name in new[] { "res/top.sql", "res/col/beside.sql", "res/col/[SQL]/legacy.sql", "res/col/[SQL]/uninstall.sql", "res/col/[core]/one/own.sql", "res/col/docs/no.sql" }) Put(_dir, name, "SELECT 1");
+        string res = Path.Combine(_dir, "res");
+        Assert.Equal(["col/beside.sql", "col/[SQL]/legacy.sql"], MissingTables.Beside(res, [Path.Combine(res, "col", "[core]", "one"), Path.Combine(res, "alone")]).Select(f => f.Resource + "/" + f.File));
+
         // The ones for another version, or that take something away, are for somebody that knows it.
         foreach (string name in new[] { "a.sql", "migrate.sql", "sql/b.sql", "uninstall.sql", "sql/x/update_2.sql" }) Put(_dir, "r/" + name, "SELECT 1");
         Assert.Equal(["a.sql", "sql/b.sql"], MissingTables.Of("r", Path.Combine(_dir, "r")).Select(f => f.File));

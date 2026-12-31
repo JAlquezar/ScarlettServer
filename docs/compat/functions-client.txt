@@ -2593,6 +2593,7 @@ rawequal
 rawget
 rawlen
 rawset
+require
 select
 setmetatable
 slerp

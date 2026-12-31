@@ -165,7 +165,7 @@ public sealed class DatabaseTests : IDisposable
         foreach (ISqlSession s in Engines())
         {
             s.Run("""
-                CREATE TABLE cars (id INT NOT NULL AUTO_INCREMENT, owner VARCHAR(60) NOT NULL, plate VARCHAR(12) NOT NULL, data JSON NULL, job VARCHAR(20) DEFAULT NULL,
+                CREATE TABLE cars (id INT NOT NULL AUTO_INCREMENT, owner VARCHAR(60) NOT NULL, plate VARCHAR(12) NOT NULL, data JSON NULL, job VARCHAR(20) DEFAULT NULL, km DECIMAL(10,2) NOT NULL DEFAULT 0.00,
                     PRIMARY KEY (id), UNIQUE KEY uq_plate (plate), KEY by_owner (owner, job)) ENGINE=InnoDB;
                 CREATE TABLE grades (job VARCHAR(20) NOT NULL, grade INT NOT NULL, PRIMARY KEY (job, grade));
                 """, SqlParameters.None, several: true);
@@ -173,7 +173,8 @@ public sealed class DatabaseTests : IDisposable
             {
                 ("SELECT ENGINE, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cars'", "InnoDB,BASE TABLE"),
                 ("SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cars' AND COLUMN_NAME = 'owner'", "varchar,60,NO,varchar(60)"),
-                ("SELECT COLUMN_NAME, COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_NAME = 'cars' ORDER BY ORDINAL_POSITION", "id,PRI / owner,MUL / plate,UNI / data, / job,"),
+                ("SELECT COLUMN_NAME, COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_NAME = 'cars' ORDER BY ORDINAL_POSITION", "id,PRI / owner,MUL / plate,UNI / data, / job, / km,"),
+                ("SELECT DATA_TYPE, NUMERIC_PRECISION, NUMERIC_SCALE FROM information_schema.COLUMNS WHERE TABLE_NAME = 'cars' AND COLUMN_NAME IN ('id', 'owner', 'km') ORDER BY ORDINAL_POSITION", "int,10,0 / varchar,null,null / decimal,10,2"),
                 ("SELECT EXTRA FROM information_schema.COLUMNS WHERE TABLE_NAME = 'cars' AND COLUMN_NAME = 'id'", "auto_increment"),
                 ("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE DATA_TYPE = 'varchar' AND COLUMN_NAME IN ('owner', 'identifier') AND TABLE_NAME IN (SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_TYPE = 'BASE TABLE')", "cars,owner"),
                 ("SELECT INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cars' ORDER BY INDEX_NAME, SEQ_IN_INDEX", "PRIMARY,0,1,id / by_owner,1,1,owner / by_owner,1,2,job / plate,0,1,plate"),

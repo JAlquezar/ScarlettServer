@@ -142,6 +142,8 @@ public sealed class ResourceVmTests
             assert(not pcall(setmetatable, {}, { __gc = function() end }))
             assert(getmetatable(_G) == false and not pcall(setmetatable, _G, {}))
             assert(json.encode({ 1, 2, { a = true } }) == '[1,2,{"a":true}]' and json.decode('{"x":[1,2.5]}').x[2] == 2.5)
+            assert(json.decode(nil) == nil and select("#", json.decode(nil)) == 1 and not pcall(json.decode, {}))  -- QBCore reads what a new player does not have
+            assert(vector3(1, 2, 3).w == nil and vector4(1, 2, 3, 4).w == 4 and vector2(1, 2).nothing == nil)
             assert(GetHashKey("adder") == `adder` and vector3(1, 2, 3).z == 3)
             assert(msgpack.unpack(msgpack.pack({ a = { 1, 2 } })).a[2] == 2)
             assert(GetCurrentResourceName() == "a" and IsDuplicityVersion() and GetGameTimer() == 1000)
@@ -308,13 +310,16 @@ public sealed class ResourceVmTests
                 print(Citizen.Await(promise.all({ promise.new(function(ok) ok(1) end), promise.new(function(ok) ok(2) end) }))[2])
                 print(select(2, pcall(Citizen.Await, promise.new(function(_, no) no("rejected") end))))
                 print(Citizen.Await(promise.new():resolve(4):next(function(v) return v * 2 end)))
+                local other = promise:new()  -- as ESX writes it
+                other:resolve(5)
+                print(Citizen.Await(other))
             end)
             GlobalState.score = { a = 1 }
             Player(3).state:set("job", "police", true)
             print(GlobalState.score.a, Player(3).state.job, Player("3").state.job, GlobalState.nothing)
             """);
         b.Step(); b.Step(20); b.Step(); b.Step();
-        Assert.Equal("1\tpolice\tpolice\tnil|done|2|rejected|8", b.Said);
+        Assert.Equal("1\tpolice\tpolice\tnil|done|2|rejected|8|5", b.Said);
     }
 
     [Fact]

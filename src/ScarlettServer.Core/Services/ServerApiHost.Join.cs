@@ -151,6 +151,9 @@ public sealed partial class ServerApiHost
         }
 
         string found = role;
+        // Somebody whose game closed by itself, and is back: who they were leaves now and not when the network gives up on it. The
+        // resources that keep one character for each person do not let the second one in.
+        if (proven && UdpRelay?.FindPlayer(playerId) is { SilentMs: > 2000 }) UdpRelay.DisconnectPlayer(playerId, "came back");
         await AskResourcesAsync(ctx, playerId, player, clientIp, req?.CanWait == true, reply => AdmitAsync(reply, req, playerId, player, clientIp, found, proven));
     }
 

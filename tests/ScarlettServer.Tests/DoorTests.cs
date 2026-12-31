@@ -59,6 +59,26 @@ public sealed class DoorTests
         await Say("in\t1\ttrue");
     }
 
+    /// <summary>ESX has one character for each person: whoever comes back after their game closed has to leave first.</summary>
+    [Fact]
+    public async Task WhoComesBackAfterACrash_LeavesBeforeTheResourcesAreAsked()
+    {
+        await using UdpTestServer srv = Open(("one/fxmanifest.lua", Manifest), ("one/s.lua", """
+            AddEventHandler('playerDropped', function(why) print('gone', source, why) end)
+            AddEventHandler('playerConnecting', function(name) print('knock', #GetPlayers()) end)
+            """));
+        await srv.EnterAsync("a1", "Ana");
+        await Say("knock\t0");
+        Assert.Equal(HttpStatusCode.OK, (await Join(srv, "a1")).Status);
+        await Say("knock\t1");  // the first game still speaks, and nobody puts it out
+        (await srv.EnterAsync("b1", "Bea")).Dispose();  // it closes by itself, without a goodbye
+        await Task.Delay(2300);
+        lock (_log) _log.Clear();
+        Assert.Equal(HttpStatusCode.OK, (await Join(srv, "b1")).Status);
+        await Say("gone\t2\t");
+        lock (_log) Assert.True(_log.FindIndex(l => l.Contains("gone\t2")) < _log.FindIndex(l => l.Contains("knock\t")));
+    }
+
     [Fact]
     public async Task Refused_ByTheEvent_ByDone_AndWithoutWaiting()
     {

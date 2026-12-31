@@ -29,9 +29,29 @@ function make(tag, text, name) {
   return element;
 }
 
+const inPhone = () => garage.classList.contains('phone');
+const kindOf = car => car.kind ?? shop.find(other => other.model === car.model)?.kind;
+/** The drawing of a car: what goes inside of its svg. */
+const drawing = car => (SHAPES[kindOf(car)] ?? SHAPES.sedan).map(d => {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', d);
+  return path;
+});
+function small(car) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 240 80');
+  svg.append(...drawing(car));
+  return svg;
+}
+
 function rows() {
-  if (view === 'shop') return shop.map(car => [make('span', car.name), make('b', dollars(car.price), car.price > mine.cash + mine.bank ? 'far' : '')]);
-  return mine.cars.map(car => [make('span', car.plate, 'plate'), make('span', car.name), ...(car.out ? [make('b', say('outside'))] : [])]);
+  if (view === 'shop') return shop.map(car => [...(inPhone() ? [small(car)] : []), make('span', car.name), make('b', dollars(car.price), car.price > mine.cash + mine.bank ? 'far' : '')]);
+  return mine.cars.map(car => {
+    const name = make('span', car.name), out = car.out ? [make('b', say('outside'), 'state')] : [];
+    if (!inPhone()) return [make('span', car.plate, 'plate'), name, ...out];
+    name.append(make('small', car.plate));
+    return [small(car), name, ...out];
+  });
 }
 
 function button(text, does, name, off) {
@@ -44,7 +64,7 @@ function button(text, does, name, off) {
 }
 
 function ordersFor(car) {
-  if (view === 'shop') return [button(say('buy', dollars(car.price)), () => order('buy', car.model), 'pay', car.price > mine.cash + mine.bank || mine.cars.length >= mine.most)];
+  if (view === 'shop') return [button(say('buy', dollars(car.price)), () => order('buy', car.model), 'pay buy', car.price > mine.cash + mine.bank || mine.cars.length >= mine.most)];
   const number = chosen.cars + 1;
   if (car.out) return [
     button(say('store'), () => order('store'), 'main'), button(say(car.locked ? 'unlock' : 'lock'), () => order('lock')), button(say('find'), () => order('find')),
@@ -87,15 +107,13 @@ function draw() {
   if (!list.length) at('list').append(make('p', say(view === 'cars' ? 'no_cars' : 'no_shop')));
   at('list').scrollTop = scroll;
   garage.classList.toggle('ordering', picked >= 0);
+  garage.classList.toggle('nothing', !list.length);
 
   at('stage').style.visibility = car ? '' : 'hidden';
   if (!car) { picked = -1; return hints(); }
-  const kind = car.kind ?? shop.find(other => other.model === car.model)?.kind;
-  at('shape').replaceChildren(...(SHAPES[kind] ?? SHAPES.sedan).map(d => {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    return path;
-  }));
+  at('shape').replaceChildren(...drawing(car));
+  at('stage').dataset.scene = view === 'shop' ? 'shop' : car.out ? 'outside' : 'garage';
+  at('kind').textContent = words['kind_' + kindOf(car)] ?? '';
   at('price').textContent = view === 'shop' ? dollars(car.price) : '';
   at('plate').hidden = view === 'shop';
   at('plate').textContent = car.plate ?? '';
@@ -149,6 +167,7 @@ const told = {
     [mine, waiting] = [m.state, false];
     if (more) { view = 'cars'; chosen.cars = mine.cars.length - 1; picked = -1; fresh = true; }  // just bought: here it is, with its plate
     draw();
+    if (more) at('list').children[chosen.cars]?.scrollIntoView({ block: 'nearest' });
     fresh = false;
   },
   notice(m) {
@@ -183,13 +202,16 @@ addEventListener('keydown', e => {
   }
   if (picked >= 0) {
     const all = [...at('orders').children];
-    let to = picked + step;
+    // On the screen the list is over them, and in the phone, under them.
+    let to = inPhone() && e.key === 'ArrowDown' ? -1 : picked + step;
     while (all[to]?.disabled) to += step;
-    if (!all[to]) { if (e.key !== 'ArrowUp') return; to = -1; }  // up from the first one is the list
+    if (!all[to] && to !== -1) return;
+    if (to === -1 && e.key !== (inPhone() ? 'ArrowDown' : 'ArrowUp')) return;
     if (sure) { sure = false; picked = to; return draw(); }
     return pick(to);
   }
   if (across) { if (!e.repeat) { at('notice').textContent = ''; show(step > 0 ? 'cars' : 'shop'); } return; }
+  if (inPhone() && step < 0 && list.length && !chosen[view]) return pick(0);
   if (list.length) choose(Math.max(0, Math.min(chosen[view] + step, list.length - 1)));
 });
 

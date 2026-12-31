@@ -6,7 +6,7 @@ async function preview(ask) {
   if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   const cars = [['bmx', 'Tuff BMX', 400, 'bicycle'], ['sanchez', 'Maibatsu Sanchez', 6000, 'motorbike'], ['sultan', 'Emperor Sultan', 12000, 'sedan'], ['buffalo6', 'Bravado Buffalo', 16000, 'muscle'], ['elegy', 'Annis Elegy', 22000, 'sports'], ['sandking_4dr', 'Vapid Sandking XL', 24000, 'offroad'], ['dominator9', 'Vapid Dominator GT', 28000, 'muscle'], ['gauntlet4', 'Bravado Gauntlet Hellfire', 38000, 'muscle'], ['banshee', 'Bravado Banshee', 42000, 'sports']]
     .map(([model, name, price, kind]) => ({ model, name, price, kind }));
-  const state = { cash: 5000, bank: 15000, most: 10, cars: ask.has('none') ? [] : [{ model: 'sultan', name: 'Emperor Sultan', plate: 'K7PX42MD', back: 6000, out: ask.has('out') }, { model: 'bmx', name: 'Tuff BMX', plate: '9HTRW3LA', back: 200, out: false }] };
+  const state = { cash: 5000, bank: 15000, most: 10, cars: ask.has('none') ? [] : [{ model: 'sultan', name: 'Emperor Sultan', plate: 'K7PX42MD', back: 6000, out: ask.has('out') }, { model: 'bmx', name: 'Tuff BMX', plate: '9HTRW3LA', back: 200, out: false }, ...(ask.has('many') ? cars.slice(3).map((c, i) => ({ model: c.model, name: c.name, plate: 'AB' + i + 'CD5EF', back: c.price / 2, out: false })) : [])] };
   const answer = (text, good = true) => setTimeout(() => { told.notice({ text, good }); told.state({ state: structuredClone(state) }); }, 150);
   tell = (name, { order, about } = {}) => {
     const car = state.cars[about - 1], outside = state.cars.find(c => c.out);

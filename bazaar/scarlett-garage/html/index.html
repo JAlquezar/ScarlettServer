@@ -18,9 +18,21 @@
   </header>
   <div id="list"></div>
   <section id="stage">
+    <svg id="scene" viewBox="0 0 340 204" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#35174f"/><stop offset=".45" stop-color="#c2418f"/><stop offset=".8" stop-color="#ff8f6b"/><stop offset="1" stop-color="#ffd08a"/></linearGradient>
+        <linearGradient id="night" x2="0" y2="1"><stop stop-color="#35174f"/><stop offset=".5" stop-color="#5a4bb8"/><stop offset="1" stop-color="#ff9fb0"/></linearGradient>
+        <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#35174f"/><stop offset=".35" stop-color="#3f5f86"/><stop offset="1" stop-color="#bfe3df"/></linearGradient>
+      </defs>
+      <g class="in-shop"><path fill="url(#dusk)" d="M0 0h340v172H0z"/><circle cx="248" cy="138" r="46" fill="#ffe3a3"/><path fill="#7c3f8c" d="M0 164h340v14H0z"/><path fill="#ffd08a" d="M206 166h84v2h-84zm12 5h62v2h-62z"/>
+        <path fill="#5a2a6e" d="M314 178c2-34-1-58-8-84l4-1c8 25 12 50 11 85zM308 95c-10-9-22-8-30 1 9-3 18-3 26 1-8 1-14 6-17 14 6-6 13-9 20-10 0 8 3 14 9 18-2-6-3-12-2-18 7 2 12 7 14 13 2-9-2-15-11-17 7-2 14-1 20 4-4-9-13-13-23-9 3-5 8-8 14-9-9-2-17 3-20 12z"/><path fill="#1f0f30" d="M0 178h340v26H0z"/></g>
+      <g class="in-garage"><path fill="url(#wall)" d="M0 0h340v178H0z"/><path stroke="#1c2f4a" stroke-opacity=".2" stroke-width="1.5" d="M0 70h340M0 88h340M0 106h340M0 124h340M0 142h340M0 160h340"/><path fill="#fff" d="M196 14h112v4H196z"/><path fill="#fff" fill-opacity=".15" d="M196 18h112l32 160H142z"/><path fill="#24344a" d="M0 178h340v26H0z"/></g>
+      <g class="is-outside"><path fill="url(#night)" d="M0 0h340v172H0z"/><path fill="#6f59c4" d="M0 172v-34h22v-22h26v30h18v-54h24v40h20v-22h30v36h34v-60h10v-14h4v14h12v48h24v-28h28v40h20v-52h26v32h20v-18h22v64z"/><path fill="#ffd98a" d="M72 104h4v4h-4zm8 10h4v4h-4zm-8 10h4v4h-4zm44 6h4v4h-4zm12 8h4v4h-4zm50-34h4v4h-4zm8 12h4v4h-4zm-8 14h4v4h-4zm52 4h4v4h-4zm58-18h4v4h-4zm8 14h4v4h-4zm-250 0h4v4h-4z"/><path fill="#17122e" d="M0 172h340v32H0z"/><path fill="#ffd02e" d="M10 192h40v3H10zm70 0h40v3H80zm70 0h40v3h-40zm70 0h40v3h-40zm70 0h40v3h-40z"/></g>
+    </svg>
     <p id="price"></p>
     <svg id="shape" viewBox="0 0 240 80" preserveAspectRatio="xMidYMax" aria-hidden="true"></svg>
     <p id="plate"></p>
+    <p id="kind"></p>
     <div id="about">
       <h1 id="name"></h1>
       <p id="note"></p>

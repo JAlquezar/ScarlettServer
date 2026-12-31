@@ -70,34 +70,62 @@ h1 { font-size: 3.6vh; font-weight: 800; font-stretch: 75%; line-height: 1.1; te
 #notice.no { background: #4a1826; border-color: var(--red); }
 #home, #keys { display: none; }
 
-/* Inside of the phone: one column, in the place that the phone gives. */
+/* ---- Inside of the phone: one column, in the place that the phone gives, with the look of its other applications ----
+   The car goes first. Where it is seen says where it is: the shop is on the seafront, the garage has its light on, and outside it is getting dark. */
+#kind, #scene { display: none; }
 #garage.phone {
-  inset: auto var(--right) var(--bottom) auto; margin: 0; width: var(--width); max-width: none; height: var(--height); border-radius: 0 0 var(--round, 0) var(--round, 0); background: linear-gradient(var(--tint), var(--ground) 50%);
-  grid-template: auto minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr); grid-template-areas: "top" "list" "stage" "notice" "keys" "home";
+  --tint: #35174f; --ground: #150b22; --dark: #150b22; --chosen: #fff; --on-chosen: #251338; --corner: 1.3vh;
+  inset: auto var(--right) var(--bottom) auto; margin: 0; width: var(--width); max-width: none; height: var(--height); border-radius: 0 0 var(--round, 0) var(--round, 0);
+  background: linear-gradient(var(--tint), var(--ground) 50%); box-shadow: 0 -.15vh var(--tint); font-size: 2vh;
+  grid-template: auto auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); grid-template-areas: "top" "stage" "notice" "list" "keys" "home";
 }
-.phone header { flex-wrap: wrap; height: auto; padding: 1vh 1.8vh .6vh; }
-.phone nav { width: 100%; }
-.phone nav button { flex: 1 1 auto; min-height: 3.8vh; padding: 0 1vh; font-size: 1.9vh; white-space: nowrap; }
-.phone #money { width: 100%; margin: 0; padding: .7vh 0 0; font-size: 1.7vh; color: var(--quiet); }
-.phone #close { display: none; }
-.phone #list { padding: 0; }
-.phone #list span:not(.plate) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.phone #list button { min-height: 4.6vh; padding: .4vh 1.8vh; }
-.phone #list button::after { left: 1.8vh; right: 1.8vh; }
-.phone #list p { padding: 1.4vh 1.8vh; }
-.phone #shape { flex: none; height: 8.8vh; margin: 6.2vh 2vh -.1vh; }
-.phone #price { top: .7vh; left: 1.8vh; font-size: 6vh; }
-.phone #about { padding: .9vh 1.8vh 1.2vh; }
-.phone h1 { font-size: 2.6vh; }
-.phone #note { font-size: 1.7vh; min-height: 2.2vh; }
-.phone #orders { margin-top: .8vh; gap: .7vh; }
-.phone #orders button { flex: 1 1 auto; min-height: 4.4vh; padding: 0 1vh; }
-.phone #stage .plate { top: 1vh; left: 1.8vh; font-size: 3vh; }
-.phone #notice { min-height: 0; padding: .8vh 1.8vh; font-size: 1.7vh; }
+.phone header { height: auto; padding: .8vh 1.8vh 1vh; }
+.phone nav { width: 100%; gap: 0; padding: .4vh; border-radius: 2.6vh; background: rgb(0 0 0 / .32); }
+.phone nav button { flex: 1 1 0; min-height: 4vh; padding: 0 1vh; border-radius: 2vh; background: none; clip-path: none; color: var(--quiet); font-size: 1.9vh; font-weight: 600; font-stretch: 100%; text-transform: none; white-space: nowrap; }
+.phone nav button[aria-current] { background: rgb(255 255 255 / .2); color: var(--ink); }
+.phone #money, .phone #close { display: none; }
+
+.phone #stage { padding-top: 20.4vh; background: none; }
+.phone #scene { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 20.4vh; }
+#scene g { display: none; }
+[data-scene="shop"] #scene .in-shop, [data-scene="garage"] #scene .in-garage, [data-scene="outside"] #scene .is-outside { display: block; }
+.phone #kind { position: absolute; top: 1vh; left: 1.8vh; display: block; font-size: 1.7vh; line-height: 1.2; font-weight: 500; color: #fff; }
+.phone h1 { position: absolute; top: 2.9vh; left: 1.8vh; right: 1.8vh; font-size: 2.9vh; font-weight: 700; font-stretch: 85%; line-height: 1.1; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone #kind:empty + #about h1 { top: 1.2vh; }
+.phone #price { top: 6.3vh; left: 1.8vh; font-size: 4.4vh; }
+.phone #stage .plate { top: 6.6vh; left: 1.8vh; font-size: 2.3vh; }
+.phone #shape { position: absolute; left: 0; right: 0; top: 9.6vh; width: 100%; height: 9.8vh; margin: 0; }
+.phone #shape path { fill: #150b22; }
+.phone #about { padding: 1vh 1.8vh 1.2vh; background: none; }
+.phone #note { min-height: 0; font-size: 1.8vh; line-height: 1.25; }
+.phone #orders { margin-top: .9vh; gap: .8vh; }
+.phone #orders button { flex: 1 1 auto; min-height: 4.9vh; padding: 0 1vh; border-radius: var(--corner); }
+.phone #orders .buy { background: var(--accent); color: #2c1022; }
+.phone #orders .on, .phone #orders .on:hover:enabled { background: var(--chosen); color: var(--on-chosen); }
+.phone #orders .pay.on:not(.buy) { background: var(--red); color: #fff; box-shadow: 0 0 0 .3vh var(--ground), 0 0 0 .55vh #fff; }
+
+.phone #list { padding: .4vh .8vh 1vh; border-top: .12vh solid var(--line); }
+.phone #list button { min-height: 5.6vh; padding: .5vh 1vh; gap: 1vh; border-radius: var(--corner); }
+.phone #list button::after { left: 7.7vh; right: 1vh; }
+.phone #list button:last-child::after, .phone #list button[aria-pressed="true"]::after, .phone #list button:has(+ [aria-pressed="true"])::after { opacity: 0; }
+.phone #list svg { flex: none; width: 5.7vh; height: 2.2vh; }
+.phone #list svg path { fill: currentColor; fill-rule: evenodd; }
+.phone #list button > span { flex: 1; min-width: 0; font-stretch: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone #list small { display: block; font-size: 1.6vh; font-weight: 400; font-stretch: 100%; line-height: 1.2; letter-spacing: .05em; opacity: .7; }
+.phone #list b { margin: 0; }
+.phone #list .state { flex: none; padding: .1vh .9vh; border-radius: 1.4vh; background: var(--accent); color: #2c1022; font-size: 1.6vh; }
+.phone.ordering #list button[aria-pressed="true"] { background: rgb(255 255 255 / .16); }
+.phone #list p { display: grid; place-content: center; height: 100%; padding: 2vh 3vh; font-size: 2.1vh; line-height: 1.35; text-align: center; }
+/* With nothing to show there is only what is said about it. */
+.phone.nothing #stage { display: none; }
+.phone.nothing { grid-template-rows: auto 0 auto minmax(0, 1fr) auto auto; }
+
+.phone #notice { min-height: 0; margin: 0 1.2vh 1vh; padding: 1vh 1.4vh; border: 0; border-radius: var(--corner); background: #2f1846; font-size: 1.8vh; line-height: 1.25; }
+.phone #notice.no { background: #6b1a30; }
 .phone #notice:empty { display: none; }
-.phone #keys { grid-area: keys; display: flex; align-items: center; justify-content: flex-end; gap: 1.6vh; height: 3.8vh; padding: 0 1.8vh; background: var(--dark); font-size: 1.7vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; }
-#keys kbd { display: inline-block; min-width: 2.3vh; margin-left: .7vh; padding: 0 .5vh; border-radius: .5vh; background: #fff; color: #20172a; font: inherit; line-height: 2.3vh; text-align: center; }
-.phone #home { grid-area: home; display: block; height: 3.4vh; background: var(--dark); }
+.phone #keys { grid-area: keys; display: flex; align-items: center; justify-content: flex-end; gap: 1.8vh; height: 3.8vh; padding: 0 1.8vh; font-size: 1.65vh; font-weight: 600; color: var(--quiet); }
+#keys kbd { display: inline-block; min-width: 2.3vh; margin-left: .7vh; padding: 0 .5vh; border-radius: .6vh; background: #fff; color: #251338; font: inherit; font-weight: 700; line-height: 2.3vh; text-align: center; }
+.phone #home { grid-area: home; display: block; height: 3.4vh; }
 .phone #keys:empty, .phone #keys:not(:empty) + #home { display: none; }
 .phone #home::before { content: ""; display: block; width: 13vh; height: .5vh; margin: auto; border-radius: 1vh; background: var(--quiet); }
 .phone #home:hover::before { background: #fff; }

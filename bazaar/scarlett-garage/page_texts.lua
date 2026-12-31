@@ -8,6 +8,7 @@ PageTexts = {
         outside = 'Outside', inside = 'In the garage', one_out = 'In the garage. Put away the one outside before you take this one',
         is_open = 'Outside and open', is_locked = 'Outside and locked',
         no_cars = 'You have no cars yet. Choose your first one in the shop', no_shop = 'The shop has nothing to sell',
+        kind_bicycle = 'Bicycle', kind_motorbike = 'Motorbike', kind_sedan = 'Sedan', kind_muscle = 'Muscle car', kind_offroad = 'Off-road', kind_sports = 'Sports car',
     },
     es = {
         app = 'Garaje',
@@ -17,5 +18,6 @@ PageTexts = {
         outside = 'Fuera', inside = 'En el garaje', one_out = 'En el garaje. Guarda el que tienes fuera antes de sacar este',
         is_open = 'Fuera y abierto', is_locked = 'Fuera y cerrado',
         no_cars = 'Aún no tienes coches. Elige el primero en la tienda', no_shop = 'La tienda no tiene nada a la venta',
+        kind_bicycle = 'Bicicleta', kind_motorbike = 'Moto', kind_sedan = 'Berlina', kind_muscle = 'Muscle', kind_offroad = 'Todoterreno', kind_sports = 'Deportivo',
     },
 }

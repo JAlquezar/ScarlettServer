@@ -16,6 +16,7 @@ Un solo dinero, el del servidor, siempre en pantalla. Y arreglos de lo que fall�
 - **F2 no enseñaba la lista de jugadores.** Ahora es una página propia: mantén la tecla o púlsala una vez.
 - **Las armas no se daban** con `/give` ni en la armería: el juego las llama de otra forma.
 - Quien se iba esposado volvía sin esposas.
+- `/base roleplay`, sin decir `on` ni `off`, apagaba todo lo que viene con el servidor. Ahora solo enseña cómo está.
 
 ## Si algo falla
 
@@ -41,5 +42,5 @@ Un solo dinero, el del servidor, siempre en pantalla. Y arreglos de lo que fall�
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, @SERVER@, y las comprobaciones en un juego simulado |
+| Tests automáticos | Sí, 856 de 856, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

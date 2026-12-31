@@ -211,6 +211,10 @@ public sealed class AdminTests
         Assert.Equal("Yes", $"{boss.Option("The police does not look for them")["value"]}");
         await boss.Picks("Stars", "Ana", w => w.Int(3));
         Assert.Equal("2", (await Queues(s, "ana", "wanted"))["level"]);
+        s.Do("/wanted 4 ana");  // in the console, both ways
+        Assert.Equal("4", (await Queues(s, "ana", "wanted"))["level"]);
+        s.Do("/wanted ana 1");
+        Assert.Equal("1", (await Queues(s, "ana", "wanted"))["level"]);
         Assert.Equal("No", $"{boss.Option("The police does not look for them")["value"]}");
         await boss.Picks("Give", "Ana", w => w.Int(4));
         Assert.Equal("pistol", (await Queues(s, "ana", "give_item"))["itemId"]);

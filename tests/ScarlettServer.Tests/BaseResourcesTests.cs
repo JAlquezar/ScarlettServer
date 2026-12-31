@@ -154,6 +154,10 @@ public sealed class BaseResourcesTests
             Do(srv, $"/base {part} on");
             await a.Until(() => Hud(a) == All, $"with {part} again");
         }
+        // Without on or off nothing changes: "/base roleplay" was read as turning all of them off.
+        foreach (string line in new[] { "/base roleplay", "/base admin of", "/base nothing" }) Do(srv, line);
+        await a.Quiet();
+        Assert.True(srv.Host.Resources.IsRunning("chat") && srv.Host.Resources.IsRunning("admin") && Hud(a) == All);
         Do(srv, "/base off");
         await a.Until(() => Hud(a) == string.Join(',', ScriptWorld.HudParts) && !srv.Host.Resources.IsRunning("chat"), "without resources the game draws everything, as before");
         Do(srv, "/base on");

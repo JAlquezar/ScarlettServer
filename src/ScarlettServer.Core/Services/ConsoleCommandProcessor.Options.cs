@@ -96,6 +96,12 @@ public static partial class ConsoleCommandProcessor
                 else apiHost.EmitLog("WARN", "cmd", $"There is no '{arg}' among the resources of the server");
                 return true;
 
+            // A name alone, or a word that is neither: it says how they are. It never turns everything off by mistake.
+            case "base" when arg.Length > 0 && (value.Length > 0 ? value : arg).ToLowerInvariant() is not ("on" or "off"):
+                apiHost.EmitLog("WARN", "cmd", "Usage: /base <on|off>  or  /base <name> <on|off|copy>");
+                foreach (string line in apiHost.FormatBaseResources()) Report(line);
+                return true;
+
             case "base":
                 if (arg.Length > 0 && !apiHost.SetBaseResource(value.Length > 0 ? arg : null, IsOn(value.Length > 0 ? value : arg), Change))
                 {

@@ -27,6 +27,8 @@ public static partial class ConsoleCommandProcessor
 
     private static bool OrderPlayer(string cmd, string who, string rest, ServerApiHost apiHost)
     {
+        // In the game the stars go first, because the player may be left out. Here both ways are the same.
+        if (cmd == "wanted" && who.Length == 1 && who[0] is >= '0' and <= '5' && rest.Length > 0 && !int.TryParse(rest, out _)) (who, rest) = (rest, who);
         if (FindOnline(apiHost, who) is not { } target)
         {
             apiHost.EmitLog("WARN", "cmd", who.Length == 0 ? $"Say who: /{cmd} <player>" : $"Player '{who}' is not online.");

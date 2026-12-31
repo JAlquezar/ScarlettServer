@@ -18,6 +18,8 @@ public sealed partial class ServerApiHost
             ("sv_projectName", _config.ServerName, true),
             ("sv_projectDesc", _config.Description, true),
             ("onesync", "on", true),
+            // Some read the name of the database from here. The scripts reach ours without it.
+            ("mysql_connection_string", "mysql://scarlett@localhost/scarlett", false),
             ("gamename", "gta6", true),
             ("scarlett_language", I18n.CurrentCode, true),
             ("scarlett_version", CurrentServerVersion, true),

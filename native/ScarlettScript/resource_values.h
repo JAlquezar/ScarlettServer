@@ -86,10 +86,17 @@ inline size_t CountEntries(lua_State* s, int idx, bool& list)
     return n;
 }
 
-inline void Encode(lua_State* s, int idx, Bytes& o, FunctionBridge* functions, int depth = 0)
+/// The tables that are open now, from the inside out.
+struct Open
+{
+    const void* table;
+    const Open* outside;
+};
+
+inline void Encode(lua_State* s, int idx, Bytes& o, FunctionBridge* functions, int depth = 0, const Open* outside = nullptr)
 {
     idx = lua_absindex(s, idx);
-    if (depth > kMaxDepth) luaL_error(s, "a table is nested too deep, or contains itself");
+    if (depth > kMaxDepth) luaL_error(s, "a table is nested too deep");
     if (o.size() > kMaxBytes) luaL_error(s, "too much data in one message");
     luaL_checkstack(s, 6, "nested tables");
     switch (lua_type(s, idx))
@@ -115,19 +122,23 @@ inline void Encode(lua_State* s, int idx, Bytes& o, FunctionBridge* functions, i
         }
         case LUA_TTABLE:
         {
+            // The classes written in Lua are their own __index. What is already open is not sent again: there it arrives as nil.
+            const Open here{ lua_topointer(s, idx), outside };
+            for (const Open* above = outside; above; above = above->outside)
+                if (above->table == here.table) { o.push_back(0xC0); return; }
             bool list = false;
             const size_t n = CountEntries(s, idx, list);
             if (list)
             {
                 PutArrayHeader(o, n);
-                for (size_t i = 1; i <= n; ++i) { lua_rawgeti(s, idx, lua_Integer(i)); Encode(s, -1, o, functions, depth + 1); lua_pop(s, 1); }
+                for (size_t i = 1; i <= n; ++i) { lua_rawgeti(s, idx, lua_Integer(i)); Encode(s, -1, o, functions, depth + 1, &here); lua_pop(s, 1); }
                 return;
             }
             if (n <= 15) o.push_back(uint8_t(0x80 | n));
             else if (n <= 0xFFFF) { o.push_back(0xDE); PutBE(o, n, 2); }
             else { o.push_back(0xDF); PutBE(o, n, 4); }
             lua_pushnil(s);
-            while (lua_next(s, idx) != 0) { Encode(s, -2, o, functions, depth + 1); Encode(s, -1, o, functions, depth + 1); lua_pop(s, 1); }
+            while (lua_next(s, idx) != 0) { Encode(s, -2, o, functions, depth + 1, &here); Encode(s, -1, o, functions, depth + 1, &here); lua_pop(s, 1); }
             return;
         }
         case LUA_TFUNCTION:

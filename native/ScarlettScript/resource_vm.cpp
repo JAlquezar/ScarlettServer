@@ -6,6 +6,7 @@
 #endif
 #include "scarlett_vm_internal.h"
 #include "resource_values.h"
+#include "resource_tables.h"
 #include "resource_compat.h"
 #include "resource_prelude.h"
 #include "resource_time.h"
@@ -698,6 +699,10 @@ private:
         m->Guard("table", "remove", SafeListCall);
         m->Guard("table", "move", SafeMove);
         m->Guard("table", "sort", SafeSort);
+        lua_getglobal(s, "table");
+        lua_pushcfunction(s, tables::Clone); lua_setfield(s, -2, "clone");
+        lua_pushcfunction(s, tables::Wipe); lua_setfield(s, -2, "wipe");
+        lua_pop(s, 1);
         m->Guard("string", "rep", SafeRep);
         m->Guard("string", "find", SafeFind);
         m->Guard(nullptr, "setmetatable", SafeSetMetatable);
@@ -720,7 +725,7 @@ private:
             { "host", LuaHost }, { "run", LuaRun }, { "spawn", LuaSpawn }, { "park", LuaPark }, { "wake", LuaWake }, { "cancel", LuaCancel },
             { "current", LuaCurrent }, { "owe", LuaOwe }, { "pack", LuaPack }, { "unpack", LuaUnpack }, { "unpackFor", LuaUnpackFor },
             { "packOne", LuaPackOne }, { "unpackOne", LuaUnpackOne }, { "jsonEncode", LuaJsonEncode }, { "jsonDecode", LuaJsonDecode },
-            { "now", LuaNow }, { "hash", LuaHash }, { "memory", LuaMemory }, { "traceback", LuaTraceback }, { "trace", LuaTrace },
+            { "now", LuaNow }, { "hash", LuaHash }, { "memory", LuaMemory }, { "traceback", LuaTraceback }, { "trace", LuaTrace }, { "info", tables::Info },
             { "functionOf", LuaFunctionOf }, { nullptr, nullptr } };
         luaL_newlib(s, core);
         lua_pushvalue(s, load); lua_setfield(s, -2, "load");

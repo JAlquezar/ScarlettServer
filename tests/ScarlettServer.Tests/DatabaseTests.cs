@@ -158,6 +158,34 @@ public sealed class DatabaseTests : IDisposable
         }
     }
 
+    /// <summary>ESX looks at each table, column and index before it touches them, and stops if it does not find what it expects.</summary>
+    [Fact]
+    public void TheDatabase_TellsHowItIsMade()
+    {
+        foreach (ISqlSession s in Engines())
+        {
+            s.Run("""
+                CREATE TABLE cars (id INT NOT NULL AUTO_INCREMENT, owner VARCHAR(60) NOT NULL, plate VARCHAR(12) NOT NULL, data JSON NULL, job VARCHAR(20) DEFAULT NULL,
+                    PRIMARY KEY (id), UNIQUE KEY uq_plate (plate), KEY by_owner (owner, job)) ENGINE=InnoDB;
+                CREATE TABLE grades (job VARCHAR(20) NOT NULL, grade INT NOT NULL, PRIMARY KEY (job, grade));
+                """, SqlParameters.None, several: true);
+            foreach ((string sql, string expected) in new[]
+            {
+                ("SELECT ENGINE, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cars'", "InnoDB,BASE TABLE"),
+                ("SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cars' AND COLUMN_NAME = 'owner'", "varchar,60,NO,varchar(60)"),
+                ("SELECT COLUMN_NAME, COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_NAME = 'cars' ORDER BY ORDINAL_POSITION", "id,PRI / owner,MUL / plate,UNI / data, / job,"),
+                ("SELECT EXTRA FROM information_schema.COLUMNS WHERE TABLE_NAME = 'cars' AND COLUMN_NAME = 'id'", "auto_increment"),
+                ("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE DATA_TYPE = 'varchar' AND COLUMN_NAME IN ('owner', 'identifier') AND TABLE_NAME IN (SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_TYPE = 'BASE TABLE')", "cars,owner"),
+                ("SELECT INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cars' ORDER BY INDEX_NAME, SEQ_IN_INDEX", "PRIMARY,0,1,id / by_owner,1,1,owner / by_owner,1,2,job / plate,0,1,plate"),
+                ("SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_NAME = 'grades' AND INDEX_NAME = 'PRIMARY' ORDER BY SEQ_IN_INDEX", "job / grade"),
+                ("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_NAME = 'cars' AND COLUMN_NAME = 'job' AND SEQ_IN_INDEX = 1 AND SUB_PART IS NULL", "0"),
+            })
+                Assert.True(expected == Show(s.Run(sql, SqlParameters.None)), $"{s.About}\n{sql}\nexpected {expected}\ngot      {Show(s.Run(sql, SqlParameters.None))}");
+            s.Run("ALTER TABLE cars ADD UNIQUE KEY `uq_cars_job_2` (`job`)", SqlParameters.None);
+            Assert.Equal("1", Show(s.Run("SELECT COUNT(*) FROM (SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_NAME = 'cars' AND NON_UNIQUE = 0 GROUP BY INDEX_NAME HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'job' AND SUM(SUB_PART IS NOT NULL) = 0) AS k", SqlParameters.None)));
+        }
+    }
+
     [Fact]
     public void FilesOfPhpMyAdmin_AndChangesOfTables()
     {

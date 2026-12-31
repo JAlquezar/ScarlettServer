@@ -92,6 +92,42 @@ public sealed class ResourceVmTests
         }
     }
 
+    /// <summary>Tables that the resources of FiveM share: with classes that are their own index, and with the functions of its Lua.</summary>
+    [Fact]
+    public void TablesOfFiveM_TravelAndHaveTheirFunctions()
+    {
+        using var bench = new Bench();
+        bench.Add("es_extended", """
+            local Class = {} ; Class.__index = Class
+            function Class:new() return setmetatable({}, self) end
+            Shared = { Class = Class, Money = 5, Deep = { Up = {} }, Same = {} }
+            Shared.Deep.Up.Shared = Shared
+            Shared.Twice = { Shared.Same, Shared.Same }
+            exports('get', function() return Shared end)
+            """);
+        bench.Add("shop", """
+            CreateThread(function()
+                local got = exports.es_extended:get()
+                print(got.Money, type(got.Class.new), got.Class.__index, got.Deep.Up.Shared, #got.Twice, type(got.Twice[2]))
+            end)
+            local a = { 1, 2, x = { 3 } }
+            local b = table.clone(a)
+            b[1] = 9
+            print(a[1], b[1], b[2], b.x == a.x, table.wipe(b) == b, next(b), #a)
+            local function here(one, two) return debug.getinfo(1, 'S').source, debug.getinfo(2, 'l').currentline > 0, debug.getinfo(99) end
+            print(here())
+            print(debug.getinfo(here, 'u').nparams, debug.getinfo(here, 'S').what, debug.getinfo(1, 'f').func, pcall(debug.getinfo, 1, 'z'))
+            print(debug.getlocal, debug.sethook, debug.getupvalue, debug.getregistry, pcall(table.clone, 5))
+            """);
+        bench.Step(10);
+        Assert.Equal([
+            "1\t9\t2\ttrue\ttrue\tnil\t2",
+            "@test.lua\ttrue\tnil",
+            "2\tLua\tnil\tfalse\tbad argument #2 to '?' (invalid option)",
+            "nil\tnil\tnil\tnil\tfalse\tbad argument #1 to 'table.clone' (table expected, got number)",
+            "5\tfunction\tnil\tnil\t2\ttable"], bench.Log);
+    }
+
     [Fact]
     public void Script_HasTheUsualTools_AndNothingThatTouchesTheComputer()
     {
@@ -169,7 +205,7 @@ public sealed class ResourceVmTests
     [InlineData("local function f(n) return n == 0 and 0 or 1 + f(n - 1) end f(1e8)")]
     [InlineData("table.create(1 << 30)")]
     [InlineData("local t = {} t[1] = t json.encode(t)")]
-    [InlineData("local t = {} t[1] = t TriggerEvent('x', t)")]
+    [InlineData("local t = {} for i = 1, 99 do t = { t } end TriggerEvent('x', t)")]
     public void Memory_HasALimit_AndTheMachineSurvives(string code)
     {
         using var b = new Bench();

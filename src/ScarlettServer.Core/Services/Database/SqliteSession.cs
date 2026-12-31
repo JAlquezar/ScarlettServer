@@ -30,9 +30,7 @@ public sealed class SqliteSession : ISqlSession
         }
         _ = SqliteNative.sqlite3_busy_timeout(_db, 5000);
         SqliteFunctions.Register(_db);
-        foreach (string s in (string[])["PRAGMA journal_mode = WAL", "PRAGMA synchronous = NORMAL", "PRAGMA foreign_keys = ON",
-            "CREATE TEMP VIEW scarlett_schema_tables AS SELECT 'scarlett' AS TABLE_SCHEMA, name AS TABLE_NAME, 'BASE TABLE' AS TABLE_TYPE FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'",
-            "CREATE TEMP VIEW scarlett_schema_columns AS SELECT 'scarlett' AS TABLE_SCHEMA, m.name AS TABLE_NAME, c.name AS COLUMN_NAME, c.type AS DATA_TYPE, c.type AS COLUMN_TYPE, c.dflt_value AS COLUMN_DEFAULT, c.cid + 1 AS ORDINAL_POSITION FROM main.sqlite_master m JOIN pragma_table_info(m.name) c WHERE m.type = 'table'"])
+        foreach (string s in (string[])["PRAGMA journal_mode = WAL", "PRAGMA synchronous = NORMAL", "PRAGMA foreign_keys = ON", .. SqliteSchema.Views])
             One(s, []);
         // No other files, and no code from outside: the rest is a matter of the owner, as with MySQL.
         _ = SqliteApi.sqlite3_limit(_db, LimitAttached, 0);

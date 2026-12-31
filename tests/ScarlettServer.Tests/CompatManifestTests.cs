@@ -1,5 +1,6 @@
 using System.IO;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Import;
 using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Resources;
 using ScarlettServer.Services.Scripting;
@@ -135,6 +136,30 @@ public sealed class CompatManifestTests : IDisposable
         Assert.Contains(ResourceConflictDetector.ValidateDirectory(_dir).Issues, i => i.Code == "duplicate_id" && i.ResourceId == "chat");
         Assert.Equal("[base]/[voice]/pma", ResourceFolders.FolderOf("[base]\\[voice]\\pma\\client\\a.lua"));
         Assert.Equal("", ResourceFolders.FolderOf("[base]"));
+    }
+
+    /// <summary>What there is when somebody unzips a set of resources here: esx_core-main/[core]/es_extended.</summary>
+    [Fact]
+    public void AFolderWithoutManifest_ThatHasResourcesInside_IsAGroupToo()
+    {
+        Folder("esx_core-main/[core]/es_extended", ("fxmanifest.lua", "version '1'"));
+        Folder("esx_core-main/[SQL]", ("legacy.sql", "-- tables"));
+        Folder("pack/inner/tool", ("fxmanifest.lua", "version '1'"));
+        Folder("whole", ("fxmanifest.lua", "version '1'"));
+        Folder("whole/example", ("fxmanifest.lua", "version '1'"));  // what a resource has inside is its own
+        Folder("notes", ("readme.md", "nothing here"));
+        var packs = new ResourcePackService(_dir);
+        packs.ScanAndReload();
+        Assert.Equal(["esx_core-main/[core]/es_extended", "pack/inner/tool", "whole"], packs.GetAll().Select(r => r.FolderName).Where(f => !f.StartsWith("scarlett", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.Equal(["es_extended"], packs.Named("[core]"));
+        Assert.Equal("esx_core-main/[core]/es_extended", ResourceFolders.FolderOf("esx_core-main\\[core]\\es_extended\\client\\a.lua", _dir));
+        Assert.Equal("pack/inner/tool", ResourceFolders.FolderOf("pack/inner/tool/a.lua", _dir));
+        Assert.Equal("whole", ResourceFolders.FolderOf("whole/example/a.lua", _dir));
+        Assert.Equal("notes", ResourceFolders.FolderOf("notes/readme.md", _dir));
+
+        ImportAnalysis a = ServerImport.Analyze(_dir);
+        Assert.Equal(["es_extended", "tool", "whole"], a.Resources.Select(r => r.Id).Order(StringComparer.Ordinal));
+        Assert.Contains(a.Server, n => n.Key == "str.import.noManifest" && n.Args[0].Contains("notes", StringComparison.Ordinal));
     }
 
     [Theory]

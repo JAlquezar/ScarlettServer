@@ -41,7 +41,7 @@ GetHashKey = core.hash
 joaat = core.hash
 GetCurrentResourceName = function() return core.name end
 
-debug = { traceback = core.traceback }
+debug = { traceback = core.traceback, getinfo = core.info }
 msgpack = { pack = core.packOne, unpack = core.unpackOne }
 json = { encode = core.jsonEncode, decode = core.jsonDecode }
 

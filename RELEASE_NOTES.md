@@ -1,53 +1,55 @@
-# Scarlett Server v2.21.0
+# Scarlett Server v2.22.0
 
-Un servidor más seguro y más fácil de llevar: los archivos no se pierden, los avisos dicen qué está mal y el clima y el reloj hacen lo que pides. Úsalo con Scarlett Launcher v2.16.0.
+Cada jugador se ve como se mueve de verdad, el servidor abre sus puertos solo y los coches se quedan donde los dejas. Cambia el protocolo de red: úsalo con Scarlett Launcher v2.17.0, que se actualiza a la vez.
 
 ## Nuevo
 
-- **Bans con tiempo:** `/ban <jugador> 2h motivo`, también desde el juego. `/bans` los lista con su número y `/unban` los quita.
-- **Copias de seguridad en uso:** la copia incluye las bases de datos enteras aunque el servidor esté abierto, y se puede restaurar sin cerrarlo.
-- **`/db import` entra entero o no entra.** Si algo está mal en el archivo, dice qué y en qué línea.
-- **`--check-config`** mira los ajustes sin arrancar. Un ajuste con una letra mal ya no se calla: el servidor lo dice al empezar.
-- **`/test_ace <jugador> <permiso>`** dice si alguien puede hacer algo y qué regla lo decide.
-- **`/web allow <sitio>`**: eliges a qué equipos de tu propia red pueden preguntar los recursos.
-- **Guía con todas las órdenes y ajustes**, en `docs/SERVIDOR.md`.
-- **Aviso de cierres:** si a un jugador se le cierra el juego, la consola dice dónde cuando vuelve a entrar.
-- **Los recursos leen la hora y la fecha del juego** también en el servidor.
+- **La postura real de cada jugador** llega a quien está cerca: saltos, puñetazos, caídas y gestos, tal como los hace.
+- **Abre los puertos solo.** El servidor se lo pide al router y dice en palabras normales si se puede entrar desde Internet. `/ports` lo muestra.
+- **Los coches se quedan donde los dejó su jugador**, un día entero, también si reinicias el servidor. Con sus daños, su combustible y su matrícula.
+- **Voz:** susurrar, hablar o gritar con F9, radio con canales (`/radio 25`), volumen de cada persona (`/volume ana 50`) y llamadas dentro del móvil. La policía y las ambulancias tienen su propio canal.
+- **El mapa tiene nombres, iconos, colores y rutas.** Los sitios que pones con `/place`, tu coche, las carreras, tu grupo y los avisos de la policía.
+- **Los recursos pueden avisar con el aspecto del juego** (`ScarlettGameNotice`) y poner puntos de carrera con luz (`CreateCheckpoint`).
+- **Combustible, matrícula y cierre con llave** para los recursos, y coches aparcados que solo existen si hay alguien cerca.
+- **Motivo claro** cuando alguien no puede entrar o sale: `/kick <jugador> <motivo>` lo enseña en su launcher.
 
 ## Cambia
 
-- **Un día dura dos horas** en los servidores nuevos. El tuyo se queda como estaba.
-- **El clima tiene diez nombres que el juego conoce** y acepta los de GTA V, como `extrasunny`.
-- Los recursos ya no llegan a los equipos de tu red si no lo permites. Si uno lo necesita, la consola dice qué escribir.
-- Las versiones se podrán firmar. De momento no cambia nada.
-
-## Arreglado
-
-- El reloj iba más lento de lo que decía el ajuste.
-- Si un archivo de listas se dañaba (bans, permisos), se sobrescribía vacío. Ahora se guarda con `.bad` y se avisa.
-- El umbral del anticheat que no hacía nada ya no está.
+- **Los movimientos ocupan un tercio** y se adaptan a la línea de cada jugador.
+- **Las descargas siguen donde se cortaron** y dejan sitio a quien está jugando. `/downloads` elige la velocidad.
+- **Tu servidor tiene una clave propia**, `data/server_identity.key`. Es como lo reconocen los launchers: si cambias de PC, llévate la carpeta `data`.
+- Los recursos oficiales se actualizan solos al iniciar.
 
 ## Si algo falla
 
 | Para | Haz, en la consola del servidor |
 |---|---|
-| Que un recurso pregunte a un equipo de tu red | `/web allow nas.lan:8080` |
-| Cambiar lo que dura un día | El ajuste `TimeScale`: con 12 dura dos horas, con 30 dura 48 minutos |
-| Recuperar una lista dañada | Mira el archivo `.bad` que está a su lado |
+| Que los personajes se muevan como antes | `/fullsync posture off` |
+| Que no se mueva la boca de quien habla | `/fullsync faces off` |
+| Que la gente suba a los coches como antes | `/fullsync boarding off` |
+| Que los choques entre jugadores vayan como antes | `/fullsync contact off` |
+| Que volante, ventanillas y sirenas vayan como antes | `/fullsync cabin off` |
+| Que combustible, matrículas o llaves no hagan nada | `/fullsync fuel off` y `/fullsync papers off` |
+| Que aviones y barcos vayan como antes | `/fullsync craft off` |
+| Que las marcas del suelo se dibujen como antes | `setr scarlett_markers drawn` |
+| Que los coches desaparezcan al irse la gente | `/keepcars off` |
+| Que los movimientos se envíen como antes | `/netsave off` |
+| Que no toque tu router | `/ports off` |
+| Que las descargas no tengan límite | `/downloads off` |
 
 ## English
 
-- Bans can have a time, like `/ban <player> 2h`, also from inside of the game.
-- Backups hold the whole databases while the server is open, and `/db import` takes all of a file or nothing of it.
-- The server says which settings are wrong when it starts, and `--check-config` checks them without starting.
-- The weather uses names that GTA VI knows, and the ones of GTA V are good too. A day takes two hours on new servers.
-- If the game of a player closes by itself, the console says where once they come back.
-- None of this has been played in GTA VI yet.
+- You see how each player really moves: jumps, punches, falls and gestures.
+- The server opens its ports on the router by itself and says whether people can join from the Internet.
+- Cars stay where their player left them for a day, even if the server restarts, with their damage, fuel and plate.
+- Voice has whisper and shout, radio channels, a volume for each person and calls inside the phone.
+- The map shows names, icons, colours and routes for places, your car, races and your group.
+- None of this has been played in GTA VI yet. Use it with Scarlett Launcher v2.17.0.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | Sí, 1040 de 1040, y las comprobaciones en un juego simulado |
+| Tests automáticos | Sí, 1209 de 1209, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

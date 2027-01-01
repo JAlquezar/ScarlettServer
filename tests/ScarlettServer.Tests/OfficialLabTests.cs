@@ -74,7 +74,8 @@ public sealed class OfficialLabTests
         a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("screen").Text("phone_failed").Text("the game does not give a texture"));
         await Say(a, "lab no", "picture");
         a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("picture").Text("phone_info").Text(state));
-        await s.Ask(a, "lab yes", "saved");  // the ones that follow need other resources
+        await Say(a, "lab yes", "ground");
+        await s.Ask(a, "lab stop", "saved");
         string text = File.ReadAllText(Assert.Single(Reports(s)));
         foreach (string line in new[] { "| phone | Yes |  | phone: state 9 |", "| screen | No |  | the phone failed: the game does not give a texture |", $"| picture | Yes |  | phone: {state} |" })
             Assert.Contains(line, text);

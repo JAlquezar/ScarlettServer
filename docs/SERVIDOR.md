@@ -304,6 +304,8 @@ Cada jugador habla con V y usa la radio con B, las teclas de su launcher. Con el
 - `/volume ana 50` baja a una persona, solo para quien lo escribe. Se recuerda.
 - `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. Estas dos funcionan en cualquier servidor.
 
+Cada jugador decide también cómo ve los nombres sobre las cabezas: `/names off`, `/names 40` (metros) o `/names walls off`, que vuelve a enseñarlos a través de las paredes. Se guarda de un día para otro.
+
 Un recurso pone a alguien en un canal con `SetPlayerRadio(jugador, canal[, { otros que oye }])`, también del 900 en adelante, donde nadie entra con `/radio`. `scarlett-roleplay` lo hace con la policía y las ambulancias mientras están de servicio. `SetPlayerCall(jugador, número)` une a los que tengan el mismo número, y 0 cuelga: así llaman los contactos del móvil. `GetPlayerRadio` y `GetPlayerCall` dicen cómo está cada uno.
 
 Con mucha gente junta, cada uno oye las ocho voces más cercanas; la radio y las llamadas van antes. Si instalas `pma-voice` u otro recurso de voz, el nuestro se aparta.

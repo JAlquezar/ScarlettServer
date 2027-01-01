@@ -304,6 +304,8 @@ Each player speaks with V and uses the radio with B, the keys of their launcher.
 - `/volume ana 50` turns one person down, only for who writes it. It is remembered.
 - `/mic` chooses the microphone and `/clean off` stops taking its noise away. These two work in any server.
 
+Each player also decides how the names over the heads are: `/names off`, `/names 40` (metres) or `/names walls off`, which shows them through walls again. It stays from one day to the next.
+
 A resource puts somebody in a channel with `SetPlayerRadio(player, channel[, { others that they hear }])`, also from 900 on, where nobody gets in with `/radio`. `scarlett-roleplay` does it with the police and the ambulances while they work. `SetPlayerCall(player, number)` joins the ones with the same number, and 0 hangs up: that is how the contacts of the phone call. `GetPlayerRadio` and `GetPlayerCall` say how each one is.
 
 In a crowd each one hears the eight nearest voices; the radio and the calls go first. If you install `pma-voice` or another resource of voice, ours steps aside.

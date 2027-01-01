@@ -116,6 +116,7 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 | The circles and the points of the map | `setr scarlett_places off` |
 | The game using the money of the server | `setr scarlett_game_money off` |
 | The money on the screen | `setr scarlett_money_hud off`. With `moves` it is seen only when it changes, and with `left`, at the left |
+| How high it is | `setr scarlett_money_top 17`, in hundredths of the height of the screen. As it comes, it is under the weapon and the ammunition of the game |
 | Coming in without pressing anything in the title of the game | `set scarlett_autostart off` |
 
 The shop of F11, that had a money apart, is no longer there: people buy in the ones of the map. If you install ESX or QBCore, that base has the jobs, and the ones of Scarlett step aside by themselves.
@@ -203,7 +204,7 @@ A resource that lets you go in the air on purpose, as a parachute jump, needs `s
 ### The phone
 
 - The bank, the contacts and the messages of Scarlett use the character and the money of ESX or QBCore.
-- QBCore brings its own phone, that also opens with M. Then the one of Scarlett opens with F6 or with `/apps`.
+- QBCore brings its own phone, that also opens with `/phone`. Then the one of Scarlett opens with F6 or with `/apps`.
 - The garage and the races of Scarlett use the money of ESX or QBCore too.
 
 ### Changing something, stopping it or taking it away

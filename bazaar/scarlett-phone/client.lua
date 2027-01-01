@@ -381,7 +381,7 @@ AddEventHandler('onClientResourceStop', function(name)
     dropShortcuts(name)
 end)
 
--- Two phones with the same key and the same order would open at once. These are the ones that open with /phone and M.
+-- Two phones with the same order would open at once. These are the ones that open with /phone.
 local other
 for _, name in ipairs({ 'vimp-phone', 'qb-phone', 'npwd', 'lb-phone', 'qs-smartphone', 'gksphone' }) do
     if GetResourceState(name) ~= 'missing' then other = name break end
@@ -389,15 +389,20 @@ end
 local command = other and 'apps' or 'phone'
 if other then TriggerEvent('chat:addMessage', { args = { words.twice:format(other, command) } }) end
 local told = false
+-- Whether the phone that is drawn on the screen is for something: the one of the game cannot have our icons, or the owner wants the two.
+local function needed() return game.icons == false or game.both == true or not ScarlettPhoneAdd or not ScarlettPhoneState() end
 RegisterCommand(command, function()
     if shown then return close() end
-    if game.icons == false or game.both or not ScarlettPhoneAdd or not ScarlettPhoneState() then return open() end
+    if needed() then return open() end
     if told then return end  -- the key may be of another resource too: once is enough
     told = true
     TriggerEvent('chat:addMessage', { args = { words.there } })
 end, false)
 TriggerEvent('chat:addSuggestion', '/' .. command, words.key)
-RegisterKeyMapping(command, words.key, 'keyboard', other and 'F6' or Config.key)
+-- M was its key until 1.11, and the config.lua of many servers still says it. In this game it is the one of the map, that pauses it.
+local key = type(Config.key) == 'string' and Config.key or 'auto'
+if key:lower() == 'auto' or key:upper() == 'M' then key = needed() and 'F6' or '' end
+RegisterKeyMapping(command, words.key, 'keyboard', other and 'F6' or key)
 
 shortcuts()
 TriggerEvent('scarlett-phone:ready')

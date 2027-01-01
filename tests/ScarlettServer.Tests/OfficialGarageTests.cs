@@ -78,6 +78,43 @@ public sealed class OfficialGarageTests
         Assert.Empty(s.Complaints);
     }
 
+    /// <summary>The car of somebody is on their map from the moment that it is out, and only on theirs.</summary>
+    [Fact]
+    public async Task TheCar_IsOnTheMapOfItsOwner_UntilItIsStored()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea", 5);
+        await s.Ask(a, "garage buy bmx", "bought");
+        int before = a.Got.Count;
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.StartsWith("[Tuff BMX,", await s.Event(a, "where", before));
+        before = a.Got.Count;
+        await a.Quiet(2500);
+        Assert.DoesNotContain(a.Got.Skip(before), m => m.Name == "scarlett-garage:where");  // it did not move: nothing to say
+        await s.Ask(a, "garage find", "found");
+        await s.Event(a, "way", before);
+
+        // Its owner gets in, and out again.
+        uint car = Assert.Single(Cars(s)), sequence = 5000;
+        before = a.Got.Count;
+        a.Extra = () => [(UdpTestServer.Movement("a", ++sequence, 300, 0, car: car), false)];
+        Assert.Equal("[]", await s.Event(a, "where", before));
+        before = a.Got.Count;
+        a.Extra = () => [(UdpTestServer.Movement("a", ++sequence, 300, 0), false)];
+        Assert.StartsWith("[Tuff BMX,", await s.Event(a, "where", before));
+        before = a.Got.Count;
+        a.Extra = null;
+        Assert.True(s.Server.Relay.DeleteScriptEntity(car));
+        Assert.Equal("[]", await s.Event(a, "where", before));
+        Assert.DoesNotContain(b.Got, m => m.Name == "scarlett-garage:where");
+
+        await s.Ask(a, "garage out 1", "is_out");
+        before = a.Got.Count;
+        await s.Ask(a, "garage sell 1", "sell_in");
+        Assert.DoesNotContain(a.Got.Skip(before), m => m.Name == "scarlett-garage:where");
+        Assert.Empty(s.Complaints);
+    }
+
     /// <summary>What was put on a car in a workshop used to be lost: it came out of the garage as it was bought.</summary>
     [Fact]
     public async Task WhatWasPutOnTheCar_IsKept_HoweverItGoesBackToTheGarage()

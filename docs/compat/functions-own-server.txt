@@ -22,6 +22,7 @@ ScarlettGetPlaced
 ScarlettGetPlayerCarrier
 ScarlettGetSounds
 ScarlettGetStreetCars
+ScarlettGetVehicleLook
 ScarlettGetWeather
 ScarlettGiveVehicleKey
 ScarlettHasVehicleKey
@@ -48,6 +49,7 @@ ScarlettSetPlayerSafe
 ScarlettSetPopulation
 ScarlettSetShopPrice
 ScarlettSetTime
+ScarlettSetVehicleLook
 ScarlettSetWeather
 ScarlettSetWorldSystem
 ScarlettStartFire

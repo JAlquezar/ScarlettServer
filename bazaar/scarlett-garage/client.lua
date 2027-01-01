@@ -15,27 +15,34 @@ RegisterNetEvent('scarlett-garage:tell', function(key, ...)
     if not PageTells(key, words) then TriggerEvent('chat:addMessage', { args = { text('title'), words } }) end
 end)
 
--- On the map with its name, and the way there if it is somewhere to go.
-local function onMap(at, name, sprite, colour, go)
-    local mark = AddBlipForCoord(at.x, at.y, at.z)
-    if sprite then SetBlipSprite(mark, sprite) end
-    SetBlipColour(mark, colour)
+local function unmark()
+    if not mark then return end
+    SetBlipRoute(mark, false)
+    RemoveBlip(mark)
+    mark = nil
+end
+
+-- The car that the player has outside is on the map with its name, all the time. The server says where it is, because it knows it also when the
+-- car is too far away to be seen here. Without a name there is nothing to mark: it is in the garage, or the player is in it.
+RegisterNetEvent('scarlett-garage:where', function(name, x, y, z)
+    if not name then return unmark() end
+    if mark then return SetBlipCoords(mark, x, y, z) end
+    mark = AddBlipForCoord(x, y, z)
+    SetBlipSprite(mark, 225)
+    SetBlipColour(mark, 3)
     BeginTextCommandSetBlipName('STRING')
     AddTextComponentSubstringPlayerName(name)
     EndTextCommandSetBlipName(mark)
-    if go then SetBlipRoute(mark, true) end
-    return mark
-end
+end)
 
-local function unmark()
-    if mark then RemoveBlip(mark) mark = nil end
-end
-
-RegisterNetEvent('scarlett-garage:mark', function(x, y, z)
-    unmark()
-    local mine = onMap(vector3(x, y, z), text('title'), 225, 3, true)
-    mark = mine
-    SetTimeout(60000, function() if mark == mine then unmark() end end)
+-- The way to it, for a minute.
+local asked = 0
+RegisterNetEvent('scarlett-garage:way', function()
+    if not mark then return end
+    asked = asked + 1
+    local this = asked
+    SetBlipRoute(mark, true)
+    SetTimeout(60000, function() if mark and asked == this then SetBlipRoute(mark, false) end end)
 end)
 
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then unmark() end end)

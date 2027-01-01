@@ -116,6 +116,7 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 | Los círculos y los puntos del mapa | `setr scarlett_places off` |
 | Que el juego use el dinero del servidor | `setr scarlett_game_money off` |
 | El dinero en pantalla | `setr scarlett_money_hud off`. Con `moves` sale solo cuando cambia, y con `left`, a la izquierda |
+| A qué altura sale | `setr scarlett_money_top 17`, en centésimas del alto de la pantalla. De fábrica va debajo del arma y la munición del juego |
 | Entrar sin pulsar nada en el título del juego | `set scarlett_autostart off` |
 
 La tienda de F11, que llevaba un dinero aparte, ya no sale: se compra en las del mapa. Si instalas ESX o QBCore, los trabajos los lleva esa base, y los de Scarlett se apartan solos.

@@ -88,6 +88,18 @@ test('The plate, the fuel and the lock', function(player)
     DeleteEntity(car)
 end)
 
+-- ES: La pintura y las piezas de un coche, guardadas y puestas en otro
+test('The paint and the parts of a car, kept and put on another one', function()
+    local car, other = CreateVehicle(CAR, 10.0, 20.0, 5.0, 90.0, true, true), CreateVehicle(CAR, 16.0, 20.0, 5.0, 90.0, true, true)
+    equal(ScarlettGetVehicleLook(car), nil)  -- as the game makes it. What its driver changes in a workshop is here a moment later
+    equal(ScarlettSetVehicleLook(car, 'AQAAAAIAAAA='), true)
+    local kept = ScarlettGetVehicleLook(car)  -- a text, for a SetResourceKvp or a database
+    equal(ScarlettSetVehicleLook(other, kept), true)
+    equal(ScarlettGetVehicleLook(other), kept)
+    DeleteEntity(car)
+    DeleteEntity(other)
+end)
+
 -- ES: Un coche aparcado que espera a que alguien lo coja, y luego hay otro
 test('A parked car that waits for somebody to take it, and then there is another', function()
     local spot = ScarlettParkVehicle(CAR, 40.0, 20.0, 5.0, 90.0, { plate = 'RENT 1', fuel = 80, refill = 600 })

@@ -2,9 +2,11 @@
 Config = {
     -- 'auto' is the language of each player. Or 'en', 'es' or 'pt', for everybody.
     language = 'auto',
-    -- The icons are in the phone of the game. This key opens the other one, that is drawn on the screen, when the phone of the game
-    -- cannot have them (an old launcher), or always with 'both'. Each player can choose another key with /bind phone KEY.
-    key = 'M',
+    -- The icons are in the phone of the game, and it is taken out as always: with 'auto' there is no other key. There is another phone, that is
+    -- drawn on the screen, for when the one of the game cannot have them (an old launcher), or always with 'both'. Then 'auto' is F6.
+    -- Any other key is the one that it says. M is not one: it is the map of the game, and that pauses it. /phone opens it too, and each player
+    -- can choose with /bind phone KEY.
+    key = 'auto',
     -- Where it is and how tall, in hundredths of the height of the screen.
     right = 4, bottom = 4, height = 76,
     -- The phone of the game. The icons of the resources are in it, with its own. It usually has room for two more: if there are others,

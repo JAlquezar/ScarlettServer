@@ -1,5 +1,6 @@
 -- Scarlett Garage (Apache-2.0). The server decides everything: what somebody has, what they pay and which car is theirs.
 local outside = {}  -- player -> { car = entity, number = place in the garage, name, locked }
+local marked = {}   -- player -> where the map of that player says that it is
 local lately = {}   -- player -> when they asked for something, so that nobody does it a hundred times a second
 
 local function tell(player, key, ...) TriggerClientEvent('scarlett-garage:tell', player, key, ...) end
@@ -40,6 +41,17 @@ local function keep(player)
     save(player, cars)
 end
 
+-- Its mark on the map of its owner. Not while they are in it: their own is there.
+local function show(player)
+    local mine, at = outside[player], nil
+    if mine and DoesEntityExist(mine.car) and GetVehiclePedIsIn(GetPlayerPed(player), false) ~= mine.car then at = GetEntityCoords(mine.car) end
+    local was = marked[player]
+    if at == was or (at and was and #(at - was) < 3.0) then return end
+    marked[player] = at
+    if at then TriggerClientEvent('scarlett-garage:where', player, mine.name, at.x, at.y, at.z)
+    else TriggerClientEvent('scarlett-garage:where', player) end
+end
+
 -- The car that a player has outside. One that the game lost, or that was wrecked, is back in the garage.
 local function current(player)
     local mine = outside[player]
@@ -48,6 +60,7 @@ local function current(player)
     keep(player)
     if DoesEntityExist(mine.car) then DeleteEntity(mine.car) end
     outside[player] = nil
+    show(player)
     tell(player, 'wrecked', mine.name)
 end
 
@@ -138,6 +151,7 @@ function orders.out(player, which)
     ScarlettGiveVehicleKey(made, player)
     outside[player] = { car = made, number = number, name = car.name, locked = false, look = car.look }
     Entity(made).state:set('garage', { owner = tonumber(player), locked = false }, true)
+    show(player)
     tell(player, 'is_out', car.name, car.plate)
 end
 
@@ -147,6 +161,7 @@ function orders.store(player)
     if distance(player, mine.car) > Config.reach then return tell(player, 'far') end
     if somebodyInside(mine.car) then return tell(player, 'in_use') end
     takeBack(player)
+    show(player)
     tell(player, 'stored', mine.name)
 end
 
@@ -163,8 +178,8 @@ end
 function orders.find(player)
     local mine = current(player)
     if not mine then return tell(player, 'none_out') end
-    local at = GetEntityCoords(mine.car)
-    TriggerClientEvent('scarlett-garage:mark', player, at.x, at.y, at.z)
+    show(player)
+    TriggerClientEvent('scarlett-garage:way', player)
     tell(player, 'found', math.floor(distance(player, mine.car)))
 end
 
@@ -224,8 +239,16 @@ CreateThread(function()
     end
 end)
 
+CreateThread(function()
+    while true do
+        Wait(2000)
+        for player in pairs(outside) do show(player) end
+    end
+end)
+
 AddEventHandler('playerDropped', function()
     takeBack(source)
+    marked[source] = nil
     lately[source] = nil
 end)
 

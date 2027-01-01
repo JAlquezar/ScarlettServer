@@ -119,8 +119,8 @@ local function line(race)
     end
 end
 
-local function run(race)
-    Wait(Config.wait * 1000)
+local function run(race, wait)
+    Wait(wait * 1000)
     if races[race.id] ~= race then return end
     for player in pairs(race.racers) do
         local away = #(placeOf(player) - at(race.points[1]))
@@ -146,23 +146,44 @@ local function run(race)
     end
 end
 
+local function open(name, track, laps, by, wait)
+    laps = track.loop and Races.lapsOf(laps) or 1
+    repeat last = last % 1000 + 1 until not races[last]
+    -- After the start: the other points, and in a circuit the start again to close the lap.
+    local around = track.loop and #track.points or #track.points - 1
+    local race = { id = last, track = name, points = track.points, trail = track.trail, laps = laps, total = around * laps, racers = {}, state = READY, places = 0, came = 0,
+                   by = by, starts = GetGameTimer() + wait * 1000 }
+    races[race.id] = race
+    return race
+end
+
+local function begin(race, wait)
+    tell(-1, 'open', race.by, race.track, race.laps, wait)
+    CreateThread(function() run(race, wait) end)
+end
+
 function orders.start(player, name, laps)
     local track = Races.load(name)
     if not track then return tell(player, 'no_track', name:sub(1, 24)) end
     for _, race in ipairs(sorted(READY)) do if race.track == name then return tell(player, 'busy') end end
     if raceOf[player] then return tell(player, 'already') end
     if #sorted() >= (Config.most_races or 8) then return tell(player, 'too_many') end
-    laps = track.loop and Races.lapsOf(laps) or 1
-    repeat last = last % 1000 + 1 until not races[last]
-    -- After the start: the other points, and in a circuit the start again to close the lap.
-    local around = track.loop and #track.points or #track.points - 1
-    local race = { id = last, track = name, points = track.points, trail = track.trail, laps = laps, total = around * laps, racers = {}, state = READY, places = 0, came = 0,
-                   by = GetPlayerName(player), starts = GetGameTimer() + Config.wait * 1000 }
-    races[race.id] = race
+    local race = open(name, track, laps, GetPlayerName(player), Config.wait)
     if not join(race, player) then races[race.id] = nil return end
-    tell(-1, 'open', GetPlayerName(player), name, laps, Config.wait)
-    CreateThread(function() run(race) end)
+    begin(race, Config.wait)
 end
+
+-- For other resources: a race that nobody has to start. by: who the chat says. Where it starts, or nothing if it cannot be.
+exports('OpenRace', function(name, laps, wait, by)
+    name, wait = tostring(name or ''), math.max(5, math.min(900, math.tointeger(tonumber(wait)) or Config.wait))
+    local track = Races.load(name)
+    if not track or #sorted() >= (Config.most_races or 8) then return nil end
+    for _, race in ipairs(sorted(READY)) do if race.track == name then return nil end end
+    local race = open(name, track, laps, tostring(by or name), wait)
+    begin(race, wait)
+    return { track = name, laps = race.laps, x = race.points[1][1], y = race.points[1][2], z = race.points[1][3] }
+end)
+exports('GetTracks', function() return Races.names() end)
 
 -- With several, the one of that track, and without saying it, the one that starts nearest.
 function orders.join(player, name)
@@ -221,6 +242,7 @@ local function arrive(race, player, racer, now)
     if Races.keepTime(race, player, time) then tell(-1, 'best', racer.name, clock(time)) end
     local prize = math.tointeger(Config.prizes[racer.place]) or 0
     if prize > 0 and Money.give(player, prize, 'race: ' .. race.track) then tell(player, 'prize', prize) end
+    TriggerEvent('scarlett-races:finished', player, race.track, racer.place, time)
     for _, one in pairs(race.racers) do
         if not one.place then
             if racer.place == 1 then race.ends = now + Config.after * 1000 tellRacers(race, 'hurry', Config.after) end

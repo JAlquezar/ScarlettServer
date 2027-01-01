@@ -103,6 +103,7 @@ public sealed partial class ScriptWorld
             DropBag(PlayerBag + m.Number);
             ForgetKeysOf(m.Number);
             ForgetWorldOf(m.Number);
+            if (_safe.RemoveWhere(s => s.Id == m.Id) > 0) _s.Pvp.SetSafe(m.Id, false);
             _bags.Remove(PrivateBag + m.Number);
             _s.Limiter.RemovePlayer(playerId);
         });

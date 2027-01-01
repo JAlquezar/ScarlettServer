@@ -155,6 +155,7 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | The systems of the story | `ScarlettSetWorldSystem(player, 'ATMs', false)` | Server |
 | The doors of the buildings | `ScarlettLockDoors(player, x, y, z, metres, true)` | Server |
 | The streets of a dimension | `ScarlettSetPopulation(dimension, traffic, people, police)` | Server |
+| Nobody hurts a player, nor does that player hurt anybody | `ScarlettSetPlayerSafe(player, true)`, `ScarlettIsPlayerSafe(player)` | Server |
 | The weather of everybody | `ScarlettSetWeather('rain', seconds)`, `ScarlettGetWeather()` | Server |
 | The time of everybody | `ScarlettSetTime(hour, minute, scale)`, `GetClockHours()` | Server |
 | Map | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Player |
@@ -179,6 +180,7 @@ The server fires `scarlett:starsChanged` (player, stars, the ones before) and `s
 Each bite and each sip of the food of the game fires `scarlett:itemConsumed`: in the server with the player, `'food'`, `'drink'` or `'alcohol'`, and the number of the thing; in the game without the player. It comes from the game of that player, so use it for hunger and not to give money. `scarlett-roleplay` counts it for hunger and thirst.
 In a server no mission of the story begins. What the story leaves in the streets is turned off and on with `ScarlettSetWorldSystem`, for a player or for everybody (-1), and it comes back without the last value or when your resource stops. The names are `ATMs`, `Rentals`, `Shops`, `PlayerVehicles`, `FenceContact`, `RealEstate`, `Collectibles`, `ActivityLocations`, `Basketball`, `Stunts`, `PhotoOps`, `Enterprises`, `AmbientMisc` and `EntityInteractions`: they are the ones that the game uses, and what each one takes away has not been looked at one by one yet.
 `ScarlettSetPopulation` says how much traffic and how many people there are in a dimension, from 0 to 1.5, and whether there is police. With `nil` it is what the server says, and with the three in `nil`, or when your resource stops, it is as before. For an interior or a race, send the player to a dimension of its own with `SetPlayerRoutingBucket(player, 5)` and leave it empty with `ScarlettSetPopulation(5, 0, 0, false)`: the street of the rest stays as full as it was. Without police there are no stars either. `SetRoutingBucketPopulationEnabled(5, false)`, of FiveM, takes away the traffic and the people.
+`ScarlettSetPlayerSafe` protects a player from the other players until you say `false`, they go or your resource stops. Whoever has just hurt somebody is not protected until a minute goes by. It does not protect from the police, from the people of the street or from a fall.
 `ScarlettSetWeather` changes the weather for everybody, little by little in the seconds that you say (10 if you say nothing, 0 at once). With `'cycle'` it changes by itself, and without a name, or when your resource stops, the one of the owner comes back. `ScarlettGetWeather` gives two values: the weather that there is or that is coming, and whether it changes by itself. Each change is told to the server with `scarlett:weatherChanged` (now, before). The scale of `ScarlettSetTime` is how many minutes of the game there are in a real one, from 0 to 60. For only one player, use the functions of FiveM in the scripts of the player: while one of them says the weather (`SetWeatherTypeNowPersist`) or the time (`NetworkOverrideClockTime`), what the server says waits.
 `ScarlettLockDoors` shuts the doors of the buildings around a place and locks them, for everybody (-1) or for a player. What you say of a player counts more: lock a police station for everybody, and unlock it for each officer with `false`. Without the last value, or when your resource stops, they are as the game had them. A door that a player opens is open for the rest, and when somebody breaks one the server gets `scarlett:doorForced` with (player, x, y, z). In the scripts of the player, `ScarlettGetDoors(metres)` gives the doors around with their `id`, `x`, `y`, `z`, `distance`, `locked` and `open`. `AddDoorToSystem`, `DoorSystemSetDoorState` and the rest of the door functions of FiveM work over the door of this game that is less than 1.5 metres from the place that you give, so the places of a resource made for GTA V have to be changed.
 `DrawMarker` with a circle (type 1) or an arrow (2, 20, 21 and 22) is an object of the game, with its light and hidden by walls, if its colour is close to red, blue, green, yellow or white and it stays where it is. The others are drawn over the picture, as before. With `setr scarlett_markers drawn` in `server.cfg`, all of them are.
@@ -288,6 +290,19 @@ A resource that uses `ox_target`, `qtarget` or `qb-target` needs none of them: t
 ```
 
 `Scarlett.t('shop.title')` goes wherever a text goes, `Scarlett.t('apples', 3)` chooses between `one` and `other`, and a text may go inside another: `Scarlett.t('found', Scarlett.t('apples', 3))`.
+
+**Zones that the owner puts.** With `server_scripts { '@scarlett/zones.lua', 'server.lua' }` and `client_script '@scarlett/zones_client.lua'`, your resource has an order that puts circles on the map, and knows who is inside of each one:
+
+```lua
+-- server.lua. In the game, Scarlett.zones('park') is enough
+local parks = Scarlett.zones('park', {
+    help = Scarlett.text('The parks', 'Los parques'),
+    enter = function(player, zone) Scarlett.notify(player, zone.name) end,
+    leave = function(player, zone) end,
+})
+```
+
+The owner goes to the place and writes `/park add centre 60`; there are `/park remove centre` and `/park list` too. They are kept by themselves. `parks.of(player)` is the zone of a player, `parks.inside(zone)` who is in it, `parks.all` all of them, and `parks.save()` keeps what you have written in one. With `look = function(zone) return name, colour end` you say how it is on the map.
 
 - The menus live on the server. What comes from the game is only "option 2 of the menu that you have just shown me", so nobody can choose what is not in front of them.
 - Check again in `action` what may have changed while the menu was open. In a place of the map it is already checked that the player is still there.

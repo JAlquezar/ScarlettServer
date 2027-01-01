@@ -74,6 +74,7 @@ public sealed partial class ScriptWorld
         DoorsWithoutResource(resource);
         SkyWithout(resource);
         PopulationWithout(resource);
+        SafeWithout(resource);
     }
     private void ForgetWorldOf(int number)
     {

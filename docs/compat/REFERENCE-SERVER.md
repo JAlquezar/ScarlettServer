@@ -55,7 +55,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `EnableEnhancedHostSupport` | `EnableEnhancedHostSupport(true)` | [What does not exist here says no, so that a resource of FiveM goes on](../examples/tests/language.lua#L68). Lo que no existe aquí contesta que no, para que un recurso de FiveM siga |
 | `EndFindKvp` | `EndFindKvp(search)` | [Keep things without a database: texts, numbers, and all that begin the same](../examples/tests/saved.lua#L2). Guardar cosas sin base de datos: textos, números y todos los que empiezan igual |
 | `EnsureEntityStateBag` | `EnsureEntityStateBag(GetPlayerPed(player.number))` | [By the name of whose it is](../examples/tests/state.lua#L33). Por el nombre de quién es |
-| `EnsureResource` | `equal(EnsureResource('examples'), true)  -- starts it, or starts it again` | [Stop one and start it again](../examples/tests/resources.lua#L31). Parar uno y volver a iniciarlo |
+| `EnsureResource` | `equal(EnsureResource('examples'), true)  -- starts it, or starts it again` | [Stop one and start it again](../examples/tests/resources.lua#L39). Parar uno y volver a iniciarlo |
 | `Entity` | `Entity(car).state:set('owner', 'Ana', true)` | [What is known of a vehicle](../examples/tests/state.lua#L21). Lo que se sabe de un vehículo |
 | `ExecuteCommand` | `ExecuteCommand('count')` | [Give an order from a resource, and know which ones there are](../examples/tests/talking.lua#L76). Dar una orden desde un recurso, y saber cuáles hay |
 | `ExecutePlayerCommand` | `ExecutePlayerCommand(player.number, 'hello Eva')  -- as if they had written it` | [An order in the chat](../examples/tests/talking.lua#L67). Una orden del chat |
@@ -147,7 +147,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `GetResourceMetadata` | `equal(GetResourceMetadata('examples', 'version', 0), '1.0.0')` | [Which resources there are, and what they say of themselves](../examples/tests/resources.lua#L13). Qué recursos hay y qué dicen de sí mismos |
 | `GetResourcePath` | `equal(GetResourcePath(me):match('[^/]+$'), me)` | [The files of a resource](../examples/tests/saved.lua#L32). Los archivos de un recurso |
 | `GetResourceState` | `equal(GetResourceState('examples'), 'started')` | [Which resources there are, and what they say of themselves](../examples/tests/resources.lua#L13). Qué recursos hay y qué dicen de sí mismos |
-| `GetResourceUsage` | `local usage = GetResourceUsage('examples')` | [How much one spends](../examples/tests/resources.lua#L24). Cuánto gasta uno |
+| `GetResourceUsage` | `local usage = GetResourceUsage('examples')` | [How much one spends](../examples/tests/resources.lua#L32). Cuánto gasta uno |
 | `GetSelectedPedWeapon` | `equal(GetSelectedPedWeapon(ped), 0)` | [The character of a player](../examples/tests/entities.lua#L31). El personaje de un jugador |
 | `GetServerWorld` | `local world = GetServerWorld()` | [How much traffic and how many people there are, until the server closes](../examples/tests/world.lua#L12). Cuánto tráfico y cuánta gente hay, hasta que el servidor se cierre |
 | `GetStateBagKeys` | `equal(GetStateBagKeys(bag), { 'level' })` | [By the name of whose it is](../examples/tests/state.lua#L33). Por el nombre de quién es |
@@ -238,6 +238,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettGetPedTask` | `equal(ScarlettGetPedTask(ped), nil)` | [A character that runs to a car, drives to a place, gets out and smokes](../examples/tests/characters.lua#L8). Un personaje que corre a un coche, conduce a un sitio, se baja y se pone a fumar |
 | `ScarlettGetPlaced` | `equal(ScarlettGetPlaced(bench), vector3(10.0, 20.0, 5.0))` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettGetPlayerCarrier` | `equal(ScarlettGetPlayerCarrier(leo.number), GetPlayerPed(player.number))` | [Carry a player, and let go](../examples/tests/placed.lua#L34). Llevar a un jugador a cuestas, y soltarlo |
+| `ScarlettGetSounds` | `local sounds = ScarlettGetSounds('examples')  -- without a name, its own` | [The sounds that one brings, and how long they are](../examples/tests/resources.lua#L24). Los sonidos que trae uno y cuánto duran |
 | `ScarlettGetStreetCars` | `local near = ScarlettGetStreetCars(GetEntityCoords(GetPlayerPed(player.number)), 45.0)` | [To stop the nearest car of the street, take its driver out and let them go](../examples/tests/street.lua#L3). Parar el coche de la calle más cercano, bajar a quien lo conduce y dejar que siga |
 | `ScarlettGetWeather` | `local weather, changes = ScarlettGetWeather()` | [The time and the weather of everybody](../examples/tests/world.lua#L2). La hora y el tiempo de todos |
 | `ScarlettGiveVehicleKey` | `ScarlettGiveVehicleKey(car, player.number)` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
@@ -324,9 +325,9 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `SetVehicleFuelLevel` | `SetVehicleFuelLevel(car, 50.0)` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
 | `SetVehicleNumberPlateText` | `SetVehicleNumberPlateText(car, 'BAKERY 1')` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
 | `StartFindKvp` | `local search, names = StartFindKvp('level:'), {}` | [Keep things without a database: texts, numbers, and all that begin the same](../examples/tests/saved.lua#L2). Guardar cosas sin base de datos: textos, números y todos los que empiezan igual |
-| `StartResource` | `equal(StartResource('examples'), true)` | [Stop one and start it again](../examples/tests/resources.lua#L31). Parar uno y volver a iniciarlo |
+| `StartResource` | `equal(StartResource('examples'), true)` | [Stop one and start it again](../examples/tests/resources.lua#L39). Parar uno y volver a iniciarlo |
 | `StateBagHasKey` | `equal(StateBagHasKey(bag, 'level'), true)` | [By the name of whose it is](../examples/tests/state.lua#L33). Por el nombre de quién es |
-| `StopResource` | `equal(StopResource('examples'), true)` | [Stop one and start it again](../examples/tests/resources.lua#L31). Parar uno y volver a iniciarlo |
+| `StopResource` | `equal(StopResource('examples'), true)` | [Stop one and start it again](../examples/tests/resources.lua#L39). Parar uno y volver a iniciarlo |
 | `TakePlayerMoney` | `equal(TakePlayerMoney(player.number, 30, 'bread'), true)` | [The money, in hand and in the bank](../examples/tests/money.lua#L2). El dinero, en la mano y en el banco |
 | `TaskCombatPed` | `TaskCombatPed(ped, who, 0, 16)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
 | `TaskCower` | `TaskCower(ped, -1)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |

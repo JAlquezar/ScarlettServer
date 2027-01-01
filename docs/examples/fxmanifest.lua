@@ -12,4 +12,5 @@ dependency 'scarlett'
 shared_script '@scarlett/lib.lua'
 server_scripts { '@scarlett/zones.lua', 'server.lua' }
 client_script '@scarlett/zones_client.lua'
+scarlett_sounds 'bell.wav'
 scarlett_test 'tests/*.lua'

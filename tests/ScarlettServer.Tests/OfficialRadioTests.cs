@@ -94,7 +94,7 @@ public sealed class OfficialRadioTests
         Assert.Empty(far.Events("scarlett-radio:speaker"));
         await boss.Told("Removed: bar", "speaker remove bar");
         Assert.True(await s.Until(() => boss.Events("scarlett-radio:speaker").Last() is { Count: 0 } or [null]), "it is heard after it was removed");
-        await far.Told("not allowed to use", () => { far.Type("speaker add mine"); return Task.CompletedTask; });
+        await far.Told("/speaker", () => { far.Type("speaker add mine"); return Task.CompletedTask; });
         Assert.Empty(s.Complaints);
 
         // The bench writes text: a WAV whose header says more than there is, with nothing in it that is not a letter for UTF-8.

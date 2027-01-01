@@ -20,6 +20,14 @@ test('Which resources there are, and what they say of themselves', function()
     equal(GetNumResourceMetadata('examples', 'server_script'), 2)
 end)
 
+-- ES: Los sonidos que trae uno y cuánto duran
+test('The sounds that one brings, and how long they are', function()
+    local sounds = ScarlettGetSounds('examples')  -- without a name, its own
+    equal(#sounds, 1)
+    equal(sounds[1].file, 'bell.wav')
+    equal(sounds[1].seconds, 0.5)
+end)
+
 -- ES: Cuánto gasta uno
 test('How much one spends', function()
     local usage = GetResourceUsage('examples')

@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2786 | 361 |
+| Not seen | 2786 | 362 |
 | Does nothing | 334 | 11 |
 
 ## Every function
@@ -2041,6 +2041,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetPlaced` |  | Not seen |
 | `ScarlettGetPlayerCarrier` |  | Not seen |
 | `ScarlettGetShopPrice` | Not seen |  |
+| `ScarlettGetSounds` |  | Not seen |
 | `ScarlettGetStreet` | Not seen |  |
 | `ScarlettGetStreetCars` |  | Not seen |
 | `ScarlettGetStreetGrid` | Not seen |  |

@@ -1,58 +1,52 @@
-# Scarlett Server v2.25.0
+# Scarlett Server v2.26.0
 
-Gestos para dos, los bancos de la ciudad, parar coches de la calle, carreras por aire y por agua, y la ropa de los menús de ESX y QBCore. Úsalo con Scarlett Launcher v2.20.0, que se actualiza a la vez.
+Códigos postales en el mapa, emisoras de radio tuyas, bots que repiten lo que grabas, el móvil entero para tu servidor y castigos del antitrampas a tu elección. Úsalo con Scarlett Launcher v2.21.0, que se actualiza a la vez.
 
 ## Nuevo
 
 **Para jugar**
 
-- **Gestos para dos:** chocar los cinco, chocar los puños, darse la mano, abrazarse, bailar juntos y tirar a alguien al suelo. Con `/e abrazo` se lo propones a quien tienes al lado, y se hace solo si contesta `/e si` o pulsa la Y.
-- **Sentarse en los bancos de la ciudad:** `/e asiento` va al más cercano que esté libre, y `/e apoyo` a una pared o una barandilla. Dos personas no se sientan en el mismo sitio.
-- **Carreras por el aire y por el agua**, sprints hasta la marca de tu mapa con `/race sprint`, y alguien en la salida de un circuito con `/race host`.
-- **La policía para coches de la calle** con `/pullover`, y cualquiera registra una vez a los muertos de la calle con `/search`.
+- **Códigos postales.** Cada trozo de ciudad tiene un código de cuatro cifras, igual para todos. Sale en placas en el mapa grande, y el de donde estás, en una esquina. `/postal 5640` te lleva hasta allí, y los avisos a la policía lo dicen.
+- **Emisoras tuyas.** El recurso `scarlett-radio`, del Bazar, pone tus canciones en los coches y en altavoces. Todos oyen lo mismo a la vez. Se instala aparte, y las canciones las pones tú.
 
 **Para llevar el servidor**
 
-- **Se entra también por IPv6**, sin elegir nada. Ayuda a quien comparte su dirección con otros clientes de su operadora.
-- **El juego de tus jugadores debería cerrarse menos:** 23 sitios más donde el propio juego fallaba están protegidos.
+- **Graba un salto, una pelea o una curva y míralo desde fuera.** `/bot record`, `/bot save` y `/bot play`: un bot repite lo que hiciste, y no hace falta nadie más.
+- **Castigos del antitrampas, regla por regla.** `/anticheat teleport kick` o `/anticheat speed ban 1d` se aplican a la tercera en diez minutos, nunca a quien puede expulsar. De fábrica no se castiga a nadie.
+- **El móvil entero para tu servidor:** con `setr scarlett_phone whole`, lo primero que se ve al sacarlo son los iconos de tus recursos.
 
 **Para construir y programar**
 
-- **Movimientos tuyos.** `ScarlettPlayMotion` hace con el personaje lo que hay en un archivo `.bvh`, el que exporta Blender, y los demás lo ven.
-- **Los menús de ropa de ESX y QBCore** ponen prendas de GTA VI. `/lab clothes` dice lo que llevas, y `ScarlettSetClothesNumbers` fija qué prenda es cada número.
-- **Botones y listas del propio juego** con tus palabras: `ScarlettPrompt` y `ScarlettGameList`.
-- **Los scripts de cada recurso tienen más memoria:** 64 MB en el juego y 256 MB en el servidor.
+- **`ScarlettMapPlates`** pone placas con texto en el mapa grande, y **`ScarlettGetStreetGrid`** dice en qué partes hay calles. Un script hecho para `nearest-postal` funciona sin instalarlo.
+- **`ScarlettGetSounds`** da los sonidos de un recurso y cuánto duran.
 
-## A tener en cuenta
+## Arreglos
 
-- Un personaje nuevo de ESX pide de fábrica prendas de GTA V por su número. Aquí esos números son otras prendas, así que puede empezar vestido de forma rara. Se arregla con una tabla tuya: está en `docs/RECURSOS.md`, en "La ropa por números".
+- Un recurso que parabas justo mientras se releían las carpetas volvía a encenderse solo.
 
 ## Si algo falla
 
-Todo sale encendido. Se apaga en la consola del servidor:
+Todo sale encendido, menos los castigos, el móvil entero y las emisoras, que los pones tú. Se apaga en la consola del servidor:
 
 | Para | Haz |
 |---|---|
-| Que nadie use los bancos de la ciudad | `set scarlett_seats off` |
-| Que no haya gestos para dos | `together = false` en el `config.lua` de `scarlett-gestures` |
-| Que la policía no pare coches de la calle | `set scarlett_street_stops off` |
-| Que no se registre a los muertos de la calle | `set scarlett_street_bodies off` |
-| Que la ropa por números no haga nada | `setr scarlett_clothes off` |
-| Que vuelva la cámara de los choques | `/fullsync crashcam off` |
+| Que no haya códigos postales | `setr scarlett_postals off` |
+| Quitar solo las placas del mapa | `setr scarlett_plates off` |
+| Que una regla no castigue | `/anticheat teleport off`, con el nombre de la regla |
+| Que vuelva el móvil de siempre | `setr scarlett_phone on` |
 
 ## English
 
-- Gestures for two: high five, handshake, hug, dance and more. `/e hug` asks whoever is beside you, and it only happens if they say `/e yes`.
-- Sit in the benches of the city with `/e seat`. Races in the air and on the water, and sprints to the mark of your map.
-- Roleplay: the police stops cars of the street with `/pullover`, and its dead can be searched once.
-- Bring your own movements: a script plays a `.bvh` file from Blender on a character, and everybody sees it.
-- The clothes menus of ESX and QBCore put on clothes of GTA VI, and players can join by IPv6.
-- None of this has been played in GTA VI yet. Use it with Scarlett Launcher v2.20.0.
+- Postal codes: each piece of the city has a code, in plates on the big map and in a corner of the screen. `/postal 5640` takes you there, and the calls to the police say it.
+- Your own radio stations: the `scarlett-radio` resource of the Bazaar plays your songs in cars and speakers, the same second for everybody.
+- Record a jump, a fight or a bend with `/bot record` and see a bot do it again with `/bot play`. You need nobody else.
+- Anti-cheat penalties that you choose, rule by rule, such as `/anticheat teleport kick`. From the start nobody is punished.
+- None of this has been played in GTA VI yet. Use it with Scarlett Launcher v2.21.0.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | 1558 de 1558, y las comprobaciones en un juego simulado |
+| Tests automáticos | 1588 de 1588, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

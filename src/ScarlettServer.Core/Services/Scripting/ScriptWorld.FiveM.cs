@@ -18,11 +18,13 @@ public sealed partial class ScriptWorld
     private static readonly (string Back, string Why, string Names)[] Idle =
     [
         ("", "the animations of GTA V are not in this game", "TaskPlayAnim TaskPlayAnimAdvanced"),
-        ("", "taking a weapon away, and its parts, have no function that is verified", "RemoveWeaponFromPed RemoveAllPedWeapons GiveWeaponComponentToPed RemoveWeaponComponentFromPed"),
+        ("", "the parts of the weapons have no function that is verified", "GiveWeaponComponentToPed RemoveWeaponComponentFromPed"),
         ("0", "the server only keeps vehicles and people: an object is made by a script of the client", "CreateObject CreateObjectNoOffset"),
         ("0", "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle", "CreatePedInsideVehicle"),
         ("l", "the server only keeps vehicles and people: an object is made by a script of the client", "GetAllObjects"),
-        ("", "nobody has verified this function in this game", "SetPedToRagdoll SetVehicleColours SetVehicleCustomPrimaryColour SetVehicleCustomSecondaryColour SetPedComponentVariation SetPedPropIndex SetPedHairColor SetPedHeadBlendData"),
+        ("", "each group of players is a world apart already, and its people of the street are the ones of its players", "SetRoutingBucketPopulationEnabled"),
+        ("", "what a player may make is decided for the whole server, not for each group", "SetRoutingBucketEntityLockdownMode"),
+        ("", "nobody has verified this function in this game", "SetPedToRagdoll SetPedComponentVariation SetPedPropIndex SetPedHairColor SetPedHeadBlendData"),
     ];
 
     private readonly HashSet<(uint, string)> _idleTold = [];
@@ -35,8 +37,9 @@ public sealed partial class ScriptWorld
         // e: somebody or something. Everything else goes as it is.
         foreach ((string name, int entities) in new[]
         {
-            ("SetEntityCoords", 1), ("SetEntityHeading", 1), ("FreezeEntityPosition", 1), ("SetPedArmour", 1), ("GiveWeaponToPed", 1), ("SetPedAmmo", 1), ("ClearPedTasks", 1),
+            ("SetEntityCoords", 1), ("SetEntityHeading", 1), ("FreezeEntityPosition", 1), ("SetPedArmour", 1), ("GiveWeaponToPed", 1), ("RemoveWeaponFromPed", 1), ("RemoveAllPedWeapons", 1), ("SetPedAmmo", 1), ("ClearPedTasks", 1),
             ("ClearPedTasksImmediately", 1), ("TaskWarpPedIntoVehicle", 2), ("SetPedIntoVehicle", 2), ("SetVehicleDoorsLocked", 1),
+            ("SetVehicleColours", 1), ("SetVehicleCustomPrimaryColour", 1), ("SetVehicleCustomSecondaryColour", 1),
         })
             Define(name, (ResourceVm _, ref MpReader a) => { Order(name, entities, ref a); return Nothing; });
 

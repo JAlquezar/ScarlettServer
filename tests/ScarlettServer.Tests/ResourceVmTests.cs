@@ -141,14 +141,14 @@ public sealed partial class ResourceVmTests
             print(a[1], b[1], b[2], b.x == a.x, table.wipe(b) == b, next(b), #a)
             local function here(one, two) return debug.getinfo(1, 'S').source, debug.getinfo(2, 'l').currentline > 0, debug.getinfo(99) end
             print(here())
-            print(debug.getinfo(here, 'u').nparams, debug.getinfo(here, 'S').what, debug.getinfo(1, 'f').func, pcall(debug.getinfo, 1, 'z'))
+            print(debug.getinfo(here, 'u').nparams, debug.getinfo(here, 'S').what, debug.getinfo(here, 'f').func == here, debug.getinfo(print, 'f').func == print, pcall(debug.getinfo, 1, 'z'))
             print(debug.getlocal, debug.sethook, debug.getupvalue, debug.getregistry, pcall(table.clone, 5))
             """);
         bench.Step(10);
         Assert.Equal([
             "1\t9\t2\ttrue\ttrue\tnil\t2",
             "@test.lua\ttrue\tnil",
-            "2\tLua\tnil\tfalse\tbad argument #2 to '?' (invalid option)",
+            "2\tLua\ttrue\tfalse\tfalse\tbad argument #2 to '?' (invalid option)",
             "nil\tnil\tnil\tnil\tfalse\tbad argument #1 to 'table.clone' (table expected, got number)",
             "5\tfunction\tnil\tnil\t2\ttable"], bench.Log);
     }
@@ -158,7 +158,8 @@ public sealed partial class ResourceVmTests
     {
         using var b = new Bench();
         b.Add("a", """
-            for _, name in ipairs({ "io", "require", "package", "loadfile", "dofile", "warn" }) do assert(_G[name] == nil, name) end
+            for _, name in ipairs({ "package", "loadfile", "dofile", "warn" }) do assert(_G[name] == nil, name) end
+            assert(next(io) == "readdir" and next(io, "readdir") == nil and not pcall(require, "os"))  -- a list of names, and the files of a resource
             assert(os.execute == nil and os.remove == nil and os.getenv == nil and os.exit == nil and os.rename == nil and os.tmpname == nil)
             assert(string.dump == nil and debug.getregistry == nil and debug.sethook == nil and debug.getupvalue == nil)
             assert(type(os.time()) == "number" and os.date("!%Y", 0) == "1970" and os.time({ year = 2026, month = 12, day = 23 }) > 0)

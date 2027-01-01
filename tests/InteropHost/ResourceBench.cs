@@ -22,6 +22,8 @@ internal static partial class ResourceBench
 
     [GeneratedRegex(@"dependenc(?:y|ies)\s*\(?\s*(\{[^}]*\}|'[^']*'|""[^""]*"")")]
     private static partial Regex DependencyLine();
+    [GeneratedRegex(@"\bprovides?\b\s*\(?\s*(\{[^}]*\}|'[^']*'|""[^""]*"")")]
+    private static partial Regex ProvideLine();
     [GeneratedRegex(@"'([^']+)'|""([^""]+)""")]
     private static partial Regex Quoted();
     [GeneratedRegex(@"\[(?:ERROR|WARN)\]\s*\[script:([^\]]+)\]\s*(.*)", RegexOptions.Singleline)]
@@ -53,19 +55,21 @@ internal static partial class ResourceBench
         return 0;
     }
 
-    /// <summary>The resource and what it says that it needs, if it is there. What is not there may come with the server.</summary>
+    /// <summary>The resource and what it says that it needs, if it is there, by its name or by one that it provides. What is not there may come with the server.</summary>
     private static List<string> With(string name, Dictionary<string, string> all)
     {
         var list = new List<string> { name };
         for (int i = 0; i < list.Count; i++)
-        {
-            string manifest = Path.Combine(all[list[i]], "fxmanifest.lua");
-            if (!File.Exists(manifest)) continue;
-            foreach (Match line in DependencyLine().Matches(File.ReadAllText(manifest)))
-                foreach (Match one in Quoted().Matches(line.Groups[1].Value))
-                    if ((one.Groups[1].Value + one.Groups[2].Value) is var need && all.ContainsKey(need) && !list.Contains(need, StringComparer.OrdinalIgnoreCase)) list.Add(need);
-        }
+            foreach (string need in Written(all[list[i]], DependencyLine()))
+                if ((all.ContainsKey(need) ? need : all.Keys.FirstOrDefault(other => Written(all[other], ProvideLine()).Contains(need, StringComparer.OrdinalIgnoreCase))) is { } found
+                    && !list.Contains(found, StringComparer.OrdinalIgnoreCase)) list.Add(found);
         return list;
+    }
+
+    private static IEnumerable<string> Written(string folder, Regex line)
+    {
+        string manifest = Path.Combine(folder, "fxmanifest.lua");
+        return !File.Exists(manifest) ? [] : line.Matches(File.ReadAllText(manifest)).SelectMany(m => Quoted().Matches(m.Groups[1].Value)).Select(m => m.Groups[1].Value + m.Groups[2].Value);
     }
 
     private static async Task<IEnumerable<Outcome>> TryAsync(string exe, string temp, string set, string dialect, string[] names, List<string> needed, Dictionary<string, string> all)

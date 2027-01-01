@@ -46,7 +46,35 @@ define("console", { log: say(0), info: say(0), debug: say(0), trace: say(0), dir
 define("IsDuplicityVersion", () => server);
 define("GetGameTimer", core.now);
 define("GetCurrentResourceName", () => core.name);
-define("require", (what) => { throw new Error(`require('${what}') needs Node.js, and there is none here. Put the script and what it uses in one file`); });
+
+// Another file of the same resource, that runs once. The path begins where the file that asks is.
+const modules = new Map();
+const requireFrom = (folder) => (what) => {
+    what = String(what);
+    const lacks = (why) => new Error(`require('${what}') needs Node.js, and there is none here${why}. Put the script and what it uses in one file`);
+    if (what === "ws" && server) return G.WebSocket;
+    if (!/^\.{0,2}\//.test(what)) throw lacks("");
+    const path = [];
+    for (const step of `${what[0] === "/" ? "" : folder}/${what}`.split("/")) {
+        if (step === ".." && !path.length) throw lacks(": it is out of the resource");
+        if (step === "..") path.pop(); else if (step !== "" && step !== ".") path.push(step);
+    }
+    const name = ["", ".js", ".cjs", ".json", "/index.js"].map((end) => path.join("/") + end).find((file) => modules.has(file) || G.LoadResourceFile(core.name, file) != null);
+    if (name === undefined) throw new Error(`require('${what}'): there is no such file in the resource`);
+    if (modules.has(name)) return modules.get(name).exports;
+    const code = G.LoadResourceFile(core.name, name), module = { id: name, filename: name, exports: {} };
+    if (name.endsWith(".json")) module.exports = JSON.parse(code);
+    else {
+        if (/^\s*(?:import\b[^(]*?["']|export\s*[{*]|export\s+(?:default|const|let|class|function|async)\b)/m.test(code)) throw lacks(": that file is one of its modules");
+        const at = name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : "";
+        modules.set(name, module);
+        try { new Function("module", "exports", "require", "__filename", "__dirname", code).call(module.exports, module, module.exports, requireFrom(at), name, at); }
+        catch (e) { modules.delete(name); throw e; }
+    }
+    modules.set(name, module);
+    return module.exports;
+};
+define("require", requireFrom(""));
 
 // A vector is a list, as in FiveM, that also has x, y, z and w.
 const parts = ["x", "y", "z", "w"];
@@ -135,13 +163,25 @@ core.enter[3] = (number, args, ticket) => { const fn = core.functionOf(number); 
 core.proxy = (keep, instance, number) => (...args) => { void keep; return gave(host(CALL_REF, instance, number, pack(true, args)), "function of another resource"); };
 
 const DATABASES = new Set(["oxmysql", "mysql-async", "ghmattimysql"]), WAITS = /^(query|single|scalar|insert|update|prepare|rawExecute|transaction|execute|fetch)$/;
+// Some libraries do not say exports('name', fn): they answer the event that FiveM asks with, also in the name of another resource.
+const lent = new Map();
+let watching = false;
+const ask = (resource, name) => {
+    const key = `${resource}\n${name}`;
+    if (!lent.has(key)) {
+        G.emit(`__cfx_export_${resource}_${name}`, (fn) => { lent.set(key, fn); });
+        if (lent.has(key) && !watching) { watching = true; G.on("onResourceStop", () => { lent.clear(); }); }
+    }
+    return lent.get(key);
+};
 const others = new Map();
 const other = (resource) => {
     if (!others.has(resource)) others.set(resource, new Proxy({}, {
         get: (_, name) => typeof name !== "string" ? undefined : (...args) => {
             // The database: without a function to call, what it finds comes in a promise.
             const export_ = DATABASES.has(resource) && WAITS.test(name) && !args.some((a) => typeof a === "function") ? `${name}_async` : name;
-            return gave(host(CALL_EXPORT, resource, export_, pack(true, args)), `export '${name}' in resource '${resource}'`);
+            const found = host(CALL_EXPORT, resource, export_, pack(true, args)), answers = found[0] === MISSING && ask(resource, name);
+            return answers ? answers(...args) : gave(found, `export '${name}' in resource '${resource}'`);
         },
         set: () => { throw new Error("an export is offered with exports('name', function)"); },
     }));
@@ -272,9 +312,59 @@ const bag = (name) => new Proxy({}, {
 const holder = (name) => ({ get state() { return bag(name()); } });
 define("NewStateBag", (name) => bag(String(name)));
 define("GlobalState", bag("global"));
-define("Player", (number) => holder(() => `player:${!server && Number(number) === -1 ? G.GetPlayerServerId(G.PlayerId()) : Number(number)}`));
+// "private" is what only that player receives, and that only the server writes.
+define("Player", (number) => {
+    const of = () => !server && Number(number) === -1 ? G.GetPlayerServerId(G.PlayerId()) : Number(number);
+    return { get state() { return bag(`player:${of()}`); }, get private() { return bag(`private:${of()}`); } };
+});
 define("Entity", (handle) => holder(() => G.GetStateBagNameForEntity(handle)));
 if (!server) define("LocalPlayer", G.Player(-1));
+
+// ---------------------------------------------------------------- a line that stays open, only in the server
+
+// As the one of the browsers, and with on() as the one that the scripts of Node.js use.
+if (server) {
+    const STATES = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 };
+    class WebSocket {
+        #heard = new Map();
+        #line;
+        constructor(url, protocols, options) {
+            if (protocols && typeof protocols === "object" && !Array.isArray(protocols)) [protocols, options] = [[], protocols];
+            this.url = String(url);
+            this.readyState = 0;
+            this.protocol = "";
+            const tell = (type, event, ...plain) => {
+                this[`on${type}`]?.({ type, target: this, ...event });
+                for (const [fn, bare] of [...(this.#heard.get(type) ?? [])]) bare ? fn(...plain) : fn({ type, target: this, ...event });
+            };
+            this.#line = library("ConnectWebSocket")(this.url, {
+                protocols: [protocols ?? []].flat().map(String), headers: options?.headers ?? {},
+                open: (line) => { this.readyState = 1; this.protocol = line?.protocol ?? ""; tell("open", {}); },
+                message: (_, data, binary) => tell("message", { data }, data, binary),
+                close: (_, code, reason) => {
+                    this.readyState = 3;
+                    if (code === 1006) tell("error", { message: reason }, new Error(reason || "the connection was lost"));
+                    tell("close", { code, reason, wasClean: code !== 1006 }, code, reason);
+                },
+            });
+        }
+        #hear(type, fn, bare) { if (!this.#heard.has(type)) this.#heard.set(type, new Map()); this.#heard.get(type).set(wanted(fn, "on"), bare); return this; }
+        on(type, fn) { return this.#hear(type, fn, true); }
+        once(type, fn) { const one = (...a) => { this.#heard.get(type).delete(one); fn(...a); }; return this.#hear(type, one, true); }
+        off(type, fn) { this.#heard.get(type)?.delete(fn); return this; }
+        addEventListener(type, fn) { this.#hear(type, fn, false); }
+        removeEventListener(type, fn) { this.off(type, fn); }
+        send(data) {
+            if (this.readyState === 0) throw new Error("WebSocket: it is not open yet");
+            this.#line.send(typeof data === "string" || ArrayBuffer.isView(data) ? data : String(data), typeof data !== "string" && ArrayBuffer.isView(data));
+        }
+        close(code, reason) { if (this.readyState < 2) { this.readyState = 2; this.#line.close(code, reason); } }
+        terminate() { this.close(); }
+    }
+    Object.assign(WebSocket, STATES, { WebSocket });
+    Object.assign(WebSocket.prototype, STATES);
+    define("WebSocket", WebSocket);
+}
 
 // ---------------------------------------------------------------- the page of the resource
 

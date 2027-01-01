@@ -76,18 +76,22 @@ public static partial class ManifestParser
 
     /// <summary>
     /// What a client may download: only what the manifest declares for it. A script of the server goes only when its author also wrote it
-    /// among the ones of the client, as many do with their texts and settings: a wide pattern in files does not take it out.
+    /// among the ones of the client, as many do with their texts and settings, or when it is in files and its own name says that it is shared:
+    /// a library gives "imports/hook/shared.lua" to everybody. Nothing else in files takes it out.
     /// </summary>
     public static bool IsForClient(ParsedResourceManifest m, string path)
     {
         string p = path.Replace('\\', '/');
         if (Has(m.SharedScripts) || Has(m.ClientScripts)) return true;
-        if (Has(m.ServerScripts)) return false;
+        if (Has(m.ServerScripts)) return Has(m.Files) && SaysShared(p);
         return Has(m.Files) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
             || p.Equals(LoadScreenFile(m), StringComparison.OrdinalIgnoreCase)
             || m.StreamAssets.Any(a => a.RelativePath.Equals(p, StringComparison.OrdinalIgnoreCase));
         bool Has(List<string> list) => list.Any(x => x.Replace('\\', '/').Equals(p, StringComparison.OrdinalIgnoreCase));
     }
+
+    private static bool SaysShared(string path) => Path.GetFileNameWithoutExtension(path) is var name
+        && (name.Equals("shared", StringComparison.OrdinalIgnoreCase) || name.Equals("client", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The full path of a file that is inside the folder and exists, or null.</summary>
     public static string? SafePath(string directory, string relative)

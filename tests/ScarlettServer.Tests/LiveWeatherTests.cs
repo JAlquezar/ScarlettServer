@@ -97,12 +97,18 @@ public sealed class LiveWeatherTests
                     print('set', ScarlettSetWeather('FOGGY', 20), ScarlettSetWeather('lava'), ScarlettSetTime(21, 30, 0), ScarlettSetTime(25), ScarlettSetTime(21, 30, 90))
                     print('now', ScarlettGetWeather(), GetClockHours(), GetClockMinutes())
                 end)
+                RegisterCommand('hour', function() print('hour', SetServerTime(8, 15), select(2, ScarlettGetWeather())) end)
+                RegisterCommand('late', function() print('late', ScarlettSetTime(3, 0)) end)
                 RegisterCommand('cycle', function() print('cycle', ScarlettSetWeather('cycle'), select(2, ScarlettGetWeather())) end)
                 """);
         });
         void Run(string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config);
         ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
         await c.Quiet(600);
+        // The hour stays when the resource has gone, and so it needs the word of the owner.
+        Run("/late");
+        await c.Until(() => Said("late\tfalse") && Said("add_ace resource.a command.time allow"), "the hour changed without the word of the owner\n" + All());
+        srv.Host.Ace.AddAce("resource.a", "command.time");
         Run("/sky");
         await c.Until(() => Said("before\train\tfalse") && Said("set\ttrue\tfalse\ttrue\tfalse\tfalse") && Said("now\tfog\t21\t30") && Said("changed\tfog\train"), "it did not change\n" + All());
         WorldStateSnapshot now = srv.Host.WorldSync.GetSnapshot();
@@ -112,6 +118,8 @@ public sealed class LiveWeatherTests
         Assert.Equal("fog", srv.Host.WorldSync.GetSnapshot().Weather);
         Run("/cycle");
         await c.Until(() => Said("cycle\ttrue\ttrue"), "it does not change by itself\n" + All());
+        Run("/hour");
+        await c.Until(() => Said("hour\ttrue\ttrue") && srv.Host.WorldSync.GetSnapshot() is { GameHour: 8, GameMinute: 15 }, "another hour stopped the weather that changes by itself\n" + All());
         srv.Host.SetResourceRunning("a", false);
         await c.Until(() => srv.Host.WorldSync.GetSnapshot().Weather == "rain" && !srv.Host.WorldSync.WeatherNow.Cycling, "the one of the owner did not come back");
         Assert.Equal("rain", srv.Config.Weather);

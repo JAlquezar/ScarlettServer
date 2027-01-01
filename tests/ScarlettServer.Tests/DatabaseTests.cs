@@ -218,6 +218,113 @@ public sealed class DatabaseTests : IDisposable
         lite.Run("ALTER TABLE a ADD COLUMN IF NOT EXISTS x INT", SqlParameters.None);  // MariaDB says it, and MySQL does not
     }
 
+    /// <summary>MODIFY and CHANGE: another type, another usual value, with a null or without it, and everything else as it was.</summary>
+    [Fact]
+    public void AColumnChanges_AndItsRowsItsKeysAndWhatPointsToItStay()
+    {
+        foreach (ISqlSession s in Engines())
+        {
+            s.Run("""
+                CREATE TABLE owners (id INT NOT NULL AUTO_INCREMENT, name VARCHAR(20) NOT NULL DEFAULT 'it\\''s', code INT DEFAULT NULL, km DECIMAL(10,2) NOT NULL DEFAULT 1.5, seen TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    PRIMARY KEY (id), UNIQUE KEY by_name (name), KEY by_code (code));
+                CREATE TABLE things (id INT PRIMARY KEY, owner INT, CONSTRAINT fk FOREIGN KEY (owner) REFERENCES owners (id) ON DELETE CASCADE);
+                INSERT INTO owners (name, code) VALUES ('ana', 7), ('bea', NULL), ('cid', 9);
+                INSERT INTO things VALUES (1, 1), (2, 2), (3, 2);
+                DELETE FROM owners WHERE name = 'cid';
+                """, SqlParameters.None, several: true);
+            string Columns() => Show(s.Run("SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_NAME = 'owners' AND COLUMN_NAME <> 'id' ORDER BY ORDINAL_POSITION", SqlParameters.None));
+            s.Run("ALTER TABLE owners MODIFY COLUMN code VARCHAR(8) NULL DEFAULT '007', MODIFY `name` VARCHAR(90) NOT NULL", SqlParameters.None);
+            Assert.Equal("name,varchar(90),NO,UNI / code,varchar(8),YES,MUL / km,decimal(10,2),NO, / seen,timestamp,YES,", Columns());
+            Assert.Equal("1,ana,7 / 2,bea,null", Show(s.Run("SELECT id, name, code FROM owners ORDER BY id", SqlParameters.None)));
+            Assert.Equal(1L, One(s, "SELECT COUNT(*) FROM owners WHERE code = '7'"));
+            Assert.Equal(3L, One(s, "SELECT COUNT(*) FROM things"));  // the table was made again, and nobody lost what was theirs
+
+            Assert.Equal(4, s.Run("INSERT INTO owners (name) VALUES ('dan')", SqlParameters.None).InsertId);  // the 3 was given already
+            Assert.Equal("007", One(s, "SELECT code FROM owners WHERE id = 4"));
+            Assert.Throws<SqlException>(() => s.Run("INSERT INTO owners (name) VALUES ('ana')", SqlParameters.None));
+            Assert.Throws<SqlException>(() => s.Run("INSERT INTO things VALUES (9, 99)", SqlParameters.None));
+            Assert.Throws<SqlException>(() => s.Run("ALTER TABLE owners MODIFY code VARCHAR(8) NOT NULL", SqlParameters.None));  // bea has none
+            s.Run("UPDATE owners SET code = '' WHERE code IS NULL", SqlParameters.None);
+            s.Run("ALTER TABLE owners MODIFY code VARCHAR(8) NOT NULL", SqlParameters.None);
+            Assert.Throws<SqlException>(() => s.Run("UPDATE owners SET code = NULL WHERE id = 1", SqlParameters.None));
+
+            s.Run("ALTER TABLE owners CHANGE code badge TEXT NULL, CHANGE COLUMN km metres INT NOT NULL DEFAULT 3", SqlParameters.None);
+            Assert.Equal("name,varchar(90),NO,UNI / badge,text,YES,MUL / metres,int,NO, / seen,timestamp,YES,", Columns());
+            s.Run("UPDATE owners SET seen = '2020-01-01 00:00:00' WHERE id = 1", SqlParameters.None);
+            s.Run("UPDATE owners SET badge = 'x' WHERE id = 1", SqlParameters.None);
+            Assert.Equal(1L, One(s, "SELECT seen > '2021-01-01' FROM owners WHERE id = 1"));  // it still writes the hour by itself
+            s.Run("ALTER TABLE owners MODIFY seen DATETIME NULL", SqlParameters.None);
+            s.Run("UPDATE owners SET seen = '2020-01-01 00:00:00' WHERE id = 1", SqlParameters.None);
+            s.Run("UPDATE owners SET badge = 'y' WHERE id = 1", SqlParameters.None);
+            Assert.Equal(0L, One(s, "SELECT seen > '2021-01-01' FROM owners WHERE id = 1"));  // and now it does not
+
+            s.Run("DELETE FROM owners WHERE id = 2", SqlParameters.None);
+            Assert.Equal("1", Show(s.Run("SELECT id FROM things", SqlParameters.None)));  // ON DELETE CASCADE
+            Assert.Throws<SqlException>(() => s.Run("ALTER TABLE owners MODIFY nothing INT", SqlParameters.None));
+            Assert.Throws<SqlException>(() => s.Run("ALTER TABLE nobody MODIFY a INT", SqlParameters.None));
+            s.Run("DROP TABLE things", SqlParameters.None);
+            s.Run("DROP TABLE owners", SqlParameters.None);
+        }
+    }
+
+    [Fact]
+    public void ANumberThatCounts_MayArriveLate_AndAQueryInTheMiddleOfATransactionGoesOn()
+    {
+        foreach (ISqlSession s in Engines())
+        {
+            s.Run("CREATE TABLE late (id INT NOT NULL, name VARCHAR(20), PRIMARY KEY (id))", SqlParameters.None);
+            s.Run("INSERT INTO late VALUES (5, 'a')", SqlParameters.None);
+            s.Run("START TRANSACTION; INSERT INTO late VALUES (6, 'b'); ALTER TABLE late MODIFY id INT NOT NULL AUTO_INCREMENT; INSERT INTO late (name) VALUES ('c'); COMMIT", SqlParameters.None, several: true);
+            Assert.Equal("5,a / 6,b / 7,c", Show(s.Run("SELECT id, name FROM late ORDER BY id", SqlParameters.None)));
+            Assert.Equal("id,int,NO,PRI,auto_increment", string.Join(",", s.Run("SHOW COLUMNS FROM late LIKE 'id'", SqlParameters.None).Rows.Single() is var r ? [r[0], r[1]!.ToString()!.Split('(')[0], r[2], r[3], r[5]] : []));
+            s.Run("DROP TABLE late", SqlParameters.None);
+        }
+    }
+
+    [Fact]
+    public void TheDatabase_IsAskedWithShowToo()
+    {
+        foreach (ISqlSession s in Engines())
+        {
+            s.Run("CREATE TABLE shown (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, a VARCHAR(20) NOT NULL DEFAULT 'x', b TINYINT(1) DEFAULT NULL, UNIQUE KEY one (a), KEY two (b, a))", SqlParameters.None);
+            Assert.Equal("a,varchar(20),NO,UNI,x, / b,tinyint(1),YES,MUL,null,", Show(s.Run("SHOW COLUMNS FROM `shown` WHERE Field <> 'id'", SqlParameters.None)).Replace("'x'", "x"));
+            Assert.Equal(["Field", "Type", "Null", "Key", "Default", "Extra"], s.Run("DESCRIBE shown", SqlParameters.None).Columns);
+            Assert.Equal("b", s.Run("DESCRIBE shown b", SqlParameters.None).Rows.Single()[0]);
+            SqlAnswer keys = s.Run("SHOW INDEX FROM shown WHERE Key_name = 'two'", SqlParameters.None);
+            Assert.Equal("b / a", string.Join(" / ", keys.Rows.Select(r => r[Array.IndexOf(keys.Columns!, "Column_name")])));
+            Assert.Contains("shown", (string)s.Run("SHOW CREATE TABLE shown", SqlParameters.None).Rows.Single()[1]!);
+            Assert.Single(s.Run("SHOW VARIABLES LIKE 'version'", SqlParameters.None).Rows);
+            s.Run("DROP TABLE shown", SqlParameters.None);
+        }
+    }
+
+    [Fact]
+    public void FunctionsThatFewerUse_AnswerTheSame()
+    {
+        foreach (ISqlSession s in Engines())
+        {
+            s.Run("CREATE TABLE j (id INT PRIMARY KEY, data JSON)", SqlParameters.None);
+            s.Run("INSERT INTO j VALUES (1, '{\"job\": {\"name\": \"police\", \"grade\": 3}, \"bag\": [\"water\", \"bread\"]}')", SqlParameters.None);
+            foreach ((string sql, string expected) in new[]
+            {
+                ("SELECT QUARTER('2026-05-09'), DAYNAME('2026-05-09'), MONTHNAME('2026-05-09'), TO_DAYS('1970-01-01'), DATE(FROM_DAYS(719528))", "2,Saturday,May,719528,1970-01-01"),
+                ("SELECT WEEK('2026-01-03'), WEEK('2026-01-04'), WEEK('2026-01-01', 1), WEEK('2027-01-01', 1), WEEKOFYEAR('2027-01-01'), YEARWEEK('2026-01-01'), YEARWEEK('2027-01-01', 1)", "0,1,1,0,53,202552,202653"),
+                ("SELECT CONCAT(SEC_TO_TIME(3725)), TIME_TO_SEC('01:02:05'), CONCAT(TIMEDIFF('2026-01-02 01:00:00', '2026-01-01 00:30:00')), CONCAT(MAKETIME(9, 5, 0)), TIME_FORMAT('14:05:09', '%h:%i %p')", "01:02:05,3725,24:30:00,09:05:00,02:05 PM"),
+                ("SELECT DATE_FORMAT(STR_TO_DATE('31/12/2026 23:05', '%d/%m/%Y %H:%i'), '%Y-%m-%d %H:%i:%s'), STR_TO_DATE('nothing', '%d/%m/%Y'), DATE_FORMAT(MAKEDATE(2026, 60), '%Y-%m-%d')", "2026-12-31 23:05:00,null,2026-03-01"),
+                ("SELECT DATE_FORMAT(ADDTIME('2026-01-01 10:00:00', '02:30:00'), '%H:%i'), CONCAT(SUBTIME('10:00:00', '00:30:00')), DATE_FORMAT(CONVERT_TZ('2026-01-01 10:00:00', '+00:00', '+02:00'), '%H:%i')", "12:30,09:30:00,12:00"),
+                ("SELECT STRCMP('a', 'b'), INSERT('abcdef', 2, 3, 'X'), ASCII('A'), HEX(255), HEX('ab'), BIN(5), CONV('ff', 16, 10), CRC32('123456789')", "-1,aXef,65,FF,6162,101,255,3421780262"),
+                ("SELECT FORMAT(1234567.891, 2), TO_BASE64('hey'), POSITION('l' IN 'hello'), LOCATE('l', 'hello', 4), TRIM(LEADING '0' FROM '007'), TRIM('  a '), TRIM(BOTH 'x' FROM 'xax')", "1,234,567.89,aGV5,3,4,7,a,a"),
+                ("SELECT REGEXP_REPLACE('a1b22', '[0-9]+', '-'), REGEXP_LIKE('Police', '^pol'), REGEXP_SUBSTR('plate 4821', '[0-9]+'), SIGN(-4), LOG2(8), INET_ATON('10.0.0.1'), INET_NTOA(167772161), BIT_COUNT(7)", "a-b-,1,4821,-1,3,167772161,10.0.0.1,3"),
+                ("SELECT data->>'$.job.name', data->'$.job.grade', JSON_LENGTH(data, '$.bag'), JSON_CONTAINS(data, '\"water\"', '$.bag'), JSON_CONTAINS_PATH(data, 'one', '$.none', '$.job') FROM j WHERE data->>'$.job.name' = 'police'", "police,3,2,1,1"),
+                ("SELECT JSON_KEYS('{\"a\": 1}'), JSON_TYPE('[1]'), JSON_TYPE('2'), JSON_DEPTH('[[1]]'), JSON_UNQUOTE(JSON_SEARCH('{\"a\": [\"x\", \"y\"]}', 'one', 'y')), JSON_OVERLAPS('[1, 2]', '[2, 3]')", "[\"a\"],ARRAY,INTEGER,3,$.a[1],1"),
+                ("SELECT JSON_EXTRACT(JSON_ARRAY_APPEND(data, '$.bag', 'phone'), '$.bag[2]') IS NOT NULL, JSON_LENGTH(JSON_MERGE_PRESERVE('[1]', '[2, 3]')), JSON_EXTRACT(JSON_MERGE_PATCH('{\"a\": 1}', '{\"a\": 2}'), '$.a'), JSON_EXTRACT(JSON_SET(data, '$.job', CAST('{\"name\": 4}' AS JSON)), '$.job.name') FROM j", "1,3,2,4"),
+            })
+                Assert.True(expected == Show(s.Run(sql, SqlParameters.None)), $"{s.About}\n{sql}\nexpected {expected}\ngot      {Show(s.Run(sql, SqlParameters.None))}");
+            Assert.Throws<SqlException>(() => s.Run("SELECT JSON_LENGTH('[1]', 'a')", SqlParameters.None));
+            s.Run("DROP TABLE j", SqlParameters.None);
+        }
+    }
+
     [Fact]
     public void WhatComesFromAPlayer_StaysAsText_AndAQueryIsOnlyOne()
     {

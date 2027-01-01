@@ -101,6 +101,7 @@ public sealed partial class ServerApiHost
             SetClock = (hour, minute, scale) => { WorldSync.SetClock(hour, minute, scale); TellWorld(); },
             Weather = () => WorldSync.WeatherNow,
             LendWeather = (setting, ms) => { WorldSync.LendWeather(setting, ms); TellWorld(); },
+            ChangeWorld = ChangeWorld, World = WorldNow,
             RoleOf = Access.GetRole,
             Drop = (id, reason) => KickPlayer(id, reason),
             SetBucket = (id, bucket) => UdpRelay?.SetPlayerRoutingBucket(id, bucket),

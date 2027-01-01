@@ -38,6 +38,16 @@
       "resource": "qb-core",
       "text": "qb-apartments/client/main.lua:420",
       "why": "Fallo suyo, de `qb-apartments`: mientras espera al servidor vuelve a buscar la casa más cercana, y a veces la deja vacía justo antes de usarla. Quien sale de su casa y vuelve puede no entrar en ella a la primera. Depende del momento, aquí y en FiveM"
+    },
+    {
+      "resource": "ox_lib",
+      "text": "needs Node.js",
+      "why": "Una parte de su lado de servidor está hecha para Node.js (usa `node:sqlite` y módulos ES), y aquí no la hay: faltan sus avisos de versiones y su registro propio de jugadores. Todo lo demás, que es Lua, funciona"
+    },
+    {
+      "resource": "ox_lib",
+      "text": "started with errors",
+      "why": "Es lo mismo: su archivo para Node.js no carga"
     }
   ],
   "steps": {
@@ -58,18 +68,37 @@
     "a contact is kept, and a message arrives": "Guarda un contacto y le llega un mensaje",
     "it leaves, comes back and is who it was": "Sale, vuelve y es quien era",
     "the server restarts and both are who they were": "El servidor se reinicia y los dos son quienes eran",
-    "their phone keeps its number and what it moved": "El móvil conserva su número y sus movimientos"
+    "their phone keeps its number and what it moved": "El móvil conserva su número y sus movimientos",
+    "ox_lib: the game asks the server": "ox_lib: el juego pregunta al servidor",
+    "ox_lib: the server asks a game": "ox_lib: el servidor pregunta a un juego",
+    "ox_lib: a notice of the server reaches the page": "ox_lib: un aviso del servidor llega a la página",
+    "ox_lib: a dialog gives what was written": "ox_lib: un diálogo devuelve lo escrito",
+    "ox_lib: a menu runs what was chosen": "ox_lib: un menú ejecuta lo elegido",
+    "ox_lib: a bar ends": "ox_lib: una barra de progreso termina",
+    "ox_lib: a zone says who comes in and who goes out": "ox_lib: una zona dice quién entra y quién sale",
+    "ox_inventory: a thing is given": "ox_inventory: se da un objeto",
+    "ox_inventory: the page shows what there is": "ox_inventory: la página enseña lo que hay",
+    "ox_inventory: a pile is divided by hand": "ox_inventory: un montón se divide a mano",
+    "ox_inventory: a thing is dropped, and the other one takes it": "ox_inventory: uno tira un objeto y el otro lo recoge",
+    "ox_inventory: drinking spends one": "ox_inventory: beber gasta una unidad",
+    "ox_inventory: a chest keeps what is put in it": "ox_inventory: un cofre guarda lo que se mete",
+    "ox_inventory: the game knows what it has": "ox_inventory: el juego sabe lo que lleva",
+    "ox_inventory: the cash of ESX is a thing of the inventory": "ox_inventory: el efectivo de ESX es un objeto del inventario",
+    "ox_target: it takes zones and options": "ox_target: acepta zonas y opciones",
+    "pma-voice: both are on the same radio, and one on a call": "pma-voice: los dos están en la misma radio, y uno en una llamada",
+    "the server restarts and everything is where it was": "El servidor se reinicia y todo sigue donde estaba"
   },
   "idle": {
     "how long somebody can be under the water is not known": "Se desconoce cuánto puede aguantar alguien bajo el agua: responde siempre que está entero.",
     "how much fuel or oil a vehicle has is not known: it always says that it is full": "Se desconoce cuánta gasolina o aceite tiene un vehículo: responde siempre que está lleno.",
     "nobody has verified this function in this game": "Nadie ha comprobado esa función en la build 1.0.2.1, y no se llama a una función del juego sin comprobar.",
-    "taking a weapon away, and its parts, have no function that is verified": "No hay una función comprobada en la build 1.0.2.1 para quitar un arma ni para sus accesorios. Dar un arma y munición sí funciona.",
+    "the parts of the weapons have no function that is verified": "Los accesorios de las armas no tienen una función comprobada en la build 1.0.2.1. Dar un arma, su munición y quitarla sí funciona.",
     "that measure of a vehicle has no function that is verified": "Ese dato del vehículo no tiene una función comprobada en la build 1.0.2.1.",
     "the animations of GTA V are not in this game": "Las animaciones de GTA V no están en GTA VI: tienen otros nombres.",
     "the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this": "La ropa y la cara de GTA V no están en GTA VI. La de este juego se cambia con `SetPlayerOutfitPiece`.",
     "that detail of a mark of the map has no function that is verified": "La marca sale en el mapa con su nombre, su color y su icono, pero ese detalle no tiene una función comprobada en la build 1.0.2.1.",
-    "the colours and the parts of the vehicles have no function that is verified": "Los colores y las piezas de los vehículos no tienen una función comprobada en la build 1.0.2.1.",
+    "that part of a vehicle has no function that is verified": "Esa pieza de los vehículos no tiene una función comprobada en la build 1.0.2.1.",
+    "the parts of the vehicles have no name that is known": "No se sabe qué nombre visible tiene cada pieza de un vehículo.",
     "the doors of the buildings have no function that is verified": "Las puertas de los edificios no tienen una función comprobada en la build 1.0.2.1.",
     "the drawings of GTA V (scaleform and textures) are not in this game": "Los dibujos de GTA V (scaleform y texturas) no están en GTA VI.",
     "the game has no box to write in: a page (NUI) can have one": "GTA VI no tiene esa caja para escribir. Una página del recurso (NUI) sí puede tenerla.",
@@ -84,9 +113,19 @@
     "the server only keeps vehicles and people: an object is made by a script of the client": "El servidor solo guarda vehículos y personas. Un objeto lo crea un script del cliente.",
     "the sounds of GTA V are not in this game: a page (NUI) can sound": "Los sonidos de GTA V no están en GTA VI. Una página del recurso (NUI) sí puede sonar.",
     "the rain by itself, the wind and the lights of the city have no function that is verified": "La lluvia suelta, el viento y las luces de la ciudad no tienen una función comprobada en la build 1.0.2.1. El tiempo entero sí se cambia.",
+    "the game loads the weapons by itself": "GTA VI carga las armas por su cuenta: no hay nada que pedir ni que esperar.",
+    "this is not the Enhanced edition of GTA V": "Pregunta si el juego es GTA V Enhanced, y este es GTA VI: responde siempre que no.",
+    "each group of players is a world apart already, and its people of the street are the ones of its players": "Cada grupo de jugadores ya es un mundo aparte, y la gente de la calle es la de sus jugadores: no hay nada que encender.",
+    "what a player may make is decided for the whole server, not for each group": "Lo que puede crear un jugador se decide para todo el servidor, no para cada grupo.",
     "who can hurt whom is decided by the server: /pvp": "Quién puede herir a quién lo decide el servidor con `/pvp`."
   },
   "reasons": [
+    {
+      "why": "No es de FiveM ni de Scarlett: la define ESX en `es_extended/locale.lua`, que solo llega a los recursos que lo cargan.",
+      "en": "It is not of FiveM nor of Scarlett: ESX defines it in `es_extended/locale.lua`, and only the resources that load it have it.",
+      "sides": ["client", "server"],
+      "names": ["TranslateCap"]
+    },
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las formas del cuerpo.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the shape of the body.",
@@ -167,14 +206,12 @@
       ]
     },
     {
-      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. El arma se da con `GiveWeaponToPed`; quitarla pasa por el inventario del juego.",
-      "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. A weapon is given with `GiveWeaponToPed`; taking it away goes through the inventory of the game.",
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. El arma se da con `GiveWeaponToPed` y se quita con `RemoveWeaponFromPed`.",
+      "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. A weapon is given with `GiveWeaponToPed` and taken away with `RemoveWeaponFromPed`.",
       "sides": [
         "client"
       ],
       "names": [
-        "RemoveAllPedWeapons",
-        "RemoveWeaponFromPed",
         "DrawPedWeapon"
       ]
     },
@@ -285,26 +322,6 @@
         "SetEntityLocallyInvisible",
         "GetVehicleDeformationData",
         "ViBeginLocalVehiclePreview"
-      ]
-    },
-    {
-      "why": "La función de la build 1.0.2.1 no lee los argumentos que dice su nombre.",
-      "en": "In build 1.0.2.1 that function does not read the arguments that its name says.",
-      "sides": [
-        "client"
-      ],
-      "names": [
-        "SetVehicleDoorsLockedForAllPlayers"
-      ]
-    },
-    {
-      "why": "Pide una dirección de memoria o un número de 64 bits: los scripts no pueden dar ninguno de los dos.",
-      "en": "It wants an address of memory or a number of 64 bits: scripts can give neither.",
-      "sides": [
-        "client"
-      ],
-      "names": [
-        "CreateModelHideExcludingScriptObjects"
       ]
     },
     {

@@ -61,7 +61,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 
 | Orden | Qué hace |
 |---|---|
-| `/resource [reload]`<br>`/resource start <recurso>`<br>`/resource restart <recurso>`<br>`/resource stop <recurso>`<br>`/resource new <empty\|page\|phone> <nombre> [js]` | Recarga, inicia o detiene recursos |
+| `/resource [reload]`<br>`/resource start <recurso>`<br>`/resource restart <recurso>`<br>`/resource stop <recurso>`<br>`/resource usage`<br>`/resource new <empty\|page\|phone> <nombre> [js]` | Recarga, inicia o detiene recursos |
 | `/bazaar [find] [texto]`<br>`/bazaar info <recurso del bazar>`<br>`/bazaar install <recurso del bazar>`<br>`/bazaar update <recurso del bazar>`<br>`/bazaar remove <recurso del bazar>`<br>`/bazaar trust` | Recursos revisados del hub: se instalan aquí y los jugadores los reciben al entrar |
 | `/base [on\|off]`<br>`/base <recurso> <on\|off\|copy>` | Los recursos que vienen con el servidor, como la base de datos o el chat. Con 'off' funciona sin ellos |
 | `/import <carpeta>` | Lee la carpeta de un servidor de FiveM o VI-MP y dice qué funcionaría aquí. No ejecuta nada |

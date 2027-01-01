@@ -33,11 +33,19 @@ sed -e 's|^typedef struct MatchState {|void scarlett_spend(lua_State *L, size_t 
     "$LUA_DIR/lstrlib.c" > "$OBJ/lstrlib.c"
 [ "$(grep -c scarlett_spend "$OBJ/lstrlib.c")" = 5 ] || { echo "lstrlib.c is not the expected one" >&2; exit 1; }
 cc $LUA_FLAGS -I"$LUA_DIR" -c "$OBJ/lstrlib.c" -o "$OBJ/lstrlib.o"
+# This Lua forgets a key that was taken out when the memory is cleaned, and a loop with pairs() that was standing on it stops with
+# "invalid key to 'next'". In these copies the empty place still says which key it had, and next() looks for it there. The same as in build_script.ps1.
+sed -e 's|^    setdeadkey(n);.*$|    keytt(n) = LUA_TTABLE;|' "$LUA_DIR/lgc.c" > "$OBJ/lgc.c"
+sed -e 's#^static unsigned int findindex (lua_State \*L, Table \*t, TValue \*key,$#static const TValue *scarlett_emptied(Table *t, const TValue *key) { for (Node *n = mainpositionTV(t, key);; n += gnext(n)) { if (keytt(n) == LUA_TTABLE \&\& gckey(n) == gcvalue(key)) return gval(n); if (gnext(n) == 0) return \&absentkey; } }\n&#' \
+    -e 's#^    const TValue \*n = getgeneric(t, key);$#&\n    if (isabstkey(n) \&\& iscollectable(key)) n = scarlett_emptied(t, key);#' \
+    "$LUA_DIR/ltable.c" > "$OBJ/ltable.c"
+[ "$(grep -c '^    keytt(n) = LUA_TTABLE;$' "$OBJ/lgc.c")" = 1 ] && [ "$(grep -c scarlett_emptied "$OBJ/ltable.c")" = 2 ] || { echo "lgc.c or ltable.c is not the expected one" >&2; exit 1; }
+for f in lgc ltable; do cc $LUA_FLAGS -I"$LUA_DIR" -c "$OBJ/$f.c" -o "$OBJ/$f.o"; done
 
 for f in "$LUA_DIR"/*.c; do
   base="$(basename "$f")"
   case "$base" in
-    lua.c|luac.c|onelua.c|ltests.c|liolib.c|loslib.c|loadlib.c|ldblib.c|linit.c|lstrlib.c) continue ;;
+    lua.c|luac.c|onelua.c|ltests.c|liolib.c|loslib.c|loadlib.c|ldblib.c|linit.c|lstrlib.c|lgc.c|ltable.c) continue ;;
   esac
   cc $LUA_FLAGS -c "$f" -o "$OBJ/${base%.c}.o"
 done

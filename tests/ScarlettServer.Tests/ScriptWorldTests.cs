@@ -154,12 +154,17 @@ public sealed class ScriptWorldTests
         Assert.Empty(none.Screens);
     }
 
-    /// <summary>ESX writes its texts and settings in both lists. A pattern in files is not saying it, and a script of the client is.</summary>
+    /// <summary>
+    /// ESX writes its texts and settings in both lists. A pattern in files is not saying it, and a script of the client is. ox_lib lends files
+    /// that are called shared.lua, and it also runs some of them in the server.
+    /// </summary>
     [Fact]
     public void AFileOfBothSides_GoesToTheClient_OnlyWhenItIsAmongItsScripts()
     {
         ParsedResourceManifest m = ManifestParser.ParseFxManifestStatic("server_scripts { 'config.lua', 'server.lua' }\nclient_scripts { 'config.lua', 'client.lua' }\nfiles { 'server.lua', 'x.json' }", "a");
         Assert.Equal([true, false, true, true, false], new[] { "config.lua", "server.lua", "client.lua", "x.json", "y.json" }.Select(f => ManifestParser.IsForClient(m, f)));
+        ParsedResourceManifest lib = new() { Id = "lib", ServerScripts = ["imports/hook/shared.lua", "imports/hook/server.lua", "shared.lua"], Files = ["imports/hook/shared.lua", "imports/hook/server.lua"] };
+        Assert.Equal([true, false, false], new[] { "imports/hook/shared.lua", "imports/hook/server.lua", "shared.lua" }.Select(f => ManifestParser.IsForClient(lib, f)));
     }
 
     [Fact]

@@ -135,9 +135,16 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Money, the same of the panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Server |
 | Money from one player to another, and between their cash and their bank | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Server |
 | Keeping things | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Both, each one its own |
+| Tables of a database | `MySQL.query.await`, `MySQL.insert.await` and the others of oxmysql, with `server_script '@oxmysql/lib/MySQL.lua'` | Server |
+| Files in the folder of the resource | `LoadResourceFile`, `SaveResourceFile`, `ListResourceFiles`, `RenameResourceFile`, `DeleteResourceFile` | Server; reading, both |
+| Splitting the code in files | `require 'folder.file'`; for those of another resource, `require '@other/file'` | Both |
 | Who is who | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Server |
 | Permissions | `IsPlayerAceAllowed`, and `true` as the last value of `RegisterCommand` | Server |
-| State that everybody sees | `GlobalState`, `Player`, `Entity` | Both |
+| State that everybody sees | `GlobalState`, `Player(id).state`, `Entity(id).state` | Both |
+| What only one player may know | `Player(id).private` on the server, `LocalPlayer.private` in their game | Written by the server |
+| How often an event may arrive | `SetNetEventLimit(event, perSecond, burst, bytes)` | Server |
+| A word that nobody guesses | `GetRandomToken(length)` | Server |
+| The weather, the hour and the street | `SetServerWeather`, `SetServerTime`, `SetServerTraffic`, `SetServerPeds`, `SetServerCops`, `GetServerWorld` | Server |
 | Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
 | Lock a car with keys | `ScarlettLockVehicle(car, true)`, `ScarlettGiveVehicleKey(car, player)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Server |
 | Parked cars that only exist while somebody is near | `ScarlettParkVehicle(model, x, y, z, heading, options)`, `ScarlettUnparkVehicle(place)`, `ScarlettGetParkedVehicle(place)` | Server |
@@ -154,10 +161,11 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | What a mark looks like | `SetBlipSprite`, `SetBlipColour`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `SetBlipAsShortRange`, `SetBlipFlashes` | Player |
 | Destination and route | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Player |
 | A mark on the ground | `DrawMarker` in every frame; `CreateCheckpoint` and `DeleteCheckpoint` for a point of a race with its light | Player |
+| Painting a car and changing its parts | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; what it takes, `GetVehicleSlots` and `GetVehicleSlotParts` | Player; painting, the server too |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |
-| Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
+| Time | `CreateThread`, `Wait`, `SetTimeout`, `SetInterval`, `ClearInterval`, `GetGameTimer` | Both |
 | The date and the time outside the game | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Both, each one its own clock |
 | The time in the game | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Both |
 | Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
@@ -177,6 +185,8 @@ In a server no mission of the story begins. What the story leaves in the streets
 `ScarlettGameNotice(kind, title, line, seconds)` says something with the look of the game. The kind is `'big'`, `'band'`, `'card'`, `'tip'` or `'line'`, and it returns `false` if the game does not take it: say it another way then. One every half a second for each resource.
 `TaskPlayAnim` plays the animation if it is one of this game. The ones of GTA V are not here: the best known (hands up, drinking, eating, the phone, kneeling, dancing…) become a scene of this game that looks like them, with its object in the hand, and the others are not seen, but your code goes on as if they were. The same with `TaskStartScenarioInPlace` and the names `WORLD_HUMAN_…`. The other players see it.
 `ScarlettPlayClip(person, dictionary, clip, options)` plays a clip of this game. The options are `{ ms = 4000, flags = 49, speed = 1.0, only = 'upper' }`, and it returns `false` if the dictionary is not loaded. For a gesture of the menu, `exports['scarlett-gestures']:play('sit')`, and `:stop()` to end it.
+Changing with the functions `SetServer…` the weather, the hour or the street of everybody, and `ScarlettSetTime`, needs the leave of the owner, in `server.cfg`: `add_ace resource.my-storm command.weather allow`, and the same with `time`, `traffic`, `peds` and `cops`. It lasts until the server closes; the settings of the owner are not touched. `ScarlettSetWeather` and `ScarlettSetPopulation` do not need it: they are borrowed, and what the owner had comes back when your resource stops.
+The database is written in MySQL. Without a MySQL of the owner, the server keeps it in a file of its own and translates: changing a column, the functions of dates, texts and JSON, `SHOW` and `DESCRIBE` work too. What it leaves out, because that file cannot do it: a `FOREIGN KEY` or a `CHECK` that is added to a table that already exists, and the place of a column (`FIRST`, `AFTER`).
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 
@@ -243,8 +253,10 @@ Start the server, join with the game, go where you want the shop and write `/pla
 | `Scarlett.item(id, item)` | Declares a thing for the bag | Server |
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | What each one carries | Server |
 | `Scarlett.place(kind, place)` | Declares a kind of place, that the owner puts with `/place`. With `colour = { 90, 215, 110 }` and `icon = 52` (the number of an icon of the map of GTA V) you choose how it looks on the map | Server |
+| `Scarlett.target(id, target)` | Something that is chosen by looking at it, with **Alt** held | Both |
 | `Scarlett.command(name, about, act)` | An order that the chat explains, and that arrives already checked | Server |
 | `Scarlett.hold(player, on)` | Keeps a player still and with their hands tied, or lets them go | Server |
+| `Scarlett.t(key, ...)` | A text of your files `locales/en.json`, `locales/es.json`... | Both |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Who is near, and who is who | Server |
 
 On the side of the player, `player` is not written: there is only one.
@@ -252,6 +264,30 @@ On the side of the player, `player` is not written: there is only one.
 **The options of a menu.** `label` is what is read, `note` a second line and `value` what goes on the right. Choosing it calls `action`. What it returns decides what comes next: a menu opens on top, `false` closes everything, and anything else draws the same one again. With `choices` one of several values is chosen with the arrows to the sides, `ask` asks for a number or a text, `danger = true` has to be pressed twice, and `off = true` leaves it in sight without letting anybody choose it.
 
 **A menu that changes** is a function that returns it: it is called each time that it is drawn. That way the money and the stock are always as they are now.
+
+**Look and choose.** With **Alt** held there is a point in the middle of the screen, and next to it what can be done with what is under it. The wheel goes from one to another, and a click does it.
+
+```lua
+Scarlett.target('oven', { at = vector3(100.0, 20.0, 5.0), label = Scarlett.text('Oven', 'Horno'), use = function(player, what)
+    return { title = 'Oven', options = { { label = 'Bake', action = function() Scarlett.bag.give(player, 'bread', 1) end } } }
+end })
+Scarlett.target('bins', { model = 'prop_bin_01a', label = 'Search', use = function(player, what) end })
+Scarlett.target('people', { kind = 'player', reach = 3.0, options = {
+    { label = 'Give a hand', use = function(player, what) Scarlett.notify(what.player, 'Hello') end },
+} })
+```
+
+It is for a place (`at`, and `size` in metres), for one thing (`entity`), for all the ones of a model (`model`, one or several) or for a kind: `'player'`, `'vehicle'`, `'ped'` or `'object'`. `reach` is from how near, 2 metres if it is not said. What `use` returns opens as a menu, and `Scarlett.target(id)` takes it away. Put on the server, it is the server that looks again at who uses it: that the thing exists and is the one that it says, that it is near, that the player is alive and free, and that it is not too often. Only the things of the map, that are not on the network, are where the game of the player says.
+
+A resource that uses `ox_target`, `qtarget` or `qb-target` needs none of them: their names answer here, with zones, models, entities, `canInteract`, jobs and items. The icons are not drawn. If the owner installs one of those, theirs answers. `/base target off` turns ours off.
+
+**The texts in files.** With `files { 'locales/*.json' }` in the manifest, and one file for each language, whoever translates your resource does not touch its code. Each player reads theirs, and English where a text is missing:
+
+```json
+{ "found": "You found %s", "apples": { "one": "%d apple", "other": "%d apples" }, "shop": { "title": "Shop" } }
+```
+
+`Scarlett.t('shop.title')` goes wherever a text goes, `Scarlett.t('apples', 3)` chooses between `one` and `other`, and a text may go inside another: `Scarlett.t('found', Scarlett.t('apples', 3))`.
 
 - The menus live on the server. What comes from the game is only "option 2 of the menu that you have just shown me", so nobody can choose what is not in front of them.
 - Check again in `action` what may have changed while the menu was open. In a place of the map it is already checked that the player is still there.
@@ -289,7 +325,7 @@ onNet('my-gift:take', () => {
 
 The functions of the game and of Scarlett have the same name in both.
 
-**What there is not.** This is not Node.js: there is no `require` of modules, no `fs`, no `process`, no npm. A resource of FiveM that comes packed in one file without those does work.
+**What there is not.** This is not Node.js: `require('./other.js')` opens the files of your resource, and its `.json` ones, but there are no modules of Node, no `fs`, no `process`, no npm. A resource of FiveM that comes packed in one file without those does work.
 JavaScript is on. `/js off` turns it off for the whole server, and the resources that use it start again without their `.js` files; `/js on` brings them back. The players need the launcher `v2.11.0` or later for the scripts of their side.
 
 ## Let the chat explain your orders
@@ -529,6 +565,47 @@ page.lua    SendNUIMessage                    to the page if it is open; if not,
 app.js      told.notice, told.state           draws it again
 ```
 
+## Painting a car and changing its parts
+
+The functions of FiveM work as they are with `scarlett_dialect 'fivem'`:
+
+```lua
+local car = GetVehiclePedIsIn(PlayerPedId(), false)
+SetVehicleColours(car, 27, 0)                       -- red and black, with the numbers of GTA V
+SetVehicleCustomPrimaryColour(car, 30, 90, 200)     -- or a colour of your own
+SetVehicleEnginePowerMultiplier(car, 20.0)          -- a fifth more power
+```
+
+Each car of GTA VI takes some paints and some parts, its own. Scarlett puts on the paint that looks most like the colour you ask for, so the shade can change a little. The parts go in slots of the car, and each model has its own: `GetNumVehicleMods` gives 0 when the car does not have that slot, or when we do not know its name yet.
+
+To see what a car takes, from any resource:
+
+```lua
+for _, slot in ipairs(GetVehicleSlots(car)) do
+    print(('0x%08X'):format(slot & 0xFFFFFFFF), #GetVehicleSlotParts(car, slot))
+end
+SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put on the car
+```
+
+Do it in the game of whoever drives: that is how the others see it. The power goes from half to three times, and only for cars and motorcycles.
+
+## Changing the place: parts of the map, things and fire
+
+What a client resource asks for changes the game of that player, so ask for it in the game of everybody who has to see it:
+
+```lua
+local thing = GetGamePool('CObject')[1]                          -- something that is close
+local at = GetEntityCoords(thing)
+CreateModelHide(at.x, at.y, at.z, 1.0, GetEntityModel(thing), true)
+RequestIpl('int_ufo_1')                                          -- a part of the map that only comes out in a mission
+local fire = StartScriptFire(at.x + 3.0, at.y, at.z, 5, false)    -- and RemoveScriptFire(fire)
+local found, spot = GetSafeCoordForPed(at.x, at.y, at.z, true, 0) -- where somebody can stand, close to here
+```
+
+When the resource stops, everything goes back to its place and its fires go out. The names are the ones of GTA VI: the `RequestIpl` of GTA V do nothing, and the log says so. Limits for each resource: 256 hidden things and 64 fires.
+
+`RemoveWeaponFromPed` and `RemoveAllPedWeapons` take away the weapons that a player carries, also from the server. It takes about a second.
+
 ## The loading screen
 
 Every server brings one: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). How to change it is in [bazaar/README.md](../bazaar/README.md). If you make yours, ours gives way by itself. With several, `setr scarlett_loadscreen <resource>` chooses.
@@ -569,7 +646,7 @@ It takes a name, an address or a range, with a port or without it. `/web` shows 
 
 1. **Check in the server everything that comes from a player.** Any event can come with anything inside. Take who sent it from `source`, and never from the message.
 2. **Do not send prices or amounts from the page.** Send what they want, and let the server look for the price.
-3. **Put a limit.** The garage does not listen twice in a quarter of a second.
+3. **Put a limit.** The garage does not listen twice in a quarter of a second. `SetNetEventLimit('my-shop:buy', 2, 4)` does it before your script hears of it: two each second, and four at once at most.
 4. **Tidy up when it stops**, with `onResourceStop`: the cars that you made, the marks on the map, the keyboard.
 5. **Work without the others.** Ask with `GetResourceState` before using another resource. If you cannot do without it, declare it with `dependency`.
 6. **Say what went wrong and what to do.** "Put away the one outside before you take this one" helps; "Error" does not.
@@ -578,6 +655,7 @@ It takes a name, an address or a range, with a port or without it. `/web` shows 
 
 - The console of the server shows the errors of the server with their file and line, and also the scripts that do not load in the game of a player.
 - What `print` and the page (`console.log`) write on the side of the player goes to the file `scarlett_net.log` of that player.
+- `/resource usage` says how much time and memory each resource spends on the server, the one that works most first. `GetResourceUsage(name)` says it to a script.
 - `ScarlettServer.Headless --validate-resources resources` checks the manifests without opening the server.
 
 The code of this guide runs in the tests of the server (`GuideTests`), so it is not only an example.

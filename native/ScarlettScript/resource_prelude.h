@@ -55,9 +55,9 @@ function collectgarbage(what) return what == "count" and core.memory() or 0 end
 
 -- ---------------------------------------------------------------- threads
 
-function CreateThread(fn) expect(fn, "function", 1, "CreateThread"); return spawn(0, fn) end
-function Citizen.CreateThreadNow(fn) expect(fn, "function", 1, "CreateThreadNow"); return run(fn) end
-function SetTimeout(ms, fn) expect(fn, "function", 2, "SetTimeout"); return spawn(ms or 0, fn) end
+function CreateThread(fn) expect(fn, "function", 1, "CreateThread"); return core.begin(0, fn) end
+function Citizen.CreateThreadNow(fn) expect(fn, "function", 1, "CreateThreadNow"); return core.begin(nil, fn) end
+function SetTimeout(ms, fn) expect(fn, "function", 2, "SetTimeout"); return core.begin(ms or 0, fn) end
 function ClearTimeout(id) if id then cancel(id) end end
 Citizen.CreateThread, Citizen.SetTimeout, Citizen.ClearTimeout, Citizen.Wait = CreateThread, SetTimeout, ClearTimeout, Wait
 
@@ -203,6 +203,20 @@ core.proxy = function(keep, instance, number)
     end
 end
 
+-- Some libraries do not say exports('name', fn): they answer the event that FiveM asks with, also in the name of another resource.
+local lent, watching = {}, false
+local function ask(resource, name)
+    local key = resource .. "\0" .. name
+    if not lent[key] then
+        TriggerEvent(("__cfx_export_%s_%s"):format(resource, name), function(fn) lent[key] = fn end)
+        if lent[key] and not watching then
+            watching = true
+            AddEventHandler("onResourceStop", function() lent = {} end)  -- whoever answered may be the one that stops
+        end
+    end
+    return lent[key]
+end
+
 exports = setmetatable({}, {
     __call = function(_, name, fn)
         expect(name, "string", 1, "exports")
@@ -214,6 +228,8 @@ exports = setmetatable({}, {
             local what = ("export '%s' in resource '%s'"):format(tostring(name), tostring(resource))
             local function call(...)
                 local state, value = host(CALL_EXPORT, resource, name, pack(true, ...))
+                local other = state == MISSING and ask(tostring(resource), tostring(name))
+                if other then return other(...) end
                 return finish(state, value, what)
             end
             local fn = function(...)
@@ -327,14 +343,20 @@ local function bag(name)
     })
 end
 
-local function holder(name) return setmetatable({}, { __index = function(_, k) if k == "state" then return bag(name()) end end }) end
+-- "private" is the one of a player that only that player receives, and that only the server writes.
+local function holder(name, hidden)
+    return setmetatable({}, { __index = function(_, k)
+        if k == "state" then return bag(name()) end
+        if hidden and k == "private" then return bag((name():gsub("^player", "private"))) end
+    end })
+end
 
 GlobalState = bag("global")
 function Player(number)
     return holder(function()
         if not isServer and number == -1 then return "player:" .. G.GetPlayerServerId(G.PlayerId()) end
         return "player:" .. math.tointeger(tonumber(number))
-    end)
+    end, true)
 end
 function Entity(handle) return holder(function() return G.GetStateBagNameForEntity(handle) end) end
 if not isServer then LocalPlayer = Player(-1) end
@@ -360,7 +382,11 @@ entry[6] = function(name, key, value, replicated)
     for i = 1, #now do run(now[i], name, key, value, 0, replicated) end
 end
 function GetStateBagValue(name, key) return host(BAG_GET, name, key) end
-function SetStateBagValue(name, key, value, replicated) return host(BAG_SET, name, key, value, replicated == true) end
+-- With five values it is the function of FiveM: the value comes packed, with how long it is.
+function SetStateBagValue(name, key, value, replicated, ...)
+    if select("#", ...) > 0 then value, replicated = core.unpackOne(value), (...) end
+    return host(BAG_SET, name, key, value, replicated == true)
+end
 
 -- ---------------------------------------------------------------- commands
 
@@ -463,7 +489,9 @@ for _, name in ipairs({ "ResultAsInteger", "ResultAsFloat", "ResultAsString", "R
 end
 function Citizen.PointerValueIntInitialized(value) return value end
 Citizen.PointerValueFloatInitialized = Citizen.PointerValueIntInitialized
+local stackTrace = core.hash("FORMAT_STACK_TRACE") & 0xFFFFFFFF  -- the one that is of the engine and not of the game
 function Citizen.InvokeNative(hash, ...)
+    if hash == stackTrace then return core.traceback() end
     local call = G.InvokeNative
     if not call then error("the functions of the game are only for the scripts of the client", 2) end
     local args, count = {}, 0

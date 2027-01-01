@@ -4,9 +4,11 @@
 #   .\frameworks.ps1 -Out D:\informe            los repositorios se leen de ..\..\..\_src
 #   .\frameworks.ps1 -Out D:\informe -Get       y los que falten se descargan ahi, en el commit de frameworks.json
 #   .\frameworks.ps1 -Out D:\informe -Install   el servidor empieza vacio y los instala el mismo con su orden, desde GitHub
+#   .\frameworks.ps1 -Out D:\informe -Libraries D:\ox   ademas, ESX con ox_lib, ox_inventory, ox_target y pma-voice originales: libraries.json dice cuales.
+#                                                        Con -Get se descargan en esa carpeta los que falten
 # Las copias se hacen en una carpeta temporal que se borra al acabar, con su propia base de datos. La web de los recursos va apagada.
 # Necesita ScarlettLauncher al lado de ScarlettServer y su plugins\scarlett_script.dll. Tarda unos dos minutos.
-param([Parameter(Mandatory)][string]$Out, [string]$Source, [switch]$Get, [switch]$Install, [string]$Language = 'en', [string]$Log)
+param([Parameter(Mandatory)][string]$Out, [string]$Source, [switch]$Get, [switch]$Install, [string]$Language = 'en', [string]$Log, [string]$Libraries)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $server = (Resolve-Path (Join-Path $here '..\..')).Path
@@ -42,6 +44,37 @@ try {
             & robocopy $from $to /E /XD .git .github node_modules /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -ge 8) { throw "$from was not copied" }
         }
+    }
+    if ($Libraries) {
+        $more = Get-Content (Join-Path $here 'libraries.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $to = Join-Path $work $more.name
+        & robocopy (Join-Path $work $more.over) $to /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "$($more.over) was not copied" }
+        foreach ($gone in $more.instead) { Remove-Item -LiteralPath (Join-Path $to $gone) -Recurse -Force }
+        New-Item -ItemType Directory -Path $Libraries -Force | Out-Null
+        foreach ($l in $more.libraries) {
+            $from = Join-Path $Libraries $l.id
+            if ($l.git) {
+                if (-not (Test-Path $from)) {
+                    if (-not $Get) { throw "$from is not there. With -Get it is downloaded from $($l.git)" }
+                    & git clone --quiet $l.git $from
+                    if ($LASTEXITCODE -ne 0) { throw "git clone $($l.git)" }
+                    & git -C $from checkout --quiet $l.commit
+                    if ($LASTEXITCODE -ne 0) { throw "git checkout $($l.commit)" }
+                }
+                & robocopy $from "$to\[libraries]\$($l.id)" /E /XD .git .github node_modules /NFL /NDL /NJH /NJS /NP | Out-Null
+                if ($LASTEXITCODE -ge 8) { throw "$from was not copied" }
+                continue
+            }
+            if (-not (Test-Path "$from.zip")) {
+                if (-not $Get) { throw "$from.zip is not there. With -Get it is downloaded from $($l.zip)" }
+                Invoke-WebRequest -UseBasicParsing $l.zip -OutFile "$from.zip"
+            }
+            if ((Get-FileHash -LiteralPath "$from.zip" -Algorithm SHA256).Hash -ne $l.sha256) { throw "$from.zip is not the one of libraries.json" }
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [IO.Compression.ZipFile]::ExtractToDirectory("$from.zip", "$to\[libraries]")
+        }
+        $sets = @($sets) + $more
     }
     & cmd.exe /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && cl.exe /nologo /O2 /EHsc /MT /W4 /std:c++17 /bigobj /Fo`"$work\\`" /Fe`"$work\client.exe`" `"$native\interop_resources.cpp`" ws2_32.lib bcrypt.lib winmm.lib winhttp.lib user32.lib" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "cl.exe exited with code $LASTEXITCODE" }

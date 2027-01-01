@@ -58,7 +58,8 @@ Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
   - **CfxLua 5.4** (`citizenfx/lua`, commit `60c8150` of the retired `grit-power` branch, **MIT License**): GLM-free C Lua
     5.4 runtime with native `LUA_TVECTOR` (`vector2`/`vector3`/`vector4`/`quat`) and
     compile-time JOAAT backtick literals, running under per-resource memory quotas,
-    instruction/wall-clock watchdogs, and OS-API sandboxing.
+    instruction/wall-clock watchdogs, and OS-API sandboxing. Since 2027-01-01 `build_script` compiles copies of its `lgc.c` and
+    `ltable.c` with a few lines more, so that a loop with `pairs` goes on when the key that it stands on was taken out. The original stays as it came.
   - **QuickJS-ng** (`quickjs-ng/quickjs`, tag `v0.18.0`, **MIT License**): lightweight
     ES2023 JavaScript runtime running under `JS_SetMemoryLimit`, stack cap, and interrupt
     watchdogs. Since v2.16.1 `build_script` compiles a copy of its `quickjs.c` with a few lines
@@ -229,6 +230,13 @@ The posture of the players and what each line carries:
   player. The format, the distances, the turns and the budget are ours and were measured with our own load test. Original Apache-2.0 work in
   `Snet2BodyPose.cs`, `LiveHub.Poses.cs`, `Snet2Motion.cs`, `AppearanceBook.cs` and `LinkBudget.cs`. No code or text of it is included.
 
+The libraries of FiveM as they come (2027):
+- 2027-01-01: `ox_lib` 3.43.2 (LGPL-3.0, with `cfxlua-require` 1.0.2, MPL-2.0), `ox_inventory` 2.48.3 (GPL-3.0), `ox_target` 1.18.1 (MIT), all of
+  `overextended`, and `pma-voice` (`AvarianKnight/pma-voice`, commit `6c9d96e`, MIT) are run as they come, only in our test bench, to find what they
+  miss here. Nothing of them is in this repository, in its releases or in our hub: `tools/compat/libraries.json` only has their addresses and checksums.
+  `resource_modules.h` of `native/ScarlettScript`, `FrameworkStory.Ox.cs` and `story/ox*.lua` are our own. What each name has to answer comes from how
+  those resources call it and from the public documentation of CfxLua and of FiveM.
+
 The care of a server (2027):
 - 2027-01-01: Conceptual review of how FasterMP (GPL-3.0) is administered. Ideas considered: going over the settings without starting, naming
   the one that has a letter wrong, saying which rule decides a permission, and a test that compares the documents with the program.
@@ -292,3 +300,17 @@ Gestures (2027):
   traffic that gets stuck and for the dimensions without people. Taken: the idea that only what nobody has near goes away, and that a jam goes
   sooner than one car alone. Undoing each queue from its front, one at a time, and the traffic, people and police of each dimension are ours.
   `EntityRegistry.Streets.cs` and `ScriptWorld.Population.cs` are original Apache-2.0 work. No code or text of it is included.
+
+
+What the resources may ask for (2027):
+- 2027-01-01: Conceptual review of FasterMP (GPL-3.0). Ideas considered: texts in files for each language, a limit for each event that the resource
+  puts, state that only its player receives, and what each resource spends. `ScriptWorld.Tools.cs`, `resource_helpers.h` and `Scarlett.t` are
+  original Apache-2.0 work. Which helpers of FiveM were missing, and what they answer, comes from its public documentation.
+- `MySqlToSqlite.Columns.cs`, `SqliteSession.Columns.cs` and `SqliteFunctions.More.cs`: what each order and each function does follows the reference
+  manual of MySQL 8.0, and how a table is made again with other columns, the public documentation of SQLite. Original Apache-2.0 work.
+- `ScriptWorld.Sockets.cs`: RFC 6455. In JavaScript, the names are the ones of the WebSocket of the browsers (WHATWG) and of the `ws` package (MIT),
+  that is not included. Original Apache-2.0 work.
+- `BaseResources/target` and `Scarlett.target`: from reading FasterMP (GPL-3.0), the idea that the server looks again at the place, the distance and
+  the pace, and a limit for each resource and for all. The names, what they take and what they give back are the ones of `ox_target` 1.18.1 and
+  `qtarget` (MIT, `overextended`) and of `qb-target` (GPL-3.0, `qbcore-framework`), so that what was written for them runs here. The code, the page
+  and how it is chosen, with the wheel and without taking the mouse, are original Apache-2.0 work.

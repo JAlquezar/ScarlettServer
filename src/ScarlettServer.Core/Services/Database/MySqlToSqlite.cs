@@ -4,7 +4,8 @@ namespace ScarlettServer.Services.Database;
 
 /// <param name="Made">It was added here: what it answers is not what the script asked.</param>
 /// <param name="MayExist">"IF NOT EXISTS" for something that SQLite cannot say.</param>
-public sealed record SqliteStatement(List<SqlToken> Tokens, bool Made = false, bool MayExist = false);
+/// <param name="Change">SQLite has no words for it: the session does it by itself.</param>
+public sealed record SqliteStatement(List<SqlToken> Tokens, bool Made = false, bool MayExist = false, ColumnChange? Change = null);
 
 /// <summary>
 /// The resources of FiveM are written for MySQL. This says the same in SQLite: over the pieces of the statement, never over its text.
@@ -76,20 +77,28 @@ public static partial class MySqlToSqlite
     {
         bool describe = !s[0].Is("SHOW");
         int like = SqlText.Find(s, "LIKE");
-        string filter = "";
         List<SqlToken> tail = like > 0 ? [SqlToken.Word("LIKE"), s[like + 1] with { Gap = true }] : [];
         if (!describe && s.Any(t => t.Is("TABLES")))
             return new SqliteStatement([.. Words($"SELECT name AS `Tables` FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' {(like > 0 ? "AND name" : "")}"), .. tail, .. Words("ORDER BY name")]);
+        if (!describe && s.Any(t => t.Is("DATABASES") || t.Is("SCHEMAS"))) return Say("SELECT DATABASE() AS `Database`");
+        if (!describe && s.Any(t => t.Is("VARIABLES"))) return new SqliteStatement([.. Words($"SELECT * FROM (SELECT 'version' AS Variable_name, VERSION() AS Value){(like > 0 ? " WHERE Variable_name" : "")}"), .. tail]);
+        if (!describe && s.Count > 3 && s[1].Is("CREATE") && s[2].Is("TABLE"))
+            return new SqliteStatement([.. Words("SELECT name AS `Table`, sql AS `Create Table` FROM sqlite_master WHERE type = 'table' AND name ="), new SqlToken(SqlKind.Text, "", s[3].Value, true), .. Words(" COLLATE NOCASE")]);
         int from = Math.Max(SqlText.Find(s, "FROM"), SqlText.Find(s, "IN"));
         SqlToken table = describe && s.Count > 1 ? s[^1] : from > 0 && from + 1 < s.Count ? s[from + 1] : default;
         if (table.Raw is null) return null;
         SqlToken text = new(SqlKind.Text, "", table.Value, false);
-        if (!describe && s.Any(t => t.Is("INDEX") || t.Is("INDEXES") || t.Is("KEYS")))
-            return new SqliteStatement([.. Words("SELECT name AS Key_name, `unique` = 0 AS Non_unique FROM pragma_index_list("), text, SqlToken.Sign(")")]);
-        if (!describe && !s.Any(t => t.Is("COLUMNS") || t.Is("FIELDS"))) return null;
         int where = SqlText.Find(s, "WHERE");
-        if (like > 0) filter = "WHERE Field"; else if (where > 0) tail = s.Skip(where).ToList();
-        return new SqliteStatement([.. Words("SELECT * FROM (SELECT name AS Field, type AS Type, CASE WHEN `notnull` THEN 'NO' ELSE 'YES' END AS `Null`, CASE WHEN pk THEN 'PRI' ELSE '' END AS `Key`, dflt_value AS `Default`, '' AS Extra FROM pragma_table_info("), text, .. Words("))" + filter), .. tail]);
+        SqliteStatement Asked(string select, string order, string named)
+        {
+            List<SqlToken> filter = like > 0 ? [.. Words($" WHERE {named}"), .. tail] : where > 0 ? Common(s.Skip(where).ToList()) : [];
+            return new SqliteStatement([.. Words($"SELECT * FROM ({select} WHERE TABLE_NAME ="), text with { Gap = true }, .. Words($" COLLATE NOCASE {order})"), .. filter]);
+        }
+        if (!describe && s.Any(t => t.Is("INDEX") || t.Is("INDEXES") || t.Is("KEYS")))
+            return Asked("SELECT TABLE_NAME AS `Table`, NON_UNIQUE AS Non_unique, INDEX_NAME AS Key_name, SEQ_IN_INDEX AS Seq_in_index, COLUMN_NAME AS Column_name, INDEX_TYPE AS Index_type FROM scarlett_schema_statistics", "ORDER BY INDEX_NAME, SEQ_IN_INDEX", "Key_name");
+        if (!describe && !s.Any(t => t.Is("COLUMNS") || t.Is("FIELDS"))) return null;
+        if (describe && s.Count > 2 && !s[1].Is("TABLE")) (text, tail, like) = (text with { Value = s[1].Value }, [SqlToken.Word("LIKE"), new SqlToken(SqlKind.Text, "", s[2].Value, true)], 1);  // DESCRIBE a b
+        return Asked($"SELECT COLUMN_NAME AS Field, COLUMN_TYPE AS Type, {(s.Any(t => t.Is("FULL")) ? "COLLATION_NAME AS Collation, " : "")}IS_NULLABLE AS `Null`, COLUMN_KEY AS `Key`, COLUMN_DEFAULT AS `Default`, EXTRA AS Extra FROM scarlett_schema_columns", "ORDER BY ORDINAL_POSITION", "Field");
     }
 
     // ---------------------------------------------------------------- everywhere
@@ -98,7 +107,7 @@ public static partial class MySqlToSqlite
     private static readonly Dictionary<string, string> Renamed = new(StringComparer.OrdinalIgnoreCase)
     {
         ["RLIKE"] = "REGEXP", ["DIV"] = "/", ["JSON_ARRAYAGG"] = "json_group_array", ["JSON_OBJECTAGG"] = "json_group_object", ["JSON_VALUE"] = "json_extract",
-        ["LAST_INSERT_ID"] = "last_insert_rowid", ["ROW_COUNT"] = "changes", ["SUBSTRING"] = "substr", ["MID"] = "substr",
+        ["JSON_MERGE_PATCH"] = "json_patch", ["JSON_TYPE"] = "scarlett_json_type", ["FORMAT"] = "scarlett_format", ["LAST_INSERT_ID"] = "last_insert_rowid", ["ROW_COUNT"] = "changes", ["SUBSTRING"] = "substr", ["MID"] = "substr",
     };
 
     private static List<SqlToken> Common(IReadOnlyList<SqlToken> s)
@@ -116,6 +125,16 @@ public static partial class MySqlToSqlite
             }
             if (t.Kind == SqlKind.Symbol)
             {
+                if (t.Raw is "->" or "->>" && next.Kind == SqlKind.Text && o.Count > 0)
+                {
+                    // data->'$.a', that SQLite only has in its newest versions
+                    int start = Operand(o);
+                    List<SqlToken> what = o.GetRange(start, o.Count - start);
+                    o.RemoveRange(start, o.Count - start);
+                    o.AddRange([SqlToken.Word("json_extract"), SqlToken.Sign("("), .. what, SqlToken.Sign(","), next, SqlToken.Sign(")")]);
+                    i++;
+                    continue;
+                }
                 o.Add(t.Raw switch { "&&" => SqlToken.Word("AND"), "||" => SqlToken.Word("OR"), "<=>" => SqlToken.Word("IS"), "!" => SqlToken.Word("NOT"), _ => t });
                 continue;
             }
@@ -170,14 +189,30 @@ public static partial class MySqlToSqlite
                 i = end - 1;
                 continue;
             }
-            if (call && (t.Is("LEFT") || t.Is("RIGHT"))) { o.Add(t with { Kind = SqlKind.Name, Value = t.Raw.ToLowerInvariant() }); continue; }
+            if (call && (t.Is("TRIM") || t.Is("POSITION")))
+            {
+                // TRIM(LEADING '0' FROM a), POSITION('b' IN a)
+                (List<SqlToken> inner, int end) = SqlText.Brackets(s, i + 1);
+                int split = SqlText.Find(inner, t.Is("TRIM") ? "FROM" : "IN");
+                if (split > 0)
+                {
+                    bool left = inner[0].Is("LEADING"), right = inner[0].Is("TRAILING"), side = left || right || inner[0].Is("BOTH");
+                    List<SqlToken> what = inner.Skip(side ? 1 : 0).Take(split - (side ? 1 : 0)).ToList(), whole = Common(inner.Skip(split + 1).ToList());
+                    o.AddRange(t.Is("TRIM") ? [SqlToken.Word(left ? "ltrim" : right ? "rtrim" : "trim", t.Gap), SqlToken.Sign("("), .. whole, .. what.Count > 0 ? [SqlToken.Sign(","), .. Common(what)] : Array.Empty<SqlToken>(), SqlToken.Sign(")")]
+                        : [SqlToken.Word("locate", t.Gap), SqlToken.Sign("("), .. Common(what), SqlToken.Sign(","), .. whole, SqlToken.Sign(")")]);
+                    i = end - 1;
+                    continue;
+                }
+            }
+            if (call && (t.Is("LEFT") || t.Is("RIGHT") || t.Is("INSERT"))) { o.Add(t with { Kind = SqlKind.Name, Value = t.Raw.ToLowerInvariant() }); continue; }
             if (call && (t.Is("CAST") || t.Is("CONVERT")))
             {
                 (List<SqlToken> inner, int end) = SqlText.Brackets(s, i + 1);
                 int as_ = SqlText.Find(inner, "AS"), using_ = SqlText.Find(inner, "USING");
                 List<List<SqlToken>> parts = SqlText.Commas(inner);
                 (List<SqlToken> what, List<SqlToken> type) = as_ > 0 ? (inner.Take(as_).ToList(), inner.Skip(as_ + 1).ToList()) : using_ > 0 ? (inner.Take(using_).ToList(), Words("CHAR")) : (parts[0], parts.Count > 1 ? parts[1] : Words("CHAR"));
-                o.AddRange([SqlToken.Word("CAST", t.Gap), SqlToken.Sign("("), .. Common(what), SqlToken.Word("AS"), SqlToken.Word(CastTo(type[0].Raw)), SqlToken.Sign(")")]);
+                if (type[0].Is("JSON")) o.AddRange([SqlToken.Word("json", t.Gap), SqlToken.Sign("("), .. Common(what), SqlToken.Sign(")")]);
+                else o.AddRange([SqlToken.Word("CAST", t.Gap), SqlToken.Sign("("), .. Common(what), SqlToken.Word("AS"), SqlToken.Word(CastTo(type[0].Raw)), SqlToken.Sign(")")]);
                 i = end - 1;
                 continue;
             }
@@ -220,7 +255,7 @@ public static partial class MySqlToSqlite
         {
             if (s[i].Is('(')) depth++;
             else if (s[i].Is(')')) depth--;
-            else if (depth == 0 && s[i].Kind == SqlKind.Word && s[i].Raw.ToUpperInvariant() is "SECOND" or "MINUTE" or "HOUR" or "DAY" or "WEEK" or "MONTH" or "QUARTER" or "YEAR")
+            else if (depth == 0 && s[i].Kind == SqlKind.Word && s[i].Raw.ToUpperInvariant() is "SECOND" or "MINUTE" or "HOUR" or "DAY" or "MICROSECOND" or "WEEK" or "MONTH" or "QUARTER" or "YEAR")
             {
                 (amount, unit, after) = (Common(s.Skip(at + 1).Take(i - at - 1).ToList()), s[i].Raw.ToUpperInvariant(), i + 1);
                 return amount.Count > 0;

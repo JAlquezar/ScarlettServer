@@ -11,6 +11,8 @@
 #include "resource_compat.h"
 #include "resource_fivem.h"
 #include "resource_gestures.h"
+#include "resource_helpers.h"
+#include "resource_modules.h"
 #include "resource_prelude.h"
 #include "resource_time.h"
 
@@ -468,6 +470,19 @@ private:
         lua_pushinteger(s, m->AddThread(s, lua_gettop(s) - 2, m->now_ + uint64_t(ms > 0 && ms < 9e15 ? ms : 0)));
         return 1;
     }
+    /// begin(ms or nil, function): a thread of a script, that is given its own number. Without a time it runs at once.
+    static int LuaBegin(lua_State* s)
+    {
+        Machine* m = Of(s);
+        luaL_checktype(s, 2, LUA_TFUNCTION);
+        const bool now = lua_isnil(s, 1);
+        const lua_Number ms = luaL_optnumber(s, 1, 0);
+        lua_settop(s, 2);
+        lua_pushinteger(s, m->lastThread_ + 1);
+        const uint32_t id = m->AddThread(s, 1, m->now_ + uint64_t(ms > 0 && ms < 9e15 ? ms : 0));
+        if (now && !m->Resume(id, m->threads_[id], s, 1)) lua_pushnil(s); else lua_pushinteger(s, id);
+        return 1;
+    }
     static int LuaWake(lua_State* s)
     {
         Machine* m = Of(s);
@@ -573,6 +588,7 @@ private:
         return 2;
     }
     static int LuaNow(lua_State* s) { lua_pushinteger(s, lua_Integer(Of(s)->now_)); return 1; }
+    static int LuaNanoseconds(lua_State* s) { lua_pushinteger(s, lua_Integer(ScarlettSteadyUs()) * 1000); return 1; }
     static int LuaHash(lua_State* s) { lua_pushinteger(s, int32_t(ScarlettJoaat(luaL_checkstring(s, 1)))); return 1; }
     static int LuaMemory(lua_State* s) { lua_pushnumber(s, double(Of(s)->stats_.memory_bytes) / 1024.0); return 1; }
     static int LuaTraceback(lua_State* s)
@@ -711,10 +727,10 @@ private:
         lua_rawsetp(s, LUA_REGISTRYINDEX, &kFunctions);
 
         static const luaL_Reg core[] = {
-            { "host", LuaHost }, { "run", LuaRun }, { "spawn", LuaSpawn }, { "park", LuaPark }, { "wake", LuaWake }, { "cancel", LuaCancel },
+            { "host", LuaHost }, { "run", LuaRun }, { "spawn", LuaSpawn }, { "begin", LuaBegin }, { "park", LuaPark }, { "wake", LuaWake }, { "cancel", LuaCancel },
             { "current", LuaCurrent }, { "owe", LuaOwe }, { "pack", LuaPack }, { "unpack", LuaUnpack }, { "unpackFor", LuaUnpackFor },
             { "packOne", LuaPackOne }, { "unpackOne", LuaUnpackOne }, { "jsonEncode", LuaJsonEncode }, { "jsonDecode", LuaJsonDecode },
-            { "now", LuaNow }, { "hash", LuaHash }, { "memory", LuaMemory }, { "traceback", LuaTraceback }, { "trace", LuaTrace }, { "info", tables::Info },
+            { "now", LuaNow }, { "nanoseconds", LuaNanoseconds }, { "hash", LuaHash }, { "memory", LuaMemory }, { "traceback", LuaTraceback }, { "trace", LuaTrace }, { "info", tables::Info },
             { "functionOf", LuaFunctionOf }, { nullptr, nullptr } };
         luaL_newlib(s, core);
         lua_pushvalue(s, load); lua_setfield(s, -2, "load");
@@ -725,7 +741,7 @@ private:
         lua_pushcfunction(s, LuaWait); lua_setglobal(s, "Wait");
         lua_sethook(s, Hook, LUA_MASKCOUNT, kHookEvery);  // every coroutine made from here on inherits it
         lua_sethook(m->L_, Hook, LUA_MASKCOUNT, kHookEvery);
-        for (const char* part : { kPreludeEvents, kPreludeState, kPreludeCalls, kPreludeWorld, m->setup_.is_server != 0 ? "" : kPreludePages, m->setup_.is_server != 0 ? "" : kPreludeClient, m->setup_.is_server != 0 ? "" : kPreludeFiveM, m->setup_.is_server != 0 ? "" : kPreludeGestures })
+        for (const char* part : { kPreludeEvents, kPreludeState, kPreludeCalls, kPreludeModules, kPreludeWorld, m->setup_.is_server != 0 ? "" : kPreludePages, m->setup_.is_server != 0 ? "" : kPreludeClient, m->setup_.is_server != 0 ? "" : kPreludeFiveM, m->setup_.is_server != 0 ? "" : kPreludeHelpers, m->setup_.is_server != 0 ? "" : kPreludeGestures })
         {
             if (luaL_loadbufferx(s, part, std::strlen(part), "=scarlett", "t") != LUA_OK) return lua_error(s);
             lua_pushvalue(s, -2);

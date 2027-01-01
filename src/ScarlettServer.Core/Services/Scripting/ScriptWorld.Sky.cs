@@ -36,10 +36,10 @@ public sealed partial class ScriptWorld
         // The one that there is or that is coming, and whether it changes by itself.
         Define("ScarlettGetWeather", (ResourceVm _, ref MpReader _) => { (string name, bool cycling) = _s.Weather(); return new MpWriter().Array(2).Text(name).Bool(cycling).ToArray(); });
         // (hour, minute, scale). The scale is how many minutes of the game there are in a real one; 0 stops the clock.
-        Define("ScarlettSetTime", (ResourceVm _, ref MpReader a) =>
+        Define("ScarlettSetTime", (ResourceVm vm, ref MpReader a) =>
         {
             double hour = a.ReadNumber(), minute = a.End || a.NextIsNil ? 0 : a.ReadNumber(), scale = a.End || a.NextIsNil ? -1 : a.ReadNumber();
-            if (!(hour is >= 0 and < 24) || !(minute is >= 0 and < 60) || !(scale is -1 or (>= 0 and <= 60))) return MpWriter.One(false);
+            if (!(hour is >= 0 and < 24) || !(minute is >= 0 and < 60) || !(scale is -1 or (>= 0 and <= 60)) || !MayOrder(vm, "time", "ScarlettSetTime")) return MpWriter.One(false);
             _s.SetClock((int)hour, (int)minute, scale < 0 ? null : (int)scale);
             return MpWriter.One(true);
         });

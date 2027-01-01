@@ -12,7 +12,7 @@ namespace ScarlettServer.Services.Database;
 /// The functions of MySQL that SQLite does not have. The dates are the ones of the clock of the server, as MySQL does, so that what a
 /// script writes with os.date and what the database writes are the same hour.
 /// </summary>
-internal static class SqliteFunctions
+internal static partial class SqliteFunctions
 {
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate void Callback(IntPtr context, int count, IntPtr values);
@@ -26,6 +26,8 @@ internal static class SqliteFunctions
         foreach ((string name, int count, Callback call) in All)
             _ = SqliteApi.sqlite3_create_function_v2(db, SqliteApi.Utf8(name), count, 1, IntPtr.Zero, call, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
     }
+
+    private delegate void Adder(string names, int count, Function f);
 
     private static List<(string, int, Callback)> Build()
     {
@@ -101,6 +103,7 @@ internal static class SqliteFunctions
         Add("pow power", 2, a => a.Contains(null) ? null : Fine(Math.Pow(Num(a[0]), Num(a[1]))));
         Add("atan2", 2, a => a.Contains(null) ? null : Fine(Math.Atan2(Num(a[0]), Num(a[1]))));
         Add("pi", 0, _ => Math.PI);
+        More(Add, OnDate);
         Math1("floor", Math.Floor); Math1("ceil", Math.Ceiling); Math1("ceiling", Math.Ceiling); Math1("sqrt", Math.Sqrt); Math1("exp", Math.Exp); Math1("ln", Math.Log); Math1("log10", Math.Log10);
         Math1("sin", Math.Sin); Math1("cos", Math.Cos); Math1("tan", Math.Tan); Math1("asin", Math.Asin); Math1("acos", Math.Acos); Math1("atan", Math.Atan);
         Math1("radians", d => d * Math.PI / 180); Math1("degrees", r => r * 180 / Math.PI);

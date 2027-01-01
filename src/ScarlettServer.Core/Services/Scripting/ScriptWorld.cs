@@ -74,6 +74,9 @@ public sealed partial record ScriptWorldServices
     public Action<string, string?> Watch { get; init; } = (_, _) => { };
     /// <summary>A resource is about to write this file of its own: it is not a change of the owner that has to start it again.</summary>
     public Action<string> OwnWrite { get; init; } = _ => { };
+    /// <summary>Changes the world of everybody until the server closes, without touching what the owner has saved.</summary>
+    public Func<WorldWish, bool> ChangeWorld { get; init; } = _ => false;
+    public Func<WorldWish> World { get; init; } = () => new();
     public ResourceVmLimits Limits { get; init; } = new();
 }
 
@@ -101,6 +104,8 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         public bool MayOrder { get; init; }
         public ScriptPackage? Package { get; set; }
         public Queue<long> Cuts { get; } = new();
+        /// <summary>How much it had worked at some moments of the last seconds.</summary>
+        public Queue<(long At, ulong CpuUs)> Spent { get; } = new();
         public uint CutsSeen { get; set; }
         public ulong NextMs { get; set; }
     }
@@ -184,6 +189,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
     {
         ulong now = Now;
         long started = _clock.ElapsedMilliseconds;
+        NoteUsage();
         for (int round = 0; round < 32; round++)
         {
             bool more = false;
@@ -339,6 +345,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         WorldWithout(id);
         HoldsWithout(r.Vm.Instance);
         WebWithout(r.Vm.Instance);
+        LimitsWithout(r.Vm.Instance);
         _readers.Remove(r.Vm.Instance);
         _convarWatchers.Remove(r.Vm.Instance);
         ChooseLoadScreen();

@@ -50,6 +50,40 @@ public sealed partial class ServerApiHost
         return false;
     }
 
+    /// <summary>Puts the settings of the world in the game of everybody. The clock goes on unless it is the one that changed.</summary>
+    public void ShowWorld(bool setClock)
+    {
+        WorldStateSnapshot running = WorldSync.GetSnapshot();
+        WorldSync.SetEnvironment(_config.Weather, setClock ? _config.GameHour : running.GameHour, setClock ? _config.GameMinute : running.GameMinute, _config.TimeScale);
+        WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
+        FollowGameMode();
+        WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled, _config.SharedAmbientSync);
+        WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);
+        WorldSync.LiveMenus = _config.LiveMenus;
+        UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
+    }
+
+    private Scripting.WorldWish WorldNow()
+    {
+        WorldStateSnapshot w = WorldSync.GetSnapshot();
+        return new(w.GameHour, w.GameMinute, w.Weather, w.TrafficDensity, w.PedDensity, w.RandomCops);
+    }
+
+    /// <summary>
+    /// What a resource asks for. It lasts until the server closes, or until the owner gives the order: the settings that they saved are not touched,
+    /// and that is why it goes straight to the world.
+    /// </summary>
+    private bool ChangeWorld(Scripting.WorldWish wish)
+    {
+        WorldStateSnapshot now = WorldSync.GetSnapshot();
+        if (wish.Weather is not null) WorldSync.SetWeather(wish.Weather);
+        if (wish.Hour is { } hour) WorldSync.SetClock(hour, wish.Minute ?? 0, null);
+        if (wish.Traffic is not null || wish.Peds is not null || wish.Cops is not null)
+            WorldSync.SetPopulation(wish.Traffic ?? now.TrafficDensity, wish.Peds ?? now.PedDensity, wish.Cops ?? now.RandomCops);
+        UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
+        return true;
+    }
+
     public int TeleportAllOnline(WaypointEntry wp, string actor = "HostUI")
     {
         List<string> ids = GetOnlineSessions()

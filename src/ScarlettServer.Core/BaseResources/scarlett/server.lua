@@ -76,6 +76,7 @@ function IsHeld(player)
     TriggerClientEvent('scarlett:notify', player, Scarlett.text('You cannot do that now', 'Ahora no puedes hacer eso'), 'bad')
     return true
 end
+exports('IsHeld', function(player) return IsHeld(tonumber(player)) end)
 exports('HoldPlayer', function(player, on)
     player = tonumber(player)
     if not player or not GetPlayerName(player) then return false end

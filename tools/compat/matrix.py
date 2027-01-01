@@ -28,14 +28,14 @@ def bare(code):
     code = re.sub(r"\[(=*)\[.*?\]\1\]", '""', code, flags=re.S)
     return re.sub(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"", '""', code)
 
-LINE = re.compile(r"\b(client_scripts?|server_scripts?|shared_scripts?)\b\s*\(?\s*(\{.*?\}|'[^']*'|\"[^\"]*\")", re.S)
+LINE = re.compile(r"\b(client_scripts?|server_scripts?|shared_scripts?|files?)\b\s*\(?\s*(\{.*?\}|'[^']*'|\"[^\"]*\")", re.S)
 
 def scripts(folder, manifest, others):
     """The files that the manifest names, each with its side. What is not in it never runs. "lent" is a file of another resource: only the names that it makes count here."""
     text = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", read(manifest), flags=re.S)
     files = [p for p in folder.rglob("*") if p.is_file() and not SKIP & {x.lower() for x in p.relative_to(folder).parts[:-1]}]
     for kind, value in LINE.findall(text):
-        side = kind.split("_")[0]
+        side = "shared" if kind.startswith("file") else kind.split("_")[0]  # what a library loads later with require, in any side
         for pattern in re.findall(r"'([^']*)'|\"([^\"]*)\"", value):
             pattern = (pattern[0] or pattern[1]).replace("\\", "/").lstrip("./")
             if pattern.startswith("@"):

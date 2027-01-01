@@ -2,17 +2,14 @@ CreateObject: the server only keeps vehicles and people: an object is made by a 
 CreateObjectNoOffset: the server only keeps vehicles and people: an object is made by a script of the client
 CreatePedInsideVehicle: the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle
 GetAllObjects: the server only keeps vehicles and people: an object is made by a script of the client
-GiveWeaponComponentToPed: taking a weapon away, and its parts, have no function that is verified
-RemoveAllPedWeapons: taking a weapon away, and its parts, have no function that is verified
-RemoveWeaponComponentFromPed: taking a weapon away, and its parts, have no function that is verified
-RemoveWeaponFromPed: taking a weapon away, and its parts, have no function that is verified
+GiveWeaponComponentToPed: the parts of the weapons have no function that is verified
+RemoveWeaponComponentFromPed: the parts of the weapons have no function that is verified
 SetPedComponentVariation: nobody has verified this function in this game
 SetPedHairColor: nobody has verified this function in this game
 SetPedHeadBlendData: nobody has verified this function in this game
 SetPedPropIndex: nobody has verified this function in this game
 SetPedToRagdoll: nobody has verified this function in this game
-SetVehicleColours: nobody has verified this function in this game
-SetVehicleCustomPrimaryColour: nobody has verified this function in this game
-SetVehicleCustomSecondaryColour: nobody has verified this function in this game
+SetRoutingBucketEntityLockdownMode: what a player may make is decided for the whole server, not for each group
+SetRoutingBucketPopulationEnabled: each group of players is a world apart already, and its people of the street are the ones of its players
 TaskPlayAnim: the animations of GTA V are not in this game
 TaskPlayAnimAdvanced: the animations of GTA V are not in this game

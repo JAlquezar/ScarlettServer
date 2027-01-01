@@ -1,0 +1,13 @@
+{
+  "_": "What most servers of FiveM add to ESX, as its authors publish it. frameworks.ps1 runs it in the bench when its owner gives the folder where it is: nothing of it is kept here, nor installed by the server. 'over' is the set of frameworks.json that it goes on, and 'instead' what it takes the place of.",
+  "name": "OX",
+  "kind": "ox",
+  "over": "ESX",
+  "instead": ["[core]/esx_inventory"],
+  "libraries": [
+    { "id": "ox_lib", "version": "3.43.2", "license": "LGPL-3.0", "zip": "https://github.com/overextended/ox/releases/download/v3.43.2/ox_lib.zip", "sha256": "3c5cd9642fd94c2783591781251ca5c9e579b9cc952b7572b00fcce1345a1008" },
+    { "id": "ox_inventory", "version": "2.48.3", "license": "GPL-3.0", "zip": "https://github.com/overextended/ox_inventory/releases/download/v2.48.3/ox_inventory.zip", "sha256": "514ee0eb4e666424bae73c5e6fc64dc696fa3b613fae7d36aa091c5210ebaef6" },
+    { "id": "ox_target", "version": "1.18.1", "license": "MIT", "zip": "https://github.com/overextended/ox_target/releases/download/v1.18.1/ox_target.zip", "sha256": "c404463199f5563399ff681b5e18641d8c9292d988c9c90b8e7e505b8e0768a7" },
+    { "id": "pma-voice", "version": "6c9d96ed", "license": "MIT", "git": "https://github.com/AvarianKnight/pma-voice.git", "commit": "6c9d96ed7a02e30912f1a0ce92629bf9afbbca8c" }
+  ]
+}

@@ -107,6 +107,25 @@ public sealed class CompatFunctionsTests
     }
 
     [Fact]
+    public async Task TakingWeaponsAway_IsDoneByTheComputerOfThatPlayer()
+    {
+        await using UdpTestServer srv = Open(Manifest("search"), ("search/s.lua", """
+            RegisterCommand('search', function(_, a)
+                RemoveWeaponFromPed(GetPlayerPed(a[1]), `WEAPON_PISTOL`)
+                RemoveAllPedWeapons(GetPlayerPed(a[1]), true)
+            end)
+            """));
+        await Say("[script:search] started");
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), b = await ScriptClient.EnterAsync(srv, "b", "Bea");
+        List<string> Orders(ScriptClient c) => c.Of(ScriptMessageKind.Event).Where(m => m.Name == ScriptWorld.OrderEvent).Select(m => ScriptClient.Show(m.Data)).ToList();
+        Run(srv, $"/search {a.Number}");
+        await a.Until(() => Orders(a).Count == 2, "two orders");
+        Assert.Contains(Convert.ToHexString("RemoveWeaponFromPed"u8).ToLowerInvariant(), Orders(a)[0]);
+        Assert.Equal(ScriptClient.Show(new MpWriter().Array(3).Text("RemoveAllPedWeapons").Array(2).Int(0).Int(a.Number).Bool(true).ToArray()), Orders(a)[1]);
+        Assert.Empty(Orders(b));
+    }
+
+    [Fact]
     public async Task TheClockOfTheServer_IsReadAsInTheGame()
     {
         await using UdpTestServer srv = Open(Manifest("hour"), ("hour/s.lua", """

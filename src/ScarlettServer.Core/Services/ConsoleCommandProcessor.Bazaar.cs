@@ -1,10 +1,28 @@
 using ScarlettServer.Services.Bazaar;
+using ScarlettServer.Services.Scripting;
 
 namespace ScarlettServer.Services;
 
 /// <summary>/bazaar, for the servers without a window. It asks the hub, so its answers come a moment later.</summary>
 public static partial class ConsoleCommandProcessor
 {
+    /// <summary>/resource usage: what each resource spends on the server, the one that works most first.</summary>
+    private static void SayUsage(ServerApiHost apiHost)
+    {
+        if (apiHost.ScriptWorld is not { } world) { apiHost.EmitLog("WARN", "cmd", "Resources: the new engine is off, and it is the one that counts."); return; }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                IReadOnlyList<ResourceUsage> all = await world.Ask(world.Usage);
+                apiHost.EmitLog("ADMIN", "cmd", $"Resources: {all.Count}, {all.Sum(u => u.CpuMs):0.0} ms of each second, {all.Sum(u => (double)u.MemoryBytes) / (1 << 20):0.0} MB");
+                foreach (ResourceUsage u in all)
+                    apiHost.EmitLog("ADMIN", "cmd", $"  {u.Name,-26} {u.CpuMs,7:0.00} ms/s {u.MemoryBytes / 1024.0,8:0} KB {u.Threads,4} threads{(u.Cuts > 0 ? $", cut {u.Cuts} times" : "")}{(u.Errors > 0 ? $", {u.Errors} errors" : "")}");
+            }
+            catch (OperationCanceledException) { apiHost.EmitLog("WARN", "cmd", "Resources: the engine is closing."); }
+        });
+    }
+
     /// <summary>/resource new empty|page|phone name [js]</summary>
     private static void NewResource(string about, ServerApiHost apiHost, Action? onUiRefresh)
     {

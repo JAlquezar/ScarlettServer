@@ -654,6 +654,7 @@
     "str.cmd.fullsync.running": "Players that run catch up little by little",
     "str.cmd.fullsync.posture": "Real posture of each player: jumps, punches and falls as they are",
     "str.cmd.fullsync.faces": "The mouth of whoever talks moves with the voice",
+    "str.cmd.fullsync.boarding": "Everybody is seen getting into vehicles and out of them through the door",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

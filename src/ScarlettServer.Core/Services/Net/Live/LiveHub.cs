@@ -33,6 +33,7 @@ public sealed record LiveOptions
     /// <summary>While somebody moves an object, nobody else says where it is.</summary>
     public int PushTurnMs { get; init; } = 700;
     public double RideReachMeters { get; init; } = 40;
+    public double BoardReachMeters { get; init; } = 30;
     /// <summary>A game says twenty-two each second.</summary>
     public int PosesPerSecond { get; init; } = 30;
     /// <summary>How far a posture may be from where its player is known to be: a movement may come later than it.</summary>
@@ -189,6 +190,8 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         if (Distance(p, m.AimX, m.AimY, m.AimZ) > _opt.AimReachMeters) m = m with { AimX = 0, AimY = 0, AimZ = 0, Flags = m.Flags & ~LivePlayerFlags.DriveBy };
         if (m.Ride != 0 && (!entities.TryGetAudience(m.Ride, out EntityAudience under) || under.Kind != Snet2EntityKind.Vehicle || under.Bucket != p.Bucket
             || Distance(p, under.X, under.Y, under.Z) > _opt.RideReachMeters)) m = m with { Ride = 0 };
+        if (m.Board != LiveBoard.None && (!entities.TryGetAudience(m.BoardCar, out EntityAudience door) || door.Kind != Snet2EntityKind.Vehicle || door.Bucket != p.Bucket
+            || Distance(p, door.X, door.Y, door.Z) > _opt.BoardReachMeters)) m = m with { Board = LiveBoard.None };
         p.LastSeq = m.Seq;
         _acts++;
         byte[] wire = Snet2LiveWire.Encode(m with { Player = p.Id });

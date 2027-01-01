@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024 }
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -14,6 +14,9 @@ public readonly record struct LivePlayerCard(ushort Slot, string Player, byte Re
 
 /// <summary>What the body of a player does. Only one at a time.</summary>
 public enum LiveMove : byte { Normal, Jump, Climb, Ladder, Fall, Ragdoll, Swim, Dive, FreeFall, Parachute, Cover }
+
+/// <summary>At the door of a vehicle.</summary>
+public enum LiveBoard : byte { None, In, Out }
 
 [Flags]
 public enum LivePlayerFlags : ushort { None = 0, Crouch = 1, Reload = 2, DriveBy = 4, Strike = 8, Horn = 16, Firing = 32, Burning = 64, Bloody = 128, Torch = 256, Indoors = 512 }
@@ -51,6 +54,10 @@ public sealed record LivePlayerAct
     public double RideY { get; init; }
     public double RideZ { get; init; }
     public double RideTurn { get; init; }
+    /// <summary>Behind the rest: who does not know it does not read it. The seat 0 is the driver.</summary>
+    public LiveBoard Board { get; init; }
+    public uint BoardCar { get; init; }
+    public byte BoardSeat { get; init; }
 }
 
 public enum LiveEventKind : byte { Blast = 1, Thrown = 2, ObjectBroken = 3 }
@@ -119,6 +126,7 @@ public sealed record LiveVehicleAct
 public static partial class Snet2LiveWire
 {
     public const byte Version = 3;
+    public const int MostSeats = 16;
 
     public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture;
 
@@ -151,6 +159,7 @@ public static partial class Snet2LiveWire
             w.I16(Snet2EntityCodecs.QuantCms(m.RideX)); w.I16(Snet2EntityCodecs.QuantCms(m.RideY)); w.I16(Snet2EntityCodecs.QuantCms(m.RideZ));
             w.U16(Snet2EntityCodecs.QuantHeading(m.RideTurn));
         }
+        if (m.Board != LiveBoard.None) { w.U8((byte)m.Board); w.U32(m.BoardCar); w.U8(m.BoardSeat); }
         return w.ToArray();
     }
 
@@ -209,12 +218,14 @@ public static partial class Snet2LiveWire
         short rx = 0, ry = 0, rz = 0;
         ushort turn = 0;
         if (ok && ride != 0) ok = r.I16(out rx) & r.I16(out ry) & r.I16(out rz) & r.U16(out turn);
+        bool boards = r.U8(out byte way) & r.U32(out uint car) & r.U8(out byte seat) && way <= (byte)LiveBoard.Out && seat < MostSeats;
         m = new LivePlayerAct
         {
             Player = player, Seq = seq, Move = (LiveMove)move, Flags = (LivePlayerFlags)flags, Jumps = jumps, Climbs = climbs, Reloads = reloads,
             Strikes = strikes, X = x, Y = y, Z = z, Heading = heading * (Math.Tau / 65536.0), Strike = strike, StrikeSet = set, TargetPlayer = target,
             TargetNet = targetNet, Scenario = scenario, AimX = ax, AimY = ay, AimZ = az, Wet = wet, Ride = ride,
             RideX = rx * 0.01, RideY = ry * 0.01, RideZ = rz * 0.01, RideTurn = turn * (Math.Tau / 65536.0),
+            Board = boards ? (LiveBoard)way : LiveBoard.None, BoardCar = boards ? car : 0, BoardSeat = boards ? seat : (byte)0,
         };
         return ok;
     }

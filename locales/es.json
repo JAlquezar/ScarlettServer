@@ -654,6 +654,7 @@
     "str.cmd.fullsync.running": "Quien corre recupera el retraso poco a poco",
     "str.cmd.fullsync.posture": "Postura real de cada jugador: saltos, golpes y caídas tal como son",
     "str.cmd.fullsync.faces": "La boca de quien habla se mueve con la voz",
+    "str.cmd.fullsync.boarding": "Se ve a cada uno subir y bajar de los vehículos por la puerta",
     "str.cmd.netstats": "Estado del protocolo de red",
     "str.cmd.areahost": "Quién se ocupa de cada zona",
     "str.cmd.anticheat": "Antitrampas. Sin valor, muestra el estado y lo último que anotó",

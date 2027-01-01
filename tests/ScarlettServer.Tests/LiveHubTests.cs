@@ -250,7 +250,7 @@ public sealed class LiveHubTests
         Assert.Equal("dents,rooms", FullSyncParts.With("rooms", "dents", on: false));
         Assert.Equal("rooms", FullSyncParts.With("dents,rooms", "DENTS", on: true));
         Assert.Equal(LiveParts.None, FullSyncParts.Off(null));
-        Assert.Equal(19, FullSyncParts.Names.Count);
+        Assert.Equal(20, FullSyncParts.Names.Count);
         Assert.Equal(LiveParts.Posture, FullSyncParts.Off("posture"));
     }
 

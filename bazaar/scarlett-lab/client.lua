@@ -180,6 +180,22 @@ function shows.sound(test)
     end
 end
 
+-- A drawing of this resource in an icon of the phone, and its shape in a mark of the map.
+function shows.drawing(test)
+    local x, y, z = ahead(30.0)
+    local mark = AddBlipForCoord(x, y, z)
+    SetBlipSprite(mark, 'drawings/star.png')
+    SetBlipColour(mark, 5)
+    local added = ScarlettPhoneAdd and ScarlettPhoneAdd('star', 'Star', 'scarlett-lab:star', 'drawings/star.png')
+    later(test, function()
+        RemoveBlip(mark)
+        if ScarlettPhoneAdd then ScarlettPhoneRemove('star') end
+    end)
+    Wait(1500)
+    if now ~= test then return end
+    note(test, 'drawing_info', ('mark %s, icon %s'):format(GetBlipSprite(mark), added and 'asked' or 'no'))
+end
+
 function shows.person(test)
     local x, y, z = ahead(3.0)
     made(test, CreatePed(4, GetEntityModel(PlayerPedId()), x, y, z, GetEntityHeading(PlayerPedId()) + 180.0, false, false), 'person_failed')

@@ -43,6 +43,8 @@ public sealed class ParsedResourceManifest
     public List<string> Maps { get; set; } = new();
     /// <summary>The sounds that its scripts play, that the server looks at before sending them: see SoundFile.</summary>
     public List<string> Sounds { get; set; } = new();
+    /// <summary>The same with its drawings: see PictureFile.</summary>
+    public List<string> Pictures { get; set; } = new();
     public List<string> Exports { get; set; } = new();
     public List<string> ServerExports { get; set; } = new();
     public List<StreamAssetEntry> StreamAssets { get; set; } = new();

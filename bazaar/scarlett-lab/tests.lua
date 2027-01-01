@@ -21,6 +21,7 @@ Tests = {
     { id = 'places' },
     { id = 'piece' },
     { id = 'sound' },
+    { id = 'drawing' },
     { id = 'notice' },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },

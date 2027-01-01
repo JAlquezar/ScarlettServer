@@ -389,7 +389,7 @@ This part is new and has not been checked in many games yet. In the console of t
 - **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). They are `settings`, `social`, `houses`, `weather`, `news`, `snapmatic`, `gallery`, `fitness`, `bank`, `camera`, `contacts`, `taxi`, `scooter` and `messages`; any other, by its number. To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
 - **What the game has that gets in the way.** From v2.18.0 on, the houses, the taxi and the scooter are not there: they spend the money of the story, that the server knows nothing about. If your application does the same as one of the game, say it with `replaces` in `AddApp`: a name of the list above, a number or several. The one of the game goes away while yours is there, and comes back if your resource stops. The bank, the contacts and the messages do it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
-- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings. Drawings of your own can only be seen in the phone of `scarlett-phone`: the game does not take them in its icons yet.
+- **Drawing.** With `picture` in `AddApp`, a PNG of your resource (`picture = 'img/taxi.png'`, see [your own drawings](#your-own-drawings)) or one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings.
 
 ### Walking with your application open
 
@@ -404,7 +404,7 @@ If you do not want to depend on `scarlett-phone`, these are the functions, all o
 
 | Function | What it does |
 |---|---|
-| `ScarlettPhoneAdd(id, name, event, picture, dot)` | An icon. The name has up to 40 bytes, without `~`, `<` or `>`. `picture` and `dot` can be missing. Returns `true`, or `false` and why. With the same `id`, it changes it |
+| `ScarlettPhoneAdd(id, name, event, picture, dot)` | An icon. The name has up to 40 bytes, without `~`, `<` or `>`. `picture` is a PNG of your resource or one of the game. `picture` and `dot` can be missing. Returns `true`, or `false` and why. With the same `id`, it changes it |
 | `ScarlettPhoneRemove(id)` | Takes it away. If your resource stops, it goes by itself |
 | `ScarlettPhoneDot(id, on)` | The dot of something new |
 | `ScarlettPhoneIcons()` | The icons of the game: `{ id, name, picture }`. Empty until the phone has been out once |
@@ -644,6 +644,33 @@ ffmpeg -i song.mp3 -c:a libopus -b:a 96k song.ogg
 - A file has up to 8 MB and 15 minutes. Each resource may have 32 sounds on, and of all of them the 8 that are heard the most are played.
 - Each player has `/sounds`, with a number from 0 to 100, over what the resources say: 0 turns them off. `setr scarlett_sounds off` in the console turns off the ones of the whole server.
 - A script of FiveM that uses `xsound` or `interact-sound` works without installing them: the resource `sounds`, that every server has, answers in their place with the files of your resources. It looks for `bell` in `sounds/bell.ogg` or `sounds/bell.wav` of any of them. Addresses of the internet are not heard; if you need them, put the original one in `resources` and it is used instead. `/base sounds off` removes it.
+
+## Your own drawings
+
+A PNG of your resource can be the icon of your application in the phone of the game, and a mark of the map.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+client_script 'client.lua'
+scarlett_pictures { 'img/*.png' }
+```
+
+```lua
+-- client.lua
+ScarlettPhoneAdd('taxi', 'Taxi', 'my-taxi:open', 'img/taxi.png')
+local stop = AddBlipForCoord(105.5, -220.0, 30.2)
+SetBlipSprite(stop, 'img/taxi.png')
+SetBlipColour(stop, 5)
+```
+
+- **How it has to be.** Better if it is square, from 8 to 512 points each side and up to 512 KB. For an icon, 256 x 256 is plenty. The server tells you in its console when one is not right. If you save it interlaced, save it again without that.
+- **On the map only the shape counts.** What is clear is not seen and the rest has the colour of the mark, as with the icons of the game. So the background has to be clear: without that, a full square is seen.
+- **How many.** 32 different ones in the phone since the game was opened, and 10 at the same time on the map, among all the resources. The ones of the map take the place of icons that the game has and does not use, and those come back when your resource stops.
+- If a drawing cannot be used, the icon has the usual one and the mark stays as it was. The log of the player says why.
+- `@taxis/img/taxi.png` is the one of the resource `taxis`.
+- `setr scarlett_pictures off` in the console turns them off for everybody, also with the server on.
 
 ## Asking the web
 

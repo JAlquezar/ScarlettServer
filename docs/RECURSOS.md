@@ -389,7 +389,7 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 - **Hacer sitio.** En `game`, en el `config.lua` de `scarlett-phone`, el dueño escribe qué iconos del juego se quitan (`hide`) y cuáles se quedan sin hacer nada (`lock`). Se llaman `settings`, `social`, `houses`, `weather`, `news`, `snapmatic`, `gallery`, `fitness`, `bank`, `camera`, `contacts`, `taxi`, `scooter` y `messages`; otro cualquiera, por su número. Para tener tu `config.lua`, copia la carpeta `base-resources/scarlett-phone` a `resources`: la copia ocupa su lugar, y desde entonces la actualizas tú.
 - **Lo del juego que choca.** Desde la v2.18.0 no salen las casas, el taxi ni el patinete, que gastan el dinero de la historia, y el servidor no lo conoce. Si tu aplicación hace lo mismo que una del juego, dilo con `replaces` en `AddApp`: un nombre de la lista de arriba, un número o varios. La del juego se va mientras la tuya está, y vuelve si tu recurso se para. Así lo hacen el banco, los contactos y los mensajes.
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
-- **Dibujo.** Con `picture` en `AddApp`, uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, cada nombre de la lista de `icon` lleva el del juego que le pega, y el resto el de los ajustes. Los dibujos propios solo se ven en el móvil de `scarlett-phone`: el juego todavía no los admite en sus iconos.
+- **Dibujo.** Con `picture` en `AddApp`, un PNG de tu recurso (`picture = 'img/taxi.png'`, mira [tus propios dibujos](#tus-propios-dibujos)) o uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, cada nombre de la lista de `icon` lleva el del juego que le pega, y el resto el de los ajustes.
 
 ### Andar con tu aplicación abierta
 
@@ -404,7 +404,7 @@ Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del l
 
 | Función | Qué hace |
 |---|---|
-| `ScarlettPhoneAdd(id, nombre, evento, dibujo, punto)` | Un icono. El nombre tiene 40 bytes como máximo, sin `~`, `<` ni `>`. `dibujo` y `punto` pueden faltar. Devuelve `true`, o `false` y por qué. Con el mismo `id`, lo cambia |
+| `ScarlettPhoneAdd(id, nombre, evento, dibujo, punto)` | Un icono. El nombre tiene 40 bytes como máximo, sin `~`, `<` ni `>`. `dibujo` es un PNG de tu recurso o uno del juego. `dibujo` y `punto` pueden faltar. Devuelve `true`, o `false` y por qué. Con el mismo `id`, lo cambia |
 | `ScarlettPhoneRemove(id)` | Lo quita. Si tu recurso se para, se va solo |
 | `ScarlettPhoneDot(id, sí)` | El punto de que hay algo nuevo |
 | `ScarlettPhoneIcons()` | Los iconos del juego: `{ id, name, picture }`. Vacía hasta que el móvil haya salido una vez |
@@ -644,6 +644,33 @@ ffmpeg -i song.mp3 -c:a libopus -b:a 96k song.ogg
 - Un archivo lleva hasta 8 MB y 15 minutos. Cada recurso puede tener 32 sonidos puestos, y de todos ellos suenan los 8 que más se oyen.
 - Cada jugador tiene `/sounds`, con un número de 0 a 100, por encima de lo que digan los recursos: 0 los apaga. `setr scarlett_sounds off` en la consola apaga los de todo el servidor.
 - Un script de FiveM que usa `xsound` o `interact-sound` funciona sin instalarlos: el recurso `sounds`, que tienen todos los servidores, contesta en su lugar con los archivos de tus recursos. Busca `bell` en `sounds/bell.ogg` o `sounds/bell.wav` de cualquiera de ellos. Las direcciones de internet no se oyen; si las necesitas, pon el original en `resources` y se usa ese. `/base sounds off` lo quita.
+
+## Tus propios dibujos
+
+Un PNG de tu recurso puede ser el icono de tu aplicación en el móvil del juego, y una marca del mapa.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+client_script 'client.lua'
+scarlett_pictures { 'img/*.png' }
+```
+
+```lua
+-- client.lua
+ScarlettPhoneAdd('taxi', 'Taxi', 'my-taxi:open', 'img/taxi.png')
+local stop = AddBlipForCoord(105.5, -220.0, 30.2)
+SetBlipSprite(stop, 'img/taxi.png')
+SetBlipColour(stop, 5)
+```
+
+- **Cómo tiene que ser.** Mejor cuadrado, de 8 a 512 puntos por lado y hasta 512 KB. Para un icono sobra con 256 x 256. El servidor te dice en su consola cuándo no vale alguno. Si lo guardaste entrelazado, guárdalo otra vez sin eso.
+- **En el mapa solo cuenta la forma.** Lo transparente no se ve y el resto toma el color de la marca, como los iconos del juego. Por eso el fondo tiene que ser transparente: si no, se ve un cuadrado entero.
+- **Cuántos.** 32 distintos en el móvil desde que se abrió el juego, y 10 a la vez en el mapa, entre todos los recursos. Los del mapa ocupan el sitio de iconos que el juego tiene y no usa, y esos vuelven cuando tu recurso se para.
+- Si un dibujo no se puede usar, el icono lleva el de siempre y la marca se queda como estaba. El registro del jugador dice por qué.
+- `@taxis/img/taxi.png` es el del recurso `taxis`.
+- `setr scarlett_pictures off` en la consola los apaga para todos, también con el servidor en marcha.
 
 ## Preguntar a la web
 

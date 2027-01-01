@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Scripting;
@@ -120,6 +121,85 @@ public sealed class OfficialLabTests
         await Say(b, "lab no", "map");
         s.Do("/resource stop scarlett-lab");
         await b.Until(() => Reports(s).Length == 2, "stopping loses the report");
+        Assert.Empty(s.Complaints);
+    }
+
+    private static string Known(OfficialScript s) => Path.Combine(s.Folder, "reports", "functions.json");
+    private static JsonElement Of(OfficialScript s, string side, string name) => JsonDocument.Parse(File.ReadAllText(Known(s))).RootElement.GetProperty(side).GetProperty(name);
+
+    /// <summary>What somebody answers about a function is kept at once, and the next time it goes on with the ones that nobody has seen.</summary>
+    [Fact]
+    public async Task TheFunctions_AreKeptOneByOne_AndTheNextTimeItGoesOn()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        Assert.StartsWith("no_look|nothing|car, things", await s.Ask(a, "lab functions nothing", "no_look"));
+        await Say(a, "lab functions", "client:CreateVehicle");
+        await Say(a, "lab yes", "client:SetVehicleCustomPrimaryColour");
+        Assert.Equal("seen", Of(s, "client", "CreateVehicle").GetProperty("result").GetString());
+        Assert.Equal("CreateVehicle DeleteVehicle", Of(s, "client", "DeleteVehicle").GetProperty("with").GetString());
+        await Say(a, "lab no it is | blue", "client:SetVehicleNumberPlateText");
+        a.Emit("scarlett-lab:note", new MpWriter().Array(3).Text("client:SetVehicleNumberPlateText").Text("failed").Text("the game did not make the car"));
+        await Say(a, "lab skip", "client:SetVehicleDirtLevel");
+        JsonElement paint = Of(s, "client", "SetVehicleCustomPrimaryColour");
+        Assert.Equal("fails", paint.GetProperty("result").GetString());
+        Assert.Equal("it is | blue", paint.GetProperty("words").GetString());
+        Assert.Equal(ServerApiHost.CurrentServerVersion, paint.GetProperty("version").GetString());
+        Assert.DoesNotContain("SetVehicleNumberPlateText", File.ReadAllText(Known(s)));  // leaving it for another day is not having seen it
+        Assert.StartsWith("saved|1|1|1|", await s.Ask(a, "lab stop", "saved"));
+        Assert.StartsWith("progress|2|1|", await s.Hear(a, "progress", a.Got.Count - 3));
+        string text = File.ReadAllText(Assert.Single(Reports(s)));
+        Assert.Contains("| client:SetVehicleNumberPlateText | Skipped |  | the script failed: the game did not make the car |", text);
+        Assert.DoesNotContain("SetVehicleDirtLevel", text);
+
+        // It was seen in another turn, and what failed is looked at again. A group is gone over whole, and a name is where it begins.
+        s.Do("/resource restart scarlett-lab");
+        await a.Quiet(400);
+        await Say(a, "lab functions", "client:SetVehicleCustomPrimaryColour");
+        await s.Ask(a, "lab stop", "nothing");
+        await Say(a, "lab functions car", "client:CreateVehicle");
+        await s.Ask(a, "lab stop", "nothing");
+        await Say(a, "lab functions rollupwindow", "client:RollDownWindow");
+        await s.Ask(a, "lab stop", "nothing");
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>A yes to a test of always also says that its functions were seen.</summary>
+    [Fact]
+    public async Task TheTests_AlsoCountForTheirFunctions()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        await Say(a, "lab start", "draw");
+        await Say(a, "lab yes", "map");
+        Assert.Equal("seen", Of(s, "client", "DrawVimpText").GetProperty("result").GetString());
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>The ones of the server, with what they leave behind taken away: a car, somebody that cannot walk, a star of the police.</summary>
+    [Fact]
+    public async Task TheFunctionsOfTheServer_AreDone_AndUndone()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana", 5);
+        int Orders(string name) => a.Got.Count(m => m.Kind == ScriptMessageKind.Event && m.Name == ScriptWorld.OrderEvent && OfficialScript.Words(m.Data).StartsWith(name, StringComparison.Ordinal));
+        await Say(a, "lab functions server", "server:SetEntityCoords");
+        await a.Until(() => Orders("SetEntityCoords") == 1, "nobody was moved");
+        await Say(a, "lab yes", "server:SetEntityHeading");
+        await Say(a, "lab yes", "server:FreezeEntityPosition");
+        await a.Until(() => Orders("FreezeEntityPosition") == 1, "they can walk");
+        await Say(a, "lab yes", "server:SetPlayerWantedLevel");
+        await a.Until(() => Orders("FreezeEntityPosition") == 2 && Orders("SetPlayerWantedLevel") == 1, "they still cannot walk");
+        await Say(a, "lab yes", "server:CreateVehicle");
+        await a.Until(() => Orders("SetPlayerWantedLevel") == 2, "the police still looks for them");
+        Assert.Single(s.Server.Relay.Entities.GetAll());
+        await Say(a, "lab no", "server:SetVehicleDoorsLocked");
+        await Say(a, "lab yes", "server:SetPedIntoVehicle");
+        Assert.Single(s.Server.Relay.Entities.GetAll());
+        await s.Ask(a, "lab yes", "saved");  // that was the last one
+        Assert.Empty(s.Server.Relay.Entities.GetAll());
+        Assert.Equal("fails", Of(s, "server", "SetVehicleCustomPrimaryColour").GetProperty("result").GetString());
+        Assert.Equal("seen", Of(s, "server", "SetPedIntoVehicle").GetProperty("result").GetString());
         Assert.Empty(s.Complaints);
     }
 }

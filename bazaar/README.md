@@ -6,7 +6,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 
 | Nombre | Qué hace | En el chat |
 |---|---|---|
-| `scarlett-lab` | Te lleva por lo que hay que mirar dentro del juego y escribe un informe | `/lab start` |
+| `scarlett-lab` | Te lleva por lo que hay que mirar dentro del juego y escribe un informe. También recorre las funciones de los scripts una a una y apunta cuáles se ven bien | `/lab start`, `/lab functions` y Av Pág o Re Pág para responder |
 | `scarlett-races` | Grabas un circuito conduciendo y se corre en él, con parrilla de salida, vueltas, puestos y récords. Cada carrera va en un mundo sin tráfico ni gente, los corredores no chocan entre ellos y puede haber varias a la vez | `/race`, y F4 para volver al último punto |
 | `scarlett-garage` | Coches que se compran con el dinero del servidor, se guardan con su combustible y su matrícula, y se cierran con llave. Con página en pantalla y en el móvil | `/garage` |
 | `scarlett-phone` | Pone los iconos de los recursos en el móvil del juego. Cualquier recurso puede añadir el suyo | Se saca el móvil como siempre |

@@ -317,6 +317,8 @@ What the resources may ask for (2027):
 - `bazaar/scarlett-races` 2.0: from reading FasterMP (GPL-3.0), the ideas of a world for each race, a place for each racer at the start, going back to the
   last point, and ghosts in both ways that become solid only when they are apart. How the places are made, with the way of whoever recorded the track,
   the rules of the server, the page and all the code are original Apache-2.0 work.
+- `/lab functions` and `docs/compat/FUNCTIONS.md`: from reading FasterMP (GPL-3.0), the idea of saying of each function whether somebody has seen it
+  in the game. The list, the walk through it and the table are our own.
 - `bazaar/scarlett-safezones`, `scarlett-territories`, `scarlett-events` and `scarlett-daily`: from reading FasterMP (GPL-3.0), the ideas of a safe zone
   around the owner, a minute without rivals to take a territory, an event each so many minutes that takes turns, and three things a day that are the same
   for everybody. Who is not protected after a fight, what they pay, the zones that any resource can have and all the code are original Apache-2.0 work.

@@ -1,6 +1,6 @@
 -- Scarlett Lab (Apache-2.0). Keeps the answers and writes the report.
-local sessions = {}  -- player -> { name, list, at, answers = { id -> { result, words, notes } }, car }
-local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start' }
+local sessions = {}  -- player -> { name, list, at, answers = { id -> { result, words, notes } }, car, tidy, functions = true when they are looking at functions }
+local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start', funciones = 'functions' }
 
 local function tell(player, key, ...) TriggerClientEvent('scarlett-lab:tell', player, key, ...) end
 
@@ -17,9 +17,22 @@ end
 local function clean(session)
     if session.car and DoesEntityExist(session.car) then DeleteEntity(session.car) end
     session.car = nil
+    local tidy = session.tidy or {}
+    session.tidy = nil
+    for _, undo in ipairs(tidy) do undo() end
 end
 
 local function cell(text) return (text:gsub('[%c|]', ' ')) end
+
+-- All the tests, also the ones that were not reached. There are many more functions: of those, only the answered ones.
+local function listed(session)
+    if not session.functions then return Tests end
+    local list = {}
+    for _, look in ipairs(session.list) do
+        if session.answers[look.id] and session.answers[look.id].result then list[#list + 1] = look end
+    end
+    return list
+end
 
 -- One report for each time. True and its name when it could be written, and how many answers of each there are.
 local function report(session, part)
@@ -29,7 +42,7 @@ local function report(session, part)
     if part then lines[#lines + 1] = word('report_part') .. '\n' end
     lines[#lines + 1] = word('report_head')
     lines[#lines + 1] = '|---|---|---|---|'
-    for _, test in ipairs(Tests) do
+    for _, test in ipairs(listed(session)) do
         local answer = session.answers[test.id] or { notes = {} }
         local why = not answer.result and missing(test)
         if answer.result then count[answer.result] = count[answer.result] + 1 end
@@ -51,6 +64,7 @@ local function finish(player)
     if ok == nil then tell(player, 'nothing')
     elseif ok then tell(player, 'saved', count.yes, count.no, count.skip, file)
     else tell(player, 'not_saved') end
+    if session.functions then tell(player, 'progress', Progress()) end
 end
 
 local function note(player, key, ...)
@@ -80,6 +94,10 @@ local function show(player)
     if not test then return finish(player) end
     TriggerClientEvent('scarlett-lab:show', player, session.at, #session.list, test.id)
     if prepare[test.id] then prepare[test.id](player, session) end
+    if not LookServer[test.id] then return end
+    session.tidy = {}
+    local failed = LookServer[test.id](player, function(undo) table.insert(session.tidy, undo) end)
+    if failed then note(player, failed) tell(player, failed) end
 end
 
 local orders = {}
@@ -99,6 +117,25 @@ function orders.start(player, id)
     show(player)
 end
 
+-- Without anything more, the ones that nobody has seen yet. With a group, all of it. With a function, from that one on.
+function orders.functions(player, which)
+    if sessions[player] then return tell(player, 'already') end
+    local list, from, wanted = {}, nil, which:lower()
+    for _, look in ipairs(AllLooks) do
+        if Looks[wanted] then
+            if look.group == wanted then list[#list + 1] = look end
+        elseif wanted ~= '' then
+            list[#list + 1] = look
+            for _, name in ipairs(look.functions) do if name:lower() == wanted then from = from or #list end end
+        elseif not IsSeen(look) then list[#list + 1] = look end
+    end
+    if wanted ~= '' and not Looks[wanted] and not from then return tell(player, 'no_look', which:sub(1, 40), table.concat(Groups, ', ')) end
+    if #list == 0 then return tell(player, 'all_seen') end
+    sessions[player] = { name = GetPlayerName(player), number = player, list = list, at = from or 1, answers = {}, functions = true }
+    tell(player, 'progress', Progress())
+    show(player)
+end
+
 local function answer(result)
     return function(player, words)
         local session = sessions[player]
@@ -106,6 +143,7 @@ local function answer(result)
         local one = session.answers[id] or { notes = {} }
         one.result, one.words = result, words:sub(1, 300)
         session.answers[id] = one
+        Learn(session.list[session.at], result, one.words)
         TriggerClientEvent('scarlett-lab:answered', player, id, result, one.words)
         session.at = session.at + 1
         show(player)
@@ -126,7 +164,7 @@ RegisterCommand('lab', function(player, args)
     local name = (args[1] or ''):lower()
     local order = orders[SAME[name] or name]
     if not order then return tell(player, 'help') end
-    if order ~= orders.start and not sessions[player] then return tell(player, 'not_started') end
+    if order ~= orders.start and order ~= orders.functions and not sessions[player] then return tell(player, 'not_started') end
     order(player, table.concat(args, ' ', 2))
 end, true)
 

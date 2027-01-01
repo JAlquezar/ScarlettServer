@@ -63,6 +63,31 @@ public sealed class PassageHostTests
         Assert.Contains("opened=1", server.Host.OnePortStatus);
     }
 
+    /// <summary>The same port by IPv6: the web by the passage, and the game beside it.</summary>
+    [Fact]
+    public async Task ByIpv6_ItIsTheSameServer()
+    {
+        if (!Socket.OSSupportsIPv6) return;
+        await using var server = new UdpTestServer();
+        Assert.True(server.Host.UdpRelay!.HasSix);
+        var at = new IPEndPoint(IPAddress.IPv6Loopback, server.Config.RelayPort);
+        using PassagePort port = NewPort();
+        Assert.True(await port.OpenAsync(() => [at], k => k == server.Host.HubIntegration.ServerPublicKeyHex, TimeSpan.FromSeconds(5)));
+        Assert.Equal(at, port.Remote);
+        using HttpClient web = Web(port);
+        using JsonDocument info = JsonDocument.Parse(await web.GetStringAsync("/api/info"));
+        Assert.Equal(server.Config.ServerName, info.RootElement.GetProperty("name").GetString());
+
+        // What the game says first, by the same port as the passage.
+        var answered = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        port.Other += (from, d) => { if (from.Equals(at)) answered.TrySetResult(d.ToArray()); };
+        byte[] hello = [0x53, 0x32, 1, 3, 3, 0, 3, 0, .. RandomNumberGenerator.GetBytes(16), 4, .. "ping"u8];
+        port.Send(at, hello);
+        byte[] answer = await answered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(2, answer[2]);
+        Assert.Equal(hello[8..24], answer[6..22]);
+    }
+
     /// <summary>Somebody who tries passwords is stopped by their address, and not together with everybody who comes by the passage.</summary>
     [Fact]
     public async Task TheServer_KnowsWhoItIs()

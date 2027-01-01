@@ -24,6 +24,7 @@ public sealed class PassagePort : IDisposable
     }
 
     private readonly Socket _socket;
+    private readonly Socket? _six;  // the same by IPv6, where the PC has it
     private readonly Func<byte[], byte[], byte[], bool> _verify;
     private readonly CancellationTokenSource _stop = new();
     private readonly object _gate = new();
@@ -35,15 +36,26 @@ public sealed class PassagePort : IDisposable
     public PassagePort(Func<byte[], byte[], byte[], bool> verify)
     {
         _verify = verify;
-        _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = SocketBytes, SendBufferSize = SocketBytes };
-        // Without this, a server that is closed makes the next read fail in Windows.
-        if (OperatingSystem.IsWindows()) _socket.IOControl((IOControlCode)(-1744830452), new byte[4], null);
-        _socket.Bind(new IPEndPoint(IPAddress.Any, 0));
-        _ = Task.Run(ListenAsync);
+        _socket = Open(IPAddress.Any);
+        try { _six = Socket.OSSupportsIPv6 ? Open(IPAddress.IPv6Any) : null; }
+        catch (SocketException) { /* switched off in this PC */ }
+        _ = Task.Run(() => ListenAsync(_socket));
+        if (_six is { } six) _ = Task.Run(() => ListenAsync(six));
         _ = Task.Run(TickAsync);
     }
 
+    private static Socket Open(IPAddress any)
+    {
+        var s = new Socket(any.AddressFamily, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = SocketBytes, SendBufferSize = SocketBytes };
+        // Without this, a server that is closed makes the next read fail in Windows.
+        if (OperatingSystem.IsWindows()) s.IOControl((IOControlCode)(-1744830452), new byte[4], null);
+        s.Bind(new IPEndPoint(any, 0));
+        return s;
+    }
+
     public int LocalPort => ((IPEndPoint)_socket.LocalEndPoint!).Port;
+    /// <summary>The one of IPv6. Zero without it.</summary>
+    public int SixPort => (_six?.LocalEndPoint as IPEndPoint)?.Port ?? 0;
     public PassageLink? Link => _link is { Closed: false } open ? open : null;
     public IPEndPoint? Remote => _remote;
     public string ServerKeyHex { get; private set; } = "";
@@ -55,7 +67,7 @@ public sealed class PassagePort : IDisposable
 
     public void Send(IPEndPoint to, ReadOnlyMemory<byte> datagram)
     {
-        try { _socket.SendTo(datagram.Span, SocketFlags.None, to); }
+        try { (to.AddressFamily == AddressFamily.InterNetworkV6 ? _six : _socket)?.SendTo(datagram.Span, SocketFlags.None, to); }
         catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { /* one more that was lost */ }
     }
 
@@ -89,15 +101,15 @@ public sealed class PassagePort : IDisposable
         }
     }
 
-    private async Task ListenAsync()
+    private async Task ListenAsync(Socket socket)
     {
         var buffer = new byte[65536];
-        var any = new IPEndPoint(IPAddress.Any, 0);
+        var any = new IPEndPoint(socket.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Any : IPAddress.Any, 0);
         while (!_stop.IsCancellationRequested)
         {
             try
             {
-                SocketReceiveFromResult got = await _socket.ReceiveFromAsync(buffer.AsMemory(), SocketFlags.None, any, _stop.Token);
+                SocketReceiveFromResult got = await socket.ReceiveFromAsync(buffer.AsMemory(), SocketFlags.None, any, _stop.Token);
                 Take((IPEndPoint)got.RemoteEndPoint, buffer.AsMemory(0, got.ReceivedBytes));
             }
             catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) { return; }
@@ -154,6 +166,7 @@ public sealed class PassagePort : IDisposable
         _link?.Close(tell: true);
         _stop.Cancel();
         _socket.Dispose();
+        _six?.Dispose();
         _link?.Dispose();
     }
 }

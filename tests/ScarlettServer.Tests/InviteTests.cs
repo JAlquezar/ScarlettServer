@@ -92,10 +92,10 @@ public sealed class InviteTests
         }
     }
 
-    private static InviteKeeper Keeper(UdpTestServer server, Hub hub, Func<string, IPEndPoint?> outside, Action<IPEndPoint> openTo) => new(new InviteSide
+    private static InviteKeeper Keeper(UdpTestServer server, Hub hub, Func<string, IPEndPoint?> outside, Action<IPEndPoint> openTo, IPAddress? six = null) => new(new InviteSide
     {
         ServerKeyHex = server.Host.HubIntegration.ServerPublicKeyHex, Sign = server.Host.HubIntegration.Sign, Name = () => "Casa", Hub = _ => Task.FromResult("http://hub.test"), Http = new HttpClient(hub),
-        Port = server.Config.RelayPort, Inside = () => [IPAddress.Parse("192.168.7.7")], AskOutside = (s, _) => Task.FromResult(outside(s)), OpenTo = openTo, Stun = ["one:1", "two:2"],
+        Port = server.Config.RelayPort, Inside = () => [IPAddress.Parse("192.168.7.7")], AskOutside = (s, _) => Task.FromResult(outside(s)), OpenTo = openTo, Stun = ["one:1", "two:2"], Six = () => six,
     });
 
     private static async Task<JsonElement> NoticeAsync(Hub hub)
@@ -134,6 +134,22 @@ public sealed class InviteTests
         await Task.Delay(100);
         Assert.Equal(before, router.Refused);
         Assert.Equal(InviteState.Ready, keeper.State);
+    }
+
+    [Fact]
+    public async Task WithIpv6_ItsAddressIsToldToo_AndWhoComesByItIsWrittenTo()
+    {
+        await using var server = new UdpTestServer();
+        var opened = new ConcurrentQueue<IPEndPoint>();
+        var hub = new Hub { Who = ["[2a01:db8:7::1]:5000", "[2002:cb00:7105::1]:5000", "[2a01:db8:7::1]:80"] };
+        IPAddress six = IPAddress.Parse("2a01:db8:1:2::4");
+        using InviteKeeper keeper = Keeper(server, hub, _ => null, opened.Enqueue, six);
+        string[] addresses = [.. (await NoticeAsync(hub)).GetProperty("addresses").EnumerateArray().Select(a => a.GetString()!)];
+        Assert.Equal([$"[2a01:db8:1:2::4]:{server.Config.RelayPort}", $"192.168.7.7:{server.Config.RelayPort}"], addresses);
+        hub.Came.Release();
+        for (int i = 0; i < 200 && opened.IsEmpty; i++) await Task.Delay(10);
+        Assert.All(opened, e => Assert.Equal("[2a01:db8:7::1]:5000", e.ToString()));
+        Assert.NotEmpty(opened);
     }
 
     [Fact]

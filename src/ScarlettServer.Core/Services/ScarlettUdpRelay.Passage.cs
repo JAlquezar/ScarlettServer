@@ -56,7 +56,7 @@ public sealed partial class ScarlettUdpRelay
     private void SendFromHere(IPEndPoint to, ReadOnlyMemory<byte> datagram)
     {
         if (_udp is not { } udp || IsCut(to)) return;
-        try { udp.Client.SendTo(datagram.Span, SocketFlags.None, to); }
+        try { By(udp, to).Client.SendTo(datagram.Span, SocketFlags.None, to); }
         catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { /* it is sent again */ }
     }
 }

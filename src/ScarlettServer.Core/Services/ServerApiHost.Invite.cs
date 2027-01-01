@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http;
 using ScarlettServer.Services.Meet;
 using ScarlettServer.Services.Ports;
 
@@ -7,6 +8,7 @@ namespace ScarlettServer.Services;
 /// <summary>The code with which friends enter without the address and without opening ports. See /invite and <see cref="InviteKeeper"/>.</summary>
 public sealed partial class ServerApiHost
 {
+    private static readonly HttpClient MeetHttp = new(Ipv6.Handler()) { Timeout = TimeSpan.FromSeconds(60) };
     private InviteKeeper? _invite;
     private InviteState? _toldInvite;
 
@@ -38,9 +40,10 @@ public sealed partial class ServerApiHost
             Sign = HubIntegration.Sign,
             Name = () => _config.ServerName,
             Hub = ct => MasterBackendClient.ResolveEffectiveBackendUrlAsync(_config.MasterServerUrl, ct),
-            Http = LongHttp,
+            Http = MeetHttp,
             Port = _config.RelayPort,
             Inside = () => [.. ways().Select(w => w.Local)],
+            Six = () => UdpRelay is { HasSix: true } ? Ipv6.OfThisComputer() : null,
             AskOutside = (server, ct) => UdpRelay?.AskOutsideAsync(server, ct) ?? Task.FromResult<IPEndPoint?>(null),
             OpenTo = to => UdpRelay?.SendOpener(to),
             Stun = [.. _config.StunServers.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)],

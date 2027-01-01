@@ -287,6 +287,7 @@ O servidor tem um código como `K2YB-RHVP-ECR9`, e `/invite` o mostra. Seus amig
 - É sempre o mesmo, porque sai da chave do servidor. Se outro servidor respondesse no lugar dele, o launcher perceberia.
 - Não é uma senha. Quem o tem pode bater na porta: para escolher quem entra, use a senha ou a whitelist.
 - Ao entrar, os dois perguntam ao hub da Scarlett, que diz a cada um onde está o outro. O que você joga não passa por ele.
+- Com IPv6 entra também quem divide o endereço com outros clientes da operadora, se os dois tiverem IPv6. Não é preciso escolher: é tentado junto com o resto. Também serve escrever o endereço, entre colchetes: `[2001:db8::5]:27020`.
 - Alguns roteadores, principalmente em escritórios e com dados móveis, não deixam isto funcionar. Se for o seu caso, `/invite` avisa. Então abra a porta UDP, a 27019 se você não a mudou: não é preciso nenhuma outra.
 
 O launcher de cada jogador precisa continuar aberto enquanto ele joga em um servidor em que entrou assim.

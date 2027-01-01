@@ -20,6 +20,8 @@ public sealed record InviteSide
     /// <summary>The port of the game, and the addresses of this PC in its house.</summary>
     public required int Port { get; init; }
     public required Func<IReadOnlyList<IPAddress>> Inside { get; init; }
+    /// <summary>The address of this PC by IPv6, when its port of the game also listens there.</summary>
+    public Func<IPAddress?> Six { get; init; } = () => null;
     /// <summary>With which address that server of STUN sees the port of the game.</summary>
     public required Func<string, CancellationToken, Task<IPEndPoint?>> AskOutside { get; init; }
     /// <summary>Writes something from the port of the game, so that the router lets that address in.</summary>
@@ -106,6 +108,7 @@ public sealed class InviteKeeper : IDisposable
             all.Add(outside);
             if (outside.Port != _side.Port) all.Add(new(outside.Address, _side.Port)); // with the port opened by hand it is this one
         }
+        if (_side.Six() is { } six) all.Add(new(six, _side.Port));
         all.AddRange(_side.Inside().Select(a => new IPEndPoint(a, _side.Port)));
         return [.. all.Distinct().Take(6).Select(a => a.ToString())];
     }
@@ -159,7 +162,7 @@ public sealed class InviteKeeper : IDisposable
     private void Write(string[] addresses)
     {
         IPEndPoint[] to = [.. addresses.Take(6).Select(a => IPEndPoint.TryParse(a, out IPEndPoint? e) ? e : null).OfType<IPEndPoint>()
-            .Where(e => e.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && e.Port >= 1024)];
+            .Where(e => e.Port >= 1024 && (e.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork || Ipv6.IsPublic(e.Address) || e.Address.Equals(IPAddress.IPv6Loopback)))];
         if (to.Length == 0) return;
         Interlocked.Increment(ref _came);
         _ = Task.Run(async () =>

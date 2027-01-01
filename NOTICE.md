@@ -372,3 +372,5 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - `bazaar/scarlett-try`: from reading FasterMP (GPL-3.0), the idea of calling a function of the game from the console of an author. Ours takes a line of
   Lua, in the game or in the server, and only from an admin.
 - `PlayerNames`, `/w` and `/r`, and hiding words in the chat: the idea that a server needs them, from the same reading. The rules are ours.
+- 2027-01-01: entering by IPv6 (`Ipv6.cs`, `ScarlettUdpRelay.Six.cs`). FasterMP (GPL-3.0) can connect to an address of IPv6 written by hand. Ours also finds it
+  with the code, the hub checks it, and it goes through the launcher so that the plugin does not change. The ranges are the ones of RFC 4291, 3056 and 4380.

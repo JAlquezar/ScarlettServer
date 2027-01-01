@@ -17,7 +17,7 @@ public sealed partial class ScarlettUdpRelay
             if (owner.IsCut(remote)) return;
             try
             {
-                _ = udp.SendAsync(datagram, remote);
+                _ = owner.By(udp, remote).SendAsync(datagram, remote);
                 Interlocked.Increment(ref owner._packetsForwarded);
             }
             catch { /* Ignore transient UDP send error */ }

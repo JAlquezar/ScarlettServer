@@ -1,4 +1,5 @@
 using System.Net;
+using ScarlettServer.Services.Meet;
 
 namespace ScarlettServer.Services.Security;
 
@@ -40,7 +41,7 @@ public sealed class UdpTrafficGuard
                 return false;
             }
 
-            Entry e = Resolve(source, nowMs);
+            Entry e = Resolve(Ipv6.House(source), nowMs);
             double elapsed = Math.Max(0, nowMs - e.LastMs) / 1000.0;
             e.LastMs = nowMs;
             e.Packets = Math.Min(PacketsPerSecond, e.Packets + elapsed * PacketsPerSecond);

@@ -105,18 +105,15 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         InitSnet2(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir);
 
         _udp = new UdpClient(new IPEndPoint(IPAddress.Any, port));
-        _udp.Client.ReceiveBufferSize = SocketBufferBytes; // the system default holds a few milliseconds of a full server
-        _udp.Client.SendBufferSize = SocketBufferBytes;
-        if (OperatingSystem.IsWindows())
-        {
-            try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null); } catch { /* Windows only */ }
-        }
+        Prepare(_udp.Client);
+        OpenSix(port);
         OpenPassage(_snet2!);
         _cts = new CancellationTokenSource();
         // Never on the thread that calls. In the panel it is the one of the window, and every repaint stopped the network of all the players.
         UdpClient udp = _udp;
         CancellationToken ct = _cts.Token;
-        _ = Task.Run(() => ReceiveLoopAsync(udp, ct));
+        _ = Task.Run(() => ReceiveLoopAsync(udp, udp, ct));
+        if (_six is { } six) _ = Task.Run(() => ReceiveLoopAsync(six, udp, ct));
         _ = Task.Run(() => CleanupAndBroadcastLoopAsync(ct));
         _ = Task.Run(() => AreaHostLoopAsync(ct));
         _ = Task.Run(() => MaintenancePumpSnet2Async(ct));
@@ -130,6 +127,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         ClosePassage();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
+        CloseSix();
         _udp = null; _cts?.Dispose(); _cts = null;
         // Who does not come back after a restart would keep the traffic around it, and the car it was driving.
         foreach (PeerEntry gone in _peers.Values)
@@ -142,20 +140,27 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _peers.Clear(); _baseBuckets.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();
     }
 
-    private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)
+    /// <param name="from">The port that it reads.</param>
+    /// <param name="udp">The usual one, which the rest of the relay knows. <see cref="By"/> chooses at the moment of sending.</param>
+    private async Task ReceiveLoopAsync(UdpClient from, UdpClient udp, CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
             UdpReceiveResult packet;
-            try { packet = await udp.ReceiveAsync(ct); }
+            try { packet = await from.ReceiveAsync(ct); }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }
             catch (SocketException ex) when (!ct.IsCancellationRequested) { Line?.Invoke($"[udp-relay] socket warn: {ex.Message}"); continue; }
             catch (Exception ex) { if (!ct.IsCancellationRequested) Line?.Invoke($"[udp-relay] receive error: {ex.Message}"); break; }
 
             if (IsCut(packet.RemoteEndPoint)) continue;
-            // One bad packet must never stop the relay for everyone.
-            try { await HandleDatagramAsync(udp, packet.RemoteEndPoint, packet.Buffer, ct); }
+            // One bad packet must never stop the relay for everyone. And one at a time, whichever port it came by.
+            try
+            {
+                await _turn.WaitAsync(ct);
+                try { await HandleDatagramAsync(udp, packet.RemoteEndPoint, packet.Buffer, ct); }
+                finally { _turn.Release(); }
+            }
             catch (OperationCanceledException) { break; }
             catch (Exception ex) { LogHandlerError(ex); }
         }
@@ -209,7 +214,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
     private async Task SendPacketSafeAsync(UdpClient udp, IPEndPoint ep, byte[] buffer, CancellationToken ct)
     {
         if (IsCut(ep)) return;
-        try { await udp.SendAsync(buffer, ep, ct); Interlocked.Increment(ref _packetsForwarded); }
+        try { await By(udp, ep).SendAsync(buffer, ep, ct); Interlocked.Increment(ref _packetsForwarded); }
         catch { /* Ignore transient peer send errors. */ }
     }
 

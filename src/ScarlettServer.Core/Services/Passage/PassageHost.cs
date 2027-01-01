@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading.Channels;
+using ScarlettServer.Services.Meet;
 
 namespace ScarlettServer.Services.Passage;
 
@@ -113,7 +114,7 @@ public sealed class PassageHost : IDisposable
         if (PassageWire.CookieFor(hello, from, _secret, Environment.TickCount64) is { } ask) { _send(from, ask); return; }
         string greeting = $"{from}|{Convert.ToHexString(hello, 5, PassageWire.NonceBytes)}";
         if (_greeted.TryGetValue(greeting, out Guest? again)) { _send(from, again.Welcome); return; }
-        if (_guests.Count >= MostLinks || _guests.Values.Count(x => x.Remote.Address.Equals(from.Address)) >= MostOfOneAddress)
+        if (_guests.Count >= MostLinks || _guests.Values.Count(x => Ipv6.House(x.Remote.Address).Equals(Ipv6.House(from.Address))) >= MostOfOneAddress)
         {
             Interlocked.Increment(ref _refused);
             return;

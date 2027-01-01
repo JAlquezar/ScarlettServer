@@ -69,6 +69,11 @@ public sealed class ModerationService
         }
     }
 
+    /// <summary>By IPv6 a PC changes its address every day, and what stays is the one of its house.</summary>
+    private static bool SameHouse(string banned, string ip) => string.Equals(banned, ip, StringComparison.OrdinalIgnoreCase)
+        || (System.Net.IPAddress.TryParse(banned, out System.Net.IPAddress? a) && System.Net.IPAddress.TryParse(ip, out System.Net.IPAddress? b)
+            && Meet.Ipv6.IsPublic(a) && Meet.Ipv6.House(a).Equals(Meet.Ipv6.House(b)));
+
     public BanRecord? FindActiveBan(string? playerId, string? ip)
     {
         lock (_gate)
@@ -85,7 +90,7 @@ public sealed class ModerationService
 
                 if (!string.IsNullOrWhiteSpace(ip)
                     && !string.IsNullOrWhiteSpace(b.IpAddress)
-                    && string.Equals(b.IpAddress, ip.Trim(), StringComparison.OrdinalIgnoreCase))
+                    && SameHouse(b.IpAddress, ip.Trim()))
                 {
                     return b;
                 }

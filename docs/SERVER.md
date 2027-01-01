@@ -287,6 +287,7 @@ The server has a code such as `K2YB-RHVP-ECR9`, and `/invite` shows it. Your fri
 - It is always the same one, because it comes from the key of the server. If another server answered in its place, the launcher would notice.
 - It is not a password. Whoever has it can call at the door: to choose who enters, use the password or the whitelist.
 - The first time both launchers ask the hub of Scarlett, which tells each one where the other one is. What you play does not go by it.
+- With IPv6, whoever shares their address with other customers of their provider also enters, if both of you have it. There is nothing to choose: it is tried together with the rest. Writing the address works too, in brackets: `[2001:db8::5]:27020`.
 - Some routers, above all in offices and with mobile data, do not let this work. `/invite` says so if it is yours. Then open the UDP port, 27019 if you have not changed it: no other one is needed.
 
 The launcher of each player has to stay open while they play in a server that they entered like this.

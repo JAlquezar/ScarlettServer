@@ -135,6 +135,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Dinero, el mismo del panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Servidor |
 | Dinero de un jugador a otro, y entre su efectivo y su banco | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Servidor |
 | Guardar cosas | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Los dos, cada uno lo suyo |
+| Archivos de la carpeta del recurso | `LoadResourceFile`, `SaveResourceFile`, `ListResourceFiles`, `RenameResourceFile`, `DeleteResourceFile` | Servidor; leer, los dos |
+| Partir el código en archivos | `require 'carpeta.archivo'`; con los de otro recurso, `require '@otro/archivo'` | Los dos |
 | Quién es quién | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Servidor |
 | Permisos | `IsPlayerAceAllowed`, y `true` como último valor de `RegisterCommand` | Servidor |
 | Estado que ven todos | `GlobalState`, `Player`, `Entity` | Los dos |
@@ -262,7 +264,7 @@ onNet('my-gift:take', () => {
 
 Las funciones del juego y las de Scarlett se llaman igual en los dos.
 
-**Lo que no hay.** Esto no es Node.js: no hay `require` de módulos, ni `fs`, ni `process`, ni npm. Un recurso de FiveM que venga empaquetado en un archivo sin nada de eso sí funciona.
+**Lo que no hay.** Esto no es Node.js: `require('./otro.js')` abre los archivos de tu recurso, también los `.json`, pero no hay módulos de Node, ni `fs`, ni `process`, ni npm. Un recurso de FiveM que venga empaquetado en un archivo sin nada de eso sí funciona.
 JavaScript está encendido. `/js off` lo apaga en todo el servidor, y los recursos que lo usan arrancan otra vez sin sus archivos `.js`; `/js on` los devuelve. Los jugadores necesitan el launcher `v2.11.0` o posterior para los scripts de su lado.
 
 ## Que el chat explique tus órdenes

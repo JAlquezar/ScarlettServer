@@ -34,6 +34,7 @@ internal static partial class FrameworkStory
     {
         I18n.Apply(args.Length > 5 ? args[5] : "en");
         (string exe, string temp, string result, string kind, string root) = (args[0], args[1], args[2], args[3], args[4]);
+        if (kind == "ox") return await RunOxAsync(exe, temp, result, root);
         bool esx = kind == "esx", empty = root == "install";
         void Hear(ServerApiHost host) => host.Log += line => { lock (Server) Server.Add(line); };
         await using var srv = new UdpTestServer(c =>
@@ -150,6 +151,11 @@ internal static partial class FrameworkStory
         }
         catch (Exception ex) when (ex is StoryException or HttpRequestException or JsonException or IOException or InvalidOperationException) { Check(ex is StoryException ? ex.Message : ex.ToString(), false); }
 
+        return await FinishAsync(kind, result, mine, off, ana, bea);
+    }
+
+    private static async Task<int> FinishAsync(string kind, string result, string[] mine, string[] off, Person ana, Person bea)
+    {
         (string Who, string Text)[] problems;
         lock (Server) problems = [.. Server.Select(l => Bad().Match(l)).Where(m => m.Success).Select(m => ("server", m.Groups[1].Value))];
         problems = [.. problems, .. ana.Problems.Concat(bea.Problems).Select(p => ("client", p))];
@@ -342,7 +348,7 @@ internal static partial class FrameworkStory
         }
 
         /// <summary>What the page of a resource posts, and its answer.</summary>
-        public async Task<string> Post(string resource, string what, object body, double seconds = 20)
+        public async Task<string> Post(string resource, string what, object body, double seconds = 20, bool optional = false)
         {
             int from = Now;
             await Tell($"CALL {resource} {what} {JsonSerializer.Serialize(body)}");
@@ -350,7 +356,7 @@ internal static partial class FrameworkStory
             await Until(() => (called = Seen("CALLED ", from: from)) is not null, 5);
             string mark = $"ANSWER {called?[7..]} ";
             string? answer = null;
-            if (!await Until(() => (answer = Seen(mark, from: from)) is not null, seconds)) throw new StoryException($"{id}: the page of {resource} asks for {what} and nobody answers");
+            if (!await Until(() => (answer = Seen(mark, from: from)) is not null, optional ? 1 : seconds)) return optional ? "" : throw new StoryException($"{id}: the page of {resource} asks for {what} and nobody answers");
             return answer![mark.Length..];
         }
 
@@ -373,14 +379,14 @@ internal static partial class FrameworkStory
     }
     private static int ServerNow { get { lock (Server) return Server.Count; } }
 
-    private sealed class EsxPlay : IPlay
+    private sealed class EsxPlay(bool inventory = true) : IPlay
     {
-        private static async Task Pages(Person p)
+        private async Task Pages(Person p)
         {
             // Each page says that it is ready when it has loaded.
             await p.Post("esx_multicharacter", "nuiReady", new { });
             await p.Post("esx_identity", "ready", new { });
-            await p.Post("esx_inventory", "ready", new { });
+            if (inventory) await p.Post("esx_inventory", "ready", new { });
         }
 
         public async Task Create(Person p, string first, string last, bool woman)

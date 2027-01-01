@@ -9,7 +9,7 @@ public sealed partial class ScriptWorld
 {
     /// <summary>The game does not have the text of a plate, so it lives in the state of the vehicle.</summary>
     public const string PlateKey = "scarlett:plate";
-    private const int MaxSavedBytes = 16 << 20, PlateLetters = 8;
+    private const int PlateLetters = 8;
     /// <summary>What the colshapes of VI-MP call each thing.</summary>
     private const int TypePlayer = 11, TypePerson = 6, TypeVehicle = 0;
 
@@ -71,53 +71,6 @@ public sealed partial class ScriptWorld
         var w = new MpWriter().Array(1).Array(all.Count * 5);
         foreach ((long id, int type, double x, double y, double z) in all) w.Int(id).Int(type).Number(x).Number(y).Number(z);
         return w.ToArray();
-    }
-
-    // ---------------------------------------------------------------- files
-
-    private void DefineFiles()
-    {
-        Define("GetResourcePath", (ResourceVm _, ref MpReader a) => { string id = a.ReadString(); return MpWriter.One((Find(id)?.Directory ?? _s.FindResource(id)?.Directory)?.Replace('\\', '/')); });
-        Define("SaveResourceFile", (ResourceVm vm, ref MpReader a) =>
-        {
-            string id = a.ReadString(), file = a.ReadString();
-            ReadOnlySpan<byte> data = a.ReadBytes();
-            long length = a.End || a.NextIsNil ? -1 : a.ReadInt();
-            if (length >= 0 && length < data.Length) data = data[..(int)length];
-            if (data.Length > MaxSavedBytes) throw new ScriptCallException($"a file may have up to {MaxSavedBytes >> 20} MB");
-            bool own = Find(id)?.Vm.Instance == vm.Instance;
-            if (!own && !_s.Ace.IsAllowed($"resource.{vm.Name}", $"files.{id}"))
-            {
-                _s.Log("WARN", $"script:{vm.Name}", $"SaveResourceFile in another resource needs: add_ace resource.{vm.Name} files.{id} allow");
-                return MpWriter.One(false);
-            }
-            string? directory = Find(id)?.Directory ?? _s.FindResource(id)?.Directory;
-            return MpWriter.One(directory is not null && SaveFile(vm, directory, file, data));
-        });
-    }
-
-    private bool SaveFile(ResourceVm vm, string directory, string file, ReadOnlySpan<byte> data)
-    {
-        string root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        try
-        {
-            string path = Path.GetFullPath(Path.Combine(root, file.Replace('/', Path.DirectorySeparatorChar)));
-            if (file.Length == 0 || file.Contains(':') || file.Contains('\0') || !path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return false;
-            // A link inside the folder could lead out of it.
-            for (string? up = Path.GetDirectoryName(path); up is not null && up.Length >= root.Length; up = Path.GetDirectoryName(up))
-                if (Directory.Exists(up) && (File.GetAttributes(up) & FileAttributes.ReparsePoint) != 0) return false;
-            if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return false;
-            _s.OwnWrite(path);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path + ".tmp", data.ToArray());
-            File.Move(path + ".tmp", path, overwrite: true);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            _s.Log("WARN", $"script:{vm.Name}", $"SaveResourceFile('{file}'): {ex.Message}");
-            return false;
-        }
     }
 
     // ---------------------------------------------------------------- bags and plates

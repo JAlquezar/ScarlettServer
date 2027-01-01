@@ -37,49 +37,6 @@ if tell then
     GetHashKey, joaat = short, short
 end
 
--- ---------------------------------------------------------------- the small library of sums that comes with FiveM
-
-local glm, turn = {}, math.pi / 180.0
-function glm.rad(v) return v * turn end
-function glm.deg(v) return v / turn end
-function glm.right() return vector3(1.0, 0.0, 0.0) end
-function glm.forward() return vector3(0.0, 1.0, 0.0) end
-function glm.up() return vector3(0.0, 0.0, 1.0) end
-function glm.dot(a, b) return a.x * b.x + a.y * b.y + a.z * b.z end
-function glm.cross(a, b) return vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) end
-function glm.length(v) return #v end
-function glm.distance(a, b) return #(a - b) end
-function glm.normalize(v) local long = #v return long > 0.0 and v / long or v end
--- Around z, then y and then x.
-function glm.quatEulerAngleZYX(z, y, x)
-    local cz, sz, cy, sy, cx, sx = cos(z / 2), sin(z / 2), cos(y / 2), sin(y / 2), cos(x / 2), sin(x / 2)
-    return quat(cz * cy * cx + sz * sy * sx, cz * cy * sx - sz * sy * cx, cz * sy * cx + sz * cy * sx, sz * cy * cx - cz * sy * sx)
-end
--- Where a point of the screen looks, from -1 to 1, with the middle at 0.
-function glm.rayPicking(ahead, up, view, ratio, _, _, x, y)
-    ahead = glm.normalize(ahead)
-    local tall = math.tan(view / 2)
-    local right = glm.normalize(glm.cross(ahead, up))
-    return glm.normalize(ahead + right * ((x or 0) * tall * ratio) + glm.cross(right, ahead) * ((y or 0) * tall))
-end
-
--- A file of the same resource, or of another one with @name. Each one runs once.
-local loaded = { glm = glm }
-function require(name)
-    if type(name) ~= "string" then error("require needs a name", 2) end
-    if loaded[name] ~= nil then return loaded[name] end
-    local owner, path = name:match("^@([^/.]+)[/.](.+)$")
-    path = (path or name):gsub("%.lua$", ""):gsub("%.", "/") .. ".lua"
-    local code = LoadResourceFile(owner or GetCurrentResourceName(), path)
-    if not code then error(("module '%s' was not found: there is no %s"):format(name, path), 2) end
-    local run, why = load(code, "@" .. (owner or GetCurrentResourceName()) .. "/" .. path)
-    if not run then error(why, 2) end
-    local value = run(name)
-    if value == nil then value = true end
-    loaded[name] = value
-    return value
-end
-
 -- ---------------------------------------------------------------- small sums
 
 function Sin(degrees) return sin(rad(degrees)) end
@@ -115,6 +72,9 @@ end)
 
 when("GetPedAmmoByType GetPedAmmoTypeFromWeapon", "GetAmmoInPedWeapon", function(ped, weapon) return GetPedAmmoByType(ped, GetPedAmmoTypeFromWeapon(ped, weapon)) end)
 when("GetAmmoInPedWeapon", "AddAmmoToPed", function(ped, weapon, rounds) return SetPedAmmo(ped, weapon, (GetAmmoInPedWeapon(ped, weapon) or 0) + rounds) end)
+
+when("IsWeaponMeleeWeapon IsWeaponAGun", "GetWeaponDamageType", function(weapon) return IsWeaponMeleeWeapon(weapon) and 2 or IsWeaponAGun(weapon) and 3 or 0 end)
+when("GetNumberOfVehicleDoors", "GetIsDoorValid", function(car, door) return door >= 0 and door < (GetNumberOfVehicleDoors(car) or 0) end)
 
 -- ---------------------------------------------------------------- what is around
 

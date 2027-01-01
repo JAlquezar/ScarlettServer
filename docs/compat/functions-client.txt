@@ -619,6 +619,7 @@ GetIsAnimal
 GetIsBird
 GetIsBoatCapsized
 GetIsCarriableEntity
+GetIsDoorValid
 GetIsInitialLoadingScreenActive
 GetIsLeftVehicleHeadlightDamaged
 GetIsLoadingScreenActive
@@ -879,6 +880,7 @@ GetWantedLevelThreshold
 GetWantedScore
 GetWaypointCoords
 GetWaypointDistanceAlongRoute
+GetWeaponDamageType
 GetWeaponObjectFromPed
 GetWeaponObjectTintIndex
 GetWeapontypeGroup
@@ -2576,8 +2578,11 @@ math.tointeger
 math.type
 math.ult
 msgpack
+msgpack.getoption
 msgpack.pack
 msgpack.pack_args
+msgpack.sentinel
+msgpack.setoption
 msgpack.unpack
 msgpack.unpack_args
 next
@@ -2585,7 +2590,10 @@ norm
 os
 os.clock
 os.date
+os.deltatime
 os.difftime
+os.microtime
+os.nanotime
 os.time
 pairs
 pcall
@@ -2617,7 +2625,12 @@ string.pack
 string.packsize
 string.rep
 string.reverse
+string.strconcat
+string.strjoin
+string.strsplit
+string.strtrim
 string.sub
+string.tostringall
 string.unpack
 string.upper
 table

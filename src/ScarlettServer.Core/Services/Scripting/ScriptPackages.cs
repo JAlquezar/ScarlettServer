@@ -92,6 +92,21 @@ public sealed class ScriptPackages
         void Line(string kind, string value) => text.Append(kind).Append(' ').Append(new string(value.Where(c => !char.IsControl(c)).ToArray())).Append('\n');
     }
 
+    /// <summary>
+    /// A resource is about to change this file, and some rewrite their lists as they start. Who joins later still gets what there was when the
+    /// resource started, as the list of the package says.
+    /// </summary>
+    public void Keep(string path)
+    {
+        foreach ((string id, Dictionary<string, Blob> blobs) in _blobs)
+        {
+            string[] of = [.. blobs.Where(b => path.Equals(b.Value.Path, StringComparison.OrdinalIgnoreCase)).Select(b => b.Key)];
+            if (of.Length == 0 || !File.Exists(path)) continue;
+            byte[] now = File.ReadAllBytes(path);
+            if (Sha(now) is var sha && of.Contains(sha)) _blobs[id] = new Dictionary<string, Blob>(blobs, StringComparer.Ordinal) { [sha] = new Blob(now, null) };
+        }
+    }
+
     public void Forget(string resourceId) => _blobs.TryRemove(resourceId, out _);
     public void Clear() => _blobs.Clear();
 

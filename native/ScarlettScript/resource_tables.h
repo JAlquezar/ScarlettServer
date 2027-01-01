@@ -46,21 +46,21 @@ inline int Wipe(lua_State* s)
     return 1;
 }
 
-/// debug.getinfo([thread,] level or function [, what]): where a function is written and what it takes. It gives no function and changes
-/// nothing: with the function of another level a script could reach what is not its own.
+/// debug.getinfo([thread,] level or function [, what]): where a function is written and what it takes. It changes nothing. The function itself
+/// only comes when it was written in a file: with one of the engine a script could reach what is not its own.
 inline int Info(lua_State* s)
 {
     const int first = lua_isthread(s, 1) ? 1 : 0;
     lua_State* of = first ? lua_tothread(s, 1) : s;
     lua_Debug at{};
     const char* asked = luaL_optstring(s, first + 2, "Slnu");
-    char what[8] = {};
+    char what[10] = {};
     size_t n = 0;
     if (lua_isfunction(s, first + 1)) what[n++] = '>';
     for (const char* c = asked; *c; ++c)
     {
         if (!std::strchr("SlnutfLr", *c)) return luaL_argerror(s, first + 2, "invalid option");
-        if (std::strchr("Slnut", *c) && !std::strchr(what, *c)) what[n++] = *c;
+        if (std::strchr("Slnutf", *c) && !std::strchr(what, *c)) what[n++] = *c;
     }
     if (what[0] == '>') { lua_pushvalue(s, first + 1); if (of != s) lua_xmove(s, of, 1); }
     else
@@ -70,7 +70,16 @@ inline int Info(lua_State* s)
     }
     if (!lua_getinfo(of, what, &at)) return luaL_argerror(s, first + 2, "invalid option");
     const auto has = [&](char c) { return std::strchr(what, c) != nullptr; };
+    if (has('f') && of != s) lua_xmove(of, s, 1);
     lua_newtable(s);
+    if (has('f'))
+    {
+        if (!has('S')) { lua_Debug made{}; lua_pushvalue(s, -2); lua_getinfo(s, ">S", &made); at.source = made.source; at.srclen = made.srclen; }
+        // Somebody who walks through the levels goes on past one of those: there is a function in its place, that does nothing.
+        if (at.srclen > 0 && at.source[0] == '@') lua_pushvalue(s, -2); else lua_pushcfunction(s, [](lua_State*) { return 0; });
+        lua_setfield(s, -2, "func");
+        lua_remove(s, -2);
+    }
     if (has('S'))
     {
         lua_pushlstring(s, at.source, at.srclen); lua_setfield(s, -2, "source");

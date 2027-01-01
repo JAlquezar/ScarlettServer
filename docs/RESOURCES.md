@@ -135,6 +135,8 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Money, the same of the panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Server |
 | Money from one player to another, and between their cash and their bank | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Server |
 | Keeping things | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Both, each one its own |
+| Files in the folder of the resource | `LoadResourceFile`, `SaveResourceFile`, `ListResourceFiles`, `RenameResourceFile`, `DeleteResourceFile` | Server; reading, both |
+| Splitting the code in files | `require 'folder.file'`; for those of another resource, `require '@other/file'` | Both |
 | Who is who | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Server |
 | Permissions | `IsPlayerAceAllowed`, and `true` as the last value of `RegisterCommand` | Server |
 | State that everybody sees | `GlobalState`, `Player`, `Entity` | Both |
@@ -262,7 +264,7 @@ onNet('my-gift:take', () => {
 
 The functions of the game and of Scarlett have the same name in both.
 
-**What there is not.** This is not Node.js: there is no `require` of modules, no `fs`, no `process`, no npm. A resource of FiveM that comes packed in one file without those does work.
+**What there is not.** This is not Node.js: `require('./other.js')` opens the files of your resource, and its `.json` ones, but there are no modules of Node, no `fs`, no `process`, no npm. A resource of FiveM that comes packed in one file without those does work.
 JavaScript is on. `/js off` turns it off for the whole server, and the resources that use it start again without their `.js` files; `/js on` brings them back. The players need the launcher `v2.11.0` or later for the scripts of their side.
 
 ## Let the chat explain your orders

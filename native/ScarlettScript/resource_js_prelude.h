@@ -46,7 +46,34 @@ define("console", { log: say(0), info: say(0), debug: say(0), trace: say(0), dir
 define("IsDuplicityVersion", () => server);
 define("GetGameTimer", core.now);
 define("GetCurrentResourceName", () => core.name);
-define("require", (what) => { throw new Error(`require('${what}') needs Node.js, and there is none here. Put the script and what it uses in one file`); });
+
+// Another file of the same resource, that runs once. The path begins where the file that asks is.
+const modules = new Map();
+const requireFrom = (folder) => (what) => {
+    what = String(what);
+    const lacks = (why) => new Error(`require('${what}') needs Node.js, and there is none here${why}. Put the script and what it uses in one file`);
+    if (!/^\.{0,2}\//.test(what)) throw lacks("");
+    const path = [];
+    for (const step of `${what[0] === "/" ? "" : folder}/${what}`.split("/")) {
+        if (step === ".." && !path.length) throw lacks(": it is out of the resource");
+        if (step === "..") path.pop(); else if (step !== "" && step !== ".") path.push(step);
+    }
+    const name = ["", ".js", ".cjs", ".json", "/index.js"].map((end) => path.join("/") + end).find((file) => modules.has(file) || G.LoadResourceFile(core.name, file) != null);
+    if (name === undefined) throw new Error(`require('${what}'): there is no such file in the resource`);
+    if (modules.has(name)) return modules.get(name).exports;
+    const code = G.LoadResourceFile(core.name, name), module = { id: name, filename: name, exports: {} };
+    if (name.endsWith(".json")) module.exports = JSON.parse(code);
+    else {
+        if (/^\s*(?:import\b[^(]*?["']|export\s*[{*]|export\s+(?:default|const|let|class|function|async)\b)/m.test(code)) throw lacks(": that file is one of its modules");
+        const at = name.includes("/") ? name.slice(0, name.lastIndexOf("/")) : "";
+        modules.set(name, module);
+        try { new Function("module", "exports", "require", "__filename", "__dirname", code).call(module.exports, module, module.exports, requireFrom(at), name, at); }
+        catch (e) { modules.delete(name); throw e; }
+    }
+    modules.set(name, module);
+    return module.exports;
+};
+define("require", requireFrom(""));
 
 // A vector is a list, as in FiveM, that also has x, y, z and w.
 const parts = ["x", "y", "z", "w"];
@@ -135,13 +162,25 @@ core.enter[3] = (number, args, ticket) => { const fn = core.functionOf(number); 
 core.proxy = (keep, instance, number) => (...args) => { void keep; return gave(host(CALL_REF, instance, number, pack(true, args)), "function of another resource"); };
 
 const DATABASES = new Set(["oxmysql", "mysql-async", "ghmattimysql"]), WAITS = /^(query|single|scalar|insert|update|prepare|rawExecute|transaction|execute|fetch)$/;
+// Some libraries do not say exports('name', fn): they answer the event that FiveM asks with, also in the name of another resource.
+const lent = new Map();
+let watching = false;
+const ask = (resource, name) => {
+    const key = `${resource}\n${name}`;
+    if (!lent.has(key)) {
+        G.emit(`__cfx_export_${resource}_${name}`, (fn) => { lent.set(key, fn); });
+        if (lent.has(key) && !watching) { watching = true; G.on("onResourceStop", () => { lent.clear(); }); }
+    }
+    return lent.get(key);
+};
 const others = new Map();
 const other = (resource) => {
     if (!others.has(resource)) others.set(resource, new Proxy({}, {
         get: (_, name) => typeof name !== "string" ? undefined : (...args) => {
             // The database: without a function to call, what it finds comes in a promise.
             const export_ = DATABASES.has(resource) && WAITS.test(name) && !args.some((a) => typeof a === "function") ? `${name}_async` : name;
-            return gave(host(CALL_EXPORT, resource, export_, pack(true, args)), `export '${name}' in resource '${resource}'`);
+            const found = host(CALL_EXPORT, resource, export_, pack(true, args)), answers = found[0] === MISSING && ask(resource, name);
+            return answers ? answers(...args) : gave(found, `export '${name}' in resource '${resource}'`);
         },
         set: () => { throw new Error("an export is offered with exports('name', function)"); },
     }));

@@ -223,6 +223,13 @@ The list of players and the applications of the phone (v2.20.0):
 - `BaseResources/playerlist`, `BaseResources/scarlett/money.lua` and the pages of the phone are original Apache-2.0 work. Their drawings are SVG paths
   written for them. `html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).
 
+The libraries of FiveM as they come (2027):
+- 2027-01-01: `ox_lib` 3.43.2 (LGPL-3.0, with `cfxlua-require` 1.0.2, MPL-2.0), `ox_inventory` 2.48.3 (GPL-3.0), `ox_target` 1.18.1 (MIT), all of
+  `overextended`, and `pma-voice` (`AvarianKnight/pma-voice`, commit `6c9d96e`, MIT) are run as they come, only in our test bench, to find what they
+  miss here. Nothing of them is in this repository, in its releases or in our hub: `tools/compat/libraries.json` only has their addresses and checksums.
+  `resource_modules.h` of `native/ScarlettScript`, `FrameworkStory.Ox.cs` and `story/ox*.lua` are our own. What each name has to answer comes from how
+  those resources call it and from the public documentation of CfxLua and of FiveM.
+
 The care of a server (2027):
 - 2027-01-01: Conceptual review of how FasterMP (GPL-3.0) is administered. Ideas considered: going over the settings without starting, naming
   the one that has a letter wrong, saying which rule decides a permission, and a test that compares the documents with the program.

@@ -38,6 +38,16 @@
       "resource": "qb-core",
       "text": "qb-apartments/client/main.lua:420",
       "why": "Fallo suyo, de `qb-apartments`: mientras espera al servidor vuelve a buscar la casa más cercana, y a veces la deja vacía justo antes de usarla. Quien sale de su casa y vuelve puede no entrar en ella a la primera. Depende del momento, aquí y en FiveM"
+    },
+    {
+      "resource": "ox_lib",
+      "text": "needs Node.js",
+      "why": "Una parte de su lado de servidor está hecha para Node.js (usa `node:sqlite` y módulos ES), y aquí no la hay: faltan sus avisos de versiones y su registro propio de jugadores. Todo lo demás, que es Lua, funciona"
+    },
+    {
+      "resource": "ox_lib",
+      "text": "started with errors",
+      "why": "Es lo mismo: su archivo para Node.js no carga"
     }
   ],
   "steps": {
@@ -58,7 +68,25 @@
     "a contact is kept, and a message arrives": "Guarda un contacto y le llega un mensaje",
     "it leaves, comes back and is who it was": "Sale, vuelve y es quien era",
     "the server restarts and both are who they were": "El servidor se reinicia y los dos son quienes eran",
-    "their phone keeps its number and what it moved": "El móvil conserva su número y sus movimientos"
+    "their phone keeps its number and what it moved": "El móvil conserva su número y sus movimientos",
+    "ox_lib: the game asks the server": "ox_lib: el juego pregunta al servidor",
+    "ox_lib: the server asks a game": "ox_lib: el servidor pregunta a un juego",
+    "ox_lib: a notice of the server reaches the page": "ox_lib: un aviso del servidor llega a la página",
+    "ox_lib: a dialog gives what was written": "ox_lib: un diálogo devuelve lo escrito",
+    "ox_lib: a menu runs what was chosen": "ox_lib: un menú ejecuta lo elegido",
+    "ox_lib: a bar ends": "ox_lib: una barra de progreso termina",
+    "ox_lib: a zone says who comes in and who goes out": "ox_lib: una zona dice quién entra y quién sale",
+    "ox_inventory: a thing is given": "ox_inventory: se da un objeto",
+    "ox_inventory: the page shows what there is": "ox_inventory: la página enseña lo que hay",
+    "ox_inventory: a pile is divided by hand": "ox_inventory: un montón se divide a mano",
+    "ox_inventory: a thing is dropped, and the other one takes it": "ox_inventory: uno tira un objeto y el otro lo recoge",
+    "ox_inventory: drinking spends one": "ox_inventory: beber gasta una unidad",
+    "ox_inventory: a chest keeps what is put in it": "ox_inventory: un cofre guarda lo que se mete",
+    "ox_inventory: the game knows what it has": "ox_inventory: el juego sabe lo que lleva",
+    "ox_inventory: the cash of ESX is a thing of the inventory": "ox_inventory: el efectivo de ESX es un objeto del inventario",
+    "ox_target: it takes zones and options": "ox_target: acepta zonas y opciones",
+    "pma-voice: both are on the same radio, and one on a call": "pma-voice: los dos están en la misma radio, y uno en una llamada",
+    "the server restarts and everything is where it was": "El servidor se reinicia y todo sigue donde estaba"
   },
   "idle": {
     "how long somebody can be under the water is not known": "Se desconoce cuánto puede aguantar alguien bajo el agua: responde siempre que está entero.",

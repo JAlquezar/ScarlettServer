@@ -56,8 +56,37 @@ public sealed partial class ScriptWorld
         DefineBags();
         DefineCars();
         DefineParking();
+        DefinePolice();
+        DefineShops();
+        DefineStory();
+        DefineDoors();
+        DefineSky();
+        DefinePopulation();
         DefineSeats();
         DefineSight();
+    }
+
+    /// <summary>A resource stopped, and what it said about the world of the game goes with it.</summary>
+    private void WorldWithout(string resource)
+    {
+        PoliceWithout(resource);
+        ShopsWithout(resource);
+        StoryWithout(resource);
+        DoorsWithoutResource(resource);
+        SkyWithout(resource);
+        PopulationWithout(resource);
+    }
+    private void ForgetWorldOf(int number)
+    {
+        ForgetStarsOf(number);
+        ForgetShopsOf(number);
+        ForgetSystemsOf(number);
+        ForgetDoorsOf(number);
+    }
+    private ulong WorldTurn()
+    {
+        TellWeather();
+        return Math.Min(ParkingTurn(), DoorsTurn());
     }
 
     private byte[] EntitiesNow()

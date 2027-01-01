@@ -90,9 +90,16 @@ local function tune(player)
         before[player] = nil
     end
 end
+-- The police of the game does not look for one of its own.
+local function spare(player)
+    if not ScarlettSetMaxStars or not Config.police_safe or not GetPlayerName(player) then return end
+    local crew = MyCrew(player, 'job')
+    if OnDuty[player] and crew and crew.does == 'police' then ScarlettSetMaxStars(player, 0) else ScarlettSetMaxStars(player) end
+end
 function SetDuty(player, on)
     OnDuty[player] = on or nil
     tune(player)
+    spare(player)
 end
 function SetCrew(owner, kind, id, rank, name)
     local file = File(owner)

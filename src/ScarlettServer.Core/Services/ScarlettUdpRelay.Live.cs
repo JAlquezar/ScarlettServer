@@ -27,6 +27,7 @@ public sealed partial class ScarlettUdpRelay
             _live = on ? new LiveHub(_entities) { Slots = _slots, Off = off } : null;
             _liveGeneration++;
             _entities.AcceptPursuit = on;
+            _entities.ClearsJams = on && !off.HasFlag(LiveParts.Jams);
             foreach (PeerEntry peer in _peers.Values) if (peer.IsSnet2) OfferLive(peer, alsoOff: true);
         }
     }

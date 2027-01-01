@@ -67,7 +67,7 @@ public sealed class AdminTests
         Assert.Equal("3", (await Queues(s, "ana", "wanted"))["level"]);
         boss.Type("nopolice ana");  // the stars had already turned it off
         Assert.Equal("true", (await Queues(s, "ana", "never_wanted"))["enabled"]);
-        await boss.Told("from 0 to 5", "wanted 9");
+        await boss.Told("from 0 to 6", "wanted 9");
         await boss.Told("nowhere to go back", "back");
         boss.Type("tpm");
         Assert.True(await s.Until(() => boss.Client.Got.Any(m => m.Name == "admin:mark")), "it does not go to the mark");

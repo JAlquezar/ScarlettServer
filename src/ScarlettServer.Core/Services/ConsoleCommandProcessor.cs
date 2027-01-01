@@ -64,14 +64,15 @@ public static partial class ConsoleCommandProcessor
                 return true;
 
             case "weather":
-                if (WorldSyncService.WeatherOf(arg1) is { } weather)
+                if (WorldSyncService.WeatherSettingOf(arg1) is { } weather)
                 {
                     config.Weather = weather;
+                    apiHost.WorldSync.SetWeather(weather, double.TryParse(arg2, NumberStyles.Float, CultureInfo.InvariantCulture, out double over) ? (int)(Math.Clamp(over, 0, 600) * 1000) : LiveWeather.AskedMs);
                     ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
                     apiHost.EmitLog("ADMIN", "cmd", $"Weather -> {config.Weather}");
                 }
                 else
-                    apiHost.EmitLog("WARN", "cmd", $"Valid weathers: {string.Join(", ", WorldSyncService.ValidWeathers)}");
+                    apiHost.EmitLog("WARN", "cmd", $"Valid weathers: {string.Join(", ", WorldSyncService.WeatherSettings)}");
                 return true;
 
             case "time":

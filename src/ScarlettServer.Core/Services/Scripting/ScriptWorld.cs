@@ -5,7 +5,7 @@ using ScarlettServer.Services.State;
 namespace ScarlettServer.Services.Scripting;
 
 /// <summary>What the scripts need from the rest of the server. The defaults make a world on its own, for tests.</summary>
-public sealed record ScriptWorldServices
+public sealed partial record ScriptWorldServices
 {
     public required Action<string, string, string> Log { get; init; }
     public required AcePermissionService Ace { get; init; }
@@ -168,7 +168,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
                 _jobs.Clear();
             }
             foreach (Action job in jobs) Guard(job);
-            Guard(() => next = Math.Min(Frame(), ParkingTurn()));
+            Guard(() => next = Math.Min(Frame(), WorldTurn()));
         }
         foreach (Running r in _running.ToArray().Reverse()) Guard(() => Remove(r, "the server is stopping"));
     }
@@ -336,6 +336,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ForgetMachine(r);
         DoorsWithout(id);
         SpotsWithout(id);
+        WorldWithout(id);
         HoldsWithout(r.Vm.Instance);
         WebWithout(r.Vm.Instance);
         _readers.Remove(r.Vm.Instance);

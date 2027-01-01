@@ -29,7 +29,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/god <player> [on\|off]` | Nothing hurts that player, until you write off |
 | `/heal <player>` | Heals a player completely |
 | `/nopolice <player> [on\|off]` | The police of the game does not look for that player, until you write off |
-| `/wanted <player> <stars: 0..5>` | Gives that player wanted stars, from 0 to 5 |
+| `/wanted <player> <stars: 0..6>` | Gives that player wanted stars, from 0 to 6 |
 | `/fix <player>` | Repairs the vehicle where a player is |
 | `/car <player> <vehicle model>` | Gives a player a vehicle, already inside |
 | `/give <player> <item> [quantity: 1..9999]` | Gives a player a weapon, ammunition, a first aid kit or a vest |
@@ -42,7 +42,7 @@ The orders of the resources are written in the same place, and so are the permis
 | Order | What it does |
 |---|---|
 | `/announce <message>` | Shows a message to everybody |
-| `/weather <weather>` | Changes the weather |
+| `/weather <weather> [seconds: 0..600]` | Changes the weather. With cycle it changes by itself |
 | `/time <hour: 0..23> [minute: 0..59]` | Changes the time of day |
 | `/mode <freeroam\|roleplay\|deathmatch\|race>` | Changes the game mode |
 | `/preset <freeroam\|rp-starter\|sandbox>` | Applies a set of world rules |
@@ -156,7 +156,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | Setting | Usual value | What it is |
 |---|---|---|
 | `GameMode` | `"freeroam"` | `freeroam`, `roleplay`, `deathmatch` or `race`. See `/mode`. |
-| `Weather` | `"clear"` | `clear`, `clouds`, `rain`, `thunder`, `fog`, `sunset`, `sunny`, `overcast`, `drizzle` or `hurricane`. The names of GTA V are good too. See `/weather`. |
+| `Weather` | `"cycle"` | `cycle`, which changes by itself every 5 to 20 minutes, or one that stays: `clear`, `clouds`, `rain`, `thunder`, `fog`, `sunset`, `sunny`, `overcast`, `drizzle` or `hurricane`. The names of GTA V are good too. See `/weather`. |
 | `GameHour` | `12` | Hour of the game when the server starts, from 0 to 23. See `/time`. |
 | `GameMinute` | `0` | Its minute, from 0 to 59. |
 | `TimeScale` | `12` | Minutes of the game in each real minute, from 0 to 60. With 1 a day takes 24 hours, with 12 two hours, with 30 it takes 48 minutes, and with 0 the time stops. |

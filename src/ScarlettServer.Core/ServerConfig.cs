@@ -56,7 +56,7 @@ public sealed class ServerConfig
     public List<string> AutoAnnounceMessages { get; set; } = new();
     /// <summary>It restarts each so many minutes. Zero to never do it. See /restart.</summary>
     public int ScheduledRestartMinutes { get; set; }
-    public string Weather { get; set; } = "clear";
+    public string Weather { get; set; } = LiveWeather.Cycle;
     public int GameHour { get; set; } = 12;
     public int GameMinute { get; set; }
     public int TimeScale { get; set; } = 12;

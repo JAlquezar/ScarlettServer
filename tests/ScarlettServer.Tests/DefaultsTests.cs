@@ -59,7 +59,7 @@ public sealed class DefaultsTests : IDisposable
             foreach (string order in new[] { "/entities all", "/fullsync on", "/clientscripts on", "/netbatch on", "/livemenus on", "/anticheat record" }) Assert.Contains(order, said);
         }
         Assert.Null(ServerDefaults.TakeNotice(Settings));
-        Assert.Contains("\"DefaultsVersion\": 3", File.ReadAllText(Settings));  // written at once, not at the next change
+        Assert.Contains("\"DefaultsVersion\": 4", File.ReadAllText(Settings));  // written at once, not at the next change
 
         // From here on, it is what the owner says.
         (c.EntityAuthority, c.AntiCheat, c.FullSync, c.ClientScripts, c.NetBatching, c.LiveMenus) = ("off", "off", false, false, false, false);
@@ -79,6 +79,19 @@ public sealed class DefaultsTests : IDisposable
         Assert.Equal((true, "race", false, "-chat"), (c.ModeChosen, c.GameMode, c.FullSync, c.BaseResources));
         Assert.Null(ServerDefaults.TakeNotice(Settings));
         Assert.True(ServerConfigStore.Load(Settings).ModeChosen);
+    }
+
+    /// <summary>The fine weather of before was nobody's wish either. Any other one is, and so is what is written from here on.</summary>
+    [Theory]
+    [InlineData("{ \"DefaultsVersion\": 3, \"Weather\": \"clear\" }", "cycle")]
+    [InlineData("{ \"DefaultsVersion\": 3, \"Weather\": \"rain\" }", "rain")]
+    [InlineData("{ \"DefaultsVersion\": 4, \"Weather\": \"clear\" }", "clear")]
+    [InlineData("{ }", "cycle")]
+    public void TheWeather_ChangesByItself_UnlessTheOwnerChoseOne(string file, string weather)
+    {
+        File.WriteAllText(Settings, file);
+        Assert.Equal(weather, ServerConfigStore.Load(Settings).Weather);
+        Assert.Equal(weather, ServerConfigStore.Load(Settings).Weather);
     }
 
     /// <summary>The 1 of before was nobody's wish, and the clock went as it goes with 12. From here on, 1 is a day of 24 hours.</summary>

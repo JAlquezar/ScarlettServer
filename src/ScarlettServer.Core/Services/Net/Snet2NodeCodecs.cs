@@ -51,7 +51,7 @@ public static class Snet2NodeCodecs
             b[p++] = 0xA1;
             b[p++] = (byte)nameLen;
             if (nameLen > 0) { nameBytes.AsSpan(0, nameLen).CopyTo(b.AsSpan(p)); p += nameLen; }
-            b[p++] = (byte)Math.Clamp(n.WantedLevel, (byte)0, (byte)5);
+            b[p++] = (byte)Math.Clamp(n.WantedLevel, (byte)0, (byte)6);
             byte extFlags = (byte)((n.HasRot3 ? 1 : 0) | (n.HasAimTarget ? 2 : 0) | (n.StampMs != 0 ? 4 : 0));
             b[p++] = extFlags;
             if (n.HasRot3)
@@ -118,7 +118,7 @@ public static class Snet2NodeCodecs
                 p += 2;
                 displayName = nl > 0 ? Encoding.UTF8.GetString(b.Slice(p, nl)) : "";
                 p += nl;
-                wanted = Math.Clamp(b[p++], (byte)0, (byte)5);
+                wanted = Math.Min(b[p++], (byte)6);
                 byte ext = b[p++];
                 if ((ext & 1) != 0 && p + 6 <= b.Length)
                 {

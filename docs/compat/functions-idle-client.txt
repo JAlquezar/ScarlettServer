@@ -1,5 +1,4 @@
 ActivateRockstarEditor: the panels of the screen of this game have no function that is verified
-AddDoorToSystem: the doors of the buildings have no function that is verified
 AddReplaceTexture: the drawings of GTA V (scaleform and textures) are not in this game
 BeginScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are not in this game
 BeginTakeHighQualityPhoto: the phone and the photos of GTA V are not in this game
@@ -24,13 +23,9 @@ DisplayOnscreenKeyboard: the game has no box to write in: a page (NUI) can have 
 DisplayRadar: the panels of the screen of this game have no function that is verified
 DoesExtraExist: the colours and the parts of the vehicles have no function that is verified
 DoesRelationshipGroupExist: the police, the traffic and the scenes of GTA V are not the ones of this game
-DoorSystemFindExistingDoor: the doors of the buildings have no function that is verified
-DoorSystemGetDoorState: the doors of the buildings have no function that is verified
-DoorSystemSetAutomaticDistance: the doors of the buildings have no function that is verified
-DoorSystemSetAutomaticRate: the doors of the buildings have no function that is verified
-DoorSystemSetDoorState: the doors of the buildings have no function that is verified
-DoorSystemSetHoldOpen: the doors of the buildings have no function that is verified
-DoorSystemSetOpenRatio: the doors of the buildings have no function that is verified
+DoorSystemSetAutomaticDistance: the doors of this game shut by themselves as the game wants
+DoorSystemSetAutomaticRate: the doors of this game shut by themselves as the game wants
+DoorSystemSetHoldOpen: the doors of this game shut by themselves as the game wants
 DrawScaleformMovie: the drawings of GTA V (scaleform and textures) are not in this game
 DrawScaleformMovieFullscreen: the drawings of GTA V (scaleform and textures) are not in this game
 DrawSprite: the drawings of GTA V (scaleform and textures) are not in this game
@@ -112,7 +107,6 @@ HideHudAndRadarThisFrame: the panels of the screen of this game have no function
 HideHudComponentThisFrame: the panels of the screen of this game have no function that is verified
 HideNumberOnBlip: that detail of a mark of the map has no function that is verified
 HudWeaponWheelIgnoreSelection: the panels of the screen of this game have no function that is verified
-IsDoorRegisteredWithSystem: the doors of the buildings have no function that is verified
 IsPedInAnyHeli: that measure of a vehicle has no function that is verified
 IsPedInAnyPlane: that measure of a vehicle has no function that is verified
 IsScaleformMovieMethodReturnValueReady: the drawings of GTA V (scaleform and textures) are not in this game
@@ -139,7 +133,6 @@ PushScaleformMovieFunctionParameterFloat: the drawings of GTA V (scaleform and t
 PushScaleformMovieFunctionParameterInt: the drawings of GTA V (scaleform and textures) are not in this game
 PushScaleformMovieFunctionParameterString: the drawings of GTA V (scaleform and textures) are not in this game
 RemoveAllPedWeapons: taking a weapon away, and its parts, have no function that is verified
-RemoveDoorFromSystem: the doors of the buildings have no function that is verified
 RemoveMpGamerTag: the names over the heads are the ones of Scarlett
 RemoveReplaceTexture: the drawings of GTA V (scaleform and textures) are not in this game
 RemoveVehiclesFromGeneratorsInArea: the police, the traffic and the scenes of GTA V are not the ones of this game

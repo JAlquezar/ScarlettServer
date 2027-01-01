@@ -49,6 +49,8 @@ Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, 
 
 Una factura la acepta quien la paga. La multa se cobra en el momento.
 
+Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía y se queda esposado: un minuto y 200 $ por cada estrella. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_cuffs` y `police_safe`.
+
 ### El dinero del juego es el del servidor
 
 Desde Scarlett Server v2.20.0 y Scarlett Launcher v2.14.0 no hay dos dineros. El juego tiene siempre el que dice el servidor, también con ESX o QBCore:
@@ -62,7 +64,7 @@ El dinero está siempre en pantalla, arriba a la derecha. Es una prueba sobre un
 
 ### Hambre, sed y heridas
 
-El hambre y la sed empiezan cuando hay una tienda de comida en el mapa. Un golpe fuerte hace sangrar hasta usar una venda o encontrar a un médico. Ninguna de las tres mata: quitan vida hasta un punto y ahí se quedan.
+El hambre y la sed empiezan cuando hay una tienda de comida en el mapa. Lo que se come y se bebe en las tiendas del juego también cuenta, bocado a bocado (`bite` y `sip` en `config.lua`). Un golpe fuerte hace sangrar hasta usar una venda o encontrar a un médico. Ninguna de las tres mata: quitan vida hasta un punto y ahí se quedan.
 
 ### Cambiarlo a tu gusto
 
@@ -153,7 +155,7 @@ Están hechos para GTA V, y GTA VI es otro juego. No es algo que se arregle inst
 - **Ropa y cara.** Los menús salen, pero la ropa de GTA V no existe aquí. Tu personaje es Jason o Lucia.
 - **Animaciones, interiores, puertas y dibujos** de GTA V no están. El recurso sigue sin ellos.
 - **Vehículos y personas.** Un vehículo de GTA V no aparece. Una persona se cambia por otra de este juego.
-- **El tiempo atmosférico.** Lo lleva el juego.
+- **La nieve.** Este juego no tiene. Cada clima de GTA V se cambia por el de aquí que más se le parece.
 
 Cuando un recurso pide algo que aquí no hace nada, el registro lo dice una vez, con el motivo. Para saberlo antes de instalar cualquier recurso de FiveM, escribe `/import <carpeta>` en la consola: lo lee sin ejecutarlo y deja un informe.
 

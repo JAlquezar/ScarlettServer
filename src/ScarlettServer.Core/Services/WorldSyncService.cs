@@ -31,7 +31,11 @@ public sealed record WorldStateSnapshot(
     bool SharedAmbient = true,
     bool VoiceEnabled = true,
     double VoiceProximityMeters = 35.0,
-    bool LiveMenus = false);
+    bool LiveMenus = false,
+    string WeatherSetting = "clear",
+    string? WeatherFrom = null,
+    int? WeatherMs = null,
+    int? WeatherOverMs = null);
 
 public sealed record PlayerScore(string Player, int Kills, int Deaths);
 
@@ -39,25 +43,8 @@ public sealed record PlayerScore(string Player, int Kills, int Deaths);
 /// Server-authoritative real-time world state manager (weather, game clock, mode/FF/scope rules,
 /// and active entity positions) synchronized via ScarlettUdpRelay and HTTP /api/world/* endpoints.
 /// </summary>
-public sealed class WorldSyncService
+public sealed partial class WorldSyncService
 {
-    public static readonly string[] ValidWeathers =
-        ["clear", "clouds", "rain", "thunder", "fog", "sunset", "sunny", "overcast", "drizzle", "hurricane"];
-
-    /// <summary>The names of GTA V, for whoever comes from FiveM. The same pairs as GameWeather.h of the plugin; this game has no snow.</summary>
-    private static readonly Dictionary<string, string> GtaVWeathers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["extrasunny"] = "sunny", ["neutral"] = "clear", ["smog"] = "overcast", ["foggy"] = "fog", ["clearing"] = "drizzle", ["halloween"] = "fog",
-        ["snow"] = "overcast", ["snowlight"] = "overcast", ["xmas"] = "overcast", ["blizzard"] = "hurricane",
-    };
-
-    /// <summary>The weather of that name, also by the one of GTA V. Nothing if the game has none like it.</summary>
-    public static string? WeatherOf(string? name)
-    {
-        string clean = (name ?? "").Trim().ToLowerInvariant();
-        return ValidWeathers.Contains(clean) ? clean : GtaVWeathers.GetValueOrDefault(clean);
-    }
-
     public static readonly string[] ValidGameModes =
         ["freeroam", "roleplay", "deathmatch", "race"];
 
@@ -71,7 +58,6 @@ public sealed class WorldSyncService
     private readonly ConcurrentDictionary<string, (int Kills, int Deaths)> _scores = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTimeOffset> _recentKills = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _clockGate = new();
-    private string _weather = "clear";
     private int _gameHour = 12;
     private int _gameMinute;
     private int _timeScale = 1;
@@ -154,8 +140,11 @@ public sealed class WorldSyncService
     {
         lock (_clockGate)
         {
-            CountClockUnlocked(now ?? DateTimeOffset.UtcNow);
-            _weather = WeatherOf(weather) ?? "clear";
+            DateTimeOffset at = now ?? DateTimeOffset.UtcNow;
+            CountClockUnlocked(at);
+            // Changing something else leaves the weather that a resource asked for.
+            string setting = WeatherSettingOf(weather) ?? "clear";
+            if (setting != _ownerWeather) _sky.Ask(_ownerWeather = setting, LiveWeather.AskedMs, at);
             (hour, minute) = (Math.Clamp(hour, 0, 23), Math.Clamp(minute, 0, 59));
             if ((hour, minute) != (_gameHour, _gameMinute)) _clockDue = TimeSpan.Zero;
             (_gameHour, _gameMinute) = (hour, minute);
@@ -184,7 +173,11 @@ public sealed class WorldSyncService
     /// <summary>The time that the server was stopped does not count.</summary>
     public void StartClock(DateTimeOffset? now = null)
     {
-        lock (_clockGate) (_lastClockTickUtc, _clockDue) = (now ?? DateTimeOffset.UtcNow, TimeSpan.Zero);
+        lock (_clockGate)
+        {
+            (_lastClockTickUtc, _clockDue) = (now ?? DateTimeOffset.UtcNow, TimeSpan.Zero);
+            _sky.Ask(_ownerWeather, 0, _lastClockTickUtc);
+        }
     }
 
     /// <summary>The time of the game in this moment, also between two of its minutes.</summary>
@@ -275,8 +268,9 @@ public sealed class WorldSyncService
         PruneStaleEntities();
         lock (_clockGate)
         {
+            (string From, int Ms, int OverMs)? change = _sky.ChangeAt(DateTimeOffset.UtcNow);
             return new WorldStateSnapshot(
-                _weather,
+                _sky.Now,
                 _gameHour,
                 _gameMinute,
                 _timeScale,
@@ -291,7 +285,11 @@ public sealed class WorldSyncService
                 _sharedAmbient,
                 _voiceEnabled,
                 _voiceProximityMeters,
-                _liveMenus);
+                _liveMenus,
+                _ownerWeather,
+                change?.From,
+                change?.Ms,
+                change?.OverMs);
         }
     }
 
@@ -301,6 +299,9 @@ public sealed class WorldSyncService
         return JsonSerializer.Serialize(new
         {
             weather = snap.Weather,
+            weatherFrom = snap.WeatherFrom,  // these three, only while it changes
+            weatherMs = snap.WeatherMs,
+            weatherOver = snap.WeatherOverMs,
             hour = snap.GameHour,
             minute = snap.GameMinute,
             timeScale = snap.TimeScale,

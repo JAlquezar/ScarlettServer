@@ -97,9 +97,9 @@ internal sealed class UdpTestServer : IAsyncDisposable
         FormattableString.Invariant($"SYNC:{playerId}|{x}|0|0|0|0|0|{name}|0|0|0|0|0|1|0|0|0|-1|0x0|0x0|{health}");
 
     /// <summary>A movement as the native client sends it.</summary>
-    public static Snet2Tlv Movement(string playerId, uint sequence, double x, double y = 0, double velX = 0, uint car = 0, int health = 200) =>
+    public static Snet2Tlv Movement(string playerId, uint sequence, double x, double y = 0, double velX = 0, uint car = 0, int health = 200, byte stars = 0) =>
         new((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(new Snet2MovementNode(
-            playerId, sequence, x, y, 0, 0, velX, 0, 0, 1, 0, 0, 0, car != 0 ? 0 : -1, car, car != 0 ? 1UL : 0UL, 1, 0, health, 0, 0, 0f, 0f, 0, 0)));
+            playerId, sequence, x, y, 0, 0, velX, 0, 0, 1, 0, 0, 0, car != 0 ? 0 : -1, car, car != 0 ? 1UL : 0UL, 1, 0, health, 0, 0, 0f, 0f, 0, 0) { WantedLevel = stars }));
 
     public static bool IsMovement(Snet2Tlv t, string playerId, double x) =>
         t.Tag == (byte)Snet2Tag.NodeMovement && Snet2NodeCodecs.TryDecodeMovement(t.Payload, out Snet2MovementNode mv)

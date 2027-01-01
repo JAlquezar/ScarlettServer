@@ -24,6 +24,8 @@ public sealed partial class EntityRegistry
             {
                 _nextScopeMs = nowMs + ScopePassMs;
                 CheckOwnership(nowMs, batch);
+                EmptyStreets(batch);
+                ClearJams(nowMs, batch);
                 TrimOwners(batch);
                 TrimParked(nowMs, batch);
                 DropStrayPeds(nowMs, batch);

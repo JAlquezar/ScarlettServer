@@ -29,6 +29,7 @@ Citizen.Trace
 Citizen.Wait
 ClearPedTasks
 ClearPedTasksImmediately
+ClearPlayerWantedLevel
 ClearTimeout
 CreateColshapeCircle
 CreateColshapeCuboid
@@ -136,6 +137,7 @@ GetPlayerRoutingBucket
 GetPlayerTimeOnline
 GetPlayerToken
 GetPlayerTokens
+GetPlayerWantedLevel
 GetPlayers
 GetRegisteredCommands
 GetResourceByFindIndex
@@ -233,12 +235,15 @@ SetPlayerPassive
 SetPlayerPvpTeam
 SetPlayerRadio
 SetPlayerRoutingBucket
+SetPlayerWantedLevel
+SetPlayerWantedLevelNow
 SetResourceKvp
 SetResourceKvpFloat
 SetResourceKvpFloatNoSync
 SetResourceKvpInt
 SetResourceKvpIntNoSync
 SetResourceKvpNoSync
+SetRoutingBucketPopulationEnabled
 SetStateBagValue
 SetTimeout
 SetVehicleDoorsLocked

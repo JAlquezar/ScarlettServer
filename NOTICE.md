@@ -274,3 +274,21 @@ Gestures (2027):
   LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
   HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
   CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- 2027-01-01: conceptual review of **FasterMP** (GPL-3.0) for the shops of the game. One idea was taken: that a server closes them, sets prices and hears
+  about each bite. Who may set what, the limits, and how hunger counts it are ours. `ScriptWorld.Shops.cs` is original Apache-2.0 work. No code
+  or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (GPL-3.0) for the systems of the story. Taken: the idea that a server switches them by name, and the
+  names, which are data of the game. That off wins between two resources, and the limits, are ours. `ScriptWorld.Story.cs` is original Apache-2.0
+  work. No code or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (`larp-net/src/world_sync.rs` and its server, GPL-3.0) for the doors of the buildings. Taken: the idea
+  that a door has the same number in every game, that only a player next to it may say that it is open, and that a broken one lasts while there is
+  somebody around. The rules by place and by player, the shared states and the limits are ours. `ScriptWorld.Doors.cs` is original Apache-2.0
+  work. No code or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (`apps/sixm-server/src/weather.rs`, GPL-3.0) for the weather that changes by itself. Taken: the idea
+  of a cycle of the server and of a change that is told with where it is, for whoever comes in halfway. The steps from fine to storm, the fog of the
+  dawn and the times are ours. `LiveWeather.cs` is original Apache-2.0 work. No code or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (its `traffic-cleanup` resource, `mods/sixm/src/npcs.rs` and the zones of its server, GPL-3.0) for the
+  traffic that gets stuck and for the dimensions without people. Taken: the idea that only what nobody has near goes away, and that a jam goes
+  sooner than one car alone. Undoing each queue from its front, one at a time, and the traffic, people and police of each dimension are ours.
+  `EntityRegistry.Streets.cs` and `ScriptWorld.Population.cs` are original Apache-2.0 work. No code or text of it is included.

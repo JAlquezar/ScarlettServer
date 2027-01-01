@@ -61,6 +61,7 @@ public sealed partial class ScriptWorld
         DefineStory();
         DefineDoors();
         DefineSky();
+        DefinePopulation();
         DefineSeats();
         DefineSight();
     }
@@ -73,6 +74,7 @@ public sealed partial class ScriptWorld
         StoryWithout(resource);
         DoorsWithoutResource(resource);
         SkyWithout(resource);
+        PopulationWithout(resource);
     }
     private void ForgetWorldOf(int number)
     {

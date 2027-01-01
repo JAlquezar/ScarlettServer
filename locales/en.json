@@ -714,6 +714,8 @@
     "str.cmd.fullsync.story": "no mission of the story begins, and its systems are turned off by name",
     "str.cmd.fullsync.doors": "the doors of the buildings: the ones that the resources lock and the ones that the players have open",
     "str.cmd.fullsync.sky": "the weather goes little by little from one to the next, at the same pace for everybody",
+    "str.cmd.fullsync.jams": "the traffic that got stuck goes away by itself where nobody is near",
+    "str.cmd.fullsync.population": "each dimension has its own traffic, people and police, as the resources say",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

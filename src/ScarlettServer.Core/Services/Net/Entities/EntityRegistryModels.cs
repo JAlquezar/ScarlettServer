@@ -144,6 +144,7 @@ public sealed record EntityRegistryCounters
     public long SnapshotsFromOthers { get; internal set; }
     public long SnapshotsOutdated { get; internal set; }
     public long RelationsIgnored { get; internal set; }
+    public long Unstuck { get; internal set; }
     public long DamageForwarded { get; internal set; }
     public long DamageRefused { get; internal set; }
 }

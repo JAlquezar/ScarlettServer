@@ -35,6 +35,10 @@ public sealed partial class EntityRegistry
         public long UsedMs;
         public long UnseatedSinceMs;
         public double X, Y, Z, Yaw, Pitch, Roll, VelX, VelY, VelZ;
+        /// <summary>Where it stopped, and since when. A parked one never had anybody at the wheel.</summary>
+        public double StoodX, StoodY, StoodZ;
+        public long StoodSinceMs;
+        public bool Drove;
         public int Health;
         public uint StateFlags, Scenario;
         public float Steer, FwdSpeed;
@@ -203,7 +207,7 @@ public sealed partial class EntityRegistry
                    $"ownerless={ownerless} copies={_entities.Values.Sum(e => e.Ready.Count(id => !Same(id, e.Owner)))} cells={_cells.Count} " +
                    $"players={_peers.Values.Count(p => p.Capable)} granted={c.Granted} denied={c.Denied} transfers={c.Transfers} " +
                    $"despawns={c.Despawns} poses={c.SnapshotsAccepted} notOwner={c.SnapshotsFromOthers} old={c.SnapshotsOutdated} " +
-                   $"hits={c.DamageForwarded}/{c.DamageRefused}";
+                   $"hits={c.DamageForwarded}/{c.DamageRefused} unstuck={c.Unstuck}";
         }
     }
 

@@ -714,6 +714,8 @@
     "str.cmd.fullsync.story": "no empieza ninguna misión de la historia, y sus sistemas se apagan por su nombre",
     "str.cmd.fullsync.doors": "las puertas de los edificios: las que cierran los recursos y las que tienen abiertas los jugadores",
     "str.cmd.fullsync.sky": "el clima pasa poco a poco de uno a otro, al mismo paso para todos",
+    "str.cmd.fullsync.jams": "el tráfico atascado se quita solo donde no hay nadie cerca",
+    "str.cmd.fullsync.population": "cada dimensión tiene su tráfico, su gente y su policía, según digan los recursos",
     "str.cmd.netstats": "Estado del protocolo de red",
     "str.cmd.areahost": "Quién se ocupa de cada zona",
     "str.cmd.anticheat": "Antitrampas. Sin valor, muestra el estado y lo último que anotó",

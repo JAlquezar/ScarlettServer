@@ -268,6 +268,7 @@ local function arrive(player, racer, now)
     racer.place, racer.when = race.places, now
     local time = now - race.began
     tellRacers('finished', racer.name, racer.place, clock(time))
+    TriggerClientEvent('scarlett-races:arrived', player, racer.place, clock(time))
     if keepTime(player, time) then tell(-1, 'best', racer.name, clock(time)) end
     local prize = math.tointeger(Config.prizes[racer.place]) or 0
     if prize > 0 and Money.give(player, prize, 'race: ' .. race.track) then tell(player, 'prize', prize) end

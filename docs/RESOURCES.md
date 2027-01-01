@@ -771,6 +771,75 @@ if why then print(why) end
 | `CreateModelHide(x, y, z, radius, model, false)` | Hides pieces of the city until `RemoveModelHide` with the same values, or until the resource stops |
 | `RequestIpl(name)` | Shows a part of the city, as in FiveM. `RemoveIpl` hides it and `IsIplActive` says whether it is in sight. The names of GTA V do not work here |
 
+## A model of your own
+
+Something that the game does not have: a sign, an arrow, a monument. Make it in [Blender](https://www.blender.org), save it with File > Export > glTF 2.0 (.glb), and write one order in the console of the server:
+
+```
+/model add C:\blender\arrow.glb
+```
+
+```
+scarlett-map 1
+object arrow 105.5 -220 30.2 heading 90
+```
+
+```lua
+-- client.lua
+RequestModel('arrow')
+while not HasModelLoaded('arrow') do Wait(50) end
+local thing = CreateObject('arrow', 105.5, -220.0, 30.2, false, false, false)
+```
+
+The model is called as its file, and it is used as any other of the game: in a map, with `CreateObject` and with `ScarlettPlaceObject`. It goes to the resource `my-models`, which starts by itself, and each player receives it when they enter. `/model list` says which ones there are and `/model remove arrow` deletes one.
+
+| In Blender | In the game |
+|---|---|
+| One unit | One metre, up to 128 on each side and 64 tall |
+| The origin of the scene | The point by which the object is put. If the scene is far from it, the middle of its base |
+| All the objects of the scene | One single model. Hide the ones that you do not want, and tick Visible Objects when you export |
+| The colour or the picture of Base Color | The same. The pictures have to be PNG, and all together go in one of up to 512 points each side |
+| An object whose name begins with `col_` | It is not seen: it is a box that stops who walks into it. Without any, the boxes are made from the shape, up to 64 |
+| Modifiers | Tick Apply Modifiers when you export. With too many faces, Decimate takes some away |
+
+- A surface is only seen from its outside: give some thickness to a sheet (Solidify). There is no glass, light or movement.
+- There is room for about 30,000 faces in each model, and for 64 models in each resource. Each player has up to 128 different ones until the game closes, with a million corners between all of them.
+- A map or a script of another resource can use it too, if that resource starts after the one that brings the model.
+- `setr scarlett_models off` in the console turns them all off at once, and `on` brings them back. Each player has `/models`, which says how each one is doing, `/models off` and `/models on`.
+
+What the order writes is a file of text, and it can be written by hand or by another program:
+
+```
+scarlett-model 1
+# A sign of one metre, seen from the south. Its picture is sign.png, next to this file.
+picture sign.png
+piece
+corner -0.5 0 0  0 -1 0  0 1
+corner 0.5 0 0  0 -1 0  1 1
+corner 0.5 0 1  0 -1 0  1 0
+corner -0.5 0 1  0 -1 0  0 0
+face 1 2 3
+face 1 3 4
+box -0.5 -0.05 0 0.5 0.05 1
+```
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+scarlett_models { 'models/*.model' }
+```
+
+| What you write | What it does |
+|---|---|
+| `picture` file, or `color` red green blue | What covers it: a PNG with sides of 16, 32, 64, 128, 256 or 512 points that is next to the model, or a colour with numbers from 0 to 255 |
+| `piece` | Begins a part of up to 126 corners and 76 faces. A model has up to 512 |
+| `corner` x y z, normal, u v | A corner in metres, the direction to which the surface looks there, and its place in the picture: 0 0 is the top left and 1 1 the bottom right |
+| `face` a b c | Three corners of that piece, counted from 1, in the opposite way to a clock when it is seen from outside |
+| `box` x y z x y z | A box of the collision, from its lowest corner to its highest one. Without any, everybody walks through it |
+
+The server reads it when the resource starts and says which line is wrong. Half a shape is of no use, so a model with something wrong is not sent.
+
 ## Sounds
 
 A bell on a door, the music of a bar, an alarm that is heard from the street. The sound is a file of your resource, and each player hears it from where it is, softer when they go away. They come out of the same speakers as the voice.

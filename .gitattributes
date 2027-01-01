@@ -5,3 +5,4 @@ templates/** text=auto eol=lf
 *.wav binary
 *.ogg binary
 *.png binary
+*.glb binary

@@ -346,6 +346,9 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
   resource `sounds` answers to the public names of the exports of xsound and of the events of interact-sound, so that the scripts that call them work. Only
   the names are theirs: neither their code nor their pages were read or included. The bell of `scarlett-lab` was made here, with a formula.
 - 2027-01-01: Drawings of the resources. `PictureFile.cs` reads the PNG of its public specification (W3C). The facts of the game are in the notice of ScarlettLauncher.
+- 2027-01-01: Models of the resources. `GltfReader.cs` reads the glTF 2.0 of its public specification (Khronos Group), and `PngImage.cs` the PNG of its own (W3C).
+  From FasterMP (GPL-3.0), the idea that a resource brings a model as numbers that are checked in both sides, and the facts of how many corners and faces
+  fit in a piece. The format, the converter, the cut in pieces, the boxes of collision and the join of the pictures are original Apache-2.0 work.
 - 2027-01-01: The resource `photos` answers to the public names of screenshot-basic (Cfx.re), as its README describes them. The code is ours.
 - 2027-01-01: The phone in the hand of the others. From FasterMP (`docs/modding/game-phone.md`, `mods/sixm/src/phone_held.rs`, `puppets.rs`, GPL-3.0), the facts: which states of the phone are which, that the functions of the phone work on the body of another player, and that the game ends it at times. The resource `heldphones`, that shares it in the state of the player, is ours.
 - `bazaar/scarlett-races` 2.0: from reading FasterMP (GPL-3.0), the ideas of a world for each race, a place for each racer at the start, going back to the

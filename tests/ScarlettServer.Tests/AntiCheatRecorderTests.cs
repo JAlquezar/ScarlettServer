@@ -187,6 +187,80 @@ public sealed class AntiCheatRecorderTests
     }
 
     [Fact]
+    public void Again_CountsWhatThePlayerSends_NotTheHitsThatOthersSayItTook()
+    {
+        var recorder = new AntiCheatRecorder();
+        int[] Hit(long at) => [.. recorder.OnHit("a", "v", 999, at).Select(r => r.Again)];
+        Assert.Equal([1], Hit(1_000));
+        Assert.Empty(Hit(2_000));                              // the same burst
+        Assert.Equal([2], Hit(20_000));
+        Assert.Equal([3], Hit(40_000));
+        Assert.Equal([1], Hit(40_000 + 20 * 60_000));          // the earlier ones are old
+        recorder.Forget("a");
+        Assert.Equal([1], Hit(40_000 + 21 * 60_000));
+
+        var taken = new List<AntiCheatRecord>();
+        for (int i = 0; i < 1200; i++)
+        {
+            if (i % 2 == 0) recorder.OnDeliveredHit("v", 100, i * 100);
+            taken.AddRange(recorder.OnMovement("v", 0, 0, 0, 0, false, 0, 200, i * 100));
+        }
+        Assert.True(taken.Count >= AntiCheatRecorder.TimesToAct);
+        Assert.All(taken, r => Assert.Equal((AntiCheatRule.Damage, 0), (r.Rule, r.Again)));
+    }
+
+    [Fact]
+    public void Penalties_AreReadAndChanged_AndWhatIsNotUnderstoodPunishesNobody()
+    {
+        Assert.Empty(AntiCheatPenalty.Read(null));
+        Assert.Empty(AntiCheatPenalty.Read("teleport, fly=kick, speed=ban, speed=ban:soon, damage=kick:1d, =kick, cadence="));
+        string? text = AntiCheatPenalty.With("", "teleport", "kick", "");
+        text = AntiCheatPenalty.With(text, "SPEED", "ban", "7d");
+        Assert.Equal("speed=ban:7d,teleport=kick", text);
+        Assert.Equal("speed=ban:1d,teleport=kick", AntiCheatPenalty.With(text, "speed", "ban", ""));
+        Assert.Equal("teleport=kick", AntiCheatPenalty.With(text, "speed", "off", ""));
+        foreach (string[] wrong in new string[][] { ["fly", "kick", ""], ["speed", "burn", ""], ["speed", "ban", "soon"] }) Assert.Null(AntiCheatPenalty.With(text, wrong[0], wrong[1], wrong[2]));
+        AntiCheatPenalty[] read = [.. AntiCheatPenalty.Read("damage=ban:perm,speed=ban:2h,teleport=kick")];
+        Assert.Equal([(true, TimeSpan.FromHours(2)), (false, null), (true, (TimeSpan?)null)], read.Select(p => (p.IsBan, p.Time)));
+    }
+
+    [Theory]
+    [InlineData("", "", true)]                 // from the start, nobody is thrown out
+    [InlineData("damage kick", "", false)]
+    [InlineData("damage ban 2h", "", false)]
+    [InlineData("damage ban perm", "mod", true)]
+    [InlineData("teleport kick", "", true)]    // another rule
+    public async Task ThePenaltyOfTheOwner_IsDoneTheThirdTime_AndNotToTheStaff(string order, string role, bool stays)
+    {
+        await using var srv = new UdpTestServer();
+        srv.Relay.Recorder = new AntiCheatRecorder(new AntiCheatRules { QuietMs = 0 });
+        string path = Path.Combine(Path.GetTempPath(), $"ss-ac-{Guid.NewGuid():N}.json");
+        int written = 0;
+        srv.Relay.Suspicious += _ => Interlocked.Increment(ref written);
+        try
+        {
+            if (order.Length > 0) Assert.True(ConsoleCommandProcessor.TryExecute("/anticheat " + order, srv.Host, srv.Config, path));
+            if (role.Length > 0) srv.Host.Access.SetRole("a", role);
+            Assert.True(srv.Relay.Recording);
+            Snet2UdpClient a = await srv.EnterAsync("a", "A");
+            await srv.EnterAsync("b", "B", 5);
+            for (int i = 1; i < AntiCheatRecorder.TimesToAct; i++) await a.SendTextAsync($"HIT:a|b|0x1|{180 + i}");
+            await WaitUntil(() => Volatile.Read(ref written) == AntiCheatRecorder.TimesToAct - 1);
+            await Task.Delay(200);
+            Assert.True(srv.Host.IsPlayerOnline("a"));
+            await a.SendTextAsync("HIT:a|b|0x1|199");
+            await WaitUntil(() => Volatile.Read(ref written) == AntiCheatRecorder.TimesToAct);
+            if (stays) await Task.Delay(400); else await WaitUntil(() => !srv.Host.IsPlayerOnline("a"));
+            Assert.Equal(stays, srv.Host.IsPlayerOnline("a"));
+            Assert.True(srv.Host.IsPlayerOnline("b"));
+            BanRecord? ban = srv.Host.Moderation.FindActiveBan("a", null);
+            Assert.Equal(!stays && order.Contains("ban"), ban is not null);
+            if (ban is not null) Assert.InRange(ban.ExpiresUtc!.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(115), TimeSpan.FromHours(2));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void Option_OnlyKnowsHowToWriteDown_AlsoWithAnOldFile()
     {
         Assert.Equal("record", AntiCheatOption.Normalize(" Record "));
@@ -231,6 +305,8 @@ public sealed class AntiCheatRecorderTests
             Assert.Equal(1, log.Count);                    // the jump is within the first seconds: free
             Assert.True(Run("/anticheat"));
             Assert.Equal("record", srv.Config.AntiCheat);  // asking does not change it
+            Run("/anticheat kick");
+            Assert.Equal(("record", ""), (srv.Config.AntiCheat, srv.Config.AntiCheatPenalties)); // neither does a mistake
             Assert.True(a.IsConnected);
             Assert.True(srv.Host.IsPlayerOnline("a"));
             Assert.Empty(srv.Host.Commands.PollForPlayer("a"));

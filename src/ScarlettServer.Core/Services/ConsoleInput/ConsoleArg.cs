@@ -78,6 +78,7 @@ public sealed class ConsoleArg
 
     public static ConsoleArg From(string name, Func<ConsoleSources, IEnumerable<ConsoleOption>> options) => new(name) { Options = options };
     public static ConsoleArg Player() => From("player", s => s.Online());
+    public static ConsoleArg BanTime() => From("bantime", _ => [new ConsoleOption("2h"), new ConsoleOption("1d"), new ConsoleOption("7d"), new ConsoleOption("30d"), new ConsoleOption("perm")]);
     public static ConsoleArg Word(string name) => new(name);
     public static ConsoleArg Rest(string name) => new(name) { TakesRest = true };
 

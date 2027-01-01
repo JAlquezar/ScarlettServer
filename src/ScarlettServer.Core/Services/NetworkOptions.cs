@@ -43,7 +43,7 @@ public static class CipherOption
     public static string Normalize(string? text) => Parse(text) == Snet2Cipher.AesGcm ? Aes : ChaCha;
 }
 
-/// <summary>Text form of the AntiCheat option. There is no value that punishes anybody.</summary>
+/// <summary>Text form of the AntiCheat option. What is done about it is another one: AntiCheatPenalties.</summary>
 public static class AntiCheatOption
 {
     public const string Off = "off";

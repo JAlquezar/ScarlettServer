@@ -96,7 +96,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/worldlog [on\|off]` | Writes what appears, changes hands and goes away in logs/world-*.jsonl. Without a value it shows the state and the file |
 | `/oldlaunchers [on\|off]` | Lets in the launchers that sign the join in the way of before. With off, whoever has one is asked to update it. Without a value it shows the state |
 | `/names [on\|off]`<br>`/names block <word>`<br>`/names allow <word>` | Nobody has the name of somebody who is inside: the second one gets a number behind. Without a value it shows the state |
-| `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
+| `/anticheat [off\|record]`<br>`/anticheat <speed\|teleport\|cadence\|damage> <off\|kick\|ban> [time: 30m, 2h, 7d]` | Anti-cheat. Without a value it shows the state and the last records. With a rule, what is done with whoever breaks it three times in ten minutes: from the start, nothing |
 | `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot record <name of the recording> [player]`<br>`/bot save`<br>`/bot play <name of the recording> [once]`<br>`/bot routes`<br>`/bot forget <name of the recording>`<br>`/bot clear` | Adds a test bot next to the player |
 | `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
 | `/invite [on\|off]` | The code with which your friends enter, without the address and without opening ports. Without a value it shows it and says whether it works |
@@ -203,7 +203,8 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `NetSaving` | `true` | Movements in fewer bytes, and as many as the line of each player takes. See `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` or `aes`. See `/cipher`. |
 | `WorldLog` | `true` | The log of what appears and goes away. See `/worldlog`. |
-| `AntiCheat` | `"record"` | `record` or `off`. It only writes. See `/anticheat`. |
+| `AntiCheat` | `"record"` | `record` writes down what looks suspicious; `off` looks at nothing. See `/anticheat`. |
+| `AntiCheatPenalties` | `""` | What is done the third time in ten minutes, such as `teleport=kick,speed=ban:1d`. Empty, nothing. It is not for whoever may kick others. |
 
 ### Resources
 

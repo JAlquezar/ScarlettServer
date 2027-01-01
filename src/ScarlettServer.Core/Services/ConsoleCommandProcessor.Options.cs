@@ -222,8 +222,16 @@ public static partial class ConsoleCommandProcessor
                 return true;
 
             case "anticheat":
-                if (arg.Length > 0) Change(() => config.AntiCheat = AntiCheatOption.Normalize(arg));
-                Report($"AntiCheat -> {config.AntiCheat} {apiHost.UdpRelay?.Recorder.Format()}");
+                string? penalties = value.Length > 0 ? AntiCheatPenalty.With(config.AntiCheatPenalties, arg, value.Split(' ')[0], value.Split(' ').ElementAtOrDefault(1) ?? "") : null;
+                if (penalties is null && (value.Length > 0 || arg.Length > 0 && arg.ToLowerInvariant() is not (AntiCheatOption.Off or AntiCheatOption.Record)))
+                {
+                    apiHost.EmitLog("WARN", "cmd", $"Usage: /anticheat [record|off]  or  /anticheat <{string.Join('|', AntiCheatPenalty.Rules)}> <off|kick|ban> [30m|2h|7d|perm]");
+                    return true;
+                }
+                if (penalties is not null) Change(() => config.AntiCheatPenalties = penalties);
+                else if (arg.Length > 0) Change(() => config.AntiCheat = AntiCheatOption.Normalize(arg));
+                Report($"AntiCheat -> {config.AntiCheat} {apiHost.UdpRelay?.Recorder.Format()} | {(config.AntiCheatPenalties.Length == 0 ? "nobody is punished" : $"three times in ten minutes: {config.AntiCheatPenalties.Replace(",", ", ")}")}");
+                if (config.AntiCheatPenalties.Length > 0 && !AntiCheatOption.IsRecording(config.AntiCheat)) Report("AntiCheat: it looks at nothing while it is off. To look: /anticheat record");
                 if (arg.Length > 0) return true;
                 foreach (AntiCheatRecord r in apiHost.UdpRelay?.Recorder.Recent(10) ?? []) Report($"{r.Utc.ToLocalTime():HH:mm:ss} {r}");
                 return true;

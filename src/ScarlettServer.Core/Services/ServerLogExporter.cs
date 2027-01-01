@@ -172,6 +172,7 @@ public static class ServerLogExporter
             src.FullSync,
             src.FullSyncWithout,
             src.AntiCheat,
+            src.AntiCheatPenalties,
             src.VoiceEnabled,
             src.VoiceProximityMeters,
             src.RconEnabled,

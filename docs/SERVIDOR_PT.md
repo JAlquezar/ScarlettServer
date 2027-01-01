@@ -96,7 +96,7 @@ Os comandos dos recursos são escritos no mesmo lugar, e também as permissões 
 | `/worldlog [on\|off]` | Escreve o que aparece, muda de dono e desaparece em logs/world-*.jsonl. Sem valor, mostra o estado e o arquivo |
 | `/oldlaunchers [on\|off]` | Deixa entrar os launchers que assinam a entrada do jeito antigo. Com off, quem tiver um recebe o pedido de atualizar. Sem valor, mostra o estado |
 | `/names [on\|off]`<br>`/names block <palavra>`<br>`/names allow <palavra>` | Ninguém tem o nome de outro que está dentro: o segundo recebe um número atrás. Sem valor, mostra o estado |
-| `/anticheat [off\|record]` | Antitrapaça. Sem valor, mostra o estado e a última coisa que anotou |
+| `/anticheat [off\|record]`<br>`/anticheat <speed\|teleport\|cadence\|damage> <off\|kick\|ban> [tempo: 30m, 2h, 7d]` | Antitrapaça. Sem valor, mostra o estado e a última coisa que anotou. Com uma regra, o que se faz com quem a descumpre três vezes em dez minutos: de fábrica, nada |
 | `/bot <tipo> [modelo de veículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot record <nome da gravação> [jogador]`<br>`/bot save`<br>`/bot play <nome da gravação> [once]`<br>`/bot routes`<br>`/bot forget <nome da gravação>`<br>`/bot clear` | Adiciona um bot de teste ao lado do jogador |
 | `/ports [on\|off]`<br>`/ports check` | Abre as portas no roteador e diz se dá para entrar pela internet |
 | `/invite [on\|off]` | O código com que os seus amigos entram, sem endereço e sem abrir portas. Sem valor mostra o código e diz se funciona |
@@ -203,7 +203,8 @@ Um nome com uma letra errada não faz nada. O servidor avisa ao ligar, com o nom
 | `NetSaving` | `true` | Movimentos em menos bytes, e tantos quantos a conexão de cada jogador aguentar. Veja `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` ou `aes`. Veja `/cipher`. |
 | `WorldLog` | `true` | O registro do que aparece e desaparece. Veja `/worldlog`. |
-| `AntiCheat` | `"record"` | `record` ou `off`. Só anota. Veja `/anticheat`. |
+| `AntiCheat` | `"record"` | `record` anota o que é suspeito; `off` não olha nada. Veja `/anticheat`. |
+| `AntiCheatPenalties` | `""` | O que se faz na terceira vez em dez minutos, como `teleport=kick,speed=ban:1d`. Vazio, nada. Não vale para quem pode expulsar. |
 
 ### Recursos
 

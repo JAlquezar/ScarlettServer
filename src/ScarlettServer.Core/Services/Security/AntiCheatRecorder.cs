@@ -10,6 +10,8 @@ public sealed record AntiCheatRules
     /// <summary>The fastest car of the recorded sessions made 55 m/s. Nobody has measured a plane yet.</summary>
     public double VehicleMps { get; init; } = 200;
     public int WindowMs { get; init; } = 3000;
+    /// <summary>The same rule of the same player is not written again before this.</summary>
+    public int QuietMs { get; init; } = 10_000;
     /// <summary>A jump shorter than this may be a hole in the network.</summary>
     public double JumpMeters { get; init; } = 80;
     /// <summary>The client sends at most 50.</summary>
@@ -23,8 +25,9 @@ public sealed record AntiCheatRules
 }
 
 /// <param name="Times">How many since the last one that was written, this one included.</param>
+/// <param name="Again">How many of this rule were written of this player in the last minutes, this one included. Zero if it is not proved by what the player itself sends.</param>
 public sealed record AntiCheatRecord(
-    DateTimeOffset Utc, string PlayerId, AntiCheatRule Rule, double Value, double Limit, string Detail, int Times)
+    DateTimeOffset Utc, string PlayerId, AntiCheatRule Rule, double Value, double Limit, string Detail, int Times, int Again = 0)
 {
     public override string ToString() => FormattableString.Invariant(
         $"[anticheat] record rule={Rule.ToString().ToLowerInvariant()} player={PlayerId} value={Value:0.#} limit={Limit:0.#} times={Times} {Detail}");
@@ -36,7 +39,9 @@ public sealed record AntiCheatRecord(
 /// </summary>
 public sealed class AntiCheatRecorder(AntiCheatRules? rules = null)
 {
-    private const int QuietMs = 10_000, SettleMs = 10_000, ArrivalMs = 30_000, ExitVehicleMs = 6000, SampleMs = 100;
+    /// <summary>How many times the same rule is written, within how long, before a penalty of the owner counts.</summary>
+    public const int TimesToAct = 3, ActWindowMs = 10 * 60_000;
+    private const int SettleMs = 10_000, ArrivalMs = 30_000, ExitVehicleMs = 6000, SampleMs = 100;
     private const double ArrivalMeters = 60, CarrierMeters = 15;
 
     private readonly record struct Sample(long AtMs, double X, double Y, double Z);
@@ -49,6 +54,7 @@ public sealed class AntiCheatRecorder(AntiCheatRules? rules = null)
         public readonly Queue<Place> Saved = new();
         public readonly Dictionary<string, (long StartMs, int Count)> Hits = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<AntiCheatRule, (long WrittenMs, int Silent)> Written = [];
+        public readonly Dictionary<AntiCheatRule, List<long>> Own = [];
         public Sample Last;
         public bool Placed, InVehicle, Dead, Untouchable;
         public int Bucket;
@@ -225,7 +231,7 @@ public sealed class AntiCheatRecorder(AntiCheatRules? rules = null)
             Write(p, playerId, AntiCheatRule.Cadence, perSecond, _rules.MovementsPerSecond, "kind=movements", nowMs, ref found);
         (p.MovesFromMs, p.Moves) = (nowMs, 0);
         if (p.Absorbed < _rules.AbsorbedDamage || nowMs - p.AbsorbingFromMs < _rules.WindowMs) return;
-        Write(p, playerId, AntiCheatRule.Damage, p.Absorbed, _rules.AbsorbedDamage, $"kind=absorbed health={p.Health}", nowMs, ref found);
+        Write(p, playerId, AntiCheatRule.Damage, p.Absorbed, _rules.AbsorbedDamage, $"kind=absorbed health={p.Health}", nowMs, ref found, own: false);
         p.Absorbed = 0;
     }
 
@@ -278,20 +284,29 @@ public sealed class AntiCheatRecorder(AntiCheatRules? rules = null)
         p.Last = here;
     }
 
-    private void Write(Watched p, string playerId, AntiCheatRule rule, double value, double limit, string detail, long nowMs, ref List<AntiCheatRecord>? found)
+    private void Write(Watched p, string playerId, AntiCheatRule rule, double value, double limit, string detail, long nowMs, ref List<AntiCheatRecord>? found, bool own = true)
     {
         _totals[(int)rule]++;
         bool before = p.Written.TryGetValue(rule, out (long WrittenMs, int Silent) w);
-        if (before && nowMs - w.WrittenMs < QuietMs)
+        if (before && nowMs - w.WrittenMs < _rules.QuietMs)
         {
             p.Written[rule] = (w.WrittenMs, w.Silent + 1);
             return;
         }
-        var record = new AntiCheatRecord(DateTimeOffset.UtcNow, playerId, rule, value, limit, detail, w.Silent + 1);
+        var record = new AntiCheatRecord(DateTimeOffset.UtcNow, playerId, rule, value, limit, detail, w.Silent + 1, own ? CountOwn(p, rule, nowMs) : 0);
         p.Written[rule] = (nowMs, 0);
         _recent.Enqueue(record);
         if (_recent.Count > 200) _recent.Dequeue();
         (found ??= []).Add(record);
+    }
+
+    /// <summary>The hits that somebody takes are sent by others, so they are never counted: with them, anybody could have another one thrown out.</summary>
+    private static int CountOwn(Watched p, AntiCheatRule rule, long nowMs)
+    {
+        if (!p.Own.TryGetValue(rule, out List<long>? times)) p.Own[rule] = times = [];
+        times.RemoveAll(at => nowMs - at > ActWindowMs);
+        times.Add(nowMs);
+        return times.Count;
     }
 
     private Watched Of(string playerId)

@@ -10,9 +10,10 @@ public sealed partial class ScarlettUdpRelay
 {
     public AntiCheatService AntiCheat { get; } = new();
     public LagCompensationService LagComp { get; } = new();
-    /// <summary>What the option of the server uses. It writes to the log and has no way to act on a player.</summary>
-    public AntiCheatRecorder Recorder { get; } = new();
+    /// <summary>What the option of the server uses. It writes to the log and has no way to act on a player: what is done about it is of the host.</summary>
+    public AntiCheatRecorder Recorder { get; set; } = new();
     private volatile bool _recording;
+    public event Action<AntiCheatRecord>? Suspicious;
 
     /// <summary>Takes effect at once, also with players inside.</summary>
     public bool Recording
@@ -41,7 +42,11 @@ public sealed partial class ScarlettUdpRelay
 
     private void Note(IReadOnlyList<AntiCheatRecord> records)
     {
-        foreach (AntiCheatRecord r in records) Line?.Invoke(r.ToString());
+        foreach (AntiCheatRecord r in records)
+        {
+            Line?.Invoke(r.ToString());
+            Suspicious?.Invoke(r);
+        }
     }
 
     private void RecordMovement(PeerEntry sender, double x, double y, double z, bool inVehicle, double speed, int health)

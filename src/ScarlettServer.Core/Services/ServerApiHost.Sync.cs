@@ -58,6 +58,7 @@ public sealed partial class ServerApiHost
             relay.Authority = this;
             relay.PlayerLeft += OnPlayerLeft;
             relay.RouteEnded += OnRouteEnded;
+            relay.Suspicious += OnSuspicious;
         }
         ApplyRelayPolicy();
         if (relay is not null && VoiceBlocks is not null)

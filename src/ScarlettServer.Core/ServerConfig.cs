@@ -160,8 +160,10 @@ public sealed class ServerConfig
     public bool UniqueNames { get; set; } = true;
     /// <summary>Words that no name may have. Whoever brings one is called Player. See /names.</summary>
     public List<string> BlockedNameWords { get; set; } = new();
-    /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
+    /// <summary>off, or record to write suspicious things to the log. See /anticheat.</summary>
     public string AntiCheat { get; set; } = AntiCheatOption.Record;
+    /// <summary>What is done with whoever breaks a rule three times in ten minutes, such as "teleport=kick,speed=ban:1d". Empty: nothing. See /anticheat.</summary>
+    public string AntiCheatPenalties { get; set; } = "";
 
     // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery
     public bool UseGlobalBanlist { get; set; }

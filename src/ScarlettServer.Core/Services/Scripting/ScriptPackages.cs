@@ -23,13 +23,17 @@ public sealed class ScriptPackages
 
     private sealed record Blob(byte[]? Bytes, string? Path);
     private readonly ConcurrentDictionary<string, Dictionary<string, Blob>> _blobs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, List<(string File, double Seconds)>> _sounds = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The sounds that a running resource sends, as they were when it started, and how long each one is.</summary>
+    public IReadOnlyList<(string File, double Seconds)> SoundsOf(string resourceId) => _sounds.TryGetValue(resourceId, out List<(string File, double Seconds)>? all) ? all : [];
 
     public static string Sha(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
     /// <summary>Null when the resource has nothing for the client.</summary>
     public ScriptPackage? Build(ParsedResourceManifest m, string directory, Action<string> warn, Func<string, (ParsedResourceManifest Manifest, string Directory)?>? others = null, ScriptDialect dialect = ScriptDialect.FiveM, bool javaScript = true)
     {
-        _blobs.TryRemove(m.Id, out _);
+        Forget(m.Id);
         if (!m.ClientDistribute) return null;
         List<string> scripts = m.SharedScripts.Concat(m.ClientScripts).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (string other in scripts.Where(p => !IsScript(p)).ToList()) { warn($"{other}: only Lua and JavaScript run on the client"); scripts.Remove(other); }
@@ -45,6 +49,7 @@ public sealed class ScriptPackages
         if (scripts.Count == 0 && files.Count == 0) return null;
 
         var blobs = new Dictionary<string, Blob>(StringComparer.Ordinal);
+        var sounds = new List<(string File, double Seconds)>();
         var text = new StringBuilder("scarlett-package 1\n");
         Line("id", m.Id);
         Line("version", m.Version);
@@ -64,7 +69,8 @@ public sealed class ScriptPackages
             string sha = Sha(data);
             bool map = !script && m.Maps.Contains(path, StringComparer.OrdinalIgnoreCase);
             if (map && !IsMap(path, data)) continue;
-            string why = script ? "" : m.Sounds.Contains(path, StringComparer.OrdinalIgnoreCase) ? SoundFile.Check(data).Why : m.Pictures.Contains(path, StringComparer.OrdinalIgnoreCase) ? PictureFile.Why(data) : "";
+            SoundFile.Found? sound = !script && m.Sounds.Contains(path, StringComparer.OrdinalIgnoreCase) ? SoundFile.Check(data) : null;
+            string why = script ? "" : sound is not null ? sound.Why : m.Pictures.Contains(path, StringComparer.OrdinalIgnoreCase) ? PictureFile.Why(data) : "";
             if (why.Length == 0 && !script && models.Pictures.Contains(path, StringComparer.OrdinalIgnoreCase)) why = ModelFile.WhyPicture(data);
             if (why.Length > 0) { warn($"{path}: {why}. It is not sent"); continue; }
             // Scripts and maps are kept as they were when the resource started: editing the file must not leave the players that join halfway.
@@ -73,6 +79,7 @@ public sealed class ScriptPackages
             if (map) Line("meta", $"{MapFile.Setting} {path.Replace('\\', '/')}");
             if (!script && models.Good.Contains(path, StringComparer.OrdinalIgnoreCase)) Line("meta", $"{ModelFile.Setting} {path.Replace('\\', '/')}");
             any |= script;
+            if (sound is not null) sounds.Add((path.Replace('\\', '/'), sound.Seconds));
         }
         foreach (string name in m.Exports) Line("export", name);
         Line("meta", $"{ResourceDialect.Setting} {ResourceDialect.NameOf(dialect)}");  // the first one is the one that counts
@@ -83,6 +90,7 @@ public sealed class ScriptPackages
         byte[] bytes = Encoding.UTF8.GetBytes(text.ToString());
         blobs[Sha(bytes)] = new Blob(bytes, null);
         _blobs[m.Id] = blobs;
+        if (sounds.Count > 0) _sounds[m.Id] = sounds;
         return new ScriptPackage(m.Id, bytes, SHA256.HashData(bytes), any);
 
         // What is wrong in a map is told here, where its owner reads it. The lines that are right go on.
@@ -131,8 +139,17 @@ public sealed class ScriptPackages
         }
     }
 
-    public void Forget(string resourceId) => _blobs.TryRemove(resourceId, out _);
-    public void Clear() => _blobs.Clear();
+    public void Forget(string resourceId)
+    {
+        _blobs.TryRemove(resourceId, out _);
+        _sounds.TryRemove(resourceId, out _);
+    }
+
+    public void Clear()
+    {
+        _blobs.Clear();
+        _sounds.Clear();
+    }
 
     /// <summary>The content with that digest, if some running resource offers it and the file is still the same.</summary>
     public Stream? Open(string sha, FileDigests digests)

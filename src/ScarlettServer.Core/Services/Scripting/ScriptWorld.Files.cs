@@ -25,6 +25,14 @@ public sealed partial class ScriptWorld
             string id = a.ReadString(), folder = a.End || a.NextIsNil ? "" : a.ReadString();
             return Names(FolderOf(id) is { } root ? InsideOf(root, folder) : null, marks: true);
         });
+        // ScarlettGetSounds([resource]): { file, seconds } of each one of its scarlett_sounds that can be heard, by name.
+        Define("ScarlettGetSounds", (ResourceVm vm, ref MpReader a) =>
+        {
+            var all = Packages.SoundsOf(a.End || a.NextIsNil ? vm.Name : a.ReadString()).OrderBy(s => s.File, StringComparer.OrdinalIgnoreCase).ToArray();
+            var w = new MpWriter().Array(1).Array(all.Length);
+            foreach ((string file, double seconds) in all) w.Map(2).Text("file").Text(file).Text("seconds").Number(seconds);
+            return w.ToArray();
+        });
         // The same by its whole path, or by "@resource/folder", for io.readdir.
         Define("ScarlettListFolder", (ResourceVm _, ref MpReader a) => Names(FolderAt(a.ReadString()), marks: false));
         Define("DeleteResourceFile", (ResourceVm vm, ref MpReader a) =>

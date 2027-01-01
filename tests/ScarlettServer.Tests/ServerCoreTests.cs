@@ -145,6 +145,33 @@ public sealed class ServerCoreTests
         Assert.False(gate.TryConsumeJoinAttempt("192.0.2.10", 2).Allowed);
     }
 
+    /// <summary>Reading the folders takes a while. What was stopped in the meantime is stopped, and not as it was when it began.</summary>
+    [Fact]
+    public async Task AResourceStoppedWhileTheFoldersAreRead_StaysStopped()
+    {
+        string tmp = Path.Combine(Path.GetTempPath(), "scarlett-scan-" + Guid.NewGuid().ToString("N"));
+        for (int i = 0; i < 30; i++)
+        {
+            Directory.CreateDirectory(Path.Combine(tmp, "r" + i));
+            File.WriteAllText(Path.Combine(tmp, "r" + i, "scarlett.toml"), $"id = \"r{i}\"\nname = \"R\"\nversion = \"1.0.0\"\nauto_start = true\n");
+        }
+        try
+        {
+            var res = new ResourcePackService(tmp);
+            res.ScanAndReload();
+            for (int turn = 0; turn < 20; turn++)
+            {
+                Assert.True(res.SetRunning("r0", true));
+                Task scan = Task.Run(res.ScanAndReload);
+                await Task.Delay(turn % 7);
+                Assert.True(res.SetRunning("r0", false));
+                await scan;
+                Assert.False(res.IsRunning("r0"), $"it woke up on turn {turn}");
+            }
+        }
+        finally { Directory.Delete(tmp, true); }
+    }
+
     [Fact]
     public void WorldAndResources_CatalogSyncAndTraversalProtection()
     {

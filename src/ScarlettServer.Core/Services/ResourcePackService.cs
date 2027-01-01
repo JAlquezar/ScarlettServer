@@ -165,8 +165,9 @@ public sealed class ResourcePackService
 
         lock (_gate)
         {
-            _resources = discovered;
             _runningIds.RemoveWhere(id => !parsedMap.ContainsKey(id));  // one that comes back starts from the beginning
+            // Reading the folders takes a while, and one of them may have been stopped or started since then.
+            _resources = discovered.ConvertAll(r => r with { Running = _runningIds.Contains(r.Id) });
             _parsed = parsedMap;
             Replaced = replaced;
             _base.Clear();

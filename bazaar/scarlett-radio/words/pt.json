@@ -1,0 +1,13 @@
+{
+  "The speakers of the radio of the server": "Os alto-falantes do rádio do servidor",
+  "The next station, in that speaker": "A próxima estação, nesse alto-falante",
+  "There is no speaker with that name, or there are no songs yet": "Não há nenhum alto-falante com esse nome, ou ainda não há músicas",
+  "%s plays %s": "%s toca %s",
+  "On": "Ligada",
+  "Turn it off": "Desligar",
+  "Radio of the server": "Rádio do servidor",
+  "This server has no songs of its own yet": "Este servidor ainda não tem músicas próprias",
+  "From one of the front seats of a car": "De um dos bancos da frente de um carro",
+  "The stations are: %s": "As estações são: %s",
+  "The stations of the server, in the car: a name, or off": "As estações do servidor, no carro: um nome, ou off"
+}

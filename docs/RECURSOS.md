@@ -394,6 +394,8 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 - **Cuándo.** Un icono nuevo aparece la próxima vez que se saca el móvil. Quitar uno es inmediato.
 - **Dibujo.** Con `picture` en `AddApp`, un PNG de tu recurso (`picture = 'img/taxi.png'`, mira [tus propios dibujos](#tus-propios-dibujos)) o uno de los que tiene el juego: el número que da `ScarlettPhoneIcons()`. Sin él, cada nombre de la lista de `icon` lleva el del juego que le pega, y el resto el de los ajustes.
 
+El móvil que saca un jugador también está en su mano en el juego de los demás, hasta 40 metros y a pie: ven el móvil, y no lo que hay en él. Lo hace el recurso `heldphones`, que tienen todos los servidores, y `/base heldphones off` en la consola lo apaga. Un script lo lee en `Player(number).state.scarlettPhone`: 9 mientras lo mira, 13 con su cámara, 0 y 4 en una llamada, y `nil` sin móvil.
+
 ### Andar con tu aplicación abierta
 
 Desde Scarlett Launcher v2.12.0, el jugador puede andar, saltar y mover la cámara con una aplicación abierta en el móvil del juego, igual que con las del juego. Dilo en `AddApp` con `keys = true`. Las que usan el kit ya lo dicen.

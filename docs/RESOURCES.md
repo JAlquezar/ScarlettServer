@@ -394,6 +394,8 @@ This part is new and has not been checked in many games yet. In the console of t
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
 - **Drawing.** With `picture` in `AddApp`, a PNG of your resource (`picture = 'img/taxi.png'`, see [your own drawings](#your-own-drawings)) or one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings.
 
+The phone that a player takes out is also in the hand of that player in the games of the others, up to 40 metres away and on foot: they see the phone, and not what is on it. The resource `heldphones`, that every server has, does it, and `/base heldphones off` in the console turns it off. A script reads it in `Player(number).state.scarlettPhone`: 9 while it is looked at, 13 with its camera, 0 and 4 in a call, and `nil` without one.
+
 ### Walking with your application open
 
 From Scarlett Launcher v2.12.0 on, the player can walk, jump and look around with an application open in the phone of the game, as with the ones of the game. Say it in `AddApp` with `keys = true`. The ones that use the kit already say it.

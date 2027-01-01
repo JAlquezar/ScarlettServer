@@ -325,7 +325,7 @@ public sealed partial class BotSimulatorService : IDisposable
                 await link.SendAsync(w.Driver.Double.Step(), ct);
                 Interlocked.Increment(ref w.PacketsSent);
 
-                await Task.Delay(50, ct);
+                await RestAsync(w, link, ct);
             }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }

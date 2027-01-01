@@ -6,6 +6,7 @@ namespace ScarlettServer.Services;
 public sealed partial class ScarlettUdpRelay
 {
     private readonly object _liveGate = new();
+    private readonly PlayerSlots _slots = new();
     private LiveHub? _live;
     private uint _liveGeneration = (uint)Random.Shared.Next(1, int.MaxValue);
 
@@ -21,7 +22,7 @@ public sealed partial class ScarlettUdpRelay
         {
             if (on == (_live is not null) && (!on || off == FullSyncOff)) return;
             FullSyncOff = off;
-            _live = on ? new LiveHub(_entities) : null;
+            _live = on ? new LiveHub(_entities) { Slots = _slots, Off = off } : null;
             _liveGeneration++;
             _entities.AcceptPursuit = on;
             foreach (PeerEntry peer in _peers.Values) if (peer.IsSnet2) OfferLive(peer, alsoOff: true);
@@ -47,7 +48,8 @@ public sealed partial class ScarlettUdpRelay
         if ((Snet2Tag)tlv.Tag == Snet2Tag.LiveHello)
         {
             if (!Snet2LiveWire.TryDecode(tlv.Payload, out LiveHello answer) || !answer.On || answer.Generation != _liveGeneration) return;
-            hub.Listen(peer.PlayerId);
+            bool poses = _snet2 is { } transport && transport.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? sess) && sess is not null && sess.NegotiatedCaps.HasFlag(Snet2Caps.Posture);
+            hub.Listen(peer.PlayerId, poses);
             TrackLivePeer(peer);
             return;
         }
@@ -77,5 +79,9 @@ public sealed partial class ScarlettUdpRelay
         RunLive(hub.Tick);
     }
 
-    private void ForgetLivePeer(string playerId) => _live?.RemovePeer(playerId);
+    private void ForgetLivePeer(string playerId)
+    {
+        _live?.RemovePeer(playerId);
+        _slots.Forget(playerId);
+    }
 }

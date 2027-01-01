@@ -166,7 +166,8 @@ public sealed class EntityRelayTests
             for (int i = 0; i < 5; i++) { await a.SendTextAsync(Sync("a", i)); await Task.Delay(60); }
             return (await Collect(b, 600)).Where(t => t.Tag is >= (byte)Snet2Tag.EntitySpawnReq and <= (byte)Snet2Tag.EntityDamage).ToList();
         }
-        Assert.Equal(0xFFu, (uint)Snet2Caps.AllImplemented); // the same greeting as before the registry
+        // The same greeting as before the registry, and two things that an older client leaves out of its answer.
+        Assert.Equal(0xFFu | (uint)(Snet2Caps.Posture | Snet2Caps.ShortMotion), (uint)Snet2Caps.AllImplemented);
         Assert.Empty(await Registry());
         srv.Relay.SetEntityAuthority(EntityAuthorityMode.Vehicles);
         Assert.Equal((byte)Snet2Tag.EntityRules, Assert.Single(await Registry()).Tag);

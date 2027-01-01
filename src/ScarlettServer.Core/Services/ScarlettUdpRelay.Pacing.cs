@@ -66,7 +66,10 @@ public sealed partial class ScarlettUdpRelay
         Interlocked.Increment(ref _turns);
         foreach (Snet2ServerSession session in transport.GetAllSessions())
         {
-            List<Snet2Tlv> turn = _pacer.TakeTurn(session.PlayerId, session.BucketId, scope);
+            List<Snet2Tlv> turn = _pacer.TakeTurn(session.PlayerId, session.BucketId, scope, _saving && session.NegotiatedCaps.HasFlag(Snet2Caps.ShortMotion));
+            // Without its card a short movement says nothing, so they travel in the lane where nothing is lost.
+            foreach (Snet2Tlv card in turn.Where(t => t.Tag == (byte)Snet2Tag.PlayerCard)) transport.SendReliableToSession(session, sink, card.Tag, card.Payload, nowMs);
+            turn.RemoveAll(t => t.Tag == (byte)Snet2Tag.PlayerCard);
             foreach (List<Snet2Tlv> packet in Snet2Wire.SplitByDatagram(turn))
             {
                 transport.SendToSession(session, sink, packet, nowMs, critical: false);
@@ -76,6 +79,6 @@ public sealed partial class ScarlettUdpRelay
     }
 
     private string FormatDelivery() => _batching
-        ? $"batch=on turns={Interlocked.Read(ref _turns)} turnPackets={Interlocked.Read(ref _turnDatagrams)} postponed={_pacer.Postponed}"
+        ? $"batch=on turns={Interlocked.Read(ref _turns)} turnPackets={Interlocked.Read(ref _turnDatagrams)} postponed={_pacer.Postponed} {FormatSaving()}"
         : "batch=off";
 }

@@ -155,8 +155,11 @@ public sealed partial class ScarlettUdpRelay
         victim.LastAttackerName = sender.DisplayName;
         victim.LastHitUtc = DateTimeOffset.UtcNow;
         Pvp?.Hurt(sender.PlayerId);
+        _pacer.Fight(sender.PlayerId, victim.PlayerId);
         string weapon = parts[2].Trim();
-        await DeliverPeerDatagramAsync(udp, victim, Encoding.UTF8.GetBytes($"HIT:{sender.PlayerId}|{victim.PlayerId}|{weapon}|{damage}"), ct);
+        // Where it went in, if the game of whoever shot knows. A game that does not look for it stops reading before.
+        string where = parts.Length > 4 && ushort.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out ushort bone) && bone > 0 ? string.Create(CultureInfo.InvariantCulture, $"|{bone}") : "";
+        await DeliverPeerDatagramAsync(udp, victim, Encoding.UTF8.GetBytes($"HIT:{sender.PlayerId}|{victim.PlayerId}|{weapon}|{damage}{where}"), ct);
         Line?.Invoke($"[hit] {sender.PlayerId} -> {victim.PlayerId} ({damage}, {weapon})");
     }
 

@@ -22,6 +22,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"NetBatching -> {(config.NetBatching ? "ON" : "OFF")}");
                 return true;
 
+            case "netsave":
+                if (arg.Length > 0) Change(() => config.NetSaving = IsOn(arg));
+                Report($"NetSaving -> {(config.NetSaving ? "ON" : "OFF")} {apiHost.UdpRelay?.FormatSaving()}");
+                return true;
+
             case "synchz":
                 var hz = new SyncRates(config.SyncHzFoot, config.SyncHzCars, config.SyncHzTraffic).Valid;
                 if (arg.Length > 0)

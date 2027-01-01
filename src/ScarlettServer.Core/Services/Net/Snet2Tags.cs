@@ -28,8 +28,12 @@ public enum Snet2Caps : uint
     EntityAuthority = 1u << 9,
     /// <summary>It can open and close packets with AES-256-GCM. The server chooses which cipher is used.</summary>
     AesGcm = 1u << 10,
+    /// <summary>It understands the short movements, and the cards that go before them.</summary>
+    ShortMotion = 1u << 11,
+    /// <summary>It understands the real posture of the bodies, and the short numbers of the players.</summary>
+    Posture = 1u << 12,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k,
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | ShortMotion | Posture,
 }
 
 public enum Snet2Tag : byte
@@ -68,4 +72,12 @@ public enum Snet2Tag : byte
     VehicleShape = 0x29,
     ObjectMove = 0x2A,
     LoadScreen = 0x2B,
+    /// <summary>How each bone of a player is turned. Only between those who have <see cref="Snet2Caps.Posture"/>.</summary>
+    Posture = 0x2C,
+    /// <summary>A movement in a third of the bytes. Only from the server, to those who have <see cref="Snet2Caps.ShortMotion"/>.</summary>
+    NodeMotion = 0x2D,
+    /// <summary>The short number of a player, and what almost never changes. Only the server says it, before using it.</summary>
+    PlayerCard = 0x2E,
+    /// <summary>How the line of a player is. Only the games say it.</summary>
+    LinkReport = 0x2F,
 }

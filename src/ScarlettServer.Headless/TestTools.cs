@@ -51,7 +51,9 @@ internal static class TestTools
         var options = new UdpLoadOptions(
             Math.Clamp(Number(args, "--load-test", 32), 2, 256), Math.Clamp(Number(args, "--seconds", 20), 3, 3600), Mode(args, EntityAuthorityMode.Vehicles),
             Spread: Text(args, "--layout") == "spread", Batching: Text(args, "--batch") == "on", Cipher: CipherOption.Normalize(Text(args, "--cipher")),
-            StepMs: Math.Clamp(Number(args, "--step", 50), 10, 1000), FullSync: Text(args, "--fullsync") == "on", Scripts: Text(args, "--scripts") == "on");
+            StepMs: Math.Clamp(Number(args, "--step", 50), 10, 1000), FullSync: Text(args, "--fullsync") == "on", Scripts: Text(args, "--scripts") == "on",
+            Walk: args.Contains("--walk", StringComparer.OrdinalIgnoreCase), Saving: Text(args, "--netsave") != "off", LossPercent: Math.Clamp(Number(args, "--loss", 0), 0, 50),
+            JitterMs: Math.Clamp(Number(args, "--jitter", 0), 0, 500), LineKbytes: Math.Clamp(Number(args, "--line", 0), 0, 10_000));
         // What a server has from the start.
         if (args.Contains("--everything", StringComparer.OrdinalIgnoreCase))
             options = options with { Entities = EntityAuthorityMode.All, Batching = true, FullSync = true, Scripts = true };

@@ -48,6 +48,24 @@ CreateThread(function()
     end
 end)
 
+-- The hands behind the back. The others see it as it is seen here. A new body comes without it, so it is looked at again now and then.
+local cuffed = false
+local function free() if IsPedCuffed(PlayerPedId()) then UncuffPed(PlayerPedId()) end end
+RegisterNetEvent('scarlett-roleplay:cuffs', function(on)
+    if on == cuffed then return end
+    cuffed = on
+    if not on then free() return end
+    CreateThread(function()
+        while cuffed do
+            local me = PlayerPedId()
+            if GetEntityHealth(me) > 0 and not IsPedCuffed(me) then CuffPed(me) end
+            Wait(500)
+        end
+        free()
+    end)
+end)
+AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() and cuffed then cuffed = false free() end end)
+
 local mark
 RegisterNetEvent('scarlett-roleplay:mark', function(x, y, z)
     if mark then RemoveBlip(mark) end

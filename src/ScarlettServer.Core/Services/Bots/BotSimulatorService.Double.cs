@@ -26,6 +26,19 @@ public sealed partial class BotSimulatorService
         return new BotPose(at, 0, 0, seat != 0 ? 0 : -1, seat, seat != 0 ? ModelOfPlayerCar(w, who) : 0);
     }
 
+    /// <summary>The time between two steps. A double repeats meanwhile what it hears: a posture that waits is a posture that shakes.</summary>
+    private static async Task RestAsync(BotWorker w, Snet2UdpClient link, CancellationToken ct)
+    {
+        const int StepMs = 50, LookMs = 10;
+        if (!w.Driver.Double.Body) { await Task.Delay(StepMs, ct); return; }
+        for (int ms = 0; ms < StepMs; ms += LookMs)
+        {
+            await Task.Delay(LookMs, ct);
+            w.Driver.Read(link, Environment.TickCount64);
+            await link.SendAsync(w.Driver.Double.Step(), ct);
+        }
+    }
+
     /// <summary>The car stays where the one of the player stays, also after both get out. Null while there is none.</summary>
     private static TrailPoint? PlaceDoubleCar(BotWorker w, Target who, long nowMs)
     {

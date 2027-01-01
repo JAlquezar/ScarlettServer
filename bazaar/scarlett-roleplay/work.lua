@@ -84,6 +84,7 @@ local function cuff(other, on, till)
     whose[other] = on and Owner(other) or nil
     if not GetPlayerName(other) then return end
     Scarlett.hold(other, on)
+    TriggerClientEvent('scarlett-roleplay:cuffs', other, on == true)
     notify(other, on and T('You are in handcuffs', 'Estás esposado') or T('You are free', 'Estás libre'), on and 'bad' or 'good')
 end
 exports('IsCuffed', function(player) return cuffed[tonumber(player)] ~= nil end)

@@ -222,3 +222,9 @@ The core, the administration, the city and roleplay (v2.19.0):
 The list of players and the applications of the phone (v2.20.0):
 - `BaseResources/playerlist`, `BaseResources/scarlett/money.lua` and the pages of the phone are original Apache-2.0 work. Their drawings are SVG paths
   written for them. `html/kit.woff2` is the same part of Roboto as above (SIL OFL 1.1).
+
+The posture of the players and what each line carries:
+- 2027-01-01: Conceptual review of how FasterMP (GPL-3.0) spends the network. Ideas taken: the real posture of each player for whoever is near, a short
+  number instead of the name, saying once what almost never changes, silence of whoever stands still, and a budget that follows the line of each
+  player. The format, the distances, the turns and the budget are ours and were measured with our own load test. Original Apache-2.0 work in
+  `Snet2BodyPose.cs`, `LiveHub.Poses.cs`, `Snet2Motion.cs`, `AppearanceBook.cs` and `LinkBudget.cs`. No code or text of it is included.

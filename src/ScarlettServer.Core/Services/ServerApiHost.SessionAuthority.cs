@@ -69,6 +69,7 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
         UdpRelay.SetEntityAuthority(entities);
         UdpRelay.Cipher = CipherOption.Parse(_config.Cipher);
         UdpRelay.Batching = _config.NetBatching;
+        UdpRelay.Saving = _config.NetSaving;
         WorldLog.Enabled = _config.WorldLog;
         UdpRelay.Entities.Journal = _config.WorldLog ? _journal : null;
         UdpRelay.SetRates(new Net.SyncRates(_config.SyncHzFoot, _config.SyncHzCars, _config.SyncHzTraffic));

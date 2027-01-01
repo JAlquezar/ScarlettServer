@@ -118,6 +118,7 @@ public sealed partial class ScarlettUdpRelay
             await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
             peer.CachedExtrasSessionId = dispatch.SessionId;
             _pacer.Forget(peer.PlayerId);
+            ForgetSaving(peer.PlayerId, left: false);
             ResetEntityPeer(peer.PlayerId);
             OfferScripts(peer);
             OfferLive(peer);
@@ -142,7 +143,7 @@ public sealed partial class ScarlettUdpRelay
                 case Snet2Tag.NodeAppearance:
                     if (ConsumeWindowQuota(ref peer.LookWindowStartUtc, ref peer.LooksInWindow, nowUtc, 30)
                         && Snet2NodeCodecs.TryDecodeAppearance(tlv.Payload, out Snet2AppearanceNode ap) && ap.OutfitItems.Length <= 200)
-                        await RelaySnet2AppearanceAsync(udp, sink, peer, ap, nowMs, ct);
+                        await RelaySnet2AppearanceAsync(udp, peer, ap, ct);
                     break;
                 case Snet2Tag.BucketAssign:
                     if (Snet2NodeCodecs.TryDecodeBucketAssign(tlv.Payload, out Snet2BucketAssign ba))
@@ -161,7 +162,10 @@ public sealed partial class ScarlettUdpRelay
                 case Snet2Tag.ScriptHello or Snet2Tag.ScriptPart:
                     HandleScriptMessage(peer, tlv);
                     break;
-                case >= Snet2Tag.LiveHello and <= Snet2Tag.ObjectMove:
+                case Snet2Tag.LinkReport:
+                    if (LinkReport.TryDecode(tlv.Payload, out LinkReport link)) HearLink(peer, link, nowMs);
+                    break;
+                case (>= Snet2Tag.LiveHello and <= Snet2Tag.ObjectMove) or Snet2Tag.Posture:
                     HandleLiveMessage(peer, tlv);
                     break;
             }
@@ -196,7 +200,7 @@ public sealed partial class ScarlettUdpRelay
 
         byte[] encoded = Snet2NodeCodecs.EncodeMovement(mv);
         if (_batching)
-            _pacer.OfferMovement(mv.PlayerId, sender.BucketId, mv.X, mv.Y, mv.Z, mv.Sequence, encoded);
+            OfferMove(sender, mv, encoded);
         else if (_snet2 is not null)
         {
             var tlvList = new[] { new Snet2Tlv((byte)Snet2Tag.NodeMovement, encoded) };
@@ -230,13 +234,16 @@ public sealed partial class ScarlettUdpRelay
         if (!ValidateSnet2VehicleDamage(sender, vd))
             return;
         RecordSnet2VehicleDamageTelemetry(sender.PlayerId, vd);
-        _snet2?.Nodes.UpsertVehicleDamage(vd);
         byte[] enc = Snet2NodeCodecs.EncodeVehicleDamage(vd);
+        bool saving = _saving && _batching;
+        sender.DentedNetId = vd.VehNetId;
+        _dents.Say(sender.PlayerId, enc);
         if (_snet2 is not null)
         {
             foreach (Snet2ServerSession target in _snet2.GetAllSessions())
             {
                 if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase) || target.BucketId != sender.BucketId) continue;
+                if (saving && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) && !IsNear(sender, tp)) continue;  // it is told when it comes
                 _snet2.SendToSession(target, sink, [new Snet2Tlv((byte)Snet2Tag.NodeVehicleDamage, enc)], nowMs, critical: false);
             }
         }
@@ -251,19 +258,13 @@ public sealed partial class ScarlettUdpRelay
     }
 
     private async Task RelaySnet2AppearanceAsync(
-        UdpClient udp, UdpSnet2Sink sink, PeerEntry sender, Snet2AppearanceNode ap, long nowMs, CancellationToken ct)
+        UdpClient udp, PeerEntry sender, Snet2AppearanceNode ap, CancellationToken ct)
     {
         ap = ap with { PlayerId = sender.PlayerId };
         _snet2?.Nodes.UpsertAppearance(ap);
         byte[] enc = Snet2NodeCodecs.EncodeAppearance(ap);
-        if (_snet2 is not null)
-        {
-            foreach (Snet2ServerSession target in _snet2.GetAllSessions())
-            {
-                if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase) || target.BucketId != sender.BucketId) continue;
-                _snet2.SendReliableToSession(target, sink, (byte)Snet2Tag.NodeAppearance, enc, nowMs);
-            }
-        }
+        _looks.Say(ap.PlayerId, enc);
+        _nextLooksMs = 0;
         if (ap.OutfitItems.Length == 0)
             return;
 
@@ -320,6 +321,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 PumpEntities();
                 PumpLive();
+                PumpLooks(Environment.TickCount64);
                 _snet2?.PumpMaintenance(new UdpSnet2Sink(udp, this), Environment.TickCount64);
             }
             catch (Exception ex) { LogLoopError(ex, ct); }

@@ -23,6 +23,7 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     private readonly Dictionary<uint, uint> _seqs = [];
     private double _x = DefaultMeters, _y;
     private uint _acts;
+    private ushort _slot;
     private long _nextHurtMs;
 
     /// <summary>The server has the full synchronization on.</summary>
@@ -41,6 +42,7 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     {
         On = false;
         _acts = (uint)Random.Shared.Next(1, int.MaxValue);
+        _slot = 0;
         foreach (CarNews car in _cars.Values) car.Told.Clear();
         foreach (ShapeNews shape in _shapes.Values) shape.Told.Clear();
     }
@@ -69,6 +71,12 @@ internal sealed class BotDouble(string botId, EntityClient entities)
                 break;
             case Snet2Tag.PlayerAct when Body && Snet2LiveWire.TryDecode(tlv.Payload, out LivePlayerAct act) && IsOriginal(act.Player):
                 Repeat(act);
+                break;
+            case Snet2Tag.PlayerCard when Snet2LiveWire.TryDecode(tlv.Payload, out LivePlayerCard card):
+                if (IsOriginal(card.Player)) _slot = card.Slot;
+                break;
+            case Snet2Tag.Posture when Body && Snet2BodyPose.TryRead(tlv.Payload, out BodyPoseHeader pose) && pose.Slot == _slot:
+                Say(Snet2Tag.Posture, Snet2BodyPose.Moved(tlv.Payload, _x, _y), reliable: false);
                 break;
             case Snet2Tag.WorldEvent when Body && Snet2LiveWire.TryDecode(tlv.Payload, out LiveWorldEvent e) && IsOriginal(e.Player):
                 // An object of the map cannot be broken a few meters away from where it is.

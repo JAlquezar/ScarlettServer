@@ -72,7 +72,7 @@ public sealed class UdpSessionSecurityTests
         byte[] xPub = Enumerable.Range(0, 32).Select(i => (byte)(0x40 + i)).ToArray();
         byte[] seed = Enumerable.Repeat((byte)7, 32).ToArray();
         byte[] auth = Snet2Wire.BuildClientAuth(
-            3, nonce, cookie, xPub, Snet2Ed25519.GetPublicKey(seed), Snet2Caps.AllImplemented, seed, "p-gold", "golden-token");
+            3, nonce, cookie, xPub, Snet2Ed25519.GetPublicKey(seed), (Snet2Caps)0xFF, seed, "p-gold", "golden-token");
 
         Assert.Equal(225, auth.Length);
         Assert.Equal("b6d11d61b36f8ce057b5c229916ead1751f2e35d2064c3b5ad5d2de49d44c7ae", Convert.ToHexString(SHA256.HashData(auth)).ToLowerInvariant());

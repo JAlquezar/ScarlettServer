@@ -42,7 +42,9 @@ public sealed record Snet2MovementNode(
     bool HasAimTarget = false,
     float AimX = 0f,
     float AimY = 0f,
-    float AimZ = 0f);
+    float AimZ = 0f,
+    /// <summary>Clock of whoever sends it, in milliseconds. Zero when it does not say it.</summary>
+    uint StampMs = 0);
 
 public sealed record Snet2VehicleDamageNode(
     uint VehNetId,

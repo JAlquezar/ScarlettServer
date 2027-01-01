@@ -13,6 +13,8 @@ public sealed class LiveWireTests
         Wet = 200, Ride = 0xE0000003, RideX = 0.5, RideY = -1.25, RideZ = 1, RideTurn = Math.PI / 2,
     };
 
+    private static readonly LivePlayerAct Door = new() { Player = "p1", Seq = 10, X = 1, Y = 2, Z = 3, Board = LiveBoard.In, BoardCar = 0xE0000003, BoardSeat = 2 };
+
     private static readonly LiveWorldEvent Event = new()
     {
         Player = "p1", Id = 3, Kind = LiveEventKind.Thrown, What = 200, Model = 0x1122334455667788, X = 1, Y = 2, Z = 3, VelX = 1.5, VelY = -1.5, VelZ = 0.25,
@@ -47,6 +49,20 @@ public sealed class LiveWireTests
         Assert.Equal("030000e00800000001010000ff000000008001080cc8", Hex(Snet2LiveWire.Encode(Car)));
         Assert.Equal("030000e0090000000001" + Hex(Bent), Hex(Snet2LiveWire.Encode(Assert.Single(LiveShape.Split(0xE0000003, 9, Bent)))));
         Assert.Equal("02703106000000018877665544332211e8030000d0070000b80b0000dc050000c4090000ac0d0000e80330f82823", Hex(Snet2LiveWire.Encode(Push)));
+        Assert.Equal("0270310a00000000000000000000e8030000d0070000b80b000000000000000000000000000000000000000000000000000000000000000000000000000001030000e002", Hex(Snet2LiveWire.Encode(Door)));
+    }
+
+    [Fact]
+    public void TheDoorOfAVehicle_IsBehindTheRest_AndAnOlderGameDoesNotSayIt()
+    {
+        byte[] wire = Snet2LiveWire.Encode(Door);
+        Assert.True(Snet2LiveWire.TryDecode(wire, out LivePlayerAct back));
+        Assert.Equal((LiveBoard.In, 0xE0000003u, (byte)2), (back.Board, back.BoardCar, back.BoardSeat));
+        Assert.True(Snet2LiveWire.TryDecode(wire.AsSpan(0, wire.Length - 6), out back));
+        Assert.Equal((LiveBoard.None, 0u, 9.9), (back.Board, back.BoardCar, 9.9));
+        wire[^6] = 7;  // a way that nobody knows
+        Assert.True(Snet2LiveWire.TryDecode(wire, out back));
+        Assert.Equal(LiveBoard.None, back.Board);
     }
 
     [Fact]

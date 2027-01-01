@@ -14,10 +14,11 @@ public sealed record FrameworkRepository(string Url, string Commit, string Into,
 /// <summary>A framework of FiveM: many resources that come together. <paramref name="Core"/> is the one that the others need.</summary>
 public sealed record FrameworkSet(
     string Id, string Title, string Core, string Version, string[] Authors, string License, string Homepage,
-    string SummaryEn, string SummaryEs, string LimitsEn, string LimitsEs, long Size, FrameworkRepository[] Repositories)
+    string SummaryEn, string SummaryEs, string LimitsEn, string LimitsEs, long Size, FrameworkRepository[] Repositories,
+    string SummaryPt = "", string LimitsPt = "")
 {
     /// <summary>As the bazaar shows it.</summary>
-    public BazaarItem Item => new(Id, Title, Version, Authors, License, Homepage, SummaryEn, SummaryEs, LimitsEn, LimitsEs, ["framework"], [], Starts: true, "", Size, Tested: false);
+    public BazaarItem Item => new(Id, Title, Version, Authors, License, Homepage, SummaryEn, SummaryEs, LimitsEn, LimitsEs, ["framework"], [], Starts: true, "", Size, Tested: false, SummaryPt, LimitsPt);
 }
 
 /// <summary>

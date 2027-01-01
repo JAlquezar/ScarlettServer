@@ -25,7 +25,7 @@ public sealed partial class ServerApiHost
 
     private void EndSessions(string playerId, string code, string? said, string actor)
     {
-        string reason = string.IsNullOrWhiteSpace(said) ? "Expulsado por administración." : said;
+        string reason = string.IsNullOrWhiteSpace(said) ? I18n.T("str.kick.by_staff") : said;
         foreach (var kv in _sessions)
         {
             if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
@@ -58,7 +58,7 @@ public sealed partial class ServerApiHost
             {
                 if (kv.Value.Ip.Equals(ip, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
                 {
-                    _kickedTokens[kv.Key] = new(SessionEnd.Banned, $"IP baneada: {ban.Reason}", ban.ForThePlayer(), DateTimeOffset.UtcNow);
+                    _kickedTokens[kv.Key] = new(SessionEnd.Banned, I18n.F("str.ban.ip_fmt", ban.Reason), ban.ForThePlayer(), DateTimeOffset.UtcNow);
                     UdpRelay?.DisconnectPlayer(kv.Value.PlayerId, "address banned");
                 }
             }
@@ -114,7 +114,7 @@ public sealed partial class ServerApiHost
     public bool ResetPlayerIdentity(string playerId, string actor = "HostUI")
     {
         if (!Players.ResetIdentity(playerId)) return false;
-        EndSessions(playerId, SessionEnd.IdentityReset, "Identidad restablecida: vuelve a entrar desde el launcher.", actor);
+        EndSessions(playerId, SessionEnd.IdentityReset, I18n.T("str.kick.identity_reset"), actor);
         Logs.WriteAudit(actor, "reset_identity", playerId, "");
         return true;
     }

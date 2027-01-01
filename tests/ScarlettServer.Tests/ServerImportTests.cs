@@ -85,7 +85,7 @@ public sealed class ServerImportTests : IDisposable
         Assert.Equal(["lost"], all.Absent);
         Assert.Equal(["aces", "convars", "exec", "mysql", "noManifest"], all.Server.Select(n => n.Key["str.import.".Length..]).Order());
 
-        foreach (string language in new[] { "en", "es" })
+        foreach (string language in new[] { "en", "es", "pt" })
         {
             I18n.Apply(language);
             string report = ImportReport.Write(all);

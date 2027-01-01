@@ -27,7 +27,7 @@ public sealed class BazaarClientTests : IDisposable
         BazaarItem item = Assert.Single(got.Items);
         Assert.Equal(("notes", "1.2.0", "MIT", false, false), (item.Id, item.Version, item.License, item.Starts, item.Tested));
         Assert.Equal(["chat"], item.Needs);
-        Assert.Equal(("Does it.", "Lo hace."), (item.Summary("en"), item.Summary("es")));
+        Assert.Equal(("Does it.", "Lo hace.", "Does it."), (item.Summary("en"), item.Summary("es"), item.Summary("pt")));  // a hub from before the Portuguese
     }
 
     [Fact]

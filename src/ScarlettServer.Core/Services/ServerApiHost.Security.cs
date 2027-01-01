@@ -20,15 +20,15 @@ public sealed partial class ServerApiHost
     {
         if (string.IsNullOrWhiteSpace(_config.AdminApiKey))
         {
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "API remota desactivada (sin AdminApiKey)." });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = I18n.T("str.api.no_admin_key") });
             return;
         }
 
         string supplied = ctx.Request.Headers["X-Admin-Key"] ?? "";
         if (!ConstantTimeMatch(_config.AdminApiKey, supplied))
         {
-            EmitLog("WARN", "security", $"Intento fallido en API Admin ({path}) desde {WhoAsks(ctx).Address}");
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "X-Admin-Key inválida." });
+            EmitLog("WARN", "security", I18n.F("str.log.admin_denied_fmt", path, WhoAsks(ctx).Address));
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = I18n.T("str.api.admin_key_wrong") });
             return;
         }
 
@@ -63,7 +63,7 @@ public sealed partial class ServerApiHost
             AdminRoleRequest? req = JsonSerializer.Deserialize<AdminRoleRequest>(body, JsonOptions);
             if (req is null || string.IsNullOrWhiteSpace(req.PlayerId))
             {
-                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "playerId") });
                 return;
             }
             string role = Access.SetRole(req.PlayerId, req.Role);
@@ -78,7 +78,7 @@ public sealed partial class ServerApiHost
             AdminWhitelistRequest? req = JsonSerializer.Deserialize<AdminWhitelistRequest>(body, JsonOptions);
             if (req is null || string.IsNullOrWhiteSpace(req.PlayerId))
             {
-                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "playerId") });
                 return;
             }
 
@@ -102,7 +102,7 @@ public sealed partial class ServerApiHost
             AdminKickRequest? req = JsonSerializer.Deserialize<AdminKickRequest>(body, JsonOptions);
             if (req is null || string.IsNullOrWhiteSpace(req.PlayerId))
             {
-                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "playerId") });
                 return;
             }
             KickPlayer(req.PlayerId, req.Reason, "RemoteAPI");
@@ -115,7 +115,7 @@ public sealed partial class ServerApiHost
             AdminMuteRequest? req = JsonSerializer.Deserialize<AdminMuteRequest>(body, JsonOptions);
             if (req is null || string.IsNullOrWhiteSpace(req.PlayerId))
             {
-                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "playerId") });
                 return;
             }
             if (req.Muted) UdpRelay?.MuteVoice(req.PlayerId);
@@ -137,11 +137,11 @@ public sealed partial class ServerApiHost
             AdminBanRequest? req = JsonSerializer.Deserialize<AdminBanRequest>(body, JsonOptions);
             if (req is null || (string.IsNullOrWhiteSpace(req.PlayerId) && string.IsNullOrWhiteSpace(req.Ip)))
             {
-                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId o ip." });
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "playerId / ip") });
                 return;
             }
             TimeSpan? dur = req.Hours is > 0 ? TimeSpan.FromHours(req.Hours.Value) : null;
-            BanRecord rec = BanPlayer(req.PlayerId, req.Username, req.Ip, req.Reason ?? "Baneado remotamente.", dur, req.IncludeIp, "RemoteAPI");
+            BanRecord rec = BanPlayer(req.PlayerId, req.Username, req.Ip, req.Reason ?? I18n.T("str.ban.remote"), dur, req.IncludeIp, "RemoteAPI");
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, banId = rec.Id });
             return;
         }
@@ -152,7 +152,7 @@ public sealed partial class ServerApiHost
             string msg = (req?.Text ?? req?.Message ?? "").Trim();
             if (string.IsNullOrWhiteSpace(msg))
             {
-                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta text." });
+                await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "text") });
                 return;
             }
             BroadcastAnnouncement(msg);
@@ -165,7 +165,7 @@ public sealed partial class ServerApiHost
         if (method == "POST" && path == "/api/admin/backup")
         {
             AdminBackupRequest? req = JsonSerializer.Deserialize<AdminBackupRequest>(body, JsonOptions);
-            ServerBackupEntry bk = MakeBackup(req?.Note ?? "Backup vía API remota", "RemoteAPI");
+            ServerBackupEntry bk = MakeBackup(req?.Note ?? I18n.T("str.backup.note_remote"), "RemoteAPI");
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, fileName = bk.FileName, sizeBytes = bk.SizeBytes, problems = bk.Problems });
             return;
         }
@@ -177,7 +177,7 @@ public sealed partial class ServerApiHost
         if (await HandleAdminPlatformOpsAsync(ctx, method, path, body))
             return;
 
-        await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Endpoint admin no encontrado." });
+        await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = I18n.T("str.api.admin_unknown") });
     }
 
     private static bool ConstantTimeMatch(string expected, string supplied) =>

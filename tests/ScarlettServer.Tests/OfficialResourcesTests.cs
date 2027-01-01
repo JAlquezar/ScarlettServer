@@ -49,9 +49,9 @@ public sealed class OfficialResourcesTests : IDisposable
 
     /// <summary>The window of the server says what each one is before it is turned off.</summary>
     [Fact]
-    public void EachModule_HasItsNameInBothLanguages()
+    public void EachModule_HasItsNameInEachLanguage()
     {
-        foreach (string language in new[] { "en", "es" })
+        foreach (string language in new[] { "en", "es", "pt" })
         {
             JsonObject words = JsonNode.Parse(File.ReadAllText(Path.Combine(OfficialScript.Repo, "locales", language + ".json")))!["strings"]!.AsObject();
             foreach (BaseResources.Module m in BaseResources.Modules) Assert.True(words.ContainsKey("str.srv.mod_" + m.Id) && words.ContainsKey($"str.srv.mod_{m.Id}_about"), m.Id + " " + language);

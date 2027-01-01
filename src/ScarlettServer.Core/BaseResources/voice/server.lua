@@ -48,11 +48,11 @@ RegisterCommand('volume', function(player, args)
 end, false)
 
 local function explain()
-    TriggerEvent('chat:describe', 'radio', { en = 'Your channel of the radio', es = 'Tu canal de la radio' }, { { name = { en = 'channel', es = 'canal' }, help = { en = 'from 1 to 899, or off', es = 'del 1 al 899, u off' }, type = 'text', optional = true } })
-    TriggerEvent('chat:describe', 'volume', { en = 'How loud you hear a player', es = 'Cómo de alto oyes a un jugador' }, {
-        { name = { en = 'player', es = 'jugador' }, type = 'player' }, { name = { en = 'volume', es = 'volumen' }, help = { en = '100 is the usual', es = '100 es lo normal' }, type = 'number', min = 0, max = 200, optional = true },
+    TriggerEvent('chat:describe', 'radio', { en = 'Your channel of the radio', es = 'Tu canal de la radio', pt = 'O seu canal do rádio' }, { { name = { en = 'channel', es = 'canal', pt = 'canal' }, help = { en = 'from 1 to 899, or off', es = 'del 1 al 899, u off', pt = 'de 1 a 899, ou off' }, type = 'text', optional = true } })
+    TriggerEvent('chat:describe', 'volume', { en = 'How loud you hear a player', es = 'Cómo de alto oyes a un jugador', pt = 'Com que volume você ouve um jogador' }, {
+        { name = { en = 'player', es = 'jugador', pt = 'jogador' }, type = 'player' }, { name = { en = 'volume', es = 'volumen', pt = 'volume' }, help = { en = '100 is the usual', es = '100 es lo normal', pt = '100 é o normal' }, type = 'number', min = 0, max = 200, optional = true },
     })
-    TriggerEvent('chat:describe', 'voicerange', { en = 'Whisper, speak or shout', es = 'Susurrar, hablar o gritar' }, {})
+    TriggerEvent('chat:describe', 'voicerange', { en = 'Whisper, speak or shout', es = 'Susurrar, hablar o gritar', pt = 'Sussurrar, falar ou gritar' }, {})
 end
 AddEventHandler('chat:ready', explain)  -- the chat may start after this one
 explain()

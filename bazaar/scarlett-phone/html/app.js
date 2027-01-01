@@ -148,13 +148,13 @@ addEventListener('keydown', e => {
   choose();
 });
 
-// Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20, ?inside=1, ?glass=1, ?none=1, ?all=1 and ?lang=es change it.
+// Without the game there is nobody to send anything: some data to work on the design in a browser. ?hour=20, ?inside=1, ?glass=1, ?none=1, ?all=1 and ?lang=es or pt change it.
 if (!window.GetParentResourceName) {
-  const ask = new URLSearchParams(location.search), hour = Number(ask.get('hour') ?? 19), es = ask.get('lang') === 'es';
+  const ask = new URLSearchParams(location.search), hour = Number(ask.get('hour') ?? 19), lang = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en', es = lang === 'es';
   if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   window.GetParentResourceName = () => 'scarlett-phone';
   draw({
-    shown: true, inside: ask.has('inside'), bar: '#' + (ask.get('bar') ?? '0b3b2e'), keys: ask.has('glass') ? { back: 'R', pick: 'ENTER' } : undefined, hour, minute: 24, language: es ? 'es' : 'en', words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone', open: es ? 'Abrir' : 'Open', back: es ? 'Atrás' : 'Back' },
+    shown: true, inside: ask.has('inside'), bar: '#' + (ask.get('bar') ?? '0b3b2e'), keys: ask.has('glass') ? { back: 'R', pick: 'ENTER' } : undefined, hour, minute: 24, language: lang, words: { empty: es ? 'Todavía no hay aplicaciones. Las ponen aquí los recursos del servidor' : 'No applications yet. The resources of the server put them here', close: 'Close the phone', open: es ? 'Abrir' : 'Open', back: es ? 'Atrás' : 'Back' },
     glass: ask.has('glass'),
     frame: ask.has('glass') ? { right: 4, bottom: 4, height: 60.44, width: 34, edge: 0, bar: 3.2 } : { right: 4, bottom: 4, height: 76, width: 36.48, edge: 1.1, bar: 3.6 },
     icons: ask.has('none') ? [] : ask.has('all') ? Object.keys(ICONS).map((icon, i) => ({ id: icon, label: icon, icon, color: ['#3E7D5A', '#6A5BB5', '#C93A4B', '#A87C12'][i % 4], dot: i % 5 ? 0 : i * 11 })) : [

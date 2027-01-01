@@ -353,6 +353,14 @@ A resource that uses `ox_target`, `qtarget` or `qb-target` needs none of them: t
 
 `Scarlett.t('shop.title')` goes wherever a text goes, `Scarlett.t('apples', 3)` chooses between `one` and `other`, and a text may go inside another: `Scarlett.t('found', Scarlett.t('apples', 3))`.
 
+**More languages without touching the calls.** `Scarlett.text('It costs %s', 'Cuesta %s')` and `{ en = 'Water', es = 'Agua' }` are in two languages. For any other one, put `files { 'words/*.json' }` in the manifest and one file with its code, by the English text:
+
+```json
+{ "It costs %s": "Custa %s", "Water": "Água" }
+```
+
+That is `words/pt.json`. The `%s` and `%d` go in the same order. What is not in the file is read in English, and the texts of `lib.lua` itself are already in Portuguese. All the resources that come with the server work like this.
+
 **Zones that the owner puts.** With `server_scripts { '@scarlett/zones.lua', 'server.lua' }` and `client_script '@scarlett/zones_client.lua'`, your resource has an order that puts circles on the map, and knows who is inside of each one:
 
 ```lua

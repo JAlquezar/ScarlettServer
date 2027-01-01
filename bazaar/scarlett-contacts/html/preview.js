@@ -1,8 +1,8 @@
 // Scarlett Contacts (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=chat, chats, write_to, contact, about, edit or contacts   ?none=1 nothing yet   ?many=1 a long book   ?long=1 long names and texts   ?lang=es   ?phone=1   ?call=asks, rings or talks
+//   ?view=chat, chats, write_to, contact, about, edit or contacts   ?none=1 nothing yet   ?many=1 a long book   ?long=1 long names and texts   ?lang=es or pt   ?phone=1   ?call=asks, rings or talks
 'use strict';
 {
-  const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', now = Math.floor(Date.now() / 1000), none = ask.has('none'), long = ask.has('long');
+  const ask = new URLSearchParams(location.search), lang = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en', es = lang === 'es', now = Math.floor(Date.now() / 1000), none = ask.has('none'), long = ask.has('long');
   const t = (en, spanish) => es ? spanish : en, view = ask.get('view') ?? 'chats';
   const ana = long ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz';
   const list = [
@@ -28,9 +28,9 @@
     }, 40);
     return true;
   };
-  preview(es ? 'es' : 'en', w => {
+  preview(lang, w => {
     const place = ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2, round: 3.4 } : { right: 4, bottom: 4, width: 34, height: 57.24, round: 0 };
-    told.open({ app: ['contacts', 'contact', 'edit'].includes(view) ? 'contacts' : 'messages', language: es ? 'es' : 'en', words: w, place });
+    told.open({ app: ['contacts', 'contact', 'edit'].includes(view) ? 'contacts' : 'messages', language: lang, words: w, place });
     told.state({ state: structuredClone(state) });
     const about = { number: '5550177', name: ana };
     if (['chat', 'contact', 'about'].includes(view)) go(view, about);

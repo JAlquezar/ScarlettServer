@@ -12,4 +12,10 @@ Texts = {
         added = 'Guardada', removed = 'Borrada', empty = 'Escribe algo antes', full = 'Puedes guardar {0} notas. Borra una antes', gone = 'Esa nota ya no está',
         later = 'Un momento, y prueba otra vez', not_ready = 'Elige antes tu personaje',
     },
+    pt = {
+        app = 'Notas', back = 'Voltar', home = 'Voltar ao celular', yesterday = 'Ontem',
+        nothing = 'Escreva aqui o que você não quer esquecer', hint = 'Uma nota nova', add = 'Salvar', note = 'Nota', remove = 'Apagar', remove_sure = 'Sim, apagar',
+        added = 'Salva', removed = 'Apagada', empty = 'Escreva algo antes', full = 'Você pode guardar {0} notas. Apague uma antes', gone = 'Essa nota não está mais aqui',
+        later = 'Um momento, e tente de novo', not_ready = 'Escolha antes o seu personagem',
+    },
 }

@@ -1,8 +1,8 @@
 // Scarlett Bank (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=who, pay, short, paid, deposit or move, with ?n=2   ?none=1 nothing yet   ?old=1 without the balances   ?long=1 long names and a lot of money   ?lang=es   ?phone=1 the one of the screen   ?machine=1 a cash machine, with ?view=withdraw
+//   ?view=who, pay, short, paid, deposit or move, with ?n=2   ?none=1 nothing yet   ?old=1 without the balances   ?long=1 long names and a lot of money   ?lang=es or pt   ?phone=1 the one of the screen   ?machine=1 a cash machine, with ?view=withdraw
 'use strict';
 {
-  const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', now = Date.now() / 1000;
+  const ask = new URLSearchParams(location.search), lang = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en', es = lang === 'es', now = Date.now() / 1000;
   const long = ask.has('long'), none = ask.has('none');
   const state = {
     cash: none ? 0 : 5000, bank: none ? 0 : long ? 1284350900 : 15000, number: '5550142', least: 1, most: 1000000, deposit: true,
@@ -22,9 +22,9 @@
     return true;
   };
   state.machine = ask.has('machine');
-  preview(es ? 'es' : 'en', w => {
+  preview(lang, w => {
     const place = state.machine ? { width: 78, height: 62 } : ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2, round: 3.4 } : { right: 4, bottom: 4, width: 34, height: 57.24, round: 0 };
-    told.open({ ...(state.machine ? { keys: undefined, alone: true } : {}), app: 'bank', language: es ? 'es' : 'en', words: w, place, about: ['pay', 'paid', 'short'].includes(ask.get('view')) ? { to: '3050199', name: long ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz' } : {} });
+    told.open({ ...(state.machine ? { keys: undefined, alone: true } : {}), app: 'bank', language: lang, words: w, place, about: ['pay', 'paid', 'short'].includes(ask.get('view')) ? { to: '3050199', name: long ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz' } : {} });
     told.state({ state: structuredClone(state) });
     const type = (key, value) => { write(key, value); draw(); };
     if (ask.get('view') === 'who') go('who');

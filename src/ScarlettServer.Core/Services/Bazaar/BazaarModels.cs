@@ -4,13 +4,14 @@ namespace ScarlettServer.Services.Bazaar;
 public sealed record BazaarItem(
     string Id, string Title, string Version, string[] Authors, string License, string Homepage,
     string SummaryEn, string SummaryEs, string LimitsEn, string LimitsEs, string[] Tags, string[] Needs, bool Starts,
-    string Sha256, long Size, bool Tested)
+    string Sha256, long Size, bool Tested, string? SummaryPt = null, string? LimitsPt = null)
 {
     public const long MostBytes = 64 * 1024 * 1024;
 
-    public string Summary(string language) => language == "es" ? SummaryEs : SummaryEn;
+    /// <summary>A hub from before does not send the Portuguese: then it is read in English.</summary>
+    public string Summary(string language) => language switch { "es" => SummaryEs, "pt" => SummaryPt ?? SummaryEn, _ => SummaryEn };
     /// <summary>What does not work here, or empty.</summary>
-    public string Limits(string language) => language == "es" ? LimitsEs : LimitsEn;
+    public string Limits(string language) => language switch { "es" => LimitsEs, "pt" => LimitsPt ?? LimitsEn, _ => LimitsEn };
 
     /// <summary>What a name or a version may be: never a path.</summary>
     public static bool IsName(string? text) =>

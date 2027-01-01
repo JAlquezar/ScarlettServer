@@ -46,7 +46,7 @@ public partial class MainWindow
 
     private void OnToggleQuickLanguage(object sender, RoutedEventArgs e)
     {
-        string next = I18n.CurrentCode.Equals("es", StringComparison.OrdinalIgnoreCase) ? "en" : "es";
+        string next = I18n.NextBuiltIn(I18n.CurrentCode);
         _config.Language = next;
         ServerConfigStore.Save(_config, _configPath);
         I18n.Apply(next, ExtraLocalesDir);

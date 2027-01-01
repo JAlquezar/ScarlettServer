@@ -112,14 +112,14 @@ public sealed partial class ServerApiHost
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Sesión inválida o expirada." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = I18n.T("str.api.session_invalid") });
             return;
         }
 
         session.LastSeenUtc = DateTimeOffset.UtcNow;
         if (body?.Stats is null)
         {
-            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Faltan stats." });
+            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "stats") });
             return;
         }
 
@@ -151,7 +151,7 @@ public sealed partial class ServerApiHost
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = false, code = SessionEnd.Unknown, message = "Sesión expirada." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = false, code = SessionEnd.Unknown, message = I18n.T("str.api.session_over") });
             return;
         }
 
@@ -166,7 +166,7 @@ public sealed partial class ServerApiHost
         string? safePath = ServerModsService.ResolveSafeModFile(_modsDir, Uri.UnescapeDataString(rawFile));
         if (safePath is null)
         {
-            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Mod no encontrado." });
+            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = I18n.T("str.api.mod_unknown") });
             return;
         }
 
@@ -179,7 +179,7 @@ public sealed partial class ServerApiHost
         ServerInfoPayload? info = JsonSerializer.Deserialize<ServerInfoPayload>(await reader.ReadToEndAsync(), JsonOptions);
         if (info is null || string.IsNullOrWhiteSpace(info.Id))
         {
-            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Payload inválido" });
+            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.T("str.api.payload_wrong") });
             return;
         }
 

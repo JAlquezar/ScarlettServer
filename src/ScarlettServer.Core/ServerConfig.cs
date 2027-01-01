@@ -10,9 +10,9 @@ namespace ScarlettServer;
 public sealed class ServerConfig
 {
     public string ServerId { get; set; } = Guid.NewGuid().ToString("N")[..12];
-    public string ServerName { get; set; } = "Mi Servidor Scarlett";
-    public string Description { get; set; } = "Servidor dedicado alojado con Scarlett Server.";
-    public string Motd { get; set; } = "¡Bienvenidos! Disfruta del servidor.";
+    public string ServerName { get; set; } = "My Scarlett Server";
+    public string Description { get; set; } = "Dedicated server hosted with Scarlett Server.";
+    public string Motd { get; set; } = "Welcome! Enjoy the server.";
     public string Region { get; set; } = "EU";
     public string Tags { get; set; } = "scarlett,freeroam,coop";
     public string Visibility { get; set; } = "private";
@@ -286,7 +286,8 @@ public static class ServerConfigStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DataFile.NotOpened(target, ex.Message); }
         catch (Exception ex) when (ex is NotSupportedException or ArgumentException) { /* defaults */ }
 
-        return new ServerConfig();
+        string OfThisPc(string key) => I18n.TextIn(null, key);
+        return new ServerConfig { ServerName = OfThisPc("str.new.server_name"), Description = OfThisPc("str.new.server_about"), Motd = OfThisPc("str.new.server_motd") };
     }
 
     public static void Save(ServerConfig config, string? path = null)

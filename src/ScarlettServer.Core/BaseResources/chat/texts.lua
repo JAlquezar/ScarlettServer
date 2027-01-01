@@ -16,4 +16,12 @@ Texts = {
         seconds = 'segundos', now = 'style {0}, time {1}, size {2}, show {3}. Para cambiarlo: /chat window, /chat transparent, /chat time 30, /chat large, /chat always', cannot = 'Puedes escribir: {0}',
         keys = 'Las teclas de este servidor', bind = 'Cambia una tecla: /bind phone F6', order = 'orden', key = 'tecla', disconnect = 'Sale del servidor', discord = 'Si tu Discord muestra este servidor',
     },
+    pt = {
+        write = 'Escreva uma mensagem, ou / para um comando', complete = 'Completar', choose = 'Escolher', use = 'Usar', send = 'Enviar', close = 'Fechar', older = 'Mais antigas', before = 'O que você enviou antes', page_up = 'PgUp', enter = 'Enter',
+        new_one = '1 mensagem nova', new_many = '{0} mensagens novas', far = 'a {0} m',
+        number = 'Tem que ser um número', between = 'De {0} a {1}', least = '{0} ou mais', most = 'Até {0}', one_of = 'Um destes: {0}', nobody = 'Não há ninguém com esse nome',
+        chat = 'Como você vê o chat', style = 'Em cima do jogo, ou dentro de uma caixa', time = 'Segundos que uma mensagem fica na tela', size = 'O tamanho da letra', show = 'Quando aparece: auto, always (sempre) ou never (só ao abrir)', reset = 'Como era no começo',
+        seconds = 'segundos', now = 'style {0}, time {1}, size {2}, show {3}. Para mudar: /chat window, /chat transparent, /chat time 30, /chat large, /chat always', cannot = 'Você pode escrever: {0}',
+        keys = 'As teclas deste servidor', bind = 'Muda uma tecla: /bind phone F6', order = 'comando', key = 'tecla', disconnect = 'Sai do servidor', discord = 'Se o seu Discord mostra este servidor',
+    },
 }

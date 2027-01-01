@@ -51,7 +51,7 @@ public sealed partial class ServerApiHost
         PlayerRecord? rec = string.IsNullOrWhiteSpace(playerId) ? null : Players.GetById(playerId);
         if (rec is null)
         {
-            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Jugador no registrado aún." });
+            await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = I18n.T("str.api.player_unknown") });
             return;
         }
 
@@ -100,7 +100,7 @@ public sealed partial class ServerApiHost
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Sesión inválida o expirada." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = I18n.T("str.api.session_invalid") });
             return;
         }
         if (body is null)
@@ -164,7 +164,7 @@ public sealed partial class ServerApiHost
         AdminCreatorRequest? req = JsonSerializer.Deserialize<AdminCreatorRequest>(body, JsonOptions);
         if (req is null || string.IsNullOrWhiteSpace(req.PlayerId))
         {
-            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
+            await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.F("str.api.needs_fmt", "playerId") });
             return;
         }
 

@@ -119,16 +119,49 @@
     "what a player may make is decided for the whole server, not for each group": "Lo que puede crear un jugador se decide para todo el servidor, no para cada grupo.",
     "who can hurt whom is decided by the server: /pvp": "Quién puede herir a quién lo decide el servidor con `/pvp`."
   },
+  "idlePt": {
+    "how long somebody can be under the water is not known": "Não se sabe quanto alguém aguenta debaixo da água: responde sempre que está inteiro.",
+    "how much oil a vehicle has is not known: it always says that it is full": "Não se sabe quanto óleo um veículo tem: responde sempre que está cheio. A gasolina funciona, sim.",
+    "nobody has verified this function in this game": "Ninguém conferiu essa função na build 1.0.2.1, e não se chama uma função do jogo sem conferir.",
+    "the parts of the weapons have no function that is verified": "Os acessórios das armas não têm uma função conferida na build 1.0.2.1. Dar uma arma, a munição dela e tirá-la funciona.",
+    "that measure of a vehicle has no function that is verified": "Esse dado do veículo não tem uma função conferida na build 1.0.2.1.",
+    "the animations of GTA V are not in this game": "As animações do GTA V não estão no GTA VI: têm outros nomes.",
+    "the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this": "As roupas e o rosto do GTA V não estão no GTA VI. As deste jogo se trocam com `SetPlayerOutfitPiece`.",
+    "that detail of a mark of the map has no function that is verified": "A marca aparece no mapa com o nome, a cor e o ícone, mas esse detalhe não tem uma função conferida na build 1.0.2.1.",
+    "that part of a vehicle has no function that is verified": "Essa peça dos veículos não tem uma função conferida na build 1.0.2.1.",
+    "the parts of the vehicles have no name that is known": "Não se sabe que nome visível tem cada peça de um veículo.",
+    "the doors of this game shut by themselves as the game wants": "As portas de GTA VI se fecham sozinhas do jeito delas, e isso não se muda. Trancá-las e abri-las funciona, sim.",
+    "the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object": "As texturas do jogo não são trocadas: ScarlettDuiOnObject coloca uma página na tela de um objeto.",
+    "the drawings of GTA V (scaleform and textures) are not in this game": "Os desenhos do GTA V (scaleform e texturas) não estão no GTA VI.",
+    "the game has no box to write in: a page (NUI) can have one": "O GTA VI não tem essa caixa para escrever. Uma página do recurso (NUI) pode ter.",
+    "the game has not said which name each vehicle has": "Não se sabe que nome visível tem cada veículo do GTA VI.",
+    "the names of the streets and of the districts are not read from this game yet": "Os nomes de ruas e bairros do GTA VI ainda não são lidos.",
+    "the names over the heads are the ones of Scarlett": "Os nomes em cima das cabeças são os da Scarlett.",
+    "the panels of the screen of this game have no function that is verified": "Esse detalhe dos painéis da tela não tem uma função conferida na build 1.0.2.1. Escondê-los é possível.",
+    "the particles and the effects of the screen of GTA V are not in this game": "As partículas e os efeitos de tela do GTA V não estão no GTA VI.",
+    "the phone and the photos of GTA V are not in this game": "O celular e as fotos do GTA V não estão no GTA VI.",
+    "the police, the traffic and the scenes of GTA V are not the ones of this game": "A polícia, o trânsito e as cenas da rua do GTA V não são os do GTA VI.",
+    "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle": "O servidor cria as pessoas na rua: `TaskWarpPedIntoVehicle` as coloca em um veículo.",
+    "the server only keeps vehicles and people: an object is made by a script of the client": "O servidor só guarda veículos e pessoas. Um objeto é criado por um script do cliente.",
+    "the sounds of GTA V are not in this game: a page (NUI) can sound": "Os sons do GTA V não estão no GTA VI. Uma página do recurso (NUI) pode tocar sons.",
+    "the rain by itself, the wind and the lights of the city have no function that is verified": "A chuva sozinha, o vento e as luzes da cidade não têm uma função conferida na build 1.0.2.1. O clima inteiro dá para mudar.",
+    "the game loads the weapons by itself": "O GTA VI carrega as armas sozinho: não há nada a pedir nem a esperar.",
+    "this is not the Enhanced edition of GTA V": "Pergunta se o jogo é o GTA V Enhanced, e este é o GTA VI: responde sempre que não.",
+    "what a player may make is decided for the whole server, not for each group": "O que um jogador pode criar se decide para o servidor inteiro, não para cada grupo.",
+    "who can hurt whom is decided by the server: /pvp": "Quem pode machucar quem é o servidor que decide, com `/pvp`."
+  },
   "reasons": [
     {
       "why": "No es de FiveM ni de Scarlett: la define ESX en `es_extended/locale.lua`, que solo llega a los recursos que lo cargan.",
       "en": "It is not of FiveM nor of Scarlett: ESX defines it in `es_extended/locale.lua`, and only the resources that load it have it.",
+      "pt": "Não é do FiveM nem da Scarlett: quem a define é o ESX em `es_extended/locale.lua`, que só chega aos recursos que o carregam.",
       "sides": ["client", "server"],
       "names": ["TranslateCap"]
     },
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las formas del cuerpo.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the shape of the body.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. Afeta as formas do corpo.",
       "sides": [
         "client"
       ],
@@ -143,6 +176,7 @@
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. La ropa por piezas sí está: `SetPlayerOutfitPiece` y `SetPlayerOutfit`.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. Clothes by pieces do work: `SetPlayerOutfitPiece` and `SetPlayerOutfit`.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. As roupas por peças existem: `SetPlayerOutfitPiece` e `SetPlayerOutfit`.",
       "sides": [
         "client"
       ],
@@ -156,6 +190,7 @@
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las piezas de los vehículos.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the parts of vehicles.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. Afeta as peças dos veículos.",
       "sides": [
         "client",
         "server"
@@ -176,6 +211,7 @@
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta al motor, las marchas y la gasolina.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the engine, the gears and the fuel.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. Afeta o motor, as marchas e a gasolina.",
       "sides": [
         "client"
       ],
@@ -195,6 +231,7 @@
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a los rótulos de los vehículos.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the signs of vehicles.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. Afeta os letreiros dos veículos.",
       "sides": [
         "client"
       ],
@@ -206,6 +243,7 @@
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. El arma se da con `GiveWeaponToPed` y se quita con `RemoveWeaponFromPed`.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. A weapon is given with `GiveWeaponToPed` and taken away with `RemoveWeaponFromPed`.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. A arma se dá com `GiveWeaponToPed` e se tira com `RemoveWeaponFromPed`.",
       "sides": [
         "client"
       ],
@@ -216,6 +254,7 @@
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a los avisos y menús propios del juego.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the prompts and menus of the game itself.",
+      "pt": "Lê ou escreve memória interna do jogo cuja posição não está verificada na build 1.0.2.1. Afeta os avisos e menus próprios do jogo.",
       "sides": [
         "client"
       ],
@@ -233,6 +272,7 @@
     {
       "why": "Página en un objeto del mundo: no hay una forma verificada de cambiar una textura del juego.",
       "en": "A page on an object of the world: there is no verified way to change a texture of the game.",
+      "pt": "Página em um objeto do mundo: não há uma forma verificada de trocar uma textura do jogo.",
       "sides": [
         "client"
       ],
@@ -249,6 +289,7 @@
     {
       "why": "Es nueva en VI-MP. El recurso dibuja para una pantalla de 16:9, que es la medida con la que dibuja Scarlett.",
       "en": "It is new in VI-MP. The resource draws for a 16:9 screen, that is the measure that Scarlett draws with.",
+      "pt": "É nova no VI-MP. O recurso desenha para uma tela de 16:9, que é a medida com que a Scarlett desenha.",
       "sides": [
         "client"
       ],
@@ -259,6 +300,7 @@
     {
       "why": "El plugin no pulsa teclas en nombre del jugador.",
       "en": "The plugin does not press keys for the player.",
+      "pt": "O plugin não aperta teclas em nome do jogador.",
       "sides": [
         "client"
       ],
@@ -269,6 +311,7 @@
     {
       "why": "El identificador del equipo de cada jugador no se da a los scripts de los demás.",
       "en": "The identifier of the computer of each player is not given to the scripts of the others.",
+      "pt": "O identificador do computador de cada jogador não é dado aos scripts dos outros.",
       "sides": [
         "client"
       ],
@@ -279,6 +322,7 @@
     {
       "why": "En el cliente los archivos de un recurso no tienen carpeta propia: se leen con `LoadResourceFile`.",
       "en": "In the client the files of a resource have no folder of their own: read them with `LoadResourceFile`.",
+      "pt": "No cliente os arquivos de um recurso não têm pasta própria: são lidos com `LoadResourceFile`.",
       "sides": [
         "client"
       ],
@@ -289,6 +333,7 @@
     {
       "why": "El cliente no recibe la hora del servidor. Un recurso puede enviarla con un evento y usar `GetGameTimer`.",
       "en": "The client does not get the clock of the server. A resource can send it with an event and use `GetGameTimer`.",
+      "pt": "O cliente não recebe a hora do servidor. Um recurso pode enviá-la com um evento e usar `GetGameTimer`.",
       "sides": [
         "client"
       ],
@@ -299,6 +344,7 @@
     {
       "why": "No es de FiveM ni de VI-MP: el recurso la espera de otro programa y funciona sin ella.",
       "en": "It is neither of FiveM nor of VI-MP: the resource expects it from another program and works without it.",
+      "pt": "Não é do FiveM nem do VI-MP: o recurso a espera de outro programa e funciona sem ela.",
       "sides": [
         "client"
       ],
@@ -311,6 +357,7 @@
     {
       "why": "No se ha encontrado en la build 1.0.2.1 y VI-MP tampoco la publica.",
       "en": "It was not found in build 1.0.2.1, and VI-MP does not publish it either.",
+      "pt": "Não foi encontrada na build 1.0.2.1 e o VI-MP também não a publica.",
       "sides": [
         "client"
       ],
@@ -323,6 +370,7 @@
     {
       "why": "La captura de pantalla se deja fuera: la imagen saldría del equipo del jugador sin que lo sepa.",
       "en": "Screenshots are left out: the picture would leave the computer of the player without them knowing.",
+      "pt": "A captura de tela fica de fora: a imagem sairia do computador do jogador sem ele saber.",
       "sides": [
         "client"
       ],
@@ -333,6 +381,7 @@
     {
       "why": "FiveM tampoco la tiene en el servidor: es un fallo del recurso. En el cliente sí funciona.",
       "en": "FiveM does not have it in the server either: it is a mistake of the resource. In the client it works.",
+      "pt": "O FiveM também não a tem no servidor: é uma falha do recurso. No cliente ela funciona.",
       "sides": [
         "server"
       ],

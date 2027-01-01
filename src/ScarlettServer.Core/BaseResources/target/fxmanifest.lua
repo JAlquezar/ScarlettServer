@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'target'
 author 'Scarlett'
 description 'With Alt held, one looks at a thing and chooses what to do with it. The resources use it with Scarlett.target, or as they do with ox_target, qtarget and qb-target'
-version '1.0.0'
+version '1.1.0'
 license 'Apache-2.0'
 
 -- With one of these in the folder of the owner, theirs answers to its name, and this one goes on with Scarlett.target.

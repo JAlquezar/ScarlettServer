@@ -1,6 +1,7 @@
 -- Scarlett Lab (Apache-2.0). Keeps the answers and writes the report.
 local sessions = {}  -- player -> { name, list, at, answers = { id -> { result, words, notes } }, car, tidy, functions = true when they are looking at functions }
-local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start', funciones = 'functions' }
+local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start', funciones = 'functions',
+    sim = 'yes', ['não'] = 'no', nao = 'no', pular = 'skip', voltar = 'back', fim = 'stop', ['começar'] = 'start', comecar = 'start', ['funções'] = 'functions', funcoes = 'functions' }
 
 local function tell(player, key, ...) TriggerClientEvent('scarlett-lab:tell', player, key, ...) end
 

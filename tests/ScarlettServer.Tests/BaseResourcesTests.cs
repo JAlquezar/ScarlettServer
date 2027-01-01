@@ -362,7 +362,7 @@ public sealed class BaseResourcesTests
 
     /// <summary>Whoever adds an order to one of our resources has to say what it does, in the two languages.</summary>
     [Fact]
-    public async Task EveryOrderOfOurResources_IsExplained_InBothLanguages()
+    public async Task EveryOrderOfOurResources_IsExplained_InTheThreeLanguages()
     {
         string bazaar = Path.Combine(OfficialScript.Repo, "bazaar");
         (string, string)[] files = [.. Directory.EnumerateDirectories(bazaar).Where(d => File.Exists(Path.Combine(d, "orders.lua")))
@@ -373,7 +373,7 @@ public sealed class BaseResourcesTests
         ScriptClient boss = await ScriptClient.EnterAsync(srv, "boss", "Boss");
         boss.Emit("chat:init", new MpWriter().Array(0));
         await boss.Until(() => new[] { "/garage buy", "/group invite", "/race delete", "/lab start", "/team", "/unmute" }.All(Orders(boss).ContainsKey), "the orders of all of them");
-        foreach ((string name, string about) in Orders(boss)) Assert.True(about.Contains(Text("en")) && about.Contains(Text("es")), $"{name} is not explained in both languages");
+        foreach ((string name, string about) in Orders(boss)) Assert.True(new[] { "en", "es", "pt" }.All(l => about.Contains(Text(l))), $"{name} is not explained in the three languages");
     }
 
     [Fact]

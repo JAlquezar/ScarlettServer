@@ -121,7 +121,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         _ = Task.Run(() => AreaHostLoopAsync(ct));
         _ = Task.Run(() => MaintenancePumpSnet2Async(ct));
         _ = Task.Run(() => DeliveryLoopAsync(ct));
-        Line?.Invoke($"[udp-relay] Scarlett SNET2+UDP activo en 0.0.0.0:{port}");
+        Line?.Invoke(I18n.F("str.log.relay_on_fmt", port));
     }
 
     public void Stop()

@@ -1,6 +1,6 @@
 -- Scarlett Garage (Apache-2.0). Change what you want: when the resource is updated, your file stays.
 Config = {
-    -- 'auto' is the language of each player. Or 'en', or 'es', for everybody.
+    -- 'auto' is the language of each player. Or 'en', 'es' or 'pt', for everybody.
     language = 'auto',
     -- How many cars a player can keep.
     most = 10,

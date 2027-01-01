@@ -19,7 +19,7 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
             // Same identity, newer join: the previous session of this player ends here.
             foreach (var kv in _sessions)
                 if (kv.Value.PlayerId.Equals(rec.PlayerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
-                    _kickedTokens[kv.Key] = new(SessionEnd.Elsewhere, "Has entrado otra vez con este jugador.", "", DateTimeOffset.UtcNow);
+                    _kickedTokens[kv.Key] = new(SessionEnd.Elsewhere, I18n.T("str.kick.elsewhere"), "", DateTimeOffset.UtcNow);
         }
         _sessions[token] = new ActiveSession
         {

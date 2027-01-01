@@ -288,7 +288,7 @@ public sealed partial class BotSimulatorService : IDisposable
                 apiHost.WorldSync.RemoveEntity(w.BotId);
             }
         }
-        apiHost.EmitLog("INFO", "bot", $"Bot '{w.Name}' detenido.");
+        apiHost.EmitLog("INFO", "bot", I18n.F("str.log.bot_gone_fmt", w.Name));
     }
 
     private async Task RunWorkerLoopAsync(BotWorker w, ServerApiHost apiHost, int relayPort, CancellationToken ct)

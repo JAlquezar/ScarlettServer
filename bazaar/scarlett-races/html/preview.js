@@ -1,8 +1,8 @@
 // Scarlett Races (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=track, race or record   ?race=open or running, with ?out=1 or ?won=1, and ?two=1 another one   ?recording=1   ?none=1 no tracks   ?player=1 who may not record   ?long=1   ?lang=es   ?phone=1
+//   ?view=track, race or record   ?race=open or running, with ?out=1 or ?won=1, and ?two=1 another one   ?recording=1   ?none=1 no tracks   ?player=1 who may not record   ?long=1   ?lang=es or pt   ?phone=1
 'use strict';
 {
-  const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', none = ask.has('none'), running = ask.get('race') === 'running';
+  const ask = new URLSearchParams(location.search), lang = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en', es = lang === 'es', none = ask.has('none'), running = ask.get('race') === 'running';
   const round = (n, x, y, wave) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, r = 1 + wave * Math.sin(3 * a + 1); return [Math.round(Math.cos(a) * x * r), Math.round(Math.sin(a) * y * r)]; });
   const names = ask.has('long') ? ['circuito-del-puerto-viejo', 'x_1', ...Array.from({ length: 12 }, (_, i) => 'track-' + i)] : ['port', 'dam-2', 'airport'];
   const list = none ? [] : names.map((name, i) => ({ name, points: 32 + i, km: 3.4 + i * 1.3, loop: i % 3 !== 1, author: 'Ana', record: i === 2 ? undefined : { name: i ? 'Bea' : 'Ana Ruiz', time: i ? '2:04.870' : '1:23.456' }, shape: i % 3 === 1 ? round(30, 300, 500, .3).slice(0, 19) : round(30, 500 - i * 100, 260 + i * 90, .28) }));
@@ -15,9 +15,9 @@
     best: { track: names[0], laps: 1, list: none || ask.has('nobest') ? [] : [{ name: 'Ana Ruiz', time: '1:23.456' }, { name: 'Jorge', time: '1:25.010', gap: '+1.554', mine: true }, { name: 'Bea', time: '1:31.222', gap: '+7.766' }] },
   };
   tell = async name => { if (name === 'order') setTimeout(() => told.state({ state: structuredClone(state) }), 40); return true; };
-  preview(es ? 'es' : 'en', w => {
+  preview(lang, w => {
     const place = ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2, round: 3.4 } : { right: 4, bottom: 4, width: 34, height: 57.24, round: 0 };
-    told.open({ app: 'races', language: es ? 'es' : 'en', words: w, place });
+    told.open({ app: 'races', language: lang, words: w, place });
     told.state({ state: structuredClone(state) });
     if (ask.has('view')) go(ask.get('view'), { track: names[0] });
   });

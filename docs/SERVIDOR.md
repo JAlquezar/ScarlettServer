@@ -1,6 +1,6 @@
 # La consola y los ajustes del servidor
 
-Todo lo que se puede escribir en la consola, cada ajuste de `server-config.json` y cómo arrancar el servidor sin ventana. In English: [SERVER.md](SERVER.md).
+Todo lo que se puede escribir en la consola, cada ajuste de `server-config.json` y cómo arrancar el servidor sin ventana. In English: [SERVER.md](SERVER.md). Em português: [SERVIDOR_PT.md](SERVIDOR_PT.md).
 
 Para hacer recursos, mira [RECURSOS.md](RECURSOS.md). Para roleplay, [ROL.md](ROL.md).
 
@@ -124,16 +124,16 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 
 | Ajuste | De fábrica | Qué es |
 |---|---|---|
-| `ServerName` | `"Mi Servidor Scarlett"` | Nombre del servidor. |
-| `Description` | `"Servidor dedicado alojado con Scarlett Server."` | De qué va, en la lista de servidores. |
-| `Motd` | `"¡Bienvenidos! Disfruta del servidor."` | Saludo para quien entra. |
+| `ServerName` | `"My Scarlett Server"` | Nombre del servidor. |
+| `Description` | `"Dedicated server hosted with Scarlett Server."` | De qué va, en la lista de servidores. |
+| `Motd` | `"Welcome! Enjoy the server."` | Saludo para quien entra. |
 | `Region` | `"EU"` | Dónde está, para quien elige servidor. |
 | `Tags` | `"scarlett,freeroam,coop"` | Palabras para encontrarlo, separadas por comas. |
 | `BannerUrl` | `""` | Dirección de una imagen para su ficha. |
 | `DiscordUrl` | `""` | Enlace a tu Discord. |
 | `WebsiteUrl` | `""` | Enlace a tu web. |
 | `Visibility` | `"private"` | `public`: sale en la lista de servidores. `private`: solo con su dirección. |
-| `Language` | `"auto"` | Idioma del servidor y de su consola: `auto`, `en`, `es`, o el código de otro paquete de `locales`. |
+| `Language` | `"auto"` | Idioma del servidor y de su consola: `auto`, `en`, `es`, `pt`, o el código de otro paquete de `locales`. |
 
 ### Quién puede entrar
 
@@ -318,12 +318,12 @@ El launcher de cada jugador tiene que seguir abierto mientras juega en un servid
 
 ## La voz
 
-Cada jugador habla con V y usa la radio con B, las teclas de su launcher. Con el recurso `voice`, que viene con el servidor:
+Cada jugador habla con V y usa la radio con B, las teclas de su launcher. Con un mando, manteniendo RB (R1) y abajo en la cruceta. Con el recurso `voice`, que viene con el servidor:
 
 - F9 cambia entre susurrar, hablar y gritar. Hablar llega a `VoiceProximityMeters` metros, o a los de `setr voice_range 20` en `server.cfg`. Un susurro es la cuarta parte y un grito el doble.
 - `/radio 25` cambia de canal, del 1 al 899, y `/radio off` la apaga. Quien no está en un canal no recibe lo que se dice en él. Al entrar están todos en el 1; con `set voice_radio 0` en `server.cfg`, en ninguno.
 - `/volume ana 50` baja a una persona, solo para quien lo escribe. Se recuerda.
-- `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. Estas dos funcionan en cualquier servidor.
+- `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. `/pad` dice qué mando de PlayStation o Switch se está leyendo, y `/pad off` lo deja solo para el juego. Estas tres funcionan en cualquier servidor.
 
 Cada jugador decide también cómo ve los nombres sobre las cabezas: `/names off`, `/names 40` (metros) o `/names walls off`, que vuelve a enseñarlos a través de las paredes. Se guarda de un día para otro.
 

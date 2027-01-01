@@ -92,7 +92,7 @@ internal sealed class TestWorld : IDisposable
             foreach ((string name, string value) in new[]
             {
                 ("sv_maxclients", "32"), ("sv_hostname", "Test"), ("sv_projectName", "Test"), ("onesync", "on"), ("gamename", "gta6"), ("scarlett_language", I18n.CurrentCode),
-                ("esx:locale", I18n.CurrentCode), ("qb_locale", I18n.CurrentCode), ("scarlett_version", ServerApiHost.CurrentServerVersion),
+                ("esx:locale", I18n.CurrentCode), ("qb_locale", ServerApiHost.QbLanguage), ("scarlett_version", ServerApiHost.CurrentServerVersion),
             })
                 World.SetConvar(name, value, true);
         });

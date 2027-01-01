@@ -27,7 +27,7 @@ internal sealed class LocaleMeta
 }
 
 /// <summary>
-/// Runtime JSON localization with embedded EN/ES packs, community drop-in discovery in
+/// Runtime JSON localization with embedded EN/ES/PT packs, community drop-in discovery in
 /// <c>locales\</c>, live host resource callback, and English fallback.
 /// </summary>
 public static class I18n
@@ -38,6 +38,9 @@ public static class I18n
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
     };
+
+    /// <summary>The ones that come inside the program, in the order of the button that changes them.</summary>
+    public static IReadOnlyList<string> BuiltInCodes { get; } = ["en", "es", "pt"];
 
     private static readonly Dictionary<string, string> ActiveStrings = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> FallbackStrings = new(StringComparer.OrdinalIgnoreCase);
@@ -50,12 +53,14 @@ public static class I18n
     public static Action<IReadOnlyDictionary<string, string>>? OnResourcesApplied { get; set; }
 
     public static string CurrentCode { get; private set; } = "es";
+
+    public static string NextBuiltIn(string code) => BuiltInCodes[(BuiltInCodes.ToList().FindIndex(c => code.StartsWith(c, StringComparison.OrdinalIgnoreCase)) + 1) % BuiltInCodes.Count];
     public static string AppLocalesDir => Path.Combine(AppContext.BaseDirectory, "locales");
 
     public static IReadOnlyList<LocaleDescriptor> DiscoverLocales(string? extraDir = null)
     {
         var map = new Dictionary<string, (LocaleDescriptor Desc, LocalePack Pack)>(StringComparer.OrdinalIgnoreCase);
-        foreach (string code in new[] { "en", "es" })
+        foreach (string code in BuiltInCodes)
         {
             if (TryLoadEmbedded(code, out LocalePack? pack) && pack is not null)
                 RegisterPack(map, code, pack, "built-in");
@@ -83,7 +88,7 @@ public static class I18n
     public static void Apply(string? requestedCode, string? extraDir = null)
     {
         var map = new Dictionary<string, (LocaleDescriptor Desc, LocalePack Pack)>(StringComparer.OrdinalIgnoreCase);
-        foreach (string code in new[] { "en", "es" })
+        foreach (string code in BuiltInCodes)
         {
             if (TryLoadEmbedded(code, out LocalePack? emb) && emb is not null)
                 RegisterPack(map, code, emb, "built-in");
@@ -129,6 +134,10 @@ public static class I18n
         ActiveStrings.TryGetValue(key, out string? v)
             ? v
             : (FallbackStrings.TryGetValue(key, out string? fb) || BuiltIn.Value.TryGetValue(key, out fb) ? fb : key);
+
+    /// <summary>A text in another language than the one in use, without changing it. No language is the one of this computer.</summary>
+    public static string TextIn(string? code, string key) =>
+        TryLoadEmbedded(ResolveCode(code), out LocalePack? pack) && pack?.Strings?.TryGetValue(key, out string? text) == true ? text : T(key);
 
     public static string F(string key, params object?[] args)
     {

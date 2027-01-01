@@ -137,7 +137,7 @@ public sealed class FrameworkSetTests
         foreach (FrameworkSet s in FrameworkSets.All)
         {
             Assert.True(BazaarItem.IsName(s.Id) && BazaarItem.IsName(s.Version) && ServerApiHost.IsFramework(s.Core));
-            Assert.All(new[] { s.SummaryEn, s.SummaryEs, s.LimitsEn, s.LimitsEs, s.License, s.Homepage }, t => Assert.NotEmpty(t));
+            Assert.All(new[] { s.SummaryEn, s.SummaryEs, s.SummaryPt, s.LimitsEn, s.LimitsEs, s.LimitsPt, s.License, s.Homepage }, t => Assert.NotEmpty(t));
             Assert.All(s.Repositories, r =>
             {
                 Assert.Matches("^https://github\\.com/[\\w-]+/[\\w-]+\\.git$", r.Url);

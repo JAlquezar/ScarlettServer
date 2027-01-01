@@ -56,7 +56,7 @@ public sealed partial class ServerApiHost
             {
                 _world = null;
                 UdpRelay?.SetScripts(null);
-                if (UdpRelay is not null) UdpRelay.Entities.Removed = null;
+                if (UdpRelay is not null) (UdpRelay.Entities.Removed, UdpRelay.UsualRadio) = (null, () => 1);
                 old.Dispose();
                 if (_resourcesOpen) StartOldEngine();
                 EmitLog("INFO", "scripts", "Client scripts off: resources run only in the server, in the previous engine.");
@@ -66,6 +66,7 @@ public sealed partial class ServerApiHost
             if (_world is { } now && UdpRelay is { } relay)
             {
                 relay.Entities.Removed = now.EntityRemoved;
+                relay.UsualRadio = now.UsualRadio;
                 relay.SetScripts(now);
             }
         }
@@ -115,6 +116,10 @@ public sealed partial class ServerApiHost
             Pvp = Pvp,
             MuteVoice = (id, on) => { if (on) UdpRelay?.MuteVoice(id); else UdpRelay?.UnmuteVoice(id); },
             IsVoiceMuted = id => UdpRelay?.IsVoiceMuted(id) ?? false,
+            SetRadio = (id, talks, hears) => UdpRelay?.SetRadio(id, talks, hears),
+            RadioOf = id => UdpRelay?.RadioOf(id).Talks ?? 0,
+            SetCall = (id, call) => UdpRelay?.SetCall(id, call),
+            CallOf = id => UdpRelay?.CallOf(id) ?? 0,
             TempBan = (id, reason) => BanPlayer(id, UdpRelay?.FindPlayer(id)?.Name, null, reason, TimeSpan.FromMinutes(10), includeIp: false, actor: "script"),
             MoneyOf = id => Players.GetById(id) is { } rec ? (rec.Stats.Money, rec.Stats.Bank) : null,
             MoveMoney = (id, amount, resource, why) =>
@@ -230,19 +235,14 @@ public sealed partial class ServerApiHost
 
     private async Task SendBlobAsync(HttpListenerContext ctx, string sha)
     {
-        byte[]? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Read(sha) : null;
+        await using Stream? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Open(sha, _digests) : null;
         if (data is null)
         {
             await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Nothing with that digest." });
             return;
         }
-        ctx.Response.StatusCode = 200;
-        ctx.Response.ContentType = "application/octet-stream";
-        ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
         ctx.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-        ctx.Response.ContentLength64 = data.Length;
-        await ctx.Response.OutputStream.WriteAsync(data);
-        ctx.Response.Close();
+        await SendContentAsync(ctx, data, sha);
     }
 
     /// <summary>The registry of the relay, for the scripts.</summary>

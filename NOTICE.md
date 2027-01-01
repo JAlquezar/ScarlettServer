@@ -238,6 +238,18 @@ The care of a server (2027):
   transaction, the one of MySQL (statements that cause an implicit commit). `SqliteCopy.cs` and `SqlImport.cs` are original Apache-2.0 work.
 - `WebGate.cs`: the reserved ranges are the ones that IANA publishes (RFC 6890 and the registries of IPv4 and IPv6). Original Apache-2.0 work.
 
+Whether people can enter (2027):
+- `Services/Ports`: the orders to the router follow the public documents of UPnP (UPnP Forum / OCF: Device Architecture 1.1, WANIPConnection:1 and :2).
+  How FasterMP (GPL-3.0) opens its ports was read for its ideas: a lease of an hour, one for ever when the router has no other, not touching what
+  the owner opened by hand, and knowing CGNAT by the outside address. The ranges are of RFC 1918, 3927, 6333 and 6598. Original Apache-2.0 work.
+- `Services/Downloads`: pieces of a file as RFC 9110 describes them (Range, If-Range). From reading FasterMP (GPL-3.0), the idea of a limit for each
+  player and another for the whole server, with the big files going on from where they were cut. The numbers are ours. Original Apache-2.0 work.
+- One key for each server: from comparing with FasterMP (GPL-3.0), the idea that the directory gives the key by which the game knows the server, and that
+  who joins signs for which server it is. The text that is signed and the way to go on with the versions from before are ours. Original Apache-2.0 work.
+- 2027-01-01: Voice, from a conceptual review of FasterMP (GPL-3.0): a limit of voices for each listener, and a whisper and a shout. Ours: who keeps their
+  place and who takes it, channels and calls that only the server and its resources give, the byte that says how far a voice goes, and the resource
+  `voice` and the calls of `scarlett-contacts`. The names `NetworkSetTalkerProximity` and the others are the public ones of FiveM. No code was copied.
+
 Cars that stay (2027):
 - 2027-01-01: Conceptual review of FasterMP (GPL-3.0): cars that are nobody's wait for whoever comes, and a resource may keep cars that only
   exist while somebody is near. Taken: both ideas, and its limits of 256 left cars, and of 1024 places for a resource and 4096 in all. Not

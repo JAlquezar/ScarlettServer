@@ -12,6 +12,8 @@ Config = {
     notice = true,
     -- True: "Where I am" sends a place, that the other one can put on their map.
     places = true,
+    -- True: they can call each other, and talk from anywhere. It needs the voice of the server. And the seconds that it rings.
+    calls = true, rings = 30,
     -- True: the console of the server shows every message, and the players read in their phone that it does.
     log = false,
 }

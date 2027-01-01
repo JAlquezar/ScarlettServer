@@ -22,7 +22,8 @@ public sealed partial class EntityRegistry
         return null;
     }
 
-    private bool HeldFor(Entity e, long nowMs) => e.Thief.Length > 0 && nowMs - e.StolenMs < _opt.StealHoldMs;
+    /// <summary>A thief who left the server keeps nothing.</summary>
+    private bool HeldFor(Entity e, long nowMs) => e.Thief.Length > 0 && nowMs - e.StolenMs < _opt.StealHoldMs && _peers.ContainsKey(e.Thief);
 
     /// <summary>
     /// Nobody else sits down while the thief gets in. The game of whoever drove goes on saying for a moment that they are at the

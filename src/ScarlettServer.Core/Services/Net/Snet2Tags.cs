@@ -32,8 +32,10 @@ public enum Snet2Caps : uint
     ShortMotion = 1u << 11,
     /// <summary>It understands the real posture of the bodies, and the short numbers of the players.</summary>
     Posture = 1u << 12,
+    /// <summary>It understands how far a voice goes, and that one came by a call.</summary>
+    VoiceManners = 1u << 13,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | ShortMotion | Posture,
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | ShortMotion | Posture | VoiceManners,
 }
 
 public enum Snet2Tag : byte

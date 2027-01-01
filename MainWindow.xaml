@@ -418,6 +418,10 @@
                         <Button x:Name="BtnQuickExportLogs" Content="{DynamicResource str.srv.export_logs_zip}" Style="{StaticResource BtnSm}" Margin="0,0,6,6" Click="OnExportServerLogsZip"/>
                         <Button Content="{DynamicResource str.srv.open_folder}" Style="{StaticResource BtnSm}" Margin="0,0,0,6" Click="OnOpenConfigFolder"/>
                       </WrapPanel>
+                      <StackPanel x:Name="PortsVerdict" Visibility="Collapsed" Margin="0,0,0,10">
+                        <TextBlock x:Name="TxtPortsTitle" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TxtPortsAdvice" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                      </StackPanel>
                       <TextBlock Text="{DynamicResource str.srv.dash_hint}" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Border>

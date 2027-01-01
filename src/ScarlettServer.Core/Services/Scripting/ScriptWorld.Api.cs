@@ -202,6 +202,7 @@ public sealed partial class ScriptWorld
             else _s.Log("WARN", "scripts", $"{name}: '{value}' is not on, opt-in, teams or off");
         }
         if (name.Equals(LoadScreenSetting, StringComparison.OrdinalIgnoreCase)) ChooseLoadScreen();
+        if (name.Equals(RadioSetting, StringComparison.OrdinalIgnoreCase)) ChooseRadio();
         if (replicated) Broadcast(ConvarMessage(name, value));
         foreach (uint instance in _convarWatchers.ToArray())
             if (Find(instance) is { } r) Whisper(r, "#convar", new MpWriter().Array(1).Text(name));

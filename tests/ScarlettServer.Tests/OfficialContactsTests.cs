@@ -235,4 +235,58 @@ public sealed class OfficialContactsTests
         await c.Until(() => s.Log.Any(l => l.Contains("text\tfalse")), "a number of nobody");
         Assert.Empty(s.Complaints);
     }
+
+    /// <summary>One calls, the other answers, and only then they are in the same call. Who hangs up ends it for the two.</summary>
+    [Fact]
+    public async Task ACall_JoinsTheTwo_UntilOneHangsUp()
+    {
+        await using OfficialScript s = Open("rings = 30", "rings = 1");
+        (ScriptClient a, ScriptClient b, string ana, string bea) = await Two(s);
+        int Call(string id) => s.Server.Relay.CallOf(id);
+        string? Said(ScriptClient c) => Events(c, "call").LastOrDefault();
+        await s.State(b, "look");
+        Assert.Contains("talking:false", await s.State(a, "call", Of(bea)));
+        await b.Until(() => Said(b)?.StartsWith("asks|" + ana, StringComparison.Ordinal) == true, $"it rings: {Said(b)}");
+        Assert.StartsWith("rings|" + bea, Said(a), StringComparison.Ordinal);
+        Assert.Equal((0, 0), (Call("a"), Call("b")));
+        await s.State(a, "answer");  // who calls cannot answer for the other one
+        Assert.Equal((0, 0), (Call("a"), Call("b")));
+
+        Assert.Contains("talking:true", await s.State(b, "answer"));
+        await a.Until(() => Said(a)?.StartsWith("talks|", StringComparison.Ordinal) == true, "they answered");
+        Assert.True(Call("a") > 0 && Call("a") == Call("b"));
+        await s.State(a, "call", Of(bea), wait: Pause);
+        await s.Hear(a, "calling");
+        await Task.Delay(1100);
+        Assert.True(Call("a") > 0, "the time of the ringing does not cut who is talking");
+        b.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "hang"));
+        await b.Pump();
+        await a.Until(() => Said(a)?.StartsWith("ends|", StringComparison.Ordinal) == true, "they hung up");
+        Assert.Equal((0, 0), (Call("a"), Call("b")));
+        Assert.DoesNotContain("missed", await s.State(b, "look", Chat(ana)));
+
+        // Nobody answers: the one who called is told, and the other one finds it later.
+        await s.State(a, "call", Of(bea), wait: Pause);
+        await a.Until(() => Said(a)?.StartsWith("nobody|", StringComparison.Ordinal) == true, "nobody answered");
+        Assert.Contains("k:missed", await s.State(b, "look", Chat(ana)));
+
+        // Somebody who blocked them hears nothing, and who calls is not told why.
+        await s.State(b, "block", w => w.Map(2).Text("number").Text(ana).Text("on").Bool(true), wait: Pause);
+        int before = Events(b, "call").Count();
+        await s.State(a, "call", Of(bea), wait: Pause);
+        await a.Until(() => Events(a, "call").Count(e => e.StartsWith("nobody|", StringComparison.Ordinal)) == 2, "it only rings");
+        await b.Quiet();
+        Assert.Equal(before, Events(b, "call").Count());
+
+        // The one who leaves hangs up.
+        await s.State(b, "block", w => w.Map(2).Text("number").Text(ana).Text("on").Bool(false), wait: Pause);
+        await s.State(a, "call", Of(bea), wait: Pause);
+        await s.State(b, "answer");
+        Assert.True(Call("a") > 0);
+        s.Server.Host.KickPlayer("b", "bye");
+        await a.Until(() => Call("a") == 0, "the other one left");
+        await s.State(a, "call", Of(bea), wait: Pause);
+        await s.Hear(a, "not_here");
+        Assert.Empty(s.Complaints);
+    }
 }

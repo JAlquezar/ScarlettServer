@@ -15,6 +15,8 @@ Texts = {
         blocked = 'Blocked', unblocked = 'Unblocked', marked = 'It is on your map for five minutes', cleared = 'Conversation deleted',
         arrived = '{0}: {1}', bad_number = 'That number does not exist', bad_name = 'Write a name', full = 'There is no room for more contacts', yourself = 'That is your own number',
         muted = 'You are silenced: you cannot send messages', later = 'Not so fast', empty_text = 'Write something', not_ready = 'Choose your character first', no_app = 'That application is not here',
+        call = 'Call', hang = 'Hang up', answer = 'Answer', ringing = 'Calling...', calls_you = 'Calls you', not_here = 'They are not playing now', busy = 'They are talking to somebody', calling = 'You are already in a call',
+        missed = 'Missed call', you_called = 'You called, and nobody answered', call_rings = 'Calling {0}. /hang to hang up', call_asks = '{0} calls you. /answer, or open your phone', call_talks = 'You are talking to {0}. /hang to hang up', call_ends = 'The call is over', call_nobody = '{0} does not answer',
         gave_number = 'you gave your number', from_here = '{0} from here', not_in_book = 'Not in your contacts', more = 'More',
     },
     es = {
@@ -32,6 +34,8 @@ Texts = {
         blocked = 'Bloqueado', unblocked = 'Desbloqueado', marked = 'Está en tu mapa durante cinco minutos', cleared = 'Conversación borrada',
         arrived = '{0}: {1}', bad_number = 'Ese número no existe', bad_name = 'Escribe un nombre', full = 'No caben más contactos', yourself = 'Ese es tu propio número',
         muted = 'Estás silenciado: no puedes enviar mensajes', later = 'Más despacio', empty_text = 'Escribe algo', not_ready = 'Elige antes tu personaje', no_app = 'Esa aplicación no está aquí',
+        call = 'Llamar', hang = 'Colgar', answer = 'Contestar', ringing = 'Llamando...', calls_you = 'Te llama', not_here = 'No está jugando ahora', busy = 'Está hablando con alguien', calling = 'Ya estás en una llamada',
+        missed = 'Llamada perdida', you_called = 'Llamaste y no contestó', call_rings = 'Llamando a {0}. /hang para colgar', call_asks = '{0} te llama. /answer, o abre el móvil', call_talks = 'Estás hablando con {0}. /hang para colgar', call_ends = 'La llamada ha terminado', call_nobody = '{0} no contesta',
         gave_number = 'has dado tu número', from_here = 'A {0} de aquí', not_in_book = 'No está en tus contactos', more = 'Más',
     },
 }

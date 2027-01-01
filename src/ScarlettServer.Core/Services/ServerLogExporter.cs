@@ -162,6 +162,7 @@ public static class ServerLogExporter
             src.TrafficLimit,
             src.KeepCarsMinutes,
             src.CarTheft,
+            src.AllowOldLaunchers,
             src.ClientScripts,
             src.Nui,
             src.Dialects,

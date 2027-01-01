@@ -15,8 +15,28 @@ RegisterNetEvent('scarlett-contacts:count', function(many) PhoneAppDot('messages
 local function pretty(number) return #number == 7 and number:sub(1, 3) .. '-' .. number:sub(4) or number end
 
 RegisterNetEvent('scarlett-contacts:arrived', function(name, number, kind, text)
-    if kind == 'place' then text = words.a_place elseif kind == 'card' then text = words.gives_number end
+    if kind == 'place' then text = words.a_place elseif kind == 'missed' then text = words.missed elseif kind == 'card' then text = words.gives_number end
     TriggerEvent('chat:addMessage', { color = { 255, 156, 122 }, args = { words.messages, ('%s: %s'):format(name or pretty(number), text) } })
+end)
+
+-- While it rings they are told again: the phone may be in the pocket.
+local ringing = 0
+RegisterNetEvent('scarlett-contacts:call', function(what, number, name)
+    ringing = ringing + 1
+    local mine, text = ringing, words['call_' .. what]
+    local who = (name or pretty(number)):gsub('%%', '%%%%')
+    text = text:gsub('{0}', who)
+    local function say()
+        if GetResourceState('scarlett') == 'started' then exports.scarlett:notify(text, what == 'asks' and 'good' or nil)
+        else TriggerEvent('chat:addMessage', { color = { 255, 156, 122 }, args = { words.contacts, text } }) end
+    end
+    say()
+    if what ~= 'asks' then return end
+    for _ = 1, 5 do
+        Wait(6000)
+        if ringing ~= mine then return end
+        say()
+    end
 end)
 
 local function unmark() if mark then RemoveBlip(mark) mark = nil end end

@@ -77,6 +77,8 @@ public sealed partial class ScarlettUdpRelay : IDisposable
 
     public bool IsRunning => _udp is not null && _cts is { IsCancellationRequested: false };
     public int Port { get; private set; }
+    /// <summary>Somebody is already in the world, and not only in the loading screen.</summary>
+    public bool SomebodyPlays => _peers.Values.Any(p => p.HasPos);
     public int ActivePeers
     {
         get

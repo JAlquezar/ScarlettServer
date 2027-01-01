@@ -105,7 +105,7 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Falta playerId." });
                 return;
             }
-            KickPlayer(req.PlayerId, req.Reason ?? "Expulsado remotamente.", "RemoteAPI");
+            KickPlayer(req.PlayerId, req.Reason, "RemoteAPI");
             await WriteJsonAsync(ctx.Response, 200, new { ok = true });
             return;
         }

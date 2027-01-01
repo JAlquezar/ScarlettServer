@@ -4,6 +4,7 @@
 const same = (a, b) => a.number === b.number;
 const nameOf = one => one.name ?? phone(one.number);
 const inBook = (s, number) => s.contacts.find(c => c.number === number);
+const CALL = 'M6 3.5h3.2l1.6 4.4-2.1 1.6a12 12 0 0 0 5.8 5.8l1.6-2.1 4.4 1.6V18a2.5 2.5 0 0 1-2.7 2.5A16 16 0 0 1 3.5 6.2 2.5 2.5 0 0 1 6 3.5z';
 const isBlocked = (s, number) => s.blocked.includes(number);
 
 // ---- contacts ----
@@ -35,6 +36,7 @@ views.contact = (s, about) => {
       make('div', 'card', face(nameOf(who), there), make('p', 'name', nameOf(who)), who.name && note(phone(about.number)), (blocked || there) && make('p', blocked ? 'state no' : 'state', say(blocked ? 'is_blocked' : 'here_now'))),
       make('div', 'does',
         s.messages && here().view !== 'about' && press(say('write'), () => go('chat', about), { key: 'write', icon: 'chat' }),
+        s.calls && there && !s.call && press(say('call'), () => order('call', { number: about.number }), { key: 'call', icon: CALL }),
         s.bank && press(say('pay'), () => leave('bank', { to: about.number, name: nameOf(who) }), { key: 'pay', icon: 'cash' }),
       ),
       row({ title: say(saved ? 'edit' : 'add_them'), icon: saved ? 'pencil' : 'plus', press: () => { forget('name', 'number'); go('edit', { number: about.number, name: who.name ?? '' }); }, key: 'edit' }),
@@ -55,7 +57,7 @@ views.edit = (s, about) => {
 };
 
 // ---- messages ----
-const summary = c => { const text = c.kind === 'place' ? say('a_place') : c.kind === 'card' ? say(c.mine ? 'gave_number' : 'gives_number') : c.text; return c.mine ? say('you', text) : text; };
+const summary = c => { if (c.kind === 'missed') return say(c.mine ? 'you_called' : 'missed'); const text = c.kind === 'place' ? say('a_place') : c.kind === 'card' ? say(c.mine ? 'gave_number' : 'gives_number') : c.text; return c.mine ? say('you', text) : text; };
 
 views.chats = s => {
   // Whom to write to with one key: who is in the book, playing, and has no conversation yet that is seen at once.
@@ -105,6 +107,7 @@ function bubble(s, m, before, after, left) {
   const said = m.k === 'place' ? make('div', `said ${side} gives place`, streets(), make('p', '', make('strong', '', say('a_place')), typeof m.d === 'number' && make('small', '', say('from_here', far(m.d)))), !m.mine && press(say('on_map'), () => quietly('mark', { number, i: m.i }), { key: 'map ' + m.i, icon: 'pin' }))
     : m.k === 'card' ? make('div', `said ${side} gives`, make('div', 'names', face(m.name ?? ''), make('p', '', make('strong', '', m.name ?? ''), make('small', '', phone(m.mine ? s.number : number)))),
       !m.mine && (inBook(s, number) ? make('small', 'in-book', glyph('check'), say('in_contacts')) : press(say('add_them'), () => order('keep', { number, name: m.name ?? phone(number) }), { key: 'add ' + m.i, icon: 'plus' })))
+    : m.k === 'missed' ? make('p', `said ${side} missed`, glyph(CALL), make('span', '', say(m.mine ? 'you_called' : 'missed')))
     : make('p', `said ${side}`, m.x);
   said.style.setProperty('--sun', `${Math.min(100, left * 14)}%`);
   return [pause && make('p', 'pause', newDay ? `${dayOf(m.t)}, ${hourOf(m.t)}` : hourOf(m.t)), said];
@@ -130,6 +133,21 @@ views.about = (s, about) => {
   const v = views.contact(s, about);
   v.body.push(row({ title: say('clear'), icon: 'erase', press: () => order('clear', { number: about.number }), sure: say('clear_sure'), key: 'clear', bad: true }));
   return v;
+};
+
+// ---- a call is under whatever is open ----
+let since = 0, clock = 0;
+const lasts = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+function callBar(call) {
+  const time = make('small', '', call.talking ? '' : say(call.mine ? 'ringing' : 'calls_you')), tick = () => { time.textContent = `${lasts(Math.max(0, Math.round((performance.now() - since) / 1000)))}`; };
+  clearInterval(clock);
+  if (call.talking) { since = performance.now() - call.seconds * 1000; tick(); clock = setInterval(() => time.isConnected ? tick() : clearInterval(clock), 1000); }
+  return make('div', `call ${call.talking ? 'talks' : call.mine ? 'rings' : 'asks'}`, face(nameOf(call), true), make('p', '', make('strong', '', nameOf(call)), time),
+    !call.talking && !call.mine && press(say('answer'), () => quietly('answer'), { key: 'answer', icon: CALL, main: true }), press(say('hang'), () => quietly('hang'), { key: 'hang', icon: 'cross' }));
+}
+for (const [name, view] of Object.entries(views)) views[name] = (s, about) => {
+  const v = view(s, about);
+  return s.call ? { ...v, foot: [callBar(s.call), ...(v.foot ?? [])] } : v;
 };
 
 // ---- what the server has to know: which conversation is on the screen, that is read while it is ----

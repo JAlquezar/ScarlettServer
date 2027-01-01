@@ -43,25 +43,50 @@ public sealed record SignedHeartbeatEnvelope(
     string WebsiteUrl,
     string PublicKeyHex,
     long HeartbeatTimestampUtc,
-    string HeartbeatSignatureHex);
+    string HeartbeatSignatureHex,
+    string UdpProbeKeyHex = "",
+    string ServerVersion = "",
+    int ProtocolVersion = 0,
+    string GameKeyHex = "");
 
 /// <summary>
-/// Manages server Ed25519 identity for signed Hub heartbeats, opt-in Global Banlist caching, and Hub attestation verification.
+/// Manages the Ed25519 key of the server, for signed Hub heartbeats, opt-in Global Banlist caching, and Hub attestation verification.
 /// </summary>
 public sealed class HubIntegrationService
 {
     private readonly object _banGate = new();
-    private readonly byte[] _serverSeed32;
+    private readonly string _keyPath;
+    private byte[] _serverSeed32 = [];
     private List<GlobalBanCacheEntry> _globalBans = new();
 
-    public byte[] ServerPublicKey32 { get; }
-    public string ServerPublicKeyHex { get; }
+    public byte[] ServerPublicKey32 { get; private set; } = [];
+    public string ServerPublicKeyHex { get; private set; } = "";
     public DateTimeOffset? LastBanlistSyncUtc { get; private set; }
 
     public HubIntegrationService(string dataDir)
     {
         Directory.CreateDirectory(dataDir);
-        (_serverSeed32, ServerPublicKey32) = Snet2Ed25519.LoadOrCreateIdentity(Path.Combine(dataDir, "server_identity.json"));
+        _keyPath = Path.Combine(dataDir, KeyFile);
+        LoadKey();
+    }
+
+    /// <summary>The one key of the server: the game of each player, the launcher and the hub know it by this one.</summary>
+    public const string KeyFile = "server_identity.key";
+
+    /// <summary>
+    /// The panel kept one key for all the profiles, beside the program. A profile that was already in use goes on with it, because the
+    /// games of its players know the server by that key. A new one has its own.
+    /// </summary>
+    public static void BringKey(string programDir, string dataDir)
+    {
+        string own = Path.Combine(dataDir, KeyFile), shared = Path.Combine(programDir, "data", KeyFile);
+        if (!File.Exists(own) && File.Exists(shared) && File.Exists(Path.Combine(dataDir, "server_identity.json"))) File.Copy(shared, own);
+    }
+
+    /// <summary>Each time that the server starts, as the relay does: a restored copy may have brought another.</summary>
+    public void LoadKey()
+    {
+        (_serverSeed32, ServerPublicKey32) = Snet2Ed25519.LoadOrCreateIdentity(_keyPath);
         ServerPublicKeyHex = Convert.ToHexString(ServerPublicKey32).ToLowerInvariant();
     }
 
@@ -74,7 +99,7 @@ public sealed class HubIntegrationService
         long timestampUtc) =>
         Encoding.UTF8.GetBytes($"hb-v1|{id}|{name}|{host}|{infoPort}|{relayPort}|{timestampUtc}");
 
-    public SignedHeartbeatEnvelope BuildSignedHeartbeatPayload(ServerInfoPayload info, long? timestampOverride = null)
+    public SignedHeartbeatEnvelope BuildSignedHeartbeatPayload(ServerInfoPayload info, long? timestampOverride = null, string udpProbeKeyHex = "")
     {
         long ts = timestampOverride ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         byte[] msg = BuildHeartbeatSigningMessage(info.Id, info.Name, info.Host, info.InfoPort, info.RelayPort, ts);
@@ -109,7 +134,19 @@ public sealed class HubIntegrationService
             info.WebsiteUrl,
             ServerPublicKeyHex,
             ts,
-            sigHex);
+            sigHex,
+            udpProbeKeyHex,
+            info.ServerVersion,
+            info.ProtocolVersion,
+            ServerPublicKeyHex);
+    }
+
+    public PortCheckAsk BuildPortCheck(ServerConfig config, string udpProbeKeyHex, long? timestampOverride = null)
+    {
+        string host = config.PublicHost.Trim();
+        long ts = timestampOverride ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        byte[] msg = Encoding.UTF8.GetBytes($"ports-v1|{config.ServerId}|{host}|{config.InfoPort}|{config.RelayPort}|{udpProbeKeyHex}|{ts}");
+        return new(host, config.InfoPort, config.RelayPort, config.ServerId, udpProbeKeyHex, ServerPublicKeyHex, ts, Convert.ToHexString(Snet2Ed25519.Sign(_serverSeed32, msg)).ToLowerInvariant());
     }
 
     public async Task<bool> RefreshGlobalBanlistAsync(string hubBaseUrl, HttpClient http, CancellationToken ct)

@@ -16,12 +16,13 @@ internal static class JoinHelper
     public static byte[] SessionSeedOf(string playerId) => SHA256.HashData(Encoding.UTF8.GetBytes("session:" + playerId));
     public static string Hex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
 
-    public static async Task<JsonObject> SignAsync(HttpClient http, object body, byte[]? identitySeed = null, byte[]? sessionSeed = null)
+    public static async Task<JsonObject> SignAsync(HttpClient http, object body, byte[]? identitySeed = null, byte[]? sessionSeed = null, bool namesServer = true)
     {
         JsonObject json = JsonSerializer.SerializeToNode(body)!.AsObject();
         string playerId = json["playerId"]!.GetValue<string>();
         using JsonDocument ch = JsonDocument.Parse(await http.GetStringAsync("/api/join/challenge"));
         string challenge = ch.RootElement.GetProperty("challenge").GetString()!;
+        string? server = namesServer ? ch.RootElement.GetProperty("serverKeyHex").GetString() : null;
         identitySeed ??= IdentitySeedOf(playerId);
         string identityPub = Hex(Snet2Ed25519.GetPublicKey(identitySeed));
         string sessionPub = Hex(Snet2Ed25519.GetPublicKey(sessionSeed ?? SessionSeedOf(playerId)));
@@ -29,7 +30,8 @@ internal static class JoinHelper
         json["sessionPublicKeyHex"] = sessionPub;
         json["joinChallenge"] = challenge;
         json["identitySignatureHex"] = Hex(Snet2Ed25519.Sign(
-            identitySeed, JoinProofService.BuildMessage(playerId, identityPub, sessionPub, challenge)));
+            identitySeed, JoinProofService.BuildMessage(playerId, identityPub, sessionPub, challenge, server)));
+        if (server is not null) json["serverKeyHex"] = server;
         return json;
     }
 

@@ -69,7 +69,8 @@ internal sealed record JoinRequestPayload(
     string? SessionPublicKeyHex = null,
     string? JoinChallenge = null,
     string? IdentitySignatureHex = null,
-    bool CanWait = false);
+    bool CanWait = false,
+    string? ServerKeyHex = null);
 
 internal sealed record SyncStatsPayload(string? SessionToken, PlayerStats? Stats);
 
@@ -93,10 +94,10 @@ public sealed partial class ServerApiHost : IDisposable
         PropertyNameCaseInsensitive = true,
     };
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private static readonly HttpClient Http = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(12) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, (string Reason, DateTimeOffset At)> _kickedTokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, SessionEnd> _kickedTokens = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DirectoryEntry> _directory = new(StringComparer.OrdinalIgnoreCase);
 
     private string _modsDir;
@@ -167,6 +168,7 @@ public sealed partial class ServerApiHost : IDisposable
         if (IsRunning)
             return;
 
+        HubIntegration.LoadKey();
         UpdateConfig(config);
         if (ServerDefaults.TakeNotice(ConfigFilePath) is { } turnedOn)
             EmitLog("WARN", "host", $"This version starts with everything on. Turned on in your settings, this one time: {turnedOn}. The same commands with 'off' turn them off, and they stay off.");
@@ -213,11 +215,13 @@ public sealed partial class ServerApiHost : IDisposable
         _ = Task.Run(() => ParkedCarsLoopAsync(ct));
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
+        StartPorts();
         StateChanged?.Invoke();
     }
 
     public void Stop()
     {
+        _ = Ports.StopAsync();
         Bot.Stop(this);
         bool wasRunning = IsRunning;
         if (wasRunning) TendParkedCars();

@@ -54,7 +54,7 @@ public sealed partial class ServerApiHost
             }
             if (method == "GET" && path == "/api/join/challenge")
             {
-                await WriteJsonAsync(ctx.Response, 200, new { ok = true, challenge = _joinProofs.IssueChallenge(DateTimeOffset.UtcNow), protocolVersion = CurrentProtocolVersion });
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, challenge = _joinProofs.IssueChallenge(DateTimeOffset.UtcNow), protocolVersion = CurrentProtocolVersion, serverKeyHex = HubIntegration.ServerPublicKeyHex });
                 return;
             }
             if (method == "POST" && path == "/api/join")
@@ -145,13 +145,13 @@ public sealed partial class ServerApiHost
         string? token = ctx.Request.QueryString["token"];
         if (!string.IsNullOrWhiteSpace(token) && _kickedTokens.TryGetValue(token, out var kickInfo))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = true, reason = kickInfo.Reason });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = kickInfo.IsKick, code = kickInfo.Code, reason = kickInfo.Reason, said = kickInfo.Said });
             return;
         }
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = false, message = "Sesión expirada." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = false, code = SessionEnd.Unknown, message = "Sesión expirada." });
             return;
         }
 
@@ -170,13 +170,7 @@ public sealed partial class ServerApiHost
             return;
         }
 
-        ctx.Response.StatusCode = 200;
-        ctx.Response.ContentType = "application/octet-stream";
-        ctx.Response.AddHeader("Content-Disposition", $"attachment; filename=\"{Path.GetFileName(safePath)}\"");
-        await using FileStream fs = File.OpenRead(safePath);
-        ctx.Response.ContentLength64 = fs.Length;
-        await fs.CopyToAsync(ctx.Response.OutputStream);
-        ctx.Response.Close();
+        await SendFileAsync(ctx, safePath, fileName: Path.GetFileName(safePath));
     }
 
     private async Task HandleHeartbeatAsync(HttpListenerContext ctx)

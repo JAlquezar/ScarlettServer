@@ -30,7 +30,7 @@ public sealed partial class ScarlettUdpRelay
 
     private void InitSnet2(string baseDir)
     {
-        string keyPath = Path.Combine(baseDir, "data", "server_identity.key");
+        string keyPath = Path.Combine(baseDir, "data", HubIntegrationService.KeyFile);
         _snet2 = new Snet2ServerTransport(keyPath) { Authority = _authority, InitialBucket = BaseBucketOf, EntityTraffic = _entities.Mode != EntityAuthorityMode.Off, PreferredCipher = _cipher };
     }
 

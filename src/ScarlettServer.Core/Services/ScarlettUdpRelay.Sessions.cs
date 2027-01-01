@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Ports;
 using ScarlettServer.Services.Security;
 
 namespace ScarlettServer.Services;
@@ -116,6 +117,11 @@ public sealed partial class ScarlettUdpRelay
             : data.AsSpan().StartsWith("HELLO:"u8);
         if (!_guard.TryAccept(remote.Address, data.Length, handshake, Environment.TickCount64))
             return;
+        if (UdpProbe.IsProbe(data))
+        {
+            await AnswerProbeAsync(udp, remote, data, ct);
+            return;
+        }
 
         if (snet2)
         {

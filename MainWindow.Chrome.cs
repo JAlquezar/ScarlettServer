@@ -98,6 +98,7 @@ public partial class MainWindow
         }
 
         if (BtnRestartServer is not null) BtnRestartServer.IsEnabled = apiUp;
+        ShowPorts(apiUp);
         if (TxtHeroServerName is not null) TxtHeroServerName.Text = _config.ServerName;
         if (TxtHeroMetaBadge is not null) TxtHeroMetaBadge.Text = $"{VisibilityName} · {_config.Region.ToUpperInvariant()}";
         if (TxtHeroMasterBadge is not null && BorderHeroMasterBadge is not null)
@@ -302,28 +303,6 @@ public partial class MainWindow
         if (TxtMasterServerUrl is not null)
             TxtMasterServerUrl.Text = "http://127.0.0.1:27050";
         ShowToast("http://127.0.0.1:27050");
-    }
-
-    private async void OnCheckPortsViaBackend(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            string backend = await MasterBackendClient.ResolveEffectiveBackendUrlAsync(_config.MasterServerUrl, cts.Token);
-            if (string.IsNullOrWhiteSpace(backend))
-            {
-                ShowToast(I18n.T("str.srv.master_none_err"), isError: true);
-                return;
-            }
-            BackendPortProbeResult res = await MasterBackendClient.CheckPortsViaBackendAsync(
-                backend, _config.PublicHost, _config.InfoPort, _config.RelayPort, cts.Token);
-            AppendLog($"[ports-check] {res.TestedHost}:{res.InfoPort} -> {res.Message}");
-            ShowToast(res.Message, isError: !res.Ok);
-        }
-        catch (Exception ex)
-        {
-            ShowToast(ex.Message, isError: true);
-        }
     }
 
     private static void UpdateRailBadge(Border? wrap, TextBlock? text, int count)

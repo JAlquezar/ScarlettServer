@@ -47,6 +47,8 @@ public sealed partial class ScarlettUdpRelay
             _scriptGeneration++;
             _scriptPeers.Clear();
             _voiceRoutes.Clear();
+            _radios.Clear();
+            _calls.Clear();
             foreach (PeerEntry peer in _peers.Values) if (peer.IsSnet2) OfferScripts(peer, alsoOff: true);
         }
     }

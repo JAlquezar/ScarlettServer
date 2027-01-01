@@ -18,13 +18,14 @@ Config = {
 
     -- open: anybody may take it with /job. The others are hired by a boss, or by the owner with /setjob.
     -- does: what they do to the people near. police, doctor and mechanic. bills: they may ask for money.
+    -- radio: the channel that they have while they work. From 900 on, nobody gets in by writing /radio.
     -- The ranks go from the lowest to the highest. A boss hires, promotes, fires, and takes money from the fund.
     jobs = {
-        police = { label = { en = 'Police', es = 'Policía' }, does = 'police', fund = 5000, ranks = {
+        police = { label = { en = 'Police', es = 'Policía' }, does = 'police', radio = 911, fund = 5000, ranks = {
             { label = { en = 'Cadet', es = 'Cadete' }, pay = 150 }, { label = { en = 'Officer', es = 'Agente' }, pay = 220 }, { label = { en = 'Sergeant', es = 'Sargento' }, pay = 300 },
             { label = { en = 'Chief', es = 'Jefe' }, pay = 400, boss = true },
         } },
-        ambulance = { label = { en = 'Ambulance', es = 'Ambulancia' }, does = 'doctor', bills = true, fund = 5000, ranks = {
+        ambulance = { label = { en = 'Ambulance', es = 'Ambulancia' }, does = 'doctor', radio = 912, bills = true, fund = 5000, ranks = {
             { label = { en = 'Trainee', es = 'En prácticas' }, pay = 150 }, { label = { en = 'Paramedic', es = 'Paramédico' }, pay = 230 }, { label = { en = 'Doctor', es = 'Médico' }, pay = 310 },
             { label = { en = 'Director', es = 'Director' }, pay = 400, boss = true },
         } },

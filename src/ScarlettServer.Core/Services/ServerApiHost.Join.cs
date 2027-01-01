@@ -43,7 +43,7 @@ public sealed partial class ServerApiHost
         if (_config.HasPassword && !PasswordHasher.Verify(_config.PasswordSalt, _config.PasswordHash, req?.Password ?? ""))
         {
             EmitLog("WARN", "auth", $"Contraseña incorrecta para '{player}' ({clientIp})");
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Contraseña incorrecta." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "wrong_password", message = "Contraseña incorrecta." });
             return;
         }
 
@@ -51,7 +51,7 @@ public sealed partial class ServerApiHost
         if (ban is not null)
         {
             EmitLog("WARN", "auth", $"Acceso denegado a '{player}' por ban {ban.Id}");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = ban.ForThePlayer() });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = SessionEnd.Banned, message = ban.ForThePlayer() });
             return;
         }
 
@@ -83,7 +83,7 @@ public sealed partial class ServerApiHost
         if (_config.EnableWhitelist && !Access.IsWhitelisted(playerId))
         {
             EmitLog("WARN", "whitelist", $"Bloqueado '{player}' ({playerId}) por no estar en whitelist.");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "not_whitelisted", message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
             return;
         }
 
@@ -146,7 +146,7 @@ public sealed partial class ServerApiHost
                 return;
             }
 
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "server_full", message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
             return;
         }
 
@@ -205,8 +205,24 @@ public sealed partial class ServerApiHost
     private async Task<(bool Proven, bool Admitted)> CheckJoinProofAsync(
         HttpListenerContext ctx, JoinRequestPayload? req, string playerId, string player)
     {
+        string named = req?.ServerKeyHex?.Trim().ToLowerInvariant() ?? "";
+        if (named.Length > 0 && named != HubIntegration.ServerPublicKeyHex)
+        {
+            EmitLog("WARN", "auth", $"'{player}' ({playerId}) pedía entrar en otro servidor.");
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "other_server", message = "Esta petición de entrada es para otro servidor." });
+            return (false, false);
+        }
         JoinProofResult proof = _joinProofs.Verify(
-            playerId, req?.PublicKeyHex, req?.SessionPublicKeyHex, req?.JoinChallenge, req?.IdentitySignatureHex, DateTimeOffset.UtcNow);
+            playerId, req?.PublicKeyHex, req?.SessionPublicKeyHex, req?.JoinChallenge, req?.IdentitySignatureHex, DateTimeOffset.UtcNow, named);
+        if (proof == JoinProofResult.Valid && named.Length == 0)
+        {
+            if (!_config.AllowOldLaunchers)
+            {
+                await WriteLauncherTooOldAsync(ctx, player, playerId);
+                return (false, false);
+            }
+            EmitLog("INFO", "auth", $"'{player}' ({playerId}) entra con un launcher anterior, que no dice a qué servidor. Ver /oldlaunchers.");
+        }
         switch (proof)
         {
             case JoinProofResult.Valid when Players.IsIdentityAllowed(playerId, req!.PublicKeyHex):
@@ -226,13 +242,7 @@ public sealed partial class ServerApiHost
         bool nativeUdp = string.IsNullOrWhiteSpace(_config.TransportMode) || _config.TransportMode == "native-udp";
         if (nativeUdp && !_config.AllowLegacyTextProtocol)
         {
-            EmitLog("WARN", "auth", $"'{player}' ({playerId}) usa un launcher sin sesión segura.");
-            await WriteJsonAsync(ctx.Response, 426, new
-            {
-                ok = false,
-                code = "launcher_update_required",
-                message = "Este servidor necesita una versión más reciente de Scarlett Launcher. Actualízalo y vuelve a entrar. / This server needs a newer Scarlett Launcher. Update it and join again.",
-            });
+            await WriteLauncherTooOldAsync(ctx, player, playerId);
             return (false, false);
         }
         if (!Players.IsIdentityAllowed(playerId, null) || IsPlayerOnline(playerId))
@@ -241,6 +251,17 @@ public sealed partial class ServerApiHost
             return (false, false);
         }
         return (false, true);
+    }
+
+    private async Task WriteLauncherTooOldAsync(HttpListenerContext ctx, string player, string playerId)
+    {
+        EmitLog("WARN", "auth", $"'{player}' ({playerId}) no entra: su launcher es anterior a lo que pide este servidor.");
+        await WriteJsonAsync(ctx.Response, 426, new
+        {
+            ok = false,
+            code = "launcher_update_required",
+            message = "Este servidor necesita una versión más reciente de Scarlett Launcher. Actualízalo y vuelve a entrar. / This server needs a newer Scarlett Launcher. Update it and join again.",
+        });
     }
 
     private async Task WriteIdentityMismatchAsync(HttpListenerContext ctx, string player, string playerId)

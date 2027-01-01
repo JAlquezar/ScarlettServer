@@ -723,7 +723,7 @@ public sealed class ServerCoreTests
         try
         {
             string url = $"http://127.0.0.1:{port}";
-            BackendPortProbeResult probe = await MasterBackendClient.CheckPortsViaBackendAsync(url, "203.0.113.5", 27020, 27019, CancellationToken.None);
+            BackendPortProbeResult probe = await MasterBackendClient.CheckPortsViaBackendAsync(url, new PortCheckAsk("203.0.113.5", 27020, 27019), CancellationToken.None);
             Assert.True(probe.Ok);
             Assert.True(probe.HttpReachable);
             Assert.Equal("203.0.113.5", probe.TestedHost);

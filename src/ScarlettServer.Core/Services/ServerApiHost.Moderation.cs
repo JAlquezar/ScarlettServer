@@ -5,6 +5,13 @@ namespace ScarlettServer.Services;
 
 internal sealed record AdminUnbanRequest(string? BanId, string? PlayerId, string? Ip);
 
+/// <summary>Why a session is over. The launcher says the code in the language of the player, and then what somebody wrote, if anybody did.</summary>
+internal sealed record SessionEnd(string Code, string Reason, string Said, DateTimeOffset At)
+{
+    public const string Kicked = "kicked", Banned = "banned", IdentityReset = "identity_reset", Elsewhere = "elsewhere", Unknown = "unknown";
+    public bool IsKick => Code != Elsewhere;
+}
+
 /// <summary>Kicks and bans. Both end the HTTP session and the UDP one.</summary>
 public sealed partial class ServerApiHost
 {
@@ -14,12 +21,15 @@ public sealed partial class ServerApiHost
         foreach (string notice in DataFile.TakeNotices(BaseDirectory)) EmitLog("ERROR", "data", notice);
     }
 
-    public void KickPlayer(string playerId, string reason = "Expulsado por administración.", string actor = "HostUI")
+    public void KickPlayer(string playerId, string? said = null, string actor = "HostUI") => EndSessions(playerId, SessionEnd.Kicked, said, actor);
+
+    private void EndSessions(string playerId, string code, string? said, string actor)
     {
+        string reason = string.IsNullOrWhiteSpace(said) ? "Expulsado por administración." : said;
         foreach (var kv in _sessions)
         {
             if (kv.Value.PlayerId.Equals(playerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
-                _kickedTokens[kv.Key] = (reason, DateTimeOffset.UtcNow);
+                _kickedTokens[kv.Key] = new(code, reason, said ?? "", DateTimeOffset.UtcNow);
         }
         if (_world is not null) _whyGone[playerId] = reason;
         UdpRelay?.DisconnectPlayer(playerId, "kicked");
@@ -40,7 +50,7 @@ public sealed partial class ServerApiHost
     {
         BanRecord ban = Moderation.BanPlayer(playerId, username, ip, reason, duration, includeIp, actor);
         if (!string.IsNullOrWhiteSpace(playerId))
-            KickPlayer(playerId, ban.ForThePlayer(), actor);
+            EndSessions(playerId, SessionEnd.Banned, ban.ForThePlayer(), actor);
 
         if (includeIp && !string.IsNullOrWhiteSpace(ip))
         {
@@ -48,7 +58,7 @@ public sealed partial class ServerApiHost
             {
                 if (kv.Value.Ip.Equals(ip, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
                 {
-                    _kickedTokens[kv.Key] = ($"IP baneada: {ban.Reason}", DateTimeOffset.UtcNow);
+                    _kickedTokens[kv.Key] = new(SessionEnd.Banned, $"IP baneada: {ban.Reason}", ban.ForThePlayer(), DateTimeOffset.UtcNow);
                     UdpRelay?.DisconnectPlayer(kv.Value.PlayerId, "address banned");
                 }
             }
@@ -104,7 +114,7 @@ public sealed partial class ServerApiHost
     public bool ResetPlayerIdentity(string playerId, string actor = "HostUI")
     {
         if (!Players.ResetIdentity(playerId)) return false;
-        KickPlayer(playerId, "Identidad restablecida: vuelve a entrar desde el launcher.", actor);
+        EndSessions(playerId, SessionEnd.IdentityReset, "Identidad restablecida: vuelve a entrar desde el launcher.", actor);
         Logs.WriteAudit(actor, "reset_identity", playerId, "");
         return true;
     }

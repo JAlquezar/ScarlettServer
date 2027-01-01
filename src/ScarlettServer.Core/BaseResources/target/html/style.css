@@ -3,7 +3,7 @@
 :root { --accent: #ff86b4; --quiet: rgb(255 255 255 / .72); --dark: #20172a; --night: 20 12 28; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: 2vh/1.25 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; cursor: default; }
+body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: calc(2vh * var(--scarlett-text, 1))/1.25 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; cursor: default; }
 
 /* The point is where one looks: small and white, and pink when there is something to do. */
 #point { position: fixed; top: 50%; left: 50%; width: 1vh; height: 1vh; margin: -.5vh; border-radius: 50%; background: #fff; opacity: .8; box-shadow: 0 0 0 .2vh rgb(var(--night) / .55); transition: transform .12s, background .12s; }
@@ -14,11 +14,11 @@ body { height: 100vh; overflow: hidden; background: transparent; color: #fff; fo
 #options { list-style: none; padding: 0; background: linear-gradient(90deg, rgb(var(--night) / .9), rgb(var(--night) / .78)); border-radius: 1vh; overflow: hidden; }
 #options li { display: flex; flex-direction: column; justify-content: center; min-height: 4.4vh; padding: .6vh 1.8vh; }
 #options b { font-weight: 600; overflow-wrap: anywhere; }
-#options small { font-size: 1.65vh; color: var(--quiet); }
+#options small { font-size: calc(1.65vh * var(--scarlett-text, 1)); color: var(--quiet); }
 #options .on { background: #fff; color: var(--dark); }
 #options .on small { color: rgb(32 23 42 / .75); }
 
-#keys { display: flex; gap: 2vh; margin: 1vh 0 0 .4vh; font-size: 1.55vh; font-weight: 700; font-stretch: 80%; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 .3vh rgb(0 0 0 / .9), 0 .1vh .3vh rgb(0 0 0 / .8); }
+#keys { display: flex; gap: 2vh; margin: 1vh 0 0 .4vh; font-size: calc(1.55vh * var(--scarlett-text, 1)); font-weight: 700; font-stretch: 80%; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 .3vh rgb(0 0 0 / .9), 0 .1vh .3vh rgb(0 0 0 / .8); }
 #keys b { font-weight: inherit; }
 kbd { display: inline-block; margin-right: .7vh; padding: 0 .7vh; border-radius: .5vh; background: #fff; color: var(--dark); font: inherit; line-height: 2.2vh; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

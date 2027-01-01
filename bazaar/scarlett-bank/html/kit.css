@@ -11,7 +11,7 @@
   --accent: #ff86b4; --on-accent: #2c1022; --alert: #e0394e; --good: #6fe0a0; --bad: #ff8f98; --chosen: #fff; --on-chosen: #20172a; --quiet-chosen: rgb(32 23 42 / .68); --corner: 1.3vh;
 }
 * { box-sizing: border-box; margin: 0; }
-body { height: 100vh; overflow: hidden; background: transparent; color: var(--ink); font: 2vh/1.3 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; }
+body { height: 100vh; overflow: hidden; background: transparent; color: var(--ink); font: calc(2vh * min(var(--scarlett-text, 1), 1.15))/1.3 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; }
 [hidden] { display: none !important; }
 button, input, textarea { font: inherit; color: inherit; border: 0; background: none; }
 button { cursor: pointer; text-align: left; padding: 0; }
@@ -29,11 +29,11 @@ i { font-style: normal; }
 #app.alone { right: auto; bottom: auto; left: 50%; top: 50%; translate: -50% -50%; border-radius: 2vh; box-shadow: 0 0 0 1.2vh #15191b, 0 0 0 1.35vh rgb(255 255 255 / .14), 0 3vh 8vh rgb(0 0 0 / .6); }
 .alone #home { display: none; }
 #head { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 1.1vh; min-height: 6.2vh; padding: 0 1.8vh; }
-#head h1 { flex: 1; min-width: 0; font-size: 3vh; line-height: 1.15; font-weight: 700; font-stretch: 88%; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#head h1 { flex: 1; min-width: 0; font-size: calc(3vh * min(var(--scarlett-text, 1), 1.15)); line-height: 1.15; font-weight: 700; font-stretch: 88%; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #head:not(:has(.press, .back, h1:not(:empty))) { min-height: 1.2vh; }
 #head h1:empty { display: none; }
 #head h1:empty + .press { margin-left: auto; }
-#head .press { flex: none; min-height: 4vh; padding: 0 1.4vh; font-size: 1.9vh; }
+#head .press { flex: none; min-height: 4vh; padding: 0 1.4vh; font-size: calc(1.9vh * min(var(--scarlett-text, 1), 1.15)); }
 #head .press.bare { width: 4.2vh; min-height: 4.2vh; padding: 0; border-radius: 50%; }
 #head .back { flex: none; width: 4.2vh; height: 4.2vh; margin-left: -1vh; border-radius: 50%; }
 #head .back::before { content: ""; display: block; width: 1.3vh; height: 1.3vh; margin: 0 auto; border: solid; border-width: 0 0 .32vh .32vh; transform: translateX(.3vh) rotate(45deg); }
@@ -53,14 +53,14 @@ i { font-style: normal; }
 @keyframes goes-in { from { transform: translateX(6vh); opacity: 0; } }
 @keyframes goes-back { from { transform: translateX(-6vh); opacity: 0; } }
 
-#notice { position: relative; z-index: 3; flex: none; margin: 0 1.2vh .6vh; padding: 1.1vh 1.4vh; display: flex; align-items: center; gap: 1.1vh; border-radius: 1.3vh; background: #17121d; color: #fff; font-size: 1.9vh; font-weight: 500; line-height: 1.25; box-shadow: 0 .6vh 1.8vh rgb(0 0 0 / .35); animation: comes .2s cubic-bezier(.2, .8, .3, 1); }
+#notice { position: relative; z-index: 3; flex: none; margin: 0 1.2vh .6vh; padding: 1.1vh 1.4vh; display: flex; align-items: center; gap: 1.1vh; border-radius: 1.3vh; background: #17121d; color: #fff; font-size: calc(1.9vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 500; line-height: 1.25; box-shadow: 0 .6vh 1.8vh rgb(0 0 0 / .35); animation: comes .2s cubic-bezier(.2, .8, .3, 1); }
 #notice .glyph { color: #6fe0a0; stroke-width: 2.6; }
 #notice.no { background: #5c1424; }
 #notice.no .glyph { color: #ffb0ac; }
 #notice:empty { display: none; }
 @keyframes comes { from { transform: translateY(1.6vh); opacity: 0; } }
 /* Which key does what, where the game writes it. */
-#keys { flex: none; height: 3.8vh; padding: 0 1.8vh; display: flex; align-items: center; justify-content: flex-end; gap: 1.8vh; font-size: 1.65vh; font-weight: 600; color: var(--quiet); }
+#keys { flex: none; height: 3.8vh; padding: 0 1.8vh; display: flex; align-items: center; justify-content: flex-end; gap: 1.8vh; font-size: calc(1.65vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 600; color: var(--quiet); }
 #keys kbd { display: inline-block; min-width: 2.3vh; margin-left: .7vh; padding: 0 .5vh; border-radius: .6vh; background: var(--ink); color: var(--ground); font: inherit; font-weight: 700; line-height: 2.3vh; text-align: center; }
 #keys:empty, .walk #home { display: none; }
 #home { flex: none; height: 3.4vh; cursor: pointer; }
@@ -70,16 +70,16 @@ i { font-style: normal; }
 /* ---- the pieces of kit.js ---- */
 .big { font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .note { color: var(--quiet); text-wrap: pretty; }
-.part { display: flex; align-items: baseline; justify-content: space-between; gap: 1vh; margin: 2vh 0 .4vh; font-size: 1.75vh; font-weight: 600; color: var(--quiet); }
+.part { display: flex; align-items: baseline; justify-content: space-between; gap: 1vh; margin: 2vh 0 .4vh; font-size: calc(1.75vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 600; color: var(--quiet); }
 .part b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.empty { margin: auto 0; padding: 2vh 1vh; font-size: 2.1vh; line-height: 1.35; text-align: center; color: var(--quiet); text-wrap: balance; }
+.empty { margin: auto 0; padding: 2vh 1vh; font-size: calc(2.1vh * min(var(--scarlett-text, 1), 1.15)); line-height: 1.35; text-align: center; color: var(--quiet); text-wrap: balance; }
 .empty .glyph { width: 8vh; height: 8vh; margin: 0 auto 1.6vh; padding: 2vh; border-radius: 50%; background: var(--raised); color: var(--accent); stroke-width: 1.6; }
 .stats { display: flex; margin: 1.2vh 0 0; }
 .stats > span { flex: 1 1 0; min-width: 0; padding: 0 1.2vh; border-left: .12vh solid var(--line); }
 .stats > span:first-child { padding-left: 0; border: 0; }
 .stats small, .stats b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stats small { font-size: 1.6vh; color: var(--quiet); }
-.stats b { font-size: 2.2vh; line-height: 1.2; font-weight: 700; font-stretch: 85%; font-variant-numeric: tabular-nums; }
+.stats small { font-size: calc(1.6vh * min(var(--scarlett-text, 1), 1.15)); color: var(--quiet); }
+.stats b { font-size: calc(2.2vh * min(var(--scarlett-text, 1), 1.15)); line-height: 1.2; font-weight: 700; font-stretch: 85%; font-variant-numeric: tabular-nums; }
 
 .row { position: relative; width: calc(100% + 2vh); min-height: 6.2vh; margin: 0 -1vh; padding: .7vh 1vh; display: flex; align-items: center; gap: 1.3vh; border-radius: var(--corner); }
 .row + .row::before { content: ""; position: absolute; left: 1vh; right: 1vh; top: 0; height: .1vh; background: var(--line); }
@@ -88,19 +88,19 @@ i { font-style: normal; }
 .row > span { flex: 1; min-width: 0; }
 .row strong, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row strong { font-weight: 600; }
-.row small { font-size: 1.7vh; color: var(--quiet); }
+.row small { font-size: calc(1.7vh * min(var(--scarlett-text, 1), 1.15)); color: var(--quiet); }
 .row > b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .row > b.good { color: var(--good); }
-.row > .dot { min-width: 2.5vh; padding: 0 .6vh; border-radius: 1.25vh; background: var(--accent); color: var(--on-accent); font-size: 1.6vh; line-height: 2.5vh; font-weight: 700; text-align: center; }
+.row > .dot { min-width: 2.5vh; padding: 0 .6vh; border-radius: 1.25vh; background: var(--accent); color: var(--on-accent); font-size: calc(1.6vh * min(var(--scarlett-text, 1), 1.15)); line-height: 2.5vh; font-weight: 700; text-align: center; }
 .row > .glyph { color: var(--quiet); width: 2vh; height: 2vh; }
 .row.bad strong { color: var(--bad); }
 .row[aria-disabled="true"] { opacity: .5; }
-.face { position: relative; flex: none; width: 4.4vh; height: 4.4vh; border-radius: 50%; background: linear-gradient(145deg, rgb(255 255 255 / .28), transparent 62%) var(--face); color: #fff; font-size: 1.8vh; font-weight: 700; font-stretch: 90%; line-height: 4.4vh; text-align: center; }
+.face { position: relative; flex: none; width: 4.4vh; height: 4.4vh; border-radius: 50%; background: linear-gradient(145deg, rgb(255 255 255 / .28), transparent 62%) var(--face); color: #fff; font-size: calc(1.8vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 700; font-stretch: 90%; line-height: 4.4vh; text-align: center; }
 .face.here::after { content: ""; position: absolute; right: 0; bottom: 0; width: 1.1vh; height: 1.1vh; border: .28vh solid var(--ground); box-sizing: content-box; border-radius: 50%; background: #35c97b; margin: -.2vh; }
 .strip { display: flex; gap: .4vh; margin: 0 -1.8vh; padding: 0 1vh; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 1vh; }
 .who { flex: none; width: 7.9vh; padding: 1vh .4vh .8vh; border-radius: var(--corner); text-align: center; }
-.who .face { display: block; width: 5.4vh; height: 5.4vh; margin: 0 auto .6vh; line-height: 5.4vh; font-size: 2.1vh; }
-.who span { display: block; font-size: 1.7vh; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who .face { display: block; width: 5.4vh; height: 5.4vh; margin: 0 auto .6vh; line-height: 5.4vh; font-size: calc(2.1vh * min(var(--scarlett-text, 1), 1.15)); }
+.who span { display: block; font-size: calc(1.7vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile { flex: none; display: grid; place-items: center; width: 4.4vh; height: 4.4vh; border-radius: 1.2vh; background: var(--tile, var(--raised)); color: var(--on-tile, var(--ink)); }
 .tile .glyph { width: 2.3vh; height: 2.3vh; }
 
@@ -113,7 +113,7 @@ i { font-style: normal; }
 .waiting .press.on { opacity: .6; transition: opacity .2s .15s; }
 
 .field { margin-top: 1.4vh; padding: .9vh 1.4vh; border-radius: var(--corner); background: var(--raised); cursor: text; }
-.field > span { display: block; font-size: 1.6vh; color: var(--quiet); }
+.field > span { display: block; font-size: calc(1.6vh * min(var(--scarlett-text, 1), 1.15)); color: var(--quiet); }
 .field input { display: block; width: 100%; height: 3vh; padding: 0; font-weight: 500; user-select: text; caret-color: var(--accent); }
 .field input::placeholder { color: inherit; opacity: .55; font-weight: 400; }
 

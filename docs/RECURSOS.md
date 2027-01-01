@@ -485,6 +485,7 @@ Cuando alguien entra, una cámara baja del cielo hasta él mientras se va la pan
 
 - El fondo es transparente: lo que no pintes es el juego. No pongas `color-scheme` en `html`; si quieres controles oscuros, ponlo en `body`.
 - Mide en `vh`. La página ocupa toda la pantalla, y así se ve igual a 1080p y a 4K.
+- Hay quien pide las letras más grandes en F1. Tu página lo sabe por `--scarlett-text`, que vale entre 1 y 1.3: `font-size: calc(2vh * var(--scarlett-text, 1))`. Deja que los textos largos pasen de línea.
 - `SetNuiFocus(true, true)` da a la página el teclado y el ratón. Devuélvelos al cerrarla.
 - **Mayús+Escape** quita el control a cualquier página. Escucha `scarlett:focusTaken` y cierra la tuya.
 - Cada `RegisterNUICallback` llama a `cb`, aunque no tenga nada que decir.

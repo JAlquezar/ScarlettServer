@@ -25,7 +25,7 @@ public interface IResourceVmHost
     byte[] OnHostCall(ResourceVm vm, HostCall call, byte[] args);
 }
 
-public sealed record ResourceVmLimits(ulong MemoryBytes = 64UL << 20, uint SliceMs = 500, uint LoadMs = 5000, uint Threads = 2048);
+public sealed record ResourceVmLimits(ulong MemoryBytes = 256UL << 20, uint SliceMs = 500, uint LoadMs = 5000, uint Threads = 2048);
 
 [StructLayout(LayoutKind.Sequential)]
 public struct ResourceVmStats

@@ -9,8 +9,8 @@
 
 .payee { display: flex; align-items: center; gap: 1.3vh; min-width: 0; }
 .payee span { min-width: 0; }
-.payee small { display: block; font-size: 1.6vh; line-height: 1.2; color: var(--quiet); }
-.payee strong { display: block; font-size: 2.2vh; line-height: 1.2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.payee small { display: block; font-size: calc(1.6vh * min(var(--scarlett-text, 1), 1.15)); line-height: 1.2; color: var(--quiet); }
+.payee strong { display: block; font-size: calc(2.2vh * min(var(--scarlett-text, 1), 1.15)); line-height: 1.2; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* How much: the first thing that is seen, and the first that is written. */
 .sum.field { display: flex; align-items: center; justify-content: center; height: 11vh; margin: 1.4vh 0 0; padding: 0 1.4vh; border-radius: var(--corner) var(--corner) 0 0; font-size: var(--size); line-height: 1; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; }
@@ -21,7 +21,7 @@
 .rest.none { background: var(--alert); }
 .rest + .note { text-align: center; }
 .quick { display: flex; gap: .7vh; margin-top: 1.4vh; }
-.quick .press { flex: 1 1 0; min-width: 0; min-height: 4.4vh; padding: 0 .4vh; border-radius: 2.2vh; font-size: 1.8vh; font-stretch: 85%; white-space: nowrap; }
+.quick .press { flex: 1 1 0; min-width: 0; min-height: 4.4vh; padding: 0 .4vh; border-radius: 2.2vh; font-size: calc(1.8vh * min(var(--scarlett-text, 1), 1.15)); font-stretch: 85%; white-space: nowrap; }
 
 /* The paper, with its lower edge cut by the machine. */
 .receipt { margin: 1vh 0 auto; padding: 2.4vh 2vh 3.2vh; background: #f3faf5; color: #0c2a20; border-radius: .6vh .6vh 0 0; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 1.8vh 100% repeat-x; clip-path: inset(0 0 .25vh); }

@@ -2,7 +2,7 @@
 @font-face { font-family: "Scarlett Phone"; src: url("kit.woff2") format("woff2"); font-weight: 400 800; font-stretch: 75% 100%; font-display: block; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: 2vh/1.2 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; cursor: default; }
+body { height: 100vh; overflow: hidden; background: transparent; color: #fff; font: calc(2vh * var(--scarlett-text, 1))/1.2 "Scarlett Phone", Roboto, "Segoe UI", sans-serif; user-select: none; cursor: default; }
 
 #list { --row: min(5vh, 72vh / var(--lines)); position: fixed; top: 9vh; left: 50%; transform: translateX(-50%); width: 74vh; max-width: 94vw; padding: 2.6vh 2.6vh 2.2vh; border-radius: 1.6vh; background: linear-gradient(rgb(30 16 40 / .93), rgb(20 12 28 / .9)); box-shadow: 0 1.4vh 5vh rgb(0 0 0 / .45); animation: comes .16s ease-out; }
 #list.c2 { width: 112vh; }
@@ -11,13 +11,13 @@ body { height: 100vh; overflow: hidden; background: transparent; color: #fff; fo
 @keyframes comes { from { opacity: 0; transform: translate(-50%, -1.2vh); } }
 
 header { display: flex; align-items: baseline; gap: 3vh; margin: 0 .8vh 1.8vh; }
-h1 { flex: 1; min-width: 0; font-size: 4.2vh; line-height: 1.05; font-weight: 800; font-stretch: 75%; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-header p { font-size: 2.6vh; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .7); white-space: nowrap; }
-header b { font-size: 4.2vh; font-weight: 800; font-stretch: 80%; color: #ff86b4; }
+h1 { flex: 1; min-width: 0; font-size: calc(4.2vh * var(--scarlett-text, 1)); line-height: 1.05; font-weight: 800; font-stretch: 75%; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header p { font-size: calc(2.6vh * var(--scarlett-text, 1)); font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .7); white-space: nowrap; }
+header b { font-size: calc(4.2vh * var(--scarlett-text, 1)); font-weight: 800; font-stretch: 80%; color: #ff86b4; }
 
 #players { list-style: none; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--lines), var(--row)); grid-auto-columns: minmax(0, 1fr); column-gap: 1.4vh; }
 .c1 #players { grid-auto-flow: row; grid-template-rows: none; grid-auto-rows: var(--row); }
-li { display: flex; align-items: center; gap: 1.1vh; min-width: 0; padding: 0 .9vh; border-radius: .9vh; font-size: min(2vh, var(--row) * .5); font-variant-numeric: tabular-nums; }
+li { display: flex; align-items: center; gap: 1.1vh; min-width: 0; padding: 0 .9vh; border-radius: .9vh; font-size: min(2vh * var(--scarlett-text, 1), var(--row) * .56); font-variant-numeric: tabular-nums; }
 li.me { background: #fff; color: #20172a; }
 li b { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .id { flex: none; width: 3.2ch; text-align: right; font-size: .9em; opacity: .72; }

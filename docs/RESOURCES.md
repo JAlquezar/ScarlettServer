@@ -485,6 +485,7 @@ When somebody enters, a camera comes down from the sky to them as the loading sc
 
 - The background is transparent: what you do not paint is the game. Do not put `color-scheme` on `html`; if you want dark controls, put it on `body`.
 - Measure in `vh`. The page has the size of the screen, and so it looks the same at 1080p and at 4K.
+- Some people ask for bigger letters in F1. Your page knows it by `--scarlett-text`, from 1 to 1.3: `font-size: calc(2vh * var(--scarlett-text, 1))`. Let the long texts go to another line.
 - `SetNuiFocus(true, true)` gives the page the keyboard and the mouse. Give them back when you close it.
 - **Shift+Escape** takes the control back from any page. Listen to `scarlett:focusTaken` and close yours.
 - Every `RegisterNUICallback` calls `cb`, even with nothing to say.

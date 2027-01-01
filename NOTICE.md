@@ -268,3 +268,4 @@ Cars that stay (2027):
   resource `sounds` answers to the public names of the exports of xsound and of the events of interact-sound, so that the scripts that call them work. Only
   the names are theirs: neither their code nor their pages were read or included. The bell of `scarlett-lab` was made here, with a formula.
 - 2027-01-01: Drawings of the resources. `PictureFile.cs` reads the PNG of its public specification (W3C). The facts of the game are in the notice of ScarlettLauncher.
+- 2027-01-01: The resource `photos` answers to the public names of screenshot-basic (Cfx.re), as its README describes them. The code is ours.

@@ -855,6 +855,8 @@
     "str.srv.mod_activities_about": "Carreras y grupos de amigos.",
     "str.srv.mod_sounds": "Sonidos",
     "str.srv.mod_sounds_about": "Para los scripts que usan xsound o interact-sound: sus archivos se oyen desde su sitio.",
+    "str.srv.mod_photos": "Fotos",
+    "str.srv.mod_photos_about": "Para los scripts que piden fotos del juego a screenshot-basic.",
     "str.srv.mod_builder": "Constructor",
     "str.srv.mod_builder_about": "Cosas del juego y luces que un administrador pone en la ciudad con /build.",
     "str.srv.mod_roleplay": "Rol",

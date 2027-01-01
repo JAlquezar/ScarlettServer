@@ -672,6 +672,29 @@ SetBlipColour(stop, 5)
 - `@taxis/img/taxi.png` is the one of the resource `taxis`.
 - `setr scarlett_pictures off` in the console turns them off for everybody, also with the server on.
 
+## Photos of the game
+
+A resource can take a photo of what the player sees: for the camera of a phone, a report or an advert. Only the game is in it, never a page, the chat or anything else of the computer.
+
+```lua
+-- client.lua
+local number, why = ScarlettTakePhoto({ width = 1280, quality = 0.8 })
+if not number then return print(why) end
+local photo
+repeat Wait(0) photo = ScarlettPhoto(number, 'uri') until photo
+if photo.data then SendNUIMessage({ picture = photo.data }) else print(photo.why) end
+```
+
+| Function | What it does |
+|---|---|
+| `ScarlettTakePhoto(options)` | Asks for one. `width` goes from 64 to 1920 points and `quality` from 0.1 to 1. Returns its number, or `nil` and why |
+| `ScarlettPhoto(number, form)` | `nil` while it is not done. Then, once, its `data`, `width` and `height`, or `why` it could not be. With `'uri'`, `data` is ready for the `src` of an image in your page, and without it, it is the JPEG file |
+
+- Each resource may take one each second. Four that nobody picks up are the limit of the game, and one that is not picked up in 20 seconds is thrown away.
+- An event carries up to 60 KB, and a photo is bigger. To have one in the server, ask for it from there: `exports['screenshot-basic']:requestClientScreenshot(player, {}, function(err, data) end)`. The resource `photos`, that every server has, answers in the place of `screenshot-basic`, and brings it in pieces. It is always a JPEG, of 240 KB at most once it is in letters.
+- `requestScreenshotUpload` does nothing, because the game of a player does not send files to the internet. Ask for it from the server and send it from there.
+- The player has `/photos`, that says which resources took photos, and `/photos off`, that does not let any. `setr scarlett_photos off` in the console turns them off for the whole server, and `/base photos off` only the resource.
+
 ## Asking the web
 
 `PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` asks any site of the internet, and `SetHttpHandler` answers at `http://<server>:<port>/<your resource>/`. When something goes wrong, `status` is 0 or the error, and `problem` says what.

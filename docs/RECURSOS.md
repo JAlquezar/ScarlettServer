@@ -672,6 +672,29 @@ SetBlipColour(stop, 5)
 - `@taxis/img/taxi.png` es el del recurso `taxis`.
 - `setr scarlett_pictures off` en la consola los apaga para todos, también con el servidor en marcha.
 
+## Fotos del juego
+
+Un recurso puede hacer una foto de lo que ve el jugador: para la cámara de un móvil, una denuncia o un anuncio. En ella solo sale el juego, nunca una página, el chat ni nada más del ordenador.
+
+```lua
+-- client.lua
+local number, why = ScarlettTakePhoto({ width = 1280, quality = 0.8 })
+if not number then return print(why) end
+local photo
+repeat Wait(0) photo = ScarlettPhoto(number, 'uri') until photo
+if photo.data then SendNUIMessage({ picture = photo.data }) else print(photo.why) end
+```
+
+| Función | Qué hace |
+|---|---|
+| `ScarlettTakePhoto(opciones)` | Pide una. `width` va de 64 a 1920 puntos y `quality` de 0.1 a 1. Devuelve su número, o `nil` y por qué no |
+| `ScarlettPhoto(numero, forma)` | `nil` mientras no está hecha. Después, una sola vez, su `data`, `width` y `height`, o `why` no ha podido ser. Con `'uri'`, `data` sirve tal cual para el `src` de una imagen de tu página, y sin eso es el archivo JPEG |
+
+- Cada recurso puede hacer una por segundo. El juego admite cuatro sin recoger como máximo, y la que nadie recoge en 20 segundos se tira.
+- Un evento lleva hasta 60 KB, y una foto ocupa más. Para tenerla en el servidor, pídela desde allí: `exports['screenshot-basic']:requestClientScreenshot(player, {}, function(err, data) end)`. El recurso `photos`, que tienen todos los servidores, responde en lugar de `screenshot-basic` y la trae a trozos. Siempre es un JPEG, de 240 KB como máximo una vez pasado a letras.
+- `requestScreenshotUpload` no hace nada, porque el juego de un jugador no envía archivos a internet. Pídela desde el servidor y envíala desde allí.
+- El jugador tiene `/photos`, que dice qué recursos han hecho fotos, y `/photos off`, que no deja hacer ninguna. `setr scarlett_photos off` en la consola las apaga en todo el servidor, y `/base photos off` solo el recurso.
+
 ## Preguntar a la web
 
 `PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` pregunta a cualquier sitio de internet, y `SetHttpHandler` responde en `http://<servidor>:<puerto>/<tu recurso>/`. Si algo va mal, `status` es 0 o el error, y `problem` dice qué ha pasado.

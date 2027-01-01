@@ -180,6 +180,20 @@ function shows.sound(test)
     end
 end
 
+-- A photo of the game, in the corner of the screen. The page that shows it must not be in it.
+function shows.photo(test)
+    if not ScarlettTakePhoto then return note(test, 'photo_failed', 'this launcher is older than the test') end
+    Wait(600)
+    local number, why = ScarlettTakePhoto({ width = 960, quality = 0.8 })
+    local photo
+    while number and not photo do Wait(0) photo = ScarlettPhoto(number, 'uri') end
+    if now ~= test then return end
+    if not photo or not photo.data then return note(test, 'photo_failed', why or photo.why) end
+    SendNUIMessage({ photo = photo.data })
+    later(test, function() SendNUIMessage({ photo = false }) end)
+    note(test, 'photo_info', ('%d x %d, %d KB'):format(photo.width, photo.height, #photo.data * 3 // 4096))
+end
+
 -- A drawing of this resource in an icon of the phone, and its shape in a mark of the map.
 function shows.drawing(test)
     local x, y, z = ahead(30.0)

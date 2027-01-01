@@ -855,6 +855,8 @@
     "str.srv.mod_activities_about": "Races and groups of friends.",
     "str.srv.mod_sounds": "Sounds",
     "str.srv.mod_sounds_about": "For the scripts that ask xsound or interact-sound: their files are heard from their place.",
+    "str.srv.mod_photos": "Photos",
+    "str.srv.mod_photos_about": "For the scripts that ask screenshot-basic for photos of the game.",
     "str.srv.mod_builder": "Builder",
     "str.srv.mod_builder_about": "Things of the game and lights that an admin puts in the city with /build.",
     "str.srv.mod_roleplay": "Roleplay",

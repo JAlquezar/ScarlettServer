@@ -51,6 +51,7 @@ public static class ConsoleCatalog
         new("ban", [Player(), From("bantime", _ => [new ConsoleOption("2h"), new ConsoleOption("1d"), new ConsoleOption("7d"), new ConsoleOption("30d"), new ConsoleOption("perm")]).Maybe(), Rest("reason").Maybe()]),
         new("unban", [From("ban", s => s.Bans())]),
         new("bans", None),
+        new("test_ace", [Player(), Word("ace")]),
         new("warn", [Player(), Rest("reason").Maybe()]),
         new("mute", [Player()]),
         new("unmute", [Player()]),

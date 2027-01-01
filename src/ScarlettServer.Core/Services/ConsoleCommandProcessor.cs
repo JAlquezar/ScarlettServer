@@ -212,6 +212,10 @@ public static partial class ConsoleCommandProcessor
                     apiHost.EmitLog("ADMIN", "cmd", $"  {b.Id}  {b.Username ?? "-"}  ({b.PlayerId ?? b.IpAddress})  {(b.ExpiresUtc is { } end ? $"until {end:yyyy-MM-dd HH:mm} UTC" : "for good")}  {b.Reason}");
                 return true;
 
+            case "test_ace":
+                TestAce(arg1, arg2, apiHost);
+                return true;
+
             case "creator":
                 if (!string.IsNullOrWhiteSpace(arg1))
                 {

@@ -35,6 +35,15 @@ public static partial class ConsoleCommandProcessor
         if (lifted.Count == 0) apiHost.EmitLog("WARN", "cmd", several ? $"Several bans have the name '{who}'. Use the number that /bans shows." : $"There is no ban of '{who}'. /bans shows them.");
     }
 
+    private static void TestAce(string who, string ace, ServerApiHost apiHost)
+    {
+        ace = ace.Trim().ToLowerInvariant();
+        if (who.Length == 0 || ace.Length == 0 || ace.Contains(' ')) { apiHost.EmitLog("WARN", "cmd", "Usage: /test_ace <player, group.mod or resource.name> <permission, such as command.kick>"); return; }
+        (string Id, string Name)? player = FindOnline(apiHost, who) is { } here ? (here.PlayerId, here.Username) : apiHost.Players.GetById(who) is { } known ? (known.PlayerId, known.Username) : null;
+        if (player is null && !who.Contains('.')) { apiHost.EmitLog("WARN", "cmd", $"Player '{who}' is not online. One who has gone is asked about by the id, that the panel shows."); return; }
+        apiHost.EmitLog("ADMIN", "cmd", apiHost.ExplainPermission(player?.Name ?? who, player?.Id, ace));
+    }
+
     private static bool OrderPlayer(string cmd, string who, string rest, ServerApiHost apiHost)
     {
         // In the game the stars go first, because the player may be left out. Here both ways are the same.

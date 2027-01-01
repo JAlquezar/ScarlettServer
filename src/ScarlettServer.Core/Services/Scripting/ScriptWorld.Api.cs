@@ -64,12 +64,14 @@ public sealed partial class ScriptWorld
         return Numbered(n);
     }
 
-    private IEnumerable<string> IdentifiersOf(Member m)
+    private IEnumerable<string> IdentifiersOf(Member m) => IdentifiersOf(m.Id, _s.FindPlayer(m.Id)?.Address ?? m.Ip);
+
+    private static IEnumerable<string> IdentifiersOf(string id, string? address)
     {
-        yield return "license:" + m.Id;
-        yield return "license2:" + m.Id;
-        yield return "scarlett:" + m.Id;
-        if ((_s.FindPlayer(m.Id)?.Address ?? m.Ip) is { Length: > 0 } address) yield return "ip:" + address;
+        yield return "license:" + id;
+        yield return "license2:" + id;
+        yield return "scarlett:" + id;
+        if (!string.IsNullOrEmpty(address)) yield return "ip:" + address;
     }
 
     private void DefinePlayers()

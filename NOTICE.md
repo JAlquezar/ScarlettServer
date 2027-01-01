@@ -320,3 +320,8 @@ What the resources may ask for (2027):
 - 2027-01-01: `ScarlettAttachPlayer` and the `/carry` of `scarlett-roleplay`: from reading FasterMP (GPL-3.0), the ideas that the other one is asked first,
   that who is carried hangs from the body and not from a bone, and that it ends by itself if they get apart. The rules, the names, the places and the code
   are original Apache-2.0 work.
+- 2027-01-01: the cash machines of `scarlett-bank`: the names of the three models of the map come from the data of Kerosene (MIT, Copyright (c) 2026 ACDevkit
+  and the Kerosene contributors), read through FasterMP (GPL-3.0). The page, the rules and the code are original Apache-2.0 work.
+- 2027-01-01: `scarlett-heists`: from reading FasterMP (GPL-3.0), the ideas that a robbery ends when who robs goes away, that the shop and the player rest after
+  it, and a limit of how many at once; and one fact, the number of the bag that this game puts on a back. The bag that falls, the times, the search of a body and
+  the code are original Apache-2.0 work.

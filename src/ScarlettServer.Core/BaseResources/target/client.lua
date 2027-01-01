@@ -75,6 +75,7 @@ end
 local function fits(option, entity, at, metres)
     if option.menuName ~= now.menu or metres > (option.distance or REACH) then return false end
     if not IsOf(option.groups) or not IsOf(option.job) or not IsOf(option.gang) or not IsCitizen(option.citizenid) or not Carries(option.items, option.anyItem) then return false end
+    if option.dead and (entity == 0 or not IsEntityDead(entity)) then return false end
     local part
     if option.bones then
         part = entity ~= 0 and bone(option, entity, at)
@@ -250,7 +251,7 @@ local function declare(key, target, act)
     if not target then return end
     local function options()
         local all = {}
-        for i, option in ipairs(target.options) do all[i] = { label = option.label, note = option.note, distance = target.reach, declared = function(_, was) act(i, was) end } end
+        for i, option in ipairs(target.options) do all[i] = { label = option.label, note = option.note, dead = target.dead, distance = target.reach, declared = function(_, was) act(i, was) end } end
         return all
     end
     local where = {}

@@ -70,6 +70,15 @@ public sealed partial class ScriptWorld
             SquareChanged(p);
             return MpWriter.One(true);
         });
+        // (number, { scenario = 'name' } or { clip = { 'dictionary', 'clip' } }): the same person does something else. Without the second one, nothing.
+        Define("ScarlettActPlaced", (ResourceVm vm, ref MpReader a) =>
+        {
+            if (_placed.GetValueOrDefault((int)a.ReadInt()) is not { Person: true } p || p.Resource != vm.Name) return MpWriter.One(false);
+            (p.Does, p.Clip) = ("", "");
+            if (!a.End && a.TryReadMapHeader(out int options)) for (int i = 0; i < options; i++) ReadAct(p, a.ReadAsText(), ref a);
+            SquareChanged(p);
+            return MpWriter.One(true);
+        });
         // Whatever it is: something placed, something carried or a fire.
         Define("ScarlettRemovePlaced", (ResourceVm vm, ref MpReader a) => MpWriter.One(RemovePlaced((int)a.ReadInt(), vm.Name)));
         // Where it is and in which dimension, or nothing.
@@ -162,19 +171,26 @@ public sealed partial class ScriptWorld
                 else if (key == "roll") one.Roll = Angle(ref a);
                 else if (key == "solid") one.Solid = a.ReadTruth();
                 else if (key == "sight") one.Sight = Math.Clamp(a.ReadNumber(), LeastSight, MostSight);
-                else if (key == "scenario") one.Does = Short(a.ReadAsText());
-                else if (key == "clip" && a.NextIsArray && a.ReadArrayHeader() is var n)
-                    for (int k = 0; k < n; k++)
-                        if (k == 0) one.Does = Short(a.ReadAsText());
-                        else if (k == 1) one.Clip = Short(a.ReadAsText());
-                        else a.ReadRaw();
-                else a.ReadRaw();
+                else ReadAct(one, key, ref a);
             }
         _placed[one.Id] = one;
         SquareChanged(one);
         return one.Id;
 
         static double Angle(ref MpReader a) => a.ReadNumber() is var v && double.IsFinite(v) ? v % 360 : 0;
+    }
+
+    /// <summary>What a person does: a scenario, or a clip.</summary>
+    private static void ReadAct(Placed p, string key, ref MpReader a)
+    {
+        if (key == "scenario") p.Does = Short(a.ReadAsText());
+        else if (key == "clip" && a.NextIsArray && a.ReadArrayHeader() is var n)
+            for (int k = 0; k < n; k++)
+                if (k == 0) p.Does = Short(a.ReadAsText());
+                else if (k == 1) p.Clip = Short(a.ReadAsText());
+                else a.ReadRaw();
+        else a.ReadRaw();
+
         static string Short(string text) => text.Length <= 128 ? text : "";
     }
 

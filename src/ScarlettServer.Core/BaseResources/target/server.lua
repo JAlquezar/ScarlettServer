@@ -7,7 +7,7 @@ local changed
 
 -- ---------------------------------------------------------------- what each player knows
 
-local function plain(t) return t and { at = t.at, size = t.size, net = t.net, placed = t.placed, models = t.models, kind = t.kind, reach = t.reach, options = t.options } or nil end
+local function plain(t) return t and { at = t.at, size = t.size, net = t.net, placed = t.placed, models = t.models, kind = t.kind, dead = t.dead, reach = t.reach, options = t.options } or nil end
 
 local function send(to, keys, first)
     for from = 1, math.max(#keys, 1), GROUP do
@@ -60,7 +60,7 @@ exports('declare', function(id, target)
     if target.entity and (not net or net == 0) then error('that entity does not exist', 2) end
     local models = target.models and {}
     for i, model in ipairs(target.models or {}) do models[i] = tonumber(model) or joaat(model) end
-    targets[key] = { id = id, resource = resource, at = target.at, size = target.size, net = net, placed = target.placed, models = models, kind = target.kind, reach = target.reach, options = target.options }
+    targets[key] = { id = id, resource = resource, at = target.at, size = target.size, net = net, placed = target.placed, models = models, kind = target.kind, dead = target.dead == true or nil, reach = target.reach, options = target.options }
     count[resource] = (count[resource] or 0) + 1
     change(key)
 end)
@@ -102,11 +102,13 @@ RegisterNetEvent('target:use', function(key, index, thing, at)
         what.placed, where, size = target.placed, there, 1.5
     elseif target.kind == 'player' then
         if thing == player or not GetPlayerName(thing) or GetPlayerRoutingBucket(thing) ~= GetPlayerRoutingBucket(player) then return end
+        if target.dead and GetEntityHealth(GetPlayerPed(thing)) > 0 then return end
         what.player = thing
         where = GetEntityCoords(GetPlayerPed(thing))
     elseif thing > 0 then
         local entity = NetworkGetEntityFromNetworkId(thing)
         if not entity or entity == 0 or not DoesEntityExist(entity) or GetEntityRoutingBucket(entity) ~= GetPlayerRoutingBucket(player) or not fits(target, entity) then return end
+        if target.dead and GetEntityHealth(entity) > 0 then return end
         what.entity, where = entity, GetEntityCoords(entity)
         size = GetEntityType(entity) == KINDS.vehicle and 4.0 or 0.5  -- from its middle to where it is touched
     elseif (target.models or target.kind == 'object') and type(at) == 'vector3' then where = at  -- of the map: only the game of the player knows it

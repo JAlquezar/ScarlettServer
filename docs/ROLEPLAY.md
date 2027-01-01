@@ -27,7 +27,8 @@ The map starts empty: you decide where each thing goes. Join with the game as an
 | `/place food`, `/place pharmacy`, `/place weapons` | Food shop, pharmacy and gun shop |
 | `/place clothes` | Clothes shop, with the clothes of the game |
 | `/place dealer`, `/place garage` | Car dealer, and a garage to keep the cars and take them out |
-| `/place atm` | Cash machine |
+| `/place atm` | Cash machine, with the page of the bank |
+| `/place register` | A shop that can be robbed. Stand where the one behind the counter will be, looking at the customers |
 | `/place remove` | Removes the nearest one |
 
 `/place` alone opens a menu with all of them. The players use them with **E**, or with `/use`.
@@ -58,11 +59,25 @@ When the police of the game arrests somebody, they lose their stars, pay a fine 
 Since Scarlett Server v2.20.0 and Scarlett Launcher v2.14.0 there are not two moneys. The game always has what the server says, also with ESX or QBCore:
 
 - What a shop or a workshop of the game charges comes out of the money of the server. If there is not enough, it takes what there is.
-- A cash machine of the game moves money between your pocket and the bank of the server.
+- A cash machine of the map opens the page of your bank, with **E**: take out, put in, send and see what moved. It is only used in front of it.
 - What the game gives, as the loot of a robbery, **does not count**: each game decides it by itself and the server cannot check it. With `set scarlett_loot 500` it counts, up to that much each minute.
 - When you leave the server, the game gets back the money that it had.
 
 The money is always on the screen, at the top right. This was tried on a simulated game: **it has not been seen in GTA VI yet.**
+
+### Robberies and dead bodies
+
+`/place register` puts somebody behind a counter. Who comes near with a weapon in their hand robs them by looking at them and choosing **Rob the shop**, or with **E**:
+
+- The money comes out little by little, while they stay within 8 metres, alive and with the weapon. Going away ends it, and they keep what they have.
+- They get two stars, and who is working as police is told where it is.
+- It goes in a bag on their back, that everybody sees. It is money when they have been 150 metres away and two minutes have gone by.
+- If they die or leave, the bag falls and somebody else can pick it up. Who works as police takes it back, for a reward.
+- The same shop rests 15 minutes, and the same player waits 5.
+
+It is there in every mode of the server: with no `/place register` there is nothing to rob. In roleplay, looking at a dead player offers **Search the body**: half of the cash, up to $1,000, and two things of their bag. Each player, once every ten minutes. What people of the street have is a business of the game, with `scarlett_loot`.
+
+Everything is changed in the `config.lua` that `/base heists copy` leaves you. It passes automatic tests: **nobody has played it in GTA VI yet**, and where the bag goes on the back may need changing (`bag.at` and `bag.turn`).
 
 ### Hunger, thirst and wounds
 
@@ -80,7 +95,7 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 } })
 ```
 
-`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)` and `IsCuffed(player)` tell how everything is, and the events `scarlett:job` and `scarlett:gang` tell each change. How a resource is made is in [RESOURCES.md](RESOURCES.md).
+`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)`, `IsCuffed(player)`, `IsPolice(player)` and `CountPolice()` tell how everything is, `CallPolice(text, at)` tells who is working as police, and the events `scarlett:job` and `scarlett:gang` tell each change. How a resource is made is in [RESOURCES.md](RESOURCES.md).
 
 ### Turning a part off
 
@@ -88,6 +103,8 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 |---|---|
 | All the roleplay | `/mode freeroam`, or `/base roleplay off` |
 | Shops, clothes and garage | `/base city off` |
+| Robberies and searching the dead | `/base heists off` |
+| The page of the bank in the cash machines | `machines = false` in the `config.lua` of `/base scarlett-bank copy` |
 | Hunger and thirst | `set scarlett_needs off`. With `on` they are always there |
 | Wounds | `setr scarlett_injuries off` |
 | The circles and the points of the map | `setr scarlett_places off` |

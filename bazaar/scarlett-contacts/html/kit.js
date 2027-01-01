@@ -327,6 +327,7 @@ const told = {
     for (const [name, size] of Object.entries(m.place ?? {})) if (typeof size === 'number') at('app').style.setProperty('--' + name, size + 'vh');
     at('home').setAttribute('aria-label', say('home'));
     at('app').classList.toggle('walk', app.walk);
+    at('app').classList.toggle('alone', Boolean(m.alone));
     at('app').dataset.app = m.app;
     heading = '';
     trail = [];

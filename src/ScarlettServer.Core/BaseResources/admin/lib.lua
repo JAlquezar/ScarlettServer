@@ -193,13 +193,13 @@ end)
 
 -- ---------------------------------------------------------------- what is chosen by looking at it, with Alt held
 -- Scarlett.target('oven', { at = vector3(1.0, 2.0, 3.0), label = 'Oven', use = function(player, what) return { title = 'Oven', options = ... } end })
--- Instead of at (with size): entity, placed (what ScarlettPlaceObject or ScarlettPlacePed gave), model (one or several) or kind ('player', 'vehicle', 'ped' or 'object'). reach: from how near, in metres.
+-- Instead of at (with size): entity, placed (what ScarlettPlaceObject or ScarlettPlacePed gave), model (one or several) or kind ('player', 'vehicle', 'ped' or 'object'). reach: from how near, in metres. dead = true, with a kind: only those who are dead.
 -- Several things to do: options = { { label, note, use }, ... }. what: { id, at, entity, placed, player }. Without a table it is taken away.
 
 local targets = {}
 local function aim() return GetResourceState('target') == 'started' and exports.target or nil end
 local function aimed(target)
-    local one = { at = target.at, size = target.size or 1.0, entity = target.entity, placed = target.placed, kind = target.kind, reach = target.reach or 2.0, options = {} }
+    local one = { at = target.at, size = target.size or 1.0, entity = target.entity, placed = target.placed, kind = target.kind, dead = target.dead, reach = target.reach or 2.0, options = {} }
     if target.model then one.models = type(target.model) == 'table' and target.model or { target.model } end
     for i, option in ipairs(target.options or { target }) do one.options[i] = { label = option.label, note = option.note } end
     return one

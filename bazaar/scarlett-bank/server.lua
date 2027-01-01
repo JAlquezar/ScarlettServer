@@ -46,12 +46,45 @@ local function people(player)
     return list
 end
 
+-- ---------------------------------------------------------------- the cash machines
+
+local REACH = 4.0  -- metres that they may move while they use it
+local machines, asked = {}, {}  -- player -> where they stood when they began, and when they asked for the last time
+
+function AtMachine(player)
+    local at = machines[player]
+    return at ~= nil and GetEntityHealth(GetPlayerPed(player)) > 0 and #(GetEntityCoords(GetPlayerPed(player)) - at) <= REACH
+end
+
+local function openMachine(player)
+    player = tonumber(player)
+    local me = player and GetPlayerPed(player) or 0
+    if Config.machines == false or me == 0 or GetEntityHealth(me) <= 0 or GetVehiclePedIsIn(me, false) ~= 0 then return false end
+    machines[player] = GetEntityCoords(me)
+    TriggerClientEvent('scarlett-bank:machine', player)
+    return true
+end
+-- For another resource with machines of its own. It answers whether the page is opened.
+exports('OpenMachine', openMachine)
+
+-- Their game says that they are in front of one of the map, that the server does not know. All that it opens is their own money.
+RegisterNetEvent('scarlett-bank:machine', function()
+    local player = tonumber(source)
+    if GetGameTimer() - (asked[player] or -10000) < 1000 then return end
+    asked[player] = GetGameTimer()
+    openMachine(player)
+end)
+RegisterNetEvent('scarlett-bank:left', function() machines[tonumber(source)] = nil end)
+-- The first time that their game finds one: what the game does in them goes, so that the same key does not open two things.
+RegisterNetEvent('scarlett-bank:found', function() if Config.machines ~= false then ScarlettSetWorldSystem(tonumber(source), 'ATMs', false) end end)
+AddEventHandler('playerDropped', function() machines[tonumber(source)], asked[tonumber(source)] = nil, nil end)
+
 local function look(player)
     local cash, bank = phone:GetMoney(player)
     if not cash then return nil end
     return {
         cash = cash, bank = bank, number = phone:GetNumber(player), moves = movements(player), people = people(player),
-        least = math.max(1, Config.least or 1), most = Config.most or 1000000, deposit = Config.deposit ~= false,
+        least = math.max(1, Config.least or 1), most = Config.most or 1000000, deposit = Config.deposit ~= false, machine = AtMachine(player),
     }
 end
 
@@ -100,12 +133,22 @@ function orders.send(player, about)
 end
 
 function orders.deposit(player, about)
-    if Config.deposit == false then return tell(player, 'deposit_off', false) end
+    if Config.deposit == false and not AtMachine(player) then return tell(player, 'deposit_off', false) end
     local amount, cash = math.tointeger(tonumber(about.amount)), phone:GetMoney(player)
     if not cash then return tell(player, 'not_ready', false) end
     if not amount or amount < 1 or amount > cash then return tell(player, 'bad_amount', false, dollars(1), dollars(cash)) end
     if not phone:DepositMoney(player, amount, 'bank') then return tell(player, 'failed', false) end
     tell(player, 'deposited', true, dollars(amount))
+    return true
+end
+
+function orders.withdraw(player, about)
+    if not AtMachine(player) then return tell(player, 'no_machine', false) end
+    local amount, _, bank = math.tointeger(tonumber(about.amount)), phone:GetMoney(player)
+    if not bank then return tell(player, 'not_ready', false) end
+    if not amount or amount < 1 or amount > bank then return tell(player, 'bad_amount', false, dollars(1), dollars(bank)) end
+    if not phone:WithdrawMoney(player, amount, 'cash machine') then return tell(player, 'failed', false) end
+    tell(player, 'withdrawn', true, dollars(amount))
     return true
 end
 

@@ -64,6 +64,11 @@ if Config.atm then
                 notify(player, no, 'bad')
             end
         end
+        -- The page of scarlett-bank, and without it a menu.
+        if GetResourceState('scarlett-bank') == 'started' then
+            local fine, opened = pcall(function() return exports['scarlett-bank']:OpenMachine(player) end)
+            if fine and opened then return end
+        end
         return function()
             local cash, bank = Scarlett.money.get(player)
             cash, bank = cash or 0, bank or 0

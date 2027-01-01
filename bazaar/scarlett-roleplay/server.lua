@@ -42,6 +42,31 @@ local function jobs()
     return all
 end
 
+local function tell(id, name, text, at, working)
+    local list = calls[id] or {}
+    calls[id] = list
+    table.insert(list, 1, { name = name, text = text, at = at, when = os.time() })
+    list[11] = nil
+    for _, other in ipairs(working) do notify(other, T('%s, at %d m: %s. It is in /job', '%s, a %d m: %s. Está en /job', name, math.floor(#((Scarlett.where(other) or at) - at)), text)) end
+end
+
+-- For other resources: who is working as police, and something that they should know, with where it is. CallPolice gives how many were told.
+local function police()
+    local all = {}
+    for id, job in pairs(Crews.job) do if job.does == 'police' then for _, player in ipairs(Working(id)) do all[#all + 1] = { player = player, job = id } end end end
+    return all
+end
+exports('IsPolice', function(player) for _, one in ipairs(police()) do if one.player == tonumber(player) then return true end end return false end)
+exports('CountPolice', function() return #police() end)
+exports('CallPolice', function(text, at)
+    local told = 0
+    for id, job in pairs(Crews.job) do
+        local working = job.does == 'police' and Working(id) or {}
+        if #working > 0 then tell(id, T('Alarm', 'Alarma'), text, at, working) told = told + #working end
+    end
+    return told
+end)
+
 command('call', { help = T('Asks for the police, an ambulance, a taxi...', 'Pide a la policía, una ambulancia, un taxi...'), args = {
     { name = T('who', 'a quién'), type = 'choice', options = jobs }, { name = T('what happens', 'qué pasa'), type = 'text' },
 } }, function(player, id, text)
@@ -51,11 +76,7 @@ command('call', { help = T('Asks for the police, an ambulance, a taxi...', 'Pide
     last[player] = GetGameTimer() + 15000
     text = text:gsub('%c', ' ')
     if #text > 200 then text = text:sub(1, utf8.offset(text, 0, 200) - 1) end
-    local list = calls[id] or {}
-    calls[id] = list
-    table.insert(list, 1, { name = Scarlett.name(player), text = text, at = at, when = os.time() })
-    list[11] = nil
-    for _, other in ipairs(working) do notify(other, T('%s, at %d m: %s. It is in /job', '%s, a %d m: %s. Está en /job', Scarlett.name(player), math.floor(#((Scarlett.where(other) or at) - at)), text)) end
+    tell(id, Scarlett.name(player), text, at, working)
     notify(player, T('They know: %s', 'Avisado: %s', crew.label), 'good')
 end)
 AddEventHandler('playerDropped', function() last[tonumber(source)] = nil end)

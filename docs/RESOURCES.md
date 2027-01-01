@@ -139,19 +139,24 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Splitting the code in files | `require 'folder.file'`; for those of another resource, `require '@other/file'` | Both |
 | Who is who | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Server |
 | Permissions | `IsPlayerAceAllowed`, and `true` as the last value of `RegisterCommand` | Server |
-| State that everybody sees | `GlobalState`, `Player`, `Entity` | Both |
+| State that everybody sees | `GlobalState`, `Player(id).state`, `Entity(id).state` | Both |
+| What only one player may know | `Player(id).private` on the server, `LocalPlayer.private` in their game | Written by the server |
+| How often an event may arrive | `SetNetEventLimit(event, perSecond, burst, bytes)` | Server |
+| A word that nobody guesses | `GetRandomToken(length)` | Server |
+| The weather, the hour and the street | `SetServerWeather`, `SetServerTime`, `SetServerTraffic`, `SetServerPeds`, `SetServerCops`, `GetServerWorld` | Server |
 | Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |
-| Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
+| Time | `CreateThread`, `Wait`, `SetTimeout`, `SetInterval`, `ClearInterval`, `GetGameTimer` | Both |
 | The date and the time outside the game | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Both, each one its own clock |
 | The time in the game | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Both |
 | Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
 
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
 Each movement made by a resource fires the event of server `scarlett:moneyMoved`, with the player, what changed in the cash, what changed in the bank, why, the resource and the other player if there is one.
+Changing the weather, the hour or the street of everybody needs the leave of the owner, in `server.cfg`: `add_ace resource.my-storm command.weather allow`, and the same with `time`, `traffic`, `peds` and `cops`. It lasts until the server closes; the settings of the owner are not touched.
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 
@@ -220,6 +225,7 @@ Start the server, join with the game, go where you want the shop and write `/pla
 | `Scarlett.place(kind, place)` | Declares a kind of place, that the owner puts with `/place` | Server |
 | `Scarlett.command(name, about, act)` | An order that the chat explains, and that arrives already checked | Server |
 | `Scarlett.hold(player, on)` | Keeps a player still and with their hands tied, or lets them go | Server |
+| `Scarlett.t(key, ...)` | A text of your files `locales/en.json`, `locales/es.json`... | Both |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Who is near, and who is who | Server |
 
 On the side of the player, `player` is not written: there is only one.
@@ -227,6 +233,14 @@ On the side of the player, `player` is not written: there is only one.
 **The options of a menu.** `label` is what is read, `note` a second line and `value` what goes on the right. Choosing it calls `action`. What it returns decides what comes next: a menu opens on top, `false` closes everything, and anything else draws the same one again. With `choices` one of several values is chosen with the arrows to the sides, `ask` asks for a number or a text, `danger = true` has to be pressed twice, and `off = true` leaves it in sight without letting anybody choose it.
 
 **A menu that changes** is a function that returns it: it is called each time that it is drawn. That way the money and the stock are always as they are now.
+
+**The texts in files.** With `files { 'locales/*.json' }` in the manifest, and one file for each language, whoever translates your resource does not touch its code. Each player reads theirs, and English where a text is missing:
+
+```json
+{ "found": "You found %s", "apples": { "one": "%d apple", "other": "%d apples" }, "shop": { "title": "Shop" } }
+```
+
+`Scarlett.t('shop.title')` goes wherever a text goes, `Scarlett.t('apples', 3)` chooses between `one` and `other`, and a text may go inside another: `Scarlett.t('found', Scarlett.t('apples', 3))`.
 
 - The menus live on the server. What comes from the game is only "option 2 of the menu that you have just shown me", so nobody can choose what is not in front of them.
 - Check again in `action` what may have changed while the menu was open. In a place of the map it is already checked that the player is still there.
@@ -544,7 +558,7 @@ It takes a name, an address or a range, with a port or without it. `/web` shows 
 
 1. **Check in the server everything that comes from a player.** Any event can come with anything inside. Take who sent it from `source`, and never from the message.
 2. **Do not send prices or amounts from the page.** Send what they want, and let the server look for the price.
-3. **Put a limit.** The garage does not listen twice in a quarter of a second.
+3. **Put a limit.** The garage does not listen twice in a quarter of a second. `SetNetEventLimit('my-shop:buy', 2, 4)` does it before your script hears of it: two each second, and four at once at most.
 4. **Tidy up when it stops**, with `onResourceStop`: the cars that you made, the marks on the map, the keyboard.
 5. **Work without the others.** Ask with `GetResourceState` before using another resource. If you cannot do without it, declare it with `dependency`.
 6. **Say what went wrong and what to do.** "Put away the one outside before you take this one" helps; "Error" does not.
@@ -553,6 +567,7 @@ It takes a name, an address or a range, with a port or without it. `/web` shows 
 
 - The console of the server shows the errors of the server with their file and line, and also the scripts that do not load in the game of a player.
 - What `print` and the page (`console.log`) write on the side of the player goes to the file `scarlett_net.log` of that player.
+- `/resource usage` says how much time and memory each resource spends on the server, the one that works most first. `GetResourceUsage(name)` says it to a script.
 - `ScarlettServer.Headless --validate-resources resources` checks the manifests without opening the server.
 
 The code of this guide runs in the tests of the server (`GuideTests`), so it is not only an example.

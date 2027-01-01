@@ -112,9 +112,19 @@
     "the server only keeps vehicles and people: an object is made by a script of the client": "El servidor solo guarda vehículos y personas. Un objeto lo crea un script del cliente.",
     "the sounds of GTA V are not in this game: a page (NUI) can sound": "Los sonidos de GTA V no están en GTA VI. Una página del recurso (NUI) sí puede sonar.",
     "the rain by itself, the wind and the lights of the city have no function that is verified": "La lluvia suelta, el viento y las luces de la ciudad no tienen una función comprobada en la build 1.0.2.1. El tiempo entero sí se cambia.",
+    "the game loads the weapons by itself": "GTA VI carga las armas por su cuenta: no hay nada que pedir ni que esperar.",
+    "this is not the Enhanced edition of GTA V": "Pregunta si el juego es GTA V Enhanced, y este es GTA VI: responde siempre que no.",
+    "each group of players is a world apart already, and its people of the street are the ones of its players": "Cada grupo de jugadores ya es un mundo aparte, y la gente de la calle es la de sus jugadores: no hay nada que encender.",
+    "what a player may make is decided for the whole server, not for each group": "Lo que puede crear un jugador se decide para todo el servidor, no para cada grupo.",
     "who can hurt whom is decided by the server: /pvp": "Quién puede herir a quién lo decide el servidor con `/pvp`."
   },
   "reasons": [
+    {
+      "why": "No es de FiveM ni de Scarlett: la define ESX en `es_extended/locale.lua`, que solo llega a los recursos que lo cargan.",
+      "en": "It is not of FiveM nor of Scarlett: ESX defines it in `es_extended/locale.lua`, and only the resources that load it have it.",
+      "sides": ["client", "server"],
+      "names": ["TranslateCap"]
+    },
     {
       "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. Afecta a las formas del cuerpo.",
       "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. It is about the shape of the body.",

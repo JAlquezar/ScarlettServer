@@ -11,6 +11,8 @@ SetPedHairColor: nobody has verified this function in this game
 SetPedHeadBlendData: nobody has verified this function in this game
 SetPedPropIndex: nobody has verified this function in this game
 SetPedToRagdoll: nobody has verified this function in this game
+SetRoutingBucketEntityLockdownMode: what a player may make is decided for the whole server, not for each group
+SetRoutingBucketPopulationEnabled: each group of players is a world apart already, and its people of the street are the ones of its players
 SetVehicleColours: nobody has verified this function in this game
 SetVehicleCustomPrimaryColour: nobody has verified this function in this game
 SetVehicleCustomSecondaryColour: nobody has verified this function in this game

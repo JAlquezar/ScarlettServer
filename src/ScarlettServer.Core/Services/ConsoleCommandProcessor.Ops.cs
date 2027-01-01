@@ -123,9 +123,10 @@ public static partial class ConsoleCommandProcessor
                     onUiRefresh?.Invoke();
                 }
                 else if (arg1.Equals("new", StringComparison.OrdinalIgnoreCase)) NewResource(arg2, apiHost, onUiRefresh);
+                else if (arg1.Equals("usage", StringComparison.OrdinalIgnoreCase)) SayUsage(apiHost);
                 else
                 {
-                    apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|restart <id>|stop <id>|new <empty|page|phone> <name> [js]>");
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|restart <id>|stop <id>|usage|new <empty|page|phone> <name> [js]>");
                 }
                 return true;
 

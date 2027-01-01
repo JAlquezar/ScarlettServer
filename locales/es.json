@@ -542,6 +542,7 @@
     "str.cmd.resource.start": "Inicia un recurso",
     "str.cmd.resource.restart": "Para un recurso y lo inicia otra vez",
     "str.cmd.resource.stop": "Detiene un recurso",
+    "str.cmd.resource.usage": "Dice cuánto tiempo y memoria gasta cada recurso, primero el que más trabaja",
     "str.cmd.resource.new": "Crea uno que ya funciona, para cambiarlo",
     "str.cmd.resource.new.empty": "Una orden y su respuesta",
     "str.cmd.resource.new.page": "Con una página sobre el juego",

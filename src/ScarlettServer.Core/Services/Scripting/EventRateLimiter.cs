@@ -41,6 +41,12 @@ public sealed class EventRateLimiter
             _policies[eventName.Trim()] = policy;
     }
 
+    /// <summary>The event goes back to the limit of all of them.</summary>
+    public void ForgetEvent(string eventName)
+    {
+        lock (_gate) _policies.Remove(eventName.Trim());
+    }
+
     public EventRateDecision TryConsume(string playerId, string eventName, int payloadBytes, long nowMs)
     {
         string pid = string.IsNullOrWhiteSpace(playerId) ? "anon" : playerId.Trim();

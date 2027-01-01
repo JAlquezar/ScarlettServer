@@ -27,6 +27,7 @@ Citizen.ReturnResultAnyway
 Citizen.SetTimeout
 Citizen.Trace
 Citizen.Wait
+ClearInterval
 ClearPedTasks
 ClearPedTasksImmediately
 ClearTimeout
@@ -136,6 +137,7 @@ GetPlayerTimeOnline
 GetPlayerToken
 GetPlayerTokens
 GetPlayers
+GetRandomToken
 GetRegisteredCommands
 GetResourceByFindIndex
 GetResourceCommands
@@ -145,7 +147,9 @@ GetResourceKvpString
 GetResourceMetadata
 GetResourcePath
 GetResourceState
+GetResourceUsage
 GetSelectedPedWeapon
+GetServerWorld
 GetStateBagKeys
 GetStateBagNameForEntity
 GetStateBagValue
@@ -221,7 +225,9 @@ SetEntityOrphanMode
 SetEntityRoutingBucket
 SetGameType
 SetHttpHandler
+SetInterval
 SetMapName
+SetNetEventLimit
 SetPedAmmo
 SetPedArmour
 SetPedIntoVehicle
@@ -236,6 +242,11 @@ SetResourceKvpFloatNoSync
 SetResourceKvpInt
 SetResourceKvpIntNoSync
 SetResourceKvpNoSync
+SetServerCops
+SetServerPeds
+SetServerTime
+SetServerTraffic
+SetServerWeather
 SetStateBagValue
 SetTimeout
 SetVehicleDoorsLocked

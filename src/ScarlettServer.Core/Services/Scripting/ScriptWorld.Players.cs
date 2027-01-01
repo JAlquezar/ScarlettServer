@@ -7,7 +7,7 @@ namespace ScarlettServer.Services.Scripting;
 /// <summary>Players, what they send, what they receive and the state that they share.</summary>
 public sealed partial class ScriptWorld
 {
-    public const string GlobalBag = "global", PlayerBag = "player:", EntityBag = "entity:";
+    public const string GlobalBag = "global", PlayerBag = "player:", PrivateBag = "private:", EntityBag = "entity:";
     private const int ClientBytesPerSecond = 128 << 10, ClientBurstBytes = 256 << 10;
     private const int MaxEventBytes = 1 << 20, MaxStateBytes = 256 << 10, MaxClientValue = 8 << 10, MaxClientKeys = 64, MaxKeyBytes = 128;
 
@@ -83,7 +83,7 @@ public sealed partial class ScriptWorld
         foreach (Member other in _members.Values.Where(x => x.Joined)) Send(m, PlayerMessage(other));
         foreach ((string name, (string value, bool replicated)) in _convars) if (replicated) Send(m, ConvarMessage(name, value));
         foreach ((string bag, Dictionary<string, BagValue> values) in _bags)
-            foreach ((string key, BagValue v) in values) if (v.Replicated) Send(m, BagMessage(bag, key, v.Data));
+            foreach ((string key, BagValue v) in values) if (v.Replicated && MaySee(m, bag)) Send(m, BagMessage(bag, key, v.Data));
         foreach (Running r in _running) if (r.Package is { } p) Send(m, StartMessage(p));
         m.Listening = true;
     });
@@ -101,6 +101,7 @@ public sealed partial class ScriptWorld
             _leaving = null;
             Broadcast(new ScriptMessage(ScriptMessageKind.PlayerOut, Number: (uint)m.Number));
             DropBag(PlayerBag + m.Number);
+            _bags.Remove(PrivateBag + m.Number);
             _s.Limiter.RemovePlayer(playerId);
         });
     }
@@ -153,6 +154,9 @@ public sealed partial class ScriptWorld
         bag == PlayerBag + m.Number
         || (bag.StartsWith(EntityBag, StringComparison.Ordinal) && uint.TryParse(bag.AsSpan(EntityBag.Length), out uint id)
             && _s.Entities?.Find(id) is { } e && e.Owner.Equals(m.Id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>What is private is only for one player. The rest do not even know that it is there.</summary>
+    private static bool MaySee(Member m, string bag) => !bag.StartsWith(PrivateBag, StringComparison.Ordinal) || bag == PrivateBag + m.Number;
 
     private static bool IsList(byte[] data)
     {
@@ -218,6 +222,9 @@ public sealed partial class ScriptWorld
     {
         if (bag.Length is 0 or > MaxKeyBytes || key.Length is 0 or > MaxKeyBytes) throw new ScriptCallException("the name of a state is too long, or empty");
         if (value.Length > MaxStateBytes) throw new ScriptCallException($"a state may hold up to {MaxStateBytes >> 10} KB");
+        bool secret = bag.StartsWith(PrivateBag, StringComparison.Ordinal);
+        Member? only = secret && long.TryParse(bag.AsSpan(PrivateBag.Length), NumberStyles.None, CultureInfo.InvariantCulture, out long whose) ? Numbered(whose) : null;
+        if (secret && only is null) return;  // they left while the script was waiting for something
         BagValue? old = _bags.GetValueOrDefault(bag)?.GetValueOrDefault(key);
         bool nil = value is [0xC0];
         if (old is null ? nil : old.Data.AsSpan().SequenceEqual(value) && (old.Replicated || !replicated)) return;
@@ -230,7 +237,9 @@ public sealed partial class ScriptWorld
         if (!_bags.TryGetValue(bag, out Dictionary<string, BagValue>? values)) _bags[bag] = values = new(StringComparer.Ordinal);
         if (nil) values.Remove(key); else values[key] = new BagValue(value, replicated || (old?.Replicated ?? false));
         if (values.Count == 0) _bags.Remove(bag);
-        if (replicated || (old?.Replicated ?? false)) Broadcast(BagMessage(bag, key, value), except: from);
+        if (!replicated && !(old?.Replicated ?? false)) return;
+        if (!secret) Broadcast(BagMessage(bag, key, value), except: from);
+        else if (only is { Listening: true }) Send(only, BagMessage(bag, key, value));
     }
 
     private void DropBag(string bag)

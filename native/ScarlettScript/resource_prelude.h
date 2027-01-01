@@ -343,14 +343,20 @@ local function bag(name)
     })
 end
 
-local function holder(name) return setmetatable({}, { __index = function(_, k) if k == "state" then return bag(name()) end end }) end
+-- "private" is the one of a player that only that player receives, and that only the server writes.
+local function holder(name, hidden)
+    return setmetatable({}, { __index = function(_, k)
+        if k == "state" then return bag(name()) end
+        if hidden and k == "private" then return bag((name():gsub("^player", "private"))) end
+    end })
+end
 
 GlobalState = bag("global")
 function Player(number)
     return holder(function()
         if not isServer and number == -1 then return "player:" .. G.GetPlayerServerId(G.PlayerId()) end
         return "player:" .. math.tointeger(tonumber(number))
-    end)
+    end, true)
 end
 function Entity(handle) return holder(function() return G.GetStateBagNameForEntity(handle) end) end
 if not isServer then LocalPlayer = Player(-1) end

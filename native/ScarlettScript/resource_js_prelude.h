@@ -52,6 +52,7 @@ const modules = new Map();
 const requireFrom = (folder) => (what) => {
     what = String(what);
     const lacks = (why) => new Error(`require('${what}') needs Node.js, and there is none here${why}. Put the script and what it uses in one file`);
+    if (what === "ws" && server) return G.WebSocket;
     if (!/^\.{0,2}\//.test(what)) throw lacks("");
     const path = [];
     for (const step of `${what[0] === "/" ? "" : folder}/${what}`.split("/")) {
@@ -311,7 +312,11 @@ const bag = (name) => new Proxy({}, {
 const holder = (name) => ({ get state() { return bag(name()); } });
 define("NewStateBag", (name) => bag(String(name)));
 define("GlobalState", bag("global"));
-define("Player", (number) => holder(() => `player:${!server && Number(number) === -1 ? G.GetPlayerServerId(G.PlayerId()) : Number(number)}`));
+// "private" is what only that player receives, and that only the server writes.
+define("Player", (number) => {
+    const of = () => !server && Number(number) === -1 ? G.GetPlayerServerId(G.PlayerId()) : Number(number);
+    return { get state() { return bag(`player:${of()}`); }, get private() { return bag(`private:${of()}`); } };
+});
 define("Entity", (handle) => holder(() => G.GetStateBagNameForEntity(handle)));
 if (!server) define("LocalPlayer", G.Player(-1));
 

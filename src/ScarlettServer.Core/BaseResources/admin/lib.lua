@@ -40,6 +40,44 @@ function Scarlett.text(en, es, ...)
     return text
 end
 
+-- The same with the texts apart, one file for each language: locales/en.json, locales/es.json... Put files { 'locales/*.json' } in your manifest.
+--   { "found": "You found %s", "apples": { "one": "%d apple", "other": "%d apples" }, "shop": { "title": "Shop" } }
+-- Scarlett.t('shop.title'), Scarlett.t('apples', 3). Where a text is not in a language, English is read.
+local files
+local function open(language)
+    local raw = LoadResourceFile(me, ('locales/%s.json'):format(language))
+    if not raw then return end
+    local ok, all = pcall(json.decode, raw)
+    if ok and type(all) == 'table' then files[language] = all else print(('^1locales/%s.json: %s^7'):format(language, ok and 'it is not a list of texts' or tostring(all))) end
+end
+local function form(language, key, count)
+    local found = files[language]
+    for word in key:gmatch('[^.]+') do found = type(found) == 'table' and found[word] or nil end
+    if type(found) == 'table' then found = count == 1 and found.one or found.other end
+    return type(found) == 'string' and found or nil
+end
+function Scarlett.t(key, ...)
+    if not files then
+        files = {}
+        for _, name in ipairs(server and ListResourceFiles(me, 'locales') or { 'en.json', GetPlayerLanguage() .. '.json' }) do
+            local language = name:match('^([%w_-]+)%.json$')
+            if language and not files[language] then open(language) end
+        end
+    end
+    local text, values = {}, table.pack(...)
+    for language in pairs(files) do
+        local said = form(language, key, (...))
+        if said then
+            local now = {}
+            for i = 1, values.n do now[i] = type(values[i]) == 'table' and Scarlett.read(values[i], language) or values[i] end
+            local ok, whole = pcall(string.format, said, table.unpack(now, 1, values.n))
+            text[language] = ok and whole or said
+        end
+    end
+    text.en = text.en or select(2, next(text)) or key
+    return text
+end
+
 function Scarlett.cash(amount)
     local digits, sign = ('%d'):format(math.floor(math.abs(amount))), amount < 0 and '-' or ''
     local function by(mark) return (digits:reverse():gsub('(%d%d%d)', '%1' .. mark):reverse():gsub('^%' .. mark, '')) end

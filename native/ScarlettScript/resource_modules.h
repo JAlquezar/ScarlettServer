@@ -53,6 +53,23 @@ function os.nanotime() return core.nanoseconds() end
 function os.microtime() return core.nanoseconds() // 1000 end
 function os.deltatime(before) return before and (core.nanoseconds() - before) // 1000000 or 0 end
 
+-- Again and again, until ClearInterval or until the function gives false.
+local every = {}
+function SetInterval(fn, ms)
+    if type(fn) ~= "function" then fn, ms = ms, fn end
+    if type(fn) ~= "function" then error("SetInterval: a function and how many milliseconds were expected", 2) end
+    ms = tonumber(ms) or 0
+    local number = CreateThread(function(id)
+        while every[id] do
+            Wait(ms)
+            if every[id] and fn() == false then every[id] = nil end
+        end
+    end)
+    every[number] = true
+    return number
+end
+function ClearInterval(number) if number then every[number] = nil end end
+
 -- ---------------------------------------------------------------- MessagePack
 
 local sentinel = setmetatable({}, { __tostring = function() return "nil" end, __metatable = false })

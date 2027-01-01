@@ -542,6 +542,7 @@
     "str.cmd.resource.start": "Starts a resource",
     "str.cmd.resource.restart": "Stops a resource and starts it again",
     "str.cmd.resource.stop": "Stops a resource",
+    "str.cmd.resource.usage": "Says how much time and memory each resource spends, the one that works most first",
     "str.cmd.resource.new": "Makes one that already works, to change it",
     "str.cmd.resource.new.empty": "An order and its answer",
     "str.cmd.resource.new.page": "With a page over the game",

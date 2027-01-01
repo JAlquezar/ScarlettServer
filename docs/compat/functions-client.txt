@@ -166,6 +166,7 @@ ClearGpsPlayerWaypoint
 ClearHdArea
 ClearHelp
 ClearInteractionFlag
+ClearInterval
 ClearItemset
 ClearLastDrivenVehicle
 ClearOverrideWeather
@@ -267,12 +268,15 @@ DeactivateGoalContext
 DeactivateInteriorEntitySet
 DecorExistOn
 DecorGetBool
+DecorGetFloat
 DecorGetInt
 DecorIsRegisteredAsType
 DecorRegister
+DecorRegisterLock
 DecorRegisterNetworked
 DecorRemove
 DecorSetBool
+DecorSetFloat
 DecorSetInt
 DecorSetString
 DecorSetTime
@@ -315,6 +319,7 @@ DisableFarArtificialLights
 DisableIdleCamera
 DisableInWaterPtfx
 DisableInterior
+DisableInteriorProp
 DisablePedHeatscaleOverride
 DisablePedInjuredOnGroundBehaviour
 DisablePedPainAudio
@@ -362,6 +367,7 @@ DrawBox
 DrawLightWithRange
 DrawLine
 DrawMarker
+DrawMarker_2
 DrawNotification
 DrawNotificationWithButton
 DrawPoly
@@ -380,6 +386,7 @@ EnableControlAction
 EnableDispatchLaw2
 EnableEnhancedHostSupport
 EnableEntitymask
+EnableInteriorProp
 EnableMovieSubtitles
 EnableProcobjCreation
 EnableStallWarningSounds
@@ -453,9 +460,11 @@ GetAccuracyAgainstLocalPlayerModifier
 GetActivePlayers
 GetActiveScreenResolution
 GetActiveVehicleMissionType
+GetActualScreenResolution
 GetAmmoInPedWeapon
 GetAmmoRecommendedTypeForWeapon
 GetAngleBetween2dVectors
+GetAngleBetween_2dVectors
 GetAnimalTuningBoolParam
 GetApproxFloorForPoint
 GetApproxHeightForPoint
@@ -511,6 +520,7 @@ GetConvarFloat
 GetConvarInt
 GetConvertibleRoofState
 GetCrimeDispatchTypeForPlayer
+GetCurrentLanguage
 GetCurrentNumberOfLocalPhotos
 GetCurrentPedWeapon
 GetCurrentPedWeaponAmmoType
@@ -524,6 +534,7 @@ GetDefaultScriptRendertargetRenderId
 GetDefaultUnarmedWeaponHash
 GetDisabledControlNormal
 GetDisabledControlUnboundNormal
+GetDistanceBetweenCoords
 GetDistanceEntityToCoord
 GetDriverOfVehicle
 GetDriverSeatIndex
@@ -543,6 +554,8 @@ GetEntityCollisionDisabled
 GetEntityCoords
 GetEntityForwardVector
 GetEntityForwardVectorYx
+GetEntityForwardX
+GetEntityForwardY
 GetEntityFromItem
 GetEntityFromStateBagName
 GetEntityHandleFromStateBagName
@@ -555,9 +568,11 @@ GetEntityLodDist
 GetEntityMatrix
 GetEntityMaxHealth
 GetEntityModel
+GetEntityPitch
 GetEntityPlayerIsFreeAimingAt
 GetEntityPopulationType
 GetEntityProofs
+GetEntityRoll
 GetEntityRotation
 GetEntityRotationVelocity
 GetEntityScript
@@ -661,6 +676,7 @@ GetModelDimensions
 GetModelKey
 GetMusicPlaytime
 GetNavmeshRouteResult
+GetNearestPlayerToEntity
 GetNetworkTime
 GetNetworkTimeAccurate
 GetNextWeatherTypeHashName
@@ -677,11 +693,13 @@ GetNumResources
 GetNumUnlockedRadioStations
 GetNumberOfBulletsImpactedEntity
 GetNumberOfFiresInRange
+GetNumberOfPlayers
 GetNumberOfStreamingRequests
 GetNumberOfVehicleColours
 GetNumberOfVehicleDoors
 GetObjectFragmentDamageHealth
 GetObjectFromIndexedItem
+GetObjectOffsetFromCoords
 GetObjectTintIndex
 GetOffsetFromCoordAndHeadingInWorldCoords
 GetOffsetFromEntityGivenWorldCoords
@@ -772,8 +790,13 @@ GetPlayerToken
 GetPlayerTokens
 GetPlayerWantedLevel
 GetPlayersLastVehicle
+GetPosixTime
 GetPrevWeatherTypeHashName
 GetRainLevel
+GetRandomFloatInRange
+GetRandomIntInRange
+GetRandomPedAtCoord
+GetRandomVehicleInSphere
 GetRatioOfClosestPointOnLine
 GetRaycastResult
 GetRealWorldTime
@@ -789,9 +812,11 @@ GetResourceKvpString
 GetResourceMetadata
 GetResourceState
 GetRoomKeyForGameViewport
+GetSafeZoneSize
 GetScenarioPointPedIsUsing
 GetScenarioPointTypePedIsUsing
 GetScreenCoordFromWorldCoord
+GetScreenResolution
 GetScriptTaskActionTime
 GetScriptTaskStatus
 GetScriptTimeWithinFrameInMicroseconds
@@ -805,6 +830,7 @@ GetShapeTestResultEx
 GetSnowLevel
 GetStaminaDepletionMultiplier
 GetStaminaRechargeMultiplier
+GetStateBagKeys
 GetStateBagNameForEntity
 GetStateBagValue
 GetStatusOfSaveHighQualityPhoto
@@ -833,6 +859,7 @@ GetTransportConfigFlag
 GetTvVolume
 GetUsingnightvision
 GetUsingseethrough
+GetUtcTime
 GetVehicleAcceleration
 GetVehicleAttachedToCargobob
 GetVehicleBodyHealth
@@ -856,6 +883,7 @@ GetVehicleNodeIsGpsAllowed
 GetVehicleNumOfBrokenLoosenParts
 GetVehicleNumOfBrokenOffParts
 GetVehicleNumberOfPassengers
+GetVehicleNumberOfWheels
 GetVehicleNumberPlateText
 GetVehiclePedIsEntering
 GetVehiclePedIsIn
@@ -951,9 +979,11 @@ IsAmmoValid
 IsAnimalSkinned
 IsAnyConversationPlaying
 IsAnyHostilePedNearPoint
+IsAnyPedNearPoint
 IsAnyPedRappellingFromHeli
 IsAnyPositionalSpeechPlaying
 IsAnySpeechPlaying
+IsAnyVehicleNearPoint
 IsAreaOccupied
 IsAudioSceneActive
 IsBigVehicle
@@ -1014,6 +1044,7 @@ IsEntityDead
 IsEntityFrozen
 IsEntityFullyLooted
 IsEntityInAir
+IsEntityInAngledArea
 IsEntityInArea
 IsEntityInWater
 IsEntityOccluded
@@ -1051,6 +1082,7 @@ IsInstantlyFillPedPopulationFinished
 IsInteractionGroupValid
 IsInteriorEntitySetActive
 IsInteriorEntitySetValid
+IsInteriorPropEnabled
 IsInteriorReady
 IsInteriorScene
 IsInterpolatingFromScriptCams
@@ -1246,10 +1278,13 @@ IsVehicleAlarmActivated
 IsVehicleAttachedToTowTruck
 IsVehicleAttachedToTrailer
 IsVehicleBroughtToHalt
+IsVehicleDamaged
 IsVehicleDoorBroken
 IsVehicleDoorDamaged
 IsVehicleDoorFullyOpen
 IsVehicleDriveable
+IsVehicleEmpty
+IsVehicleEngineOn
 IsVehicleExtraTurnedOn
 IsVehicleGoingBackwards
 IsVehicleHighDetail
@@ -1269,6 +1304,7 @@ IsVehicleStoppedAtTrafficLights
 IsVehicleStuckOnRoof
 IsVehicleStuckTimerUp
 IsVehicleTyreBurst
+IsVehicleUndriveable
 IsVehicleWeaponDisabled
 IsVehicleWindowIntact
 IsVehicleWrecked
@@ -1385,13 +1421,16 @@ NetworkDoesNetworkIdExist
 NetworkGetEntityFromNetworkId
 NetworkGetEntityIsNetworked
 NetworkGetEntityOwner
+NetworkGetFirstEntityOwner
 NetworkGetNetworkIdFromEntity
+NetworkGetNumConnectedPlayers
 NetworkGetPlayerCoords
 NetworkGetPlayerIndexFromPed
 NetworkGetTalkerProximity
 NetworkGetThisScriptIsNetworkScript
 NetworkHasAgeRestrictions
 NetworkHasControlOfEntity
+NetworkHasControlOfNetworkId
 NetworkHaveOnlinePrivileges
 NetworkIsInSpectatorMode
 NetworkIsInTutorialSession
@@ -1406,6 +1445,7 @@ NetworkIsSignedOnline
 NetworkIsVoiceActive
 NetworkOverrideClockTime
 NetworkRequestControlOfEntity
+NetworkRequestControlOfNetworkId
 NetworkResurrectLocalPlayer
 NetworkSetTalkerProximity
 NetworkSetVoiceActive
@@ -1478,6 +1518,7 @@ RegisterHatedTargetsInArea
 RegisterInteractionGroup
 RegisterKeyMapping
 RegisterNUICallback
+RegisterNUICallbackType
 RegisterNetEvent
 RegisterNuiCallback
 RegisterNuiCallbackType
@@ -1581,6 +1622,7 @@ ResetPedStamina
 ResetPerscharSchedule
 ResetPlayerArrestState
 ResetPlayerInputGait
+ResetPlayerStamina
 ResetVehicleStuckTimer
 ResetVehicleWheels
 ResetWantedLevelDifficulty
@@ -1804,6 +1846,7 @@ SetHornEnabled
 SetIkTarget
 SetInputExclusive
 SetInteriorActive
+SetInterval
 SetIsScriptedSpeechDisabled
 SetItemInteractionState
 SetLightsColorForEntity
@@ -1830,6 +1873,7 @@ SetNuiFocus
 SetNuiFocusKeepInput
 SetNuiZindex
 SetObjectAllowLowLodBuoyancy
+SetObjectAsNoLongerNeeded
 SetObjectBreakScale
 SetObjectBurnLevel
 SetObjectForceVehiclesToAvoid
@@ -2002,6 +2046,9 @@ SetPlayerSwitchOutro
 SetPlayerTargetabilityOfEntity
 SetPlayerTargetingMode
 SetPlayerVehicleDefenseModifier
+SetPlayerWantedLevel
+SetPlayerWantedLevelNoDrop
+SetPlayerWantedLevelNow
 SetPoliceIgnorePlayer
 SetPopControlSphereThisFrame
 SetPortalSettingsOverride
@@ -2118,6 +2165,7 @@ SetVehicleDoorOpen
 SetVehicleDoorOpenForPathfinder
 SetVehicleDoorShut
 SetVehicleDoorsLocked
+SetVehicleDoorsLockedForAllPlayers
 SetVehicleDoorsShut
 SetVehicleEngineCanDegrade
 SetVehicleEngineHealth
@@ -2479,6 +2527,8 @@ UpdateTaskSweepAimPosition
 UseFootstepScriptSweeteners
 UseParticleFxAsset
 UseWaypointRecordingAsAssistedMovementRoute
+Vdist
+Vdist2
 VehToNet
 VehicleWaypointPlaybackGetIsPaused
 VehicleWaypointPlaybackOverrideSpeed

@@ -60,7 +60,7 @@ The orders of the resources are written in the same place, and so are the permis
 
 | Order | What it does |
 |---|---|
-| `/resource [reload]`<br>`/resource start <resource>`<br>`/resource restart <resource>`<br>`/resource stop <resource>`<br>`/resource new <empty\|page\|phone> <name> [js]` | Reloads, starts or stops resources |
+| `/resource [reload]`<br>`/resource start <resource>`<br>`/resource restart <resource>`<br>`/resource stop <resource>`<br>`/resource usage`<br>`/resource new <empty\|page\|phone> <name> [js]` | Reloads, starts or stops resources |
 | `/bazaar [find] [text]`<br>`/bazaar info <resource of the bazaar>`<br>`/bazaar install <resource of the bazaar>`<br>`/bazaar update <resource of the bazaar>`<br>`/bazaar remove <resource of the bazaar>`<br>`/bazaar trust` | Reviewed resources of the hub: they are installed here and the players receive them when they join |
 | `/base [on\|off]`<br>`/base <resource> <on\|off\|copy>` | The resources that come with the server, as the database or the chat. With 'off' it runs without them |
 | `/import <folder>` | Reads the folder of a FiveM or VI-MP server and says what would work here. It runs nothing |

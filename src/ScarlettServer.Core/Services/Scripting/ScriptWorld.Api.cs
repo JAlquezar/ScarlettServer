@@ -22,6 +22,7 @@ public sealed partial class ScriptWorld
     {
         DefinePlayers();
         DefineDoor();
+        DefineTools();
         DefineDatabase();
         DefineHud();
         DefineMoney();

@@ -84,6 +84,10 @@ public static partial class ConsoleCommandProcessor
                 apiHost.EmitLog("ADMIN", "cmd", $"Simulated network cut: {seconds} s without players.");
                 return true;
 
+            case "restart":
+                Restart(arg1, arg2, apiHost, config, configPath, onUiRefresh);
+                return true;
+
             case "resetkey":
                 if (string.IsNullOrWhiteSpace(arg1))
                     apiHost.EmitLog("WARN", "cmd", "Usage: /resetkey <playerId>");

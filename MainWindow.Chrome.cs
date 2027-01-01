@@ -60,19 +60,6 @@ public partial class MainWindow
             TabConsole.IsChecked = true;
     }
 
-    private void OnRestartServer(object sender, RoutedEventArgs e)
-    {
-        if (!ReadAndSaveFields())
-            return;
-
-        _udpRelay.Stop();
-        _externalRelay.Stop();
-        _apiHost.Stop();
-        AppendLog("[server] Restarting host...");
-        OnStartServer(sender, e);
-        ShowToast(I18n.T("str.srv.toast_restarted"));
-    }
-
     public void ShowToast(string message, bool isError = false)
     {
         if (ToastBanner is null || TxtToastMsg is null || ToastDot is null) return;

@@ -54,7 +54,7 @@ public sealed class AdminCommandQueue
         ConcurrentQueue<AdminCommand> q = _queues.GetOrAdd(cmd.PlayerId, _ => new ConcurrentQueue<AdminCommand>());
         q.Enqueue(cmd);
 
-        if (string.Equals(cmd.Type, "announce", StringComparison.OrdinalIgnoreCase))
+        if (cmd.Type.ToLowerInvariant() is "announce" or "restart")
         {
             ConcurrentQueue<AdminCommand> lq = _launcherQueues.GetOrAdd(cmd.PlayerId, _ => new ConcurrentQueue<AdminCommand>());
             lq.Enqueue(cmd);

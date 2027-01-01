@@ -238,6 +238,10 @@ The care of a server (2027):
   transaction, the one of MySQL (statements that cause an implicit commit). `SqliteCopy.cs` and `SqlImport.cs` are original Apache-2.0 work.
 - `WebGate.cs`: the reserved ranges are the ones that IANA publishes (RFC 6890 and the registries of IPv4 and IPv6). Original Apache-2.0 work.
 
+The restart (2027):
+- `txAdmin:events:scheduledRestart` and `txAdmin:events:serverShuttingDown` are the names that ESX and QBCore listen to, to save before the server
+  closes. FasterMP (GPL-3.0) was read for the idea of ending with a code when a service opens the program again. Original Apache-2.0 work.
+
 Whether people can enter (2027):
 - `Services/Ports`: the orders to the router follow the public documents of UPnP (UPnP Forum / OCF: Device Architecture 1.1, WANIPConnection:1 and :2).
   How FasterMP (GPL-3.0) opens its ports was read for its ideas: a lease of an hour, one for ever when the router has no other, not touching what

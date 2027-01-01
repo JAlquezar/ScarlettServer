@@ -76,6 +76,8 @@ public static class Program
         using var host = new HeadlessServerHost(opts);
         using var stopSignal = new ManualResetEventSlim(false);
         using var closing = new CancellationTokenSource();
+        int ending = 0;
+        host.MustEnd += code => { ending = code; stopSignal.Set(); };
 
         Console.CancelKeyPress += (_, e) =>
         {
@@ -106,7 +108,7 @@ public static class Program
             closing.Cancel();
             Console.WriteLine("[headless] Shutting down cleanly...");
             await host.ApiHost.Ports.CloseAsync();
-            return 0;
+            return ending;
         }
         catch (Exception ex)
         {

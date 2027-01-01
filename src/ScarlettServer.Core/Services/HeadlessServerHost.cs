@@ -1,4 +1,5 @@
 using System.IO;
+using ScarlettServer.Services.Restart;
 
 namespace ScarlettServer.Services;
 
@@ -47,6 +48,13 @@ public sealed class HeadlessServerHost : IDisposable
     public RelayProcess ExternalRelay { get; }
 
     private readonly bool _tellMode;
+    private bool _withBot;
+
+    /// <summary>systemd, Docker or the script of the panel open the program again when it ends. They say so, because ending without them would leave no server.</summary>
+    public static bool SomebodyOpensItAgain => Environment.GetEnvironmentVariable("SCARLETT_SUPERVISED") is "1" or "true";
+
+    /// <summary>The program has to end, with this code.</summary>
+    public event Action<int>? MustEnd;
 
     public HeadlessServerHost(HeadlessLaunchOptions opts)
     {
@@ -177,8 +185,30 @@ public sealed class HeadlessServerHost : IDisposable
             ExternalRelay.Line += line => logSink($"[relay] {line}");
         }
 
-        ApiHost.Start(Config);
+        _withBot = withBot;
+        Open();
+        ApiHost.RestartDue += () => _ = RestartAsync();
         if (_tellMode) ApiHost.EmitLog("INFO", "server", I18n.T("str.srv.mode_told"));
+    }
+
+    /// <summary>When somebody opens the program again it ends, which is the cleanest. Without anybody it closes the server and opens it here.</summary>
+    public async Task RestartAsync(TimeSpan? between = null)
+    {
+        ApiHost.EmitLog("INFO", "restart", "Restarting...");
+        if (SomebodyOpensItAgain || !await RestartSteps.RunAsync(Close, Open, line => ApiHost.EmitLog("ERROR", "restart", line), between ?? TimeSpan.FromSeconds(3)))
+            MustEnd?.Invoke(RestartSteps.ExitCode);
+    }
+
+    private void Close()
+    {
+        UdpRelay.Stop();
+        ExternalRelay.Stop();
+        ApiHost.Stop();
+    }
+
+    private void Open()
+    {
+        ApiHost.Start(Config);
         if (string.Equals(Config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(Config.RelayExePath)
             && File.Exists(Config.RelayExePath))
@@ -190,7 +220,7 @@ public sealed class HeadlessServerHost : IDisposable
             UdpRelay.Start(Config.RelayPort, ApiHost.WorldSync, ApiHost.BaseDirectory);
         }
 
-        if (withBot)
+        if (_withBot)
             ApiHost.Bot.Start(ApiHost, Config);
     }
 

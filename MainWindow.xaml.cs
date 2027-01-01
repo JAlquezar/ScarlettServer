@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         I18n.LanguageChanged += OnLanguageChanged;
 
         _apiHost.Log += _ => QueueConsoleRebuild();
+        _apiHost.RestartDue += () => Dispatcher.BeginInvoke(() => _ = RestartServerAsync());
         _apiHost.StateChanged += () => Dispatcher.BeginInvoke(() =>
         {
             RefreshUiState();
@@ -333,12 +334,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _apiHost.Start(_config);
-            if (_config.TransportMode == "external-relay" && !string.IsNullOrWhiteSpace(_config.RelayExePath) && File.Exists(_config.RelayExePath))
-                _externalRelay.Start(_config.RelayExePath, _config.RelayPort);
-            else
-                _udpRelay.Start(_config.RelayPort, _apiHost.WorldSync, _apiHost.BaseDirectory);
-
+            OpenServer();
             RefreshUiState();
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -346,9 +342,7 @@ public partial class MainWindow : Window
 
     private void OnStopServer(object sender, RoutedEventArgs e)
     {
-        _udpRelay.Stop();
-        _externalRelay.Stop();
-        _apiHost.Stop();
+        CloseServer();
         AppendLog("[server] Stopped by user.");
         RefreshUiState();
     }

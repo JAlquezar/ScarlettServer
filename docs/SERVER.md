@@ -108,6 +108,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/staffshift [player] [role] [minutes: 1..1440]`<br>`/staffshift end <player>` | Staff shifts. Without a player it counts them |
 | `/approve <request> [note or reject]` | Resolves a pending request |
 | `/clear` | Empties this console |
+| `/restart [seconds: 0..86400]`<br>`/restart now`<br>`/restart cancel`<br>`/restart every <minutes: 0..1440>` | Restarts the server and warns the players, who go back in by themselves. Without a value it says when the next one is |
 | `/stop` | Stops the server |
 
 ## The settings
@@ -222,7 +223,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `AutoAnnounceEnabled` | `false` | Shows the messages of `AutoAnnounceMessages` by turns. |
 | `AutoAnnounceIntervalMinutes` | `15` | Each how many minutes, from 1 to 240. |
 | `AutoAnnounceMessages` | `[]` | The messages. |
-| `ScheduledRestartMinutes` | `0` | Minutes after the start when you will restart it. It only tells the players, 10, 5 and 1 minutes before: restarting is up to you. 0 to say nothing. |
+| `ScheduledRestartMinutes` | `0` | The server restarts each so many minutes, from when it opens or from when you change it. The players hear it 10 minutes before, and again at 5 minutes, 1 minute, 30 and 10 seconds. 0 to never do it. See `/restart`. |
 | `DiscordWebhookUrl` | `""` | Where the messages to Discord go. It is a secret. See `/webhooks`. |
 | `WebhookOnJoin` | `true` | Tells who joins. |
 | `WebhookOnModeration` | `true` | Tells who is kicked or banned. |
@@ -294,6 +295,8 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `--stress-test [players]` |  | Test of the network in memory. It does not measure what your PC can take. |
 | `--version`, `--help` |  | The version, and this list. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | The panel uses them with itself: start at once, show the tour, and update. |
+
+`/restart` and `ScheduledRestartMinutes` close the server and open it again inside the same program. When something else opens the program each time that it ends, as systemd, Docker or the script that the panel makes, it is better to end it: with the variable `SCARLETT_SUPERVISED` at `1` it ends with code 75. The files of this repository already say it. `/stop` ends with 0.
 
 ## The voice
 

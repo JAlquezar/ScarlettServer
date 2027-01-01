@@ -88,7 +88,6 @@ public sealed partial class ServerApiHost
     {
         int msgIndex = 0;
         DateTimeOffset nextAnnounce = DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(_config.AutoAnnounceIntervalMinutes, 1, 240));
-        int lastWarnBucket = int.MaxValue;
 
         while (!ct.IsCancellationRequested)
         {
@@ -107,19 +106,6 @@ public sealed partial class ServerApiHost
                     EmitLog("INFO", "announce", msg.Trim());
                 }
                 nextAnnounce = now.AddMinutes(Math.Clamp(_config.AutoAnnounceIntervalMinutes, 1, 240));
-            }
-
-            if (_config.ScheduledRestartMinutes > 0)
-            {
-                double elapsedMin = (now - _startedAt).TotalMinutes;
-                int remaining = (int)Math.Ceiling(_config.ScheduledRestartMinutes - elapsedMin);
-                if (remaining is 10 or 5 or 1 && remaining < lastWarnBucket)
-                {
-                    lastWarnBucket = remaining;
-                    string warn = $"[Server] Scheduled maintenance / restart notice in {remaining} min.";
-                    BroadcastAnnouncement(warn);
-                    EmitLog("WARN", "schedule", warn);
-                }
             }
         }
     }

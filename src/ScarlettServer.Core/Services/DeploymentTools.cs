@@ -31,6 +31,7 @@ public static class DeploymentTools
         var sb = new StringBuilder();
         sb.AppendLine("# Scarlett Server Host v0.5.0 - Auto-Restart Watchdog");
         sb.AppendLine("$ErrorActionPreference = 'Continue'");
+        sb.AppendLine("$env:SCARLETT_SUPERVISED = '1'");  // to restart it only has to end
         sb.AppendLine($"$exe = '{EscapePs(exePath)}'");
         sb.AppendLine($"$args = @({args})");
         sb.AppendLine("$logDir = Join-Path (Split-Path -Parent $exe) 'logs'");

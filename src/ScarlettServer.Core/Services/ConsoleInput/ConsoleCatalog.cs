@@ -25,6 +25,8 @@ public static class ConsoleCatalog
 
     private static readonly ConsoleArg[] None = [];
 
+    public const int MaxRestartWait = 86400;
+
     public static IReadOnlyList<ConsoleCommand> Commands { get; } =
     [
         new("help", [From("command", _ => Commands!.Where(c => !c.TerminalOnly).Select(c => new ConsoleOption(c.Name, c.HelpKey))).Maybe()]),
@@ -121,6 +123,11 @@ public static class ConsoleCatalog
         new("kvp", [Word("resource"), Rest("keyvalue")]),
         new("statebag", [Word("bag"), Rest("keyvalue")]),
         new("clear", None),
+        new("restart",
+            [Number("seconds", 0, MaxRestartWait).Maybe()],
+            [Literal("now", "str.cmd.restart.now")],
+            [Literal("cancel", "str.cmd.restart.cancel")],
+            [Literal("every", "str.cmd.restart.every"), Number("minutes", 0, 1440)]),
         new("stop", None) { TerminalOnly = true },
     ];
 

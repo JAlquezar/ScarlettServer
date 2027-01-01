@@ -101,6 +101,11 @@ public partial class App : Application
             _headlessHost = new HeadlessServerHost(opts);
             I18n.Apply(_headlessHost.Config.Language);
             _headlessHost.ApiHost.Ports.Ways = NetworkWay.OfThisComputer;
+            _headlessHost.MustEnd += code => Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                await _headlessHost.ApiHost.Ports.CloseAsync();
+                Shutdown(code);
+            }));
             _headlessHost.Start(opts.WithBot, Console.WriteLine);
             Console.WriteLine($"[headless] ScarlettServer {ServerUpdater.CurrentTag} ready on {_headlessHost.ApiHost.BoundPrefix} ({_headlessHost.Config.Visibility}, {_headlessHost.Config.TransportMode})");
             _ = _headlessHost.WatchUpdatesAsync(Console.WriteLine, _closing.Token);

@@ -201,19 +201,9 @@ public partial class MainWindow
 
             if (wasRunning)
             {
-                try
-                {
-                    var ids = _apiHost.GetOnlineSessions().Select(s => s.PlayerId).Distinct(StringComparer.OrdinalIgnoreCase);
-                    _apiHost.Commands.Broadcast(ids, "announce", new Dictionary<string, string>
-                    {
-                        ["text"] = $"Server updating to {release.Tag} — restarting in a moment."
-                    });
-                }
-                catch (Exception ex) { AppendLog($"[updater] the players were not told: {ex.Message}"); }
-
-                _udpRelay.Stop();
-                _externalRelay.Stop();
-                _apiHost.Stop();
+                AppendLog($"[updater] restarting to open {release.Tag}");
+                await _apiHost.SayRestartNowAsync();
+                CloseServer();
             }
 
             ServerConfigStore.Save(_config, _configPath);

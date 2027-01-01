@@ -108,6 +108,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/staffshift [jugador] [rol] [minutos: 1..1440]`<br>`/staffshift end <jugador>` | Turnos del equipo. Sin jugador, los cuenta |
 | `/approve <solicitud> [nota o reject]` | Resuelve una solicitud pendiente |
 | `/clear` | Vacía esta consola |
+| `/restart [segundos: 0..86400]`<br>`/restart now`<br>`/restart cancel`<br>`/restart every <minutos: 0..1440>` | Reinicia el servidor y avisa a los jugadores, que vuelven a entrar solos. Sin valor, dice cuándo es el próximo |
 | `/stop` | Detiene el servidor |
 
 ## Los ajustes
@@ -222,7 +223,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `AutoAnnounceEnabled` | `false` | Muestra por turnos los mensajes de `AutoAnnounceMessages`. |
 | `AutoAnnounceIntervalMinutes` | `15` | Cada cuántos minutos, de 1 a 240. |
 | `AutoAnnounceMessages` | `[]` | Los mensajes. |
-| `ScheduledRestartMinutes` | `0` | Minutos tras el arranque en los que lo vas a reiniciar. Solo avisa a los jugadores, 10, 5 y 1 minutos antes: reiniciarlo es cosa tuya. 0 para no avisar. |
+| `ScheduledRestartMinutes` | `0` | El servidor se reinicia cada tantos minutos, desde que se abre o desde que lo cambias. Los jugadores se enteran 10 minutos antes, y otra vez a los 5 minutos, 1 minuto, 30 y 10 segundos. 0 para no hacerlo nunca. Ver `/restart`. |
 | `DiscordWebhookUrl` | `""` | Adónde van los avisos a Discord. Es un secreto. Ver `/webhooks`. |
 | `WebhookOnJoin` | `true` | Avisa de quién entra. |
 | `WebhookOnModeration` | `true` | Avisa de las expulsiones y los bans. |
@@ -294,6 +295,8 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `--stress-test [players]` |  | Prueba de la red en memoria. No mide lo que aguanta tu PC. |
 | `--version`, `--help` |  | La versión, y esta lista. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | Las usa el panel consigo mismo: arrancar ya, enseñar el recorrido y actualizarse. |
+
+`/restart` y `ScheduledRestartMinutes` cierran el servidor y lo abren otra vez dentro del mismo programa. Cuando algo vuelve a abrir el programa cada vez que termina, como systemd, Docker o el script que crea el panel, es mejor terminarlo: con la variable `SCARLETT_SUPERVISED` en `1` termina con el código 75. Los archivos de este repositorio ya lo dicen. `/stop` termina con 0.
 
 ## La voz
 

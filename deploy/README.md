@@ -67,5 +67,6 @@ Import `deploy/pterodactyl-egg-scarlett.json` as a `PTDL_v2` Egg, allocate TCP `
 | `--rcon-password <pwd>` | `SCARLETT_RCON_PASSWORD` | Password enabling TCP RCON listener |
 | `--public-host <host>` | `SCARLETT_PUBLIC_HOST` | Public IP/hostname advertised to clients & master |
 | `--server-name <name>` | `SCARLETT_SERVER_NAME` | Display server name |
+| — | `SCARLETT_SUPERVISED` | `1` when something opens the program again after it ends (the service, the compose file and the script of the panel already say it). Then `/restart` and `ScheduledRestartMinutes` end it with code 75. Without it, the server closes and opens inside the same program |
 | `--with-bot` | — | Spawn 3D test bot immediately on boot |
 | `--stress-test [N]` | — | Run encrypted SNET2 load harness (2..128 clients) |

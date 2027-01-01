@@ -9,6 +9,8 @@ Type=simple
 User=scarlett
 Group=scarlett
 WorkingDirectory=/opt/scarlett-server
+# To restart, the server ends with code 75 and systemd opens it again. /stop ends with 0, and then it stays closed.
+Environment=SCARLETT_SUPERVISED=1
 ExecStart=/usr/bin/dotnet /opt/scarlett-server/ScarlettServer.Headless.dll --config /var/lib/scarlett-server/server-config.json
 Restart=on-failure
 RestartSec=5

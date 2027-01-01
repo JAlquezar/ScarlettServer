@@ -54,6 +54,7 @@ public sealed class ServerConfig
     public bool AutoAnnounceEnabled { get; set; }
     public int AutoAnnounceIntervalMinutes { get; set; } = 15;
     public List<string> AutoAnnounceMessages { get; set; } = new();
+    /// <summary>It restarts each so many minutes. Zero to never do it. See /restart.</summary>
     public int ScheduledRestartMinutes { get; set; }
     public string Weather { get; set; } = "clear";
     public int GameHour { get; set; } = 12;

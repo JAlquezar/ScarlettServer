@@ -107,6 +107,26 @@ function shows.button(test)
     for _, id in pairs(asked) do if id then ScarlettRemovePrompt(id) end end
 end
 
+-- The list of the game itself: first in the middle of the screen, and standing in front of the player after the first row is taken.
+function shows.rows(test)
+    if not ScarlettGameList then return note(test, 'button_old') end
+    local rows = { text('rows_one'), text('rows_two'), text('rows_three') }
+    if not ScarlettGameList(rows, 2) then return note(test, 'rows_no') end
+    local stands = false
+    while now == test do
+        local took = ScarlettGameListAnswer()
+        if took then note(test, 'rows_took', rows[took]) end
+        if took and not stands then
+            stands = true
+            ScarlettGameList(rows, 1, GetOffsetFromEntityInWorldCoords(PlayerPedId(), 0.0, 1.5, 0.3))
+        elseif took == false then
+            note(test, 'rows_back')
+        end
+        Wait(0)
+    end
+    ScarlettGameList()
+end
+
 function shows.gesture(test)
     local me, came = PlayerPedId(), {}
     local function seen(name, is, done)

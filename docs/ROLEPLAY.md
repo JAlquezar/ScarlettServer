@@ -37,7 +37,7 @@ The map starts empty: you decide where each thing goes. Join with the game as an
 
 - `/job` opens your job. Without one, it shows those that anybody may take: mechanic and taxi.
 - `/duty` starts and stops working. Only who is working gets the pay and the calls. The others receive a small help.
-- `/call police there is a robbery` tells who is working, with the place on their map.
+- `/call police there is a robbery` tells who is working, with the place on their map and its postal code. With that code, `/postal 5640` puts the way there.
 - `/gang` opens your gang.
 - `/setjob ana police 4` and `/setgang ana tide` are for the owner: they put the first boss. From there on, the boss hires, promotes, fires and runs the fund from their menu.
 

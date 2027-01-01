@@ -36,5 +36,6 @@ Tests = {
     { id = 'flight', needs = 'scarlett-races', functions = { 'GetVehicleType', 'SetVehicleForwardSpeed', 'GetScreenCoordFromWorldCoord' } },
     { id = 'sprint', needs = 'scarlett-races', functions = { 'IsWaypointActive', 'GetWaypointCoords' } },
     { id = 'host', needs = 'scarlett-races' },
+    { id = 'postals', needs = 'scarlett-postals', functions = { 'SetNewWaypoint', 'ScarlettGetStreetGrid' } },
     { id = 'group', needs = 'scarlett-groups', two = true },
 }

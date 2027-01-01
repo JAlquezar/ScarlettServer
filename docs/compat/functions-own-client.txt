@@ -24,10 +24,12 @@ ScarlettGetDoors
 ScarlettGetHudParts
 ScarlettGetShopPrice
 ScarlettGetStreet
+ScarlettGetStreetGrid
 ScarlettHideHud
 ScarlettLeaveSeat
 ScarlettMade
 ScarlettMake
+ScarlettMapPlates
 ScarlettMapPut
 ScarlettMapRemove
 ScarlettMapState

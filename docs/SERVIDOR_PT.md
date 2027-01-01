@@ -337,6 +337,18 @@ Um recurso coloca alguém em um canal com `SetPlayerRadio(jogador, canal[, { out
 
 Com muita gente junta, cada um ouve as oito vozes mais próximas; o rádio e as ligações vêm antes. Se você instalar `pma-voice` ou outro recurso de voz, o nosso sai da frente.
 
+## Códigos postais
+
+Vêm ligados. Cada pedaço da cidade tem um código de quatro dígitos, igual para todos: "vou para o 5640". Aparece em placas pequenas no mapa grande, mais quanto mais perto você olha, e o de onde você está, num canto da tela.
+
+- `/postal` diz onde você está, `/postal 5640` põe a rota até lá e `/postal off` a tira.
+- `/postal hide` tira o do canto, só para quem escreve, e `/postal show` traz de volta.
+- No modo Roleplay, os chamados para a polícia e os outros serviços dizem o código.
+- **Com os seus códigos.** Coloque em `resources` um recurso com um arquivo deles: [como se faz](RESOURCES.md#postal-codes).
+- **Desligar.** `setr scarlett_postals off` desliga tudo na hora, e `setr scarlett_plates off` só as placas do mapa. `/base postals off` tira o recurso.
+
+O servidor não traz os códigos: eles saem de onde o jogo dos seus jogadores tem ruas. Até entrar o primeiro, `/postal` diz que ainda não são conhecidos. Depois ficam guardados.
+
 ## Backups
 
 São arquivos `.zip` na pasta `backups`, com tudo o que há em `data` e as configurações. O servidor faz um a cada hora, e o painel faz um quando você pede.

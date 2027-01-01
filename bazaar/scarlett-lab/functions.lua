@@ -71,6 +71,7 @@ Looks = {
         { { 'SetBlipScale' }, 'There is a mark on the map near you, that is big and then small', 'En el mapa hay una marca cerca de ti, que es grande y luego pequeña', 'No mapa há uma marca perto de você, que é grande e depois pequena' },
         { { 'SetBlipAlpha' }, 'There is a mark on the map near you that almost cannot be seen, and then it is whole', 'En el mapa hay una marca cerca de ti que casi no se ve, y luego se ve entera', 'No mapa há uma marca perto de você que quase não aparece, e depois aparece inteira' },
         { { 'SetBlipFlashes' }, 'There is a mark on the map near you, and it blinks', 'En el mapa hay una marca cerca de ti, y parpadea', 'No mapa há uma marca perto de você, e ela pisca' },
+        { { 'ScarlettMapPlates' }, 'Open the big map. Around you there are four small dark plates that say N, S, E and W, each one on its side', 'Abre el mapa grande. A tu alrededor hay cuatro placas pequeñas y oscuras que dicen N, S, E y W, cada una en su lado', 'Abra o mapa grande. Ao seu redor há quatro placas pequenas e escuras que dizem N, S, E e W, cada uma do seu lado' },
         { { 'AddBlipForEntity' }, 'Somebody walks near you, and a mark on the map goes with them', 'Alguien anda cerca de ti, y una marca del mapa va con él', 'Alguém anda perto de você, e uma marca do mapa vai com essa pessoa' },
     },
     world = {

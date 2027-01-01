@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2784 | 361 |
+| Not seen | 2786 | 361 |
 | Does nothing | 334 | 11 |
 
 ## Every function
@@ -2043,6 +2043,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetShopPrice` | Not seen |  |
 | `ScarlettGetStreet` | Not seen |  |
 | `ScarlettGetStreetCars` |  | Not seen |
+| `ScarlettGetStreetGrid` | Not seen |  |
 | `ScarlettGetWeather` |  | Not seen |
 | `ScarlettGiveVehicleKey` |  | Not seen |
 | `ScarlettHasVehicleKey` |  | Not seen |
@@ -2056,6 +2057,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettLockVehicle` |  | Not seen |
 | `ScarlettMade` | Not seen |  |
 | `ScarlettMake` | Not seen |  |
+| `ScarlettMapPlates` | Not seen |  |
 | `ScarlettMapPut` | Not seen |  |
 | `ScarlettMapRemove` | Not seen |  |
 | `ScarlettMapState` | Not seen |  |

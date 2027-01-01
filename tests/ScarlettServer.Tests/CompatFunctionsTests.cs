@@ -365,6 +365,14 @@ public sealed class CompatFunctionsTests
                 SetEntityRoutingBucket(car, 3) print('bucket', GetEntityRoutingBucket(car)) SetEntityRoutingBucket(car, 0)
                 print('car ' .. car)
             end)
+            RegisterCommand('keys', function()
+                local who = tonumber(GetPlayers()[1])
+                print('keys', ScarlettHasVehicleKey(car, who), ScarlettGiveVehicleKey(car, who), ScarlettHasVehicleKey(car, who), ScarlettLockVehicle(car, true), ScarlettLockVehicle(1, true), GetVehicleDoorLockStatus(car))
+                SetTimeout(200, function()
+                    ScarlettTakeVehicleKey(car, who) ScarlettLockVehicle(car, false)
+                    print('opens', ScarlettHasVehicleKey(car, who), GetVehicleDoorLockStatus(car), GetVehicleFuelLevel(car))
+                end)
+            end)
             RegisterCommand('plate', function() print('now', GetVehicleNumberPlateText(car)) end)
             RegisterCommand('end', function() DeleteVehicle(car) print('left', DoesEntityExist(car)) end)
             """));
@@ -375,6 +383,11 @@ public sealed class CompatFunctionsTests
         await Say("around\t1\t1\t0");
         await Say("bucket\t3");
         await a.Until(() => a.Of(ScriptMessageKind.BagSet).Any(m => m.Key == ScriptWorld.PlateKey), "the players know the plate");
+        Run(srv, "/keys");
+        await Say("keys\tfalse\ttrue\ttrue\ttrue\tfalse\t2");
+        byte[] shut = new MpWriter().Map(2).Text("closed").Bool(true).Text("keys").Array(1).Int(a.Number).ToArray();
+        await a.Until(() => a.Of(ScriptMessageKind.BagSet).Any(m => m.Key == ScriptWorld.LockKey && m.Data.AsSpan().SequenceEqual(shut)), "the players know who has the keys");
+        await Say("opens\tfalse\t1\t100.0");
         Run(srv, "/end");
         await Say("left\tfalse");
     }

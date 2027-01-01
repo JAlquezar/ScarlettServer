@@ -139,6 +139,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Permisos | `IsPlayerAceAllowed`, y `true` como último valor de `RegisterCommand` | Servidor |
 | Estado que ven todos | `GlobalState`, `Player`, `Entity` | Los dos |
 | Coches que ven todos | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Servidor |
+| Cerrar un coche con llave | `ScarlettLockVehicle(coche, true)`, `ScarlettGiveVehicleKey(coche, jugador)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Servidor |
+| Combustible, de 0 a 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Los dos |
 | Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |

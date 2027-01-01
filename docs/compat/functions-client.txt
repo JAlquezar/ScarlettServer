@@ -845,6 +845,7 @@ GetVehicleEngineHealth
 GetVehicleEnveffScale
 GetVehicleEstimatedMaxSpeed
 GetVehicleFromIndexedItem
+GetVehicleFuelLevel
 GetVehicleIndividualDoorLockStatus
 GetVehicleLayoutHash
 GetVehicleMaxNumberOfPassengers
@@ -2127,6 +2128,7 @@ SetVehicleExtra
 SetVehicleFixed
 SetVehicleForwardSpeed
 SetVehicleFrictionOverride
+SetVehicleFuelLevel
 SetVehicleFullbeam
 SetVehicleGravity
 SetVehicleHandbrake

@@ -139,6 +139,8 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Permissions | `IsPlayerAceAllowed`, and `true` as the last value of `RegisterCommand` | Server |
 | State that everybody sees | `GlobalState`, `Player`, `Entity` | Both |
 | Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
+| Lock a car with keys | `ScarlettLockVehicle(car, true)`, `ScarlettGiveVehicleKey(car, player)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Server |
+| Fuel, from 0 to 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Both |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | Language of the player | `GetPlayerLanguage` | Player |

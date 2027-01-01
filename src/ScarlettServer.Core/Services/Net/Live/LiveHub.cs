@@ -143,6 +143,12 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
 
     public void RemovePeer(string id) { lock (_gate) _peers.Remove(id); }
 
+    /// <summary>The last thing that somebody said of that vehicle. Null when nobody has said anything.</summary>
+    public LiveVehicleAct? StateOf(uint netId)
+    {
+        lock (_gate) return _cars.TryGetValue(netId, out Car? car) && Snet2LiveWire.TryDecode(car.Payload, out LiveVehicleAct m) ? m : null;
+    }
+
     public void Clear()
     {
         lock (_gate)

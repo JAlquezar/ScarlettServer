@@ -244,6 +244,7 @@ public sealed partial class ServerApiHost
         public void SetEntitySight(uint netId, double metres) => relay()?.Entities.SetEntitySight(netId, metres);
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => relay()?.Entities.SetOrphanMode(netId, mode);
         public EntityOrphanMode OrphanModeOf(uint netId) => relay()?.Entities.OrphanModeOf(netId) ?? EntityOrphanMode.Usual;
+        public LiveVehicleAct? StateOf(uint netId) => relay()?.VehicleStateOf(netId);
         public void SetPlayerSight(string playerId, double metres) => relay()?.Entities.SetPlayerSight(playerId, metres);
     }
 }

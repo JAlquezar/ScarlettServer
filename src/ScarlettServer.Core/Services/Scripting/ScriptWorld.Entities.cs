@@ -19,6 +19,8 @@ public interface IScriptEntities
     void SetPlayerSight(string playerId, double metres);
     void SetOrphanMode(uint netId, EntityOrphanMode mode);
     EntityOrphanMode OrphanModeOf(uint netId);
+    /// <summary>Its fuel, its plate and its doors, as the one who moves it says. Null when nobody has said it.</summary>
+    LiveVehicleAct? StateOf(uint netId) => null;
 }
 
 /// <summary>

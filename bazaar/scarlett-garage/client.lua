@@ -1,6 +1,5 @@
--- Scarlett Garage (Apache-2.0). The side of the player: the texts, the mark on the map and the closed doors. The page is in page.lua.
+-- Scarlett Garage (Apache-2.0). The side of the player: the texts and the mark on the map. The page is in page.lua.
 local mark
-local LOCKED, OPEN = 2, 1
 
 Language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
 
@@ -25,24 +24,6 @@ RegisterNetEvent('scarlett-garage:mark', function(x, y, z)
     local mine = AddBlipForCoord(x, y, z)
     mark = mine
     SetTimeout(60000, function() if mark == mine then unmark() end end)
-end)
-
--- A locked car is closed in the game of everybody but its owner. The car may appear later than its state, so it is looked at again.
-CreateThread(function()
-    local closed = {}
-    while true do
-        Wait(1000)
-        local me, now = GetPlayerServerId(PlayerId()), {}
-        for _, car in ipairs(GetGamePool('CVehicle')) do
-            local garage = Entity(car).state.garage
-            if garage then
-                local lock = garage.locked and garage.owner ~= me
-                if lock or closed[car] then SetVehicleDoorsLocked(car, lock and LOCKED or OPEN) end
-                now[car] = lock or nil
-            end
-        end
-        closed = now
-    end
 end)
 
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() then unmark() end end)

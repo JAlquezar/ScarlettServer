@@ -17,13 +17,16 @@ local function offered(model)
     for _, one in ipairs(Config.shop) do if one.model == model then return one end end
 end
 
--- Eight letters and numbers, that no other car of this garage has.
+-- Three on each side of the badge that the plates of this game have in the middle, that no other car of this garage has.
 local function plate()
-    local symbols, out = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789', {}
-    repeat
-        for i = 1, 8 do local n = math.random(#symbols) out[i] = symbols:sub(n, n) end
-    until not GetResourceKvpString('plate:' .. table.concat(out))
-    return table.concat(out)
+    local symbols, out = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789', nil
+    local function three()
+        local s = ''
+        for _ = 1, 3 do local n = math.random(#symbols) s = s .. symbols:sub(n, n) end
+        return s
+    end
+    repeat out = three() .. ' ' .. three() until not GetResourceKvpString('plate:' .. out)
+    return out
 end
 
 -- The car that a player has outside. One that the game lost, or that was wrecked, is back in the garage.
@@ -111,6 +114,7 @@ function orders.out(player, which)
     local made = CreateVehicle(car.model, at.x + math.cos(side) * 3.5, at.y + math.sin(side) * 3.5, at.z + 0.5, heading, true, true)
     if made == 0 then return tell(player, 'failed') end
     SetVehicleNumberPlateText(made, car.plate)
+    ScarlettGiveVehicleKey(made, player)
     outside[player] = { car = made, number = number, name = car.name, locked = false }
     Entity(made).state:set('garage', { owner = tonumber(player), locked = false }, true)
     tell(player, 'is_out', car.name, car.plate)
@@ -130,6 +134,7 @@ function orders.lock(player)
     if not mine then return tell(player, 'none_out') end
     if distance(player, mine.car) > Config.reach then return tell(player, 'far') end
     mine.locked = not mine.locked
+    ScarlettLockVehicle(mine.car, mine.locked)  -- shut for everybody but whoever has its key
     Entity(mine.car).state:set('garage', { owner = tonumber(player), locked = mine.locked }, true)
     tell(player, mine.locked and 'locked' or 'unlocked')
 end

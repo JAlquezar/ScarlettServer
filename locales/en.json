@@ -657,6 +657,8 @@
     "str.cmd.fullsync.boarding": "Everybody is seen getting into vehicles and out of them through the door",
     "str.cmd.fullsync.contact": "Crashes between the cars of two players, and copies that mind what is in front of them",
     "str.cmd.fullsync.cabin": "Wheel and pedals of each driver, windows, light inside, searchlight and siren pattern",
+    "str.cmd.fullsync.fuel": "How much fuel each vehicle has",
+    "str.cmd.fullsync.papers": "Plates, locks and keys, and that the police leaves alone the vehicles that the server gives",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

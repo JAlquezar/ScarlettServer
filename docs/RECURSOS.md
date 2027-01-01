@@ -164,6 +164,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Destino y ruta | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Jugador |
 | Una marca en el suelo | `DrawMarker` en cada fotograma; `CreateCheckpoint` y `DeleteCheckpoint` para un punto de carrera con su luz | Jugador |
 | Pintar un coche y cambiar sus piezas | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; qué admite, `GetVehicleSlots` y `GetVehicleSlotParts` | Jugador; pintar, también el servidor |
+| La radio de un coche, que oye quien esté cerca | `SetVehRadioStation`, `IsVehicleRadioOn`, `GetVehicleRadioStation` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |

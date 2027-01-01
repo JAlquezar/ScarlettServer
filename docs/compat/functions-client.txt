@@ -1350,6 +1350,7 @@ IsVehicleNeonLightEnabled
 IsVehicleNodeIdValid
 IsVehicleOnAllWheels
 IsVehicleOnFire
+IsVehicleRadioOn
 IsVehicleSearchlightOn
 IsVehicleSeatFree
 IsVehicleSirenAudioOn

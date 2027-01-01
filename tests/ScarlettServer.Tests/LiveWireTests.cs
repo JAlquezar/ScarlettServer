@@ -64,6 +64,21 @@ public sealed class LiveWireTests
     }
 
     [Fact]
+    public void TheRadioOfAVehicle_IsBehindTheRest_AndTheSongOnlyWhenThereIsOne()
+    {
+        const string plays = "030000e00b00000000000000000000000000000000ffff0000000000000000443322110807060504030201ffeeddcc";
+        const string silent = "030000e00c00000000000000000000000000000000ffff000000000000000045917e07";
+        var rock = new LiveVehicleAct { NetId = 0xE0000003, Seq = 11, Station = 0x11223344, SongList = 0x05060708, Song = 0x01020304, SongBegan = 0xCCDDEEFF };
+        Assert.Equal(plays, Hex(Snet2LiveWire.Encode(rock)));
+        Assert.Equal(silent, Hex(Snet2LiveWire.Encode(new LiveVehicleAct { NetId = 0xE0000003, Seq = 12, Station = LiveVehicleAct.RadioOff })));
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(plays), out LiveVehicleAct back));
+        Assert.Equal((rock.Station, rock.SongList, rock.Song, rock.SongBegan), (back.Station, back.SongList, back.Song, back.SongBegan));
+        // Cut in the middle of the song, and of a game that does not know about radios.
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(plays[..^4]), out back) && back is { Station: 0x11223344, SongList: 0, Song: 0, SongBegan: 0 });
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(silent[..^8]), out back) && back is { Station: 0, Song: 0, Fuel: LiveVehicleAct.NoFuel });
+    }
+
+    [Fact]
     public void TheDoorOfAVehicle_IsBehindTheRest_AndAnOlderGameDoesNotSayIt()
     {
         byte[] wire = Snet2LiveWire.Encode(Door);

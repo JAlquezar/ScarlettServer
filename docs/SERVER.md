@@ -87,6 +87,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/synchz [low\|normal\|high\|max]`<br>`/synchz <foot\|cars\|traffic> <times per second: 5..60>` | How many times per second each game tells how it goes. More is smoother and uses more network; it never goes over the FPS of each player. Without a value it shows the state |
 | `/trafficlimit [cars: 16..110]` | How many cars of the traffic each game shares, from 16 to 110. Fewer cost less FPS. Without a value it shows the state |
 | `/netbatch [on\|off]` | Groups the movements by turns, near ones first. Without a value it shows the state |
+| `/netsave [on\|off]` | Sends the movements in a third of the bytes, and as much as the line of each player takes. Without a value it shows the state |
 | `/cipher [chacha\|aes]` | Encryption of the game data. Without a value it shows the state |
 | `/netstats` | State of the network protocol |
 | `/areahost` | Who takes care of each area |
@@ -186,6 +187,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `SyncHzTraffic` | `10` | The same for the traffic, from 5 to 30. |
 | `TrafficLimit` | `90` | Cars of the traffic that each game shares, from 16 to 110. See `/trafficlimit`. |
 | `NetBatching` | `true` | Movements that leave together. See `/netbatch`. |
+| `NetSaving` | `true` | Movements in fewer bytes, and as many as the line of each player takes. See `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` or `aes`. See `/cipher`. |
 | `WorldLog` | `true` | The log of what appears and goes away. See `/worldlog`. |
 | `AntiCheat` | `"record"` | `record` or `off`. It only writes. See `/anticheat`. |

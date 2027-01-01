@@ -42,6 +42,9 @@ public sealed class LiveWireTests
     public void BothSidesWriteTheSameBytes()
     {
         Assert.Equal("03010700000003000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.Blows))));
+        Assert.Equal("0301070000000100000001000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.People))));
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString("0301070000000100000001000000"), out LiveHello both));
+        Assert.Equal(LiveParts.Dents | LiveParts.People, both.Off);
         Assert.Equal("02703109000000021200010203ffdc05000036f7ffff307500000080ddccbbaa04030201027032010000e00500000010270000204e000018fcffffc8030000e0320083ff64000040", Hex(Snet2LiveWire.Encode(Act)));
         Assert.Equal("0270310300000002c80000008877665544332211e8030000d0070000b80b000096006aff1900", Hex(Snet2LiveWire.Encode(Event)));
         Assert.Equal("020000e00400000003000601320000004d0000004e00000002703200000000a00f00008813000070170000", Hex(Snet2LiveWire.Encode(Npc)));
@@ -61,6 +64,21 @@ public sealed class LiveWireTests
         // Of a game that does not know them, and a plate that no game would write.
         Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(papers[..^18]), out back) && back.Fuel == LiveVehicleAct.NoFuel && back.Plate == "" && back.Tank == 255);
         Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(papers[..^2] + "3c"), out back) && back.Fuel == 127 && back.Plate == "");
+    }
+
+    [Fact]
+    public void TheRadioOfAVehicle_IsBehindTheRest_AndTheSongOnlyWhenThereIsOne()
+    {
+        const string plays = "030000e00b00000000000000000000000000000000ffff0000000000000000443322110807060504030201ffeeddcc";
+        const string silent = "030000e00c00000000000000000000000000000000ffff000000000000000045917e07";
+        var rock = new LiveVehicleAct { NetId = 0xE0000003, Seq = 11, Station = 0x11223344, SongList = 0x05060708, Song = 0x01020304, SongBegan = 0xCCDDEEFF };
+        Assert.Equal(plays, Hex(Snet2LiveWire.Encode(rock)));
+        Assert.Equal(silent, Hex(Snet2LiveWire.Encode(new LiveVehicleAct { NetId = 0xE0000003, Seq = 12, Station = LiveVehicleAct.RadioOff })));
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(plays), out LiveVehicleAct back));
+        Assert.Equal((rock.Station, rock.SongList, rock.Song, rock.SongBegan), (back.Station, back.SongList, back.Song, back.SongBegan));
+        // Cut in the middle of the song, and of a game that does not know about radios.
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(plays[..^4]), out back) && back is { Station: 0x11223344, SongList: 0, Song: 0, SongBegan: 0 });
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(silent[..^8]), out back) && back is { Station: 0, Song: 0, Fuel: LiveVehicleAct.NoFuel });
     }
 
     [Fact]

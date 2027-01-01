@@ -72,6 +72,7 @@ public sealed partial class ScarlettUdpRelay
         ForgetLivePeer(gone.PlayerId);
         _pacer.Forget(gone.PlayerId);
         ForgetSaving(gone.PlayerId, left: true);
+        _hidden.TryRemove(gone.PlayerId, out _);
 
         // Without this the others keep the ped standing there until their own timeout.
         BroadcastRaw(FormatPeerLeft(gone.PlayerId), reliable: true);

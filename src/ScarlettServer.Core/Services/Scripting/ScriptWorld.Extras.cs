@@ -78,6 +78,7 @@ public sealed partial class ScriptWorld
         PopulationWithout(resource);
         PlacedWithout(resource);
         TiesWithout(resource);
+        foreach (string id in _hiders.Where(h => h.Value == resource).Select(h => h.Key).ToArray()) { _hiders.Remove(id); _s.Hide(id, false); }
     }
     private void ForgetWorldOf(int number)
     {
@@ -153,6 +154,9 @@ public sealed partial class ScriptWorld
 
     // ---------------------------------------------------------------- who sees what
 
+    /// <summary>Who was hidden, and by which resource: when it stops they are seen again.</summary>
+    private readonly Dictionary<string, string> _hiders = new(StringComparer.OrdinalIgnoreCase);
+
     private void DefineSight()
     {
         Define("SetEntityRoutingBucket", (ResourceVm _, ref MpReader a) =>
@@ -178,6 +182,16 @@ public sealed partial class ScriptWorld
             if (m is not null) _s.Watch(m.Id, ReferenceEquals(m, watched) ? null : watched?.Id);
             return Nothing;
         });
+        Define("ScarlettHidePlayer", (ResourceVm vm, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            if (m is null) return MpWriter.One(false);
+            bool hidden = a.End || a.ReadTruth();
+            if (hidden) _hiders[m.Id] = vm.Name; else _hiders.Remove(m.Id);
+            _s.Hide(m.Id, hidden);
+            return MpWriter.One(true);
+        });
+        Define("ScarlettIsPlayerHidden", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.IsHidden(m.Id)));
         Define("VimpAllowTeleport", (ResourceVm _, ref MpReader a) =>
         {
             Member? m = PlayerAt(ref a);

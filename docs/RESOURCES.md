@@ -159,6 +159,8 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | The systems of the story | `ScarlettSetWorldSystem(player, 'ATMs', false)` | Server |
 | The doors of the buildings | `ScarlettLockDoors(player, x, y, z, metres, true)` | Server |
 | The streets of a dimension | `ScarlettSetPopulation(dimension, traffic, people, police)` | Server |
+| Nobody sees a player | `ScarlettHidePlayer(player, true)`, `ScarlettIsPlayerHidden(player)` | Server |
+| Who killed whom | `AddEventHandler('scarlett:playerKilled', function(victim, killer) end)`. Without a second one when it was not a player | Server |
 | The weather of everybody | `ScarlettSetWeather('rain', seconds)`, `ScarlettGetWeather()` | Server |
 | The time of everybody | `ScarlettSetTime(hour, minute, scale)`, `GetClockHours()` | Server |
 | Map | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Player |
@@ -166,6 +168,7 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Destination and route | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Player |
 | A mark on the ground | `DrawMarker` in every frame; `CreateCheckpoint` and `DeleteCheckpoint` for a point of a race with its light | Player |
 | Painting a car and changing its parts | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; what it takes, `GetVehicleSlots` and `GetVehicleSlotParts` | Player; painting, the server too |
+| The radio of a car, that whoever is near hears | `SetVehRadioStation`, `IsVehicleRadioOn`, `GetVehicleRadioStation` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |

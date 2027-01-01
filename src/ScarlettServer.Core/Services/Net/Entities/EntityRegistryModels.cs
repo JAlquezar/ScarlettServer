@@ -123,6 +123,9 @@ public sealed class EntityOutboundBatch
 
     internal void AddPosture(string playerId, ushort slot, double meters, byte[] payload) =>
         Messages.Add(new EntityOutboundMessage(playerId, (byte)Snet2Tag.Posture, payload, Reliable: false, slot, meters));
+
+    internal void AddNpcPosture(string playerId, uint netId, double meters, byte[] payload) =>
+        Messages.Add(new EntityOutboundMessage(playerId, (byte)Snet2Tag.NpcPosture, payload, Reliable: false, netId, meters));
 }
 
 public sealed record EntityView(

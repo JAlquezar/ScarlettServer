@@ -153,6 +153,8 @@ public sealed partial class ServerApiHost
                 return true;
             },
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
+            Hide = (id, hidden) => UdpRelay?.Hide(id, hidden),
+            IsHidden = id => UdpRelay?.IsHidden(id) == true,
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,
             Web = () => _config.ResourceWeb, WebAllow = () => _config.WebAllow, WebPort = () => _config.InfoPort,

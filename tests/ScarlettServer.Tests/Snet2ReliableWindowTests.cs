@@ -76,6 +76,54 @@ public sealed class Snet2ReliableWindowTests
         Assert.Equal([0, 1, 2, 3], rx.OnIncomingFrame(again.Payload, out _).Select(d => (int)d.Payload[0]));
     }
 
+    /// <summary>How long each message takes to get there, in order, and how many times each one was sent, in a line that loses.</summary>
+    private static (long Half, long Slow, double Times) Trip(int lossPermille, int delayMs, bool told, int bytes = 40)
+    {
+        var random = new Random(7);
+        var tx = new Snet2ReliableChannel();
+        var rx = new Snet2ReliableChannel();
+        var way = new PriorityQueue<(bool Ack, byte[] Data), long>();
+        var took = new List<long>();
+        var at = new Dictionary<int, long>();
+        int sent = 0, frames = 0;
+        void Go(bool ack, byte[] data, long now) { if (random.Next(1000) >= lossPermille) way.Enqueue((ack, data), now + delayMs + random.Next(30)); }
+        for (long now = 1000; took.Count < 3000 && now < 2_000_000; now += 10)
+        {
+            if (now % 200 == 0 && sent < 3000) { byte[] data = new byte[bytes]; BitConverter.TryWriteBytes(data, sent); at[sent++] = now; tx.EnqueueSend(1, data); }
+            if (told && now % 1000 == 0) tx.NoteLoss(lossPermille, now);
+            foreach (Snet2Tlv f in tx.PollOutgoingFrames(now)) { frames++; Go(false, f.Payload, now); }
+            while (way.TryPeek(out var next, out long when) && when <= now)
+            {
+                way.Dequeue();
+                if (next.Ack) { tx.OnIncomingAck(next.Data, now); continue; }
+                List<(byte Tag, byte[] Payload)> got = rx.OnIncomingFrame(next.Data, out Snet2Tlv ack);
+                took.AddRange(got.Select(g => now - at[BitConverter.ToInt32(g.Payload)]));
+                Go(true, ack.Payload, now);
+            }
+        }
+        Assert.Equal(3000, took.Count);
+        took.Sort();
+        return (took[1500], took[2970], frames / 3000.0);
+    }
+
+    /// <summary>One of each hundred took 660 ms in the first line, and 1680 in the second: a shot that lands when nobody remembers it.</summary>
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(200, 150)]
+    public void InALineThatLoses_AMessageDoesNotWaitAWholeTripForEachLoss(int lossPermille, int delayMs)
+    {
+        (long half, long slow, double times) = Trip(lossPermille, delayMs, told: true);
+        Assert.True(half < delayMs + 60 && slow < delayMs + 450, $"half in {half} ms, one of each hundred in {slow} ms, sent {times:0.00} times");
+        Assert.True(times < 3.6, $"sent {times:0.00} times");
+    }
+
+    [Fact]
+    public void WithoutLosses_OrBig_AMessageGoesOnce()
+    {
+        Assert.InRange(Trip(0, 100, told: true).Times, 1, 1.01);
+        Assert.InRange(Trip(200, 100, told: true, bytes: 600).Times, 1.2, 1.9);
+    }
+
     [Fact]
     public void Unbounded_SendsUpTo64_LikeBeforeTheRegistry()
     {

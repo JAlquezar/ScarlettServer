@@ -126,11 +126,56 @@ RegisterNetEvent('admin:fly', function(on)
     end
 end)
 
+-- Their own body goes with the other player, not seen, so the usual camera does it and the mouse turns it. The server hides them from the rest.
+local HANDS = { 23, 24, 25, 37, 44, 45, 75, 140, 141, 142, 257, 263 }  -- controls of FiveM: hitting, aiming, weapons, getting in
+local watching = nil  -- { who, at }
+
+local function unseen(body, on)
+    hold(body, on)
+    SetEntityVisible(body, not on, false)
+    SetEntityInvincible(body, on or god)
+end
+
+local function unwatch(from, quick)
+    watching = nil
+    local me = PlayerPedId()
+    if from then
+        SetEntityCoordsNoOffset(me, from.x, from.y, from.z, false, false, false)
+        local last = GetGameTimer() + 5000
+        while not quick and not HasCollisionLoadedAroundEntity(me) and GetGameTimer() < last do
+            RequestCollisionAtCoord(from.x, from.y, from.z)
+            Wait(100)
+        end
+    end
+    if not watching then unseen(PlayerPedId(), false) end
+end
+
+RegisterNetEvent('admin:spectate', function(who, at)
+    if not who then if watching then unwatch(at or watching.from) end return end
+    if watching then watching.who, watching.at = who, at or watching.at return end  -- the server says it again each second
+    if trip then return end
+    if flying then land() end
+    local mine, body = { who = who, at = at, from = GetEntityCoords(PlayerPedId()) }, nil
+    watching = mine
+    while watching == mine do
+        local me = PlayerPedId()
+        if me ~= body then body = me unseen(me, true) end
+        local player = GetPlayerFromServerId(mine.who)
+        local other = player ~= -1 and GetPlayerPed(player) or 0
+        local to = mine.at
+        if other ~= 0 and other ~= me and DoesEntityExist(other) then to = GetEntityCoords(other) end
+        if to then SetEntityCoordsNoOffset(me, to.x, to.y, to.z, false, false, false) end
+        for _, control in ipairs(HANDS) do DisableControlAction(0, control, true) end
+        Wait(0)
+    end
+end)
+
 -- Also when they leave the server. After this nothing else of here runs: whoever comes down now is left as they were.
 AddEventHandler('onClientResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     if flying then land() end
     if trip then back() end
+    if watching then unwatch(watching.from, true) end
     if soft and not god then SetEntityInvincible(PlayerPedId(), false) end
     if frozen then frozen = nil FreezeEntityPosition(PlayerPedId(), false) end
 end)

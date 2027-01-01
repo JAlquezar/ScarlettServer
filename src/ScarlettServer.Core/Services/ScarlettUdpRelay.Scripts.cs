@@ -16,6 +16,8 @@ public interface IScriptChannelHandler
     bool ChatSaid(string playerId, string text, bool echo) => false;
     /// <summary>The police of the game gives this player other stars than before.</summary>
     void StarsSeen(string playerId, int stars) { }
+    /// <summary>A player has died, and which other one did it, if it was one.</summary>
+    void PlayerDied(string playerId, string? killerId) { }
     /// <summary>What this player sees while the game loads, or null.</summary>
     Snet2LoadScreen? LoadScreenFor(string playerId, string name) => null;
 }

@@ -33,6 +33,16 @@ public sealed class Snet2ReliableChannel
     /// <summary>Later messages confirmed that make a missing one lost, and not only out of order.</summary>
     public const int LaterToRetry = 3;
 
+    /// <summary>
+    /// In a line that loses, waiting for the answer before trying again costs a whole trip for each loss, and that is a shot that lands a second
+    /// late. So a small message goes up to three times in a row, without waiting. Whoever receives it keeps the first one.
+    /// </summary>
+    public const int SpareCopies = 2;
+    /// <summary>Bigger ones, or with more than these on their way, go once: then what is missing may be room.</summary>
+    public const int SpareBytes = 256, SpareInflight = 16;
+    /// <summary>For how long a line that has lost something is one that loses, and from how many of each thousand.</summary>
+    public const int LossyForMs = 20_000, LossyPermille = 10;
+
     /// <summary>Unacknowledged backlog after which the owner should close the session.</summary>
     public const int MaxPending = 2048;
 
@@ -45,6 +55,9 @@ public sealed class Snet2ReliableChannel
         public long LastSentMs;
         public long NextRetryMs;
         public int Retries;
+        public long RetriedMs;
+        public int Spares;
+        public long NextSpareMs;
     }
 
     private readonly object _gate = new();
@@ -60,12 +73,15 @@ public sealed class Snet2ReliableChannel
     private double _srttMs = 120.0;
     private double _rttVarMs = 60.0;
     private bool _hasRttSample;
+    private long _lossyUntilMs;
 
     public bool IsBacklogged { get { lock (_gate) return _pendingQueue.Count > MaxPending; } }
     public int BufferedFrames { get { lock (_gate) return _reorderBuffer.Count; } }
     public long SentCount { get; private set; }
     public long RetransmitCount { get; private set; }
     public long DeliveredCount { get; private set; }
+    /// <summary>The ones that went again without waiting for an answer.</summary>
+    public long SpareCount { get; private set; }
     public double SrttMs { get { lock (_gate) return _srttMs; } }
 
     public string Describe()
@@ -100,12 +116,21 @@ public sealed class Snet2ReliableChannel
         }
     }
 
+    /// <summary>What the other side says that this line loses, of each thousand packets.</summary>
+    public void NoteLoss(int permille, long nowMs)
+    {
+        if (permille < LossyPermille) return;
+        lock (_gate) _lossyUntilMs = nowMs + LossyForMs;
+    }
+
     public List<Snet2Tlv> PollOutgoingFrames(long nowMs, int maxFrames = 16)
     {
         var result = new List<Snet2Tlv>(maxFrames);
         lock (_gate)
         {
             int rto = Math.Clamp((int)Math.Round(_srttMs + Math.Max(15.0, 4.0 * _rttVarMs)), 80, 1500);
+            bool spares = nowMs < _lossyUntilMs && _inflight.Count <= SpareInflight;
+            int apart = Math.Clamp((int)(_srttMs / 4), 30, 80);
 
             foreach (OutboundItem item in _inflight.Values)
             {
@@ -113,9 +138,19 @@ public sealed class Snet2ReliableChannel
                 if (nowMs >= item.NextRetryMs)
                 {
                     item.Retries++;
-                    item.LastSentMs = nowMs;
+                    item.LastSentMs = item.RetriedMs = nowMs;
                     item.NextRetryMs = nowMs + WaitAfter(item.Retries, rto);
+                    item.Spares = 0;
+                    item.NextSpareMs = nowMs + apart;
                     RetransmitCount++;
+                    result.Add(WrapReliableFrame(item.Seq, item.Tag, item.Payload));
+                }
+                else if (spares && item.Spares < SpareCopies && nowMs >= item.NextSpareMs && item.Payload.Length <= SpareBytes)
+                {
+                    item.Spares++;
+                    item.LastSentMs = nowMs;
+                    item.NextSpareMs = nowMs + apart;
+                    SpareCount++;
                     result.Add(WrapReliableFrame(item.Seq, item.Tag, item.Payload));
                 }
             }
@@ -128,6 +163,7 @@ public sealed class Snet2ReliableChannel
                 if (oldest == 0) oldest = item.Seq;
                 item.SentAtMs = item.LastSentMs = nowMs;
                 item.NextRetryMs = nowMs + rto;
+                item.NextSpareMs = nowMs + apart;
                 _inflight[item.Seq] = item;
                 SentCount++;
                 result.Add(WrapReliableFrame(item.Seq, item.Tag, item.Payload));
@@ -232,8 +268,10 @@ public sealed class Snet2ReliableChannel
             }
             foreach (uint s in toRemove)
             {
-                if (_inflight.Remove(s, out OutboundItem? item) && item.Retries == 0)
-                    UpdateRttSample(Math.Max(1.0, nowMs - item.SentAtMs));
+                if (!_inflight.Remove(s, out OutboundItem? item)) continue;
+                if (item.Retries == 0) UpdateRttSample(Math.Max(1.0, nowMs - item.SentAtMs));
+                // Sooner than that, the answer is to the first one: it was only late.
+                else if (nowMs - item.RetriedMs >= _srttMs * 0.75) _lossyUntilMs = nowMs + LossyForMs;
             }
 
             // The other side already has later ones: what is missing goes again with the next packet, once per trip.

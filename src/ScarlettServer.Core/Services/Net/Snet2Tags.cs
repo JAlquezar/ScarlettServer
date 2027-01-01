@@ -34,8 +34,10 @@ public enum Snet2Caps : uint
     Posture = 1u << 12,
     /// <summary>It understands how far a voice goes, and that one came by a call.</summary>
     VoiceManners = 1u << 13,
+    /// <summary>It understands the posture of the characters of the street, and the parts of the full synchronization past the first 32.</summary>
+    NpcPosture = 1u << 14,
     AllImplemented = EncryptedAead | ReliableLanes | QuantizedSync | RoutingBuckets
-        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | ShortMotion | Posture | VoiceManners,
+        | AreaHostAmbient | VehicleDamageV2 | ClockSync | VoiceOpus48k | ShortMotion | Posture | VoiceManners | NpcPosture,
 }
 
 public enum Snet2Tag : byte
@@ -82,4 +84,6 @@ public enum Snet2Tag : byte
     PlayerCard = 0x2E,
     /// <summary>How the line of a player is. Only the games say it.</summary>
     LinkReport = 0x2F,
+    /// <summary>How each bone of a character of the street is turned: its number in the registry, and the same bytes as <see cref="Posture"/>.</summary>
+    NpcPosture = 0x30,
 }

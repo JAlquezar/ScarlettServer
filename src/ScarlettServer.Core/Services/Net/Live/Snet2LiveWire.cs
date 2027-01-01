@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768, Craft = 65536, Share = 131072, Guards = 262144, Lights = 524288, Police = 1048576, Shops = 2097152, Story = 4194304, Doors = 8388608, Sky = 16777216, Jams = 33554432, Population = 67108864, Placed = 134217728, Ties = 268435456, Arms = 536870912 }
+public enum LiveParts : ulong { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768, Craft = 65536, Share = 131072, Guards = 262144, Lights = 524288, Police = 1048576, Shops = 2097152, Story = 4194304, Doors = 8388608, Sky = 16777216, Jams = 33554432, Population = 67108864, Placed = 134217728, Ties = 268435456, Arms = 536870912, Radio = 2147483648, People = 4294967296 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -136,6 +136,14 @@ public sealed record LiveVehicleAct
     public const int PlateLetters = 8;
     /// <summary>The eight places as the game shows them, or nothing when it is not known.</summary>
     public string Plate { get; init; } = "";
+    /// <summary>What having it turned off is called. It is one more name of a station.</summary>
+    public const uint RadioOff = 0x077E9145;
+    /// <summary>The name of the station that its radio plays. Zero when it is not known, or nobody has been at its wheel.</summary>
+    public uint Station { get; init; }
+    public uint SongList { get; init; }
+    public uint Song { get; init; }
+    /// <summary>When the song was at its beginning: the last 32 bits of the milliseconds of this server.</summary>
+    public uint SongBegan { get; init; }
 }
 
 /// <summary>Messages of the full synchronization. Same layout as LiveWire.h in the client; both sides share test vectors.</summary>
@@ -144,7 +152,7 @@ public static partial class Snet2LiveWire
     public const byte Version = 3;
     public const int MostSeats = 16;
 
-    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture;
+    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture or (byte)Snet2Tag.NpcPosture;
 
     public static byte[] Encode(LivePlayerCard m)
     {
@@ -158,6 +166,7 @@ public static partial class Snet2LiveWire
     {
         var w = new Snet2EntityCodecs.Writer();
         w.U8(m.Version); w.U8(m.On ? (byte)1 : (byte)0); w.U32(m.Generation); w.U32((uint)m.Off);
+        if ((ulong)m.Off >> 32 is var more and not 0) w.U32((uint)more);  // whoever does not know these parts does not read them
         return w.ToArray();
     }
 
@@ -213,6 +222,8 @@ public static partial class Snet2LiveWire
         // Behind the rest: a game that does not know them does not read them.
         w.U8(m.Fuel);
         for (int i = 0; i < LiveVehicleAct.PlateLetters; i++) w.U8(m.Plate.Length == LiveVehicleAct.PlateLetters ? (byte)m.Plate[i] : (byte)0);
+        if (m.Station != 0) w.U32(m.Station);
+        if (m.Station != 0 && m.Song != 0) { w.U32(m.SongList); w.U32(m.Song); w.U32(m.SongBegan); }
         return w.ToArray();
     }
 
@@ -220,9 +231,10 @@ public static partial class Snet2LiveWire
     {
         var r = new Snet2EntityCodecs.Reader(b);
         bool ok = r.U8(out byte version) & r.U8(out byte on) & r.U32(out uint generation) && version != 0;
-        uint off = 0;
+        uint off = 0, more = 0;
         ok = ok && (version < 2 || r.U32(out off));
-        m = new LiveHello(on == 1, generation, (LiveParts)off, version);
+        if (ok && r.Left >= 4) r.U32(out more);
+        m = new LiveHello(on == 1, generation, (LiveParts)(off | (ulong)more << 32), version);
         return ok;
     }
 
@@ -303,10 +315,13 @@ public static partial class Snet2LiveWire
             & r.U16(out ushort windows) & r.U8(out byte dirt) & r.U8(out byte tank);
         bool more = r.U8(out byte fuel) & r.Bytes(LiveVehicleAct.PlateLetters, out byte[] plate);
         bool written = more && plate.All(c => c is (byte)' ' or >= (byte)'A' and <= (byte)'Z' or >= (byte)'0' and <= (byte)'9');
+        uint list = 0, song = 0, began = 0;
+        bool tuned = r.U32(out uint station), plays = tuned && r.U32(out list) & r.U32(out song) & r.U32(out began);
         m = new LiveVehicleAct
         {
             NetId = netId, Seq = seq, Flags = (LiveVehicleFlags)flags, Doors = doors, Windows = windows, Dirt = dirt, Tank = tank,
             Fuel = more ? fuel : LiveVehicleAct.NoFuel, Plate = written ? System.Text.Encoding.ASCII.GetString(plate) : "",
+            Station = tuned ? station : 0, SongList = plays ? list : 0, Song = plays ? song : 0, SongBegan = plays ? began : 0,
         };
         return ok;
     }

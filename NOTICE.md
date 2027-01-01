@@ -238,6 +238,9 @@ The libraries of FiveM as they come (2027):
   those resources call it and from the public documentation of CfxLua and of FiveM.
 
 The care of a server (2027):
+- 2027-01-01: Posture of the characters of the street and radio of the vehicles, from a conceptual review of FasterMP (GPL-3.0). Taken: that only whoever moves
+  a character tells its posture, to those who are near, and that one station exists only once in each game. Ours: how the server shares it out by distance and by
+  crowd (`LiveHub.Poses.cs`), and that the song goes with the moment in which it began. Original Apache-2.0 work; no code is copied.
 - 2027-01-01: Conceptual review of how FasterMP (GPL-3.0) is administered. Ideas considered: going over the settings without starting, naming
   the one that has a letter wrong, saying which rule decides a permission, and a test that compares the documents with the program.
   `ServerConfigCheck.cs`, `DataFile.cs`, `AcePermissionService.Explain` and `ServerDocsTests.cs` are original Apache-2.0 work.

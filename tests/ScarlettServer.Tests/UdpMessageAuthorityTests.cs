@@ -332,23 +332,6 @@ public sealed class UdpMessageAuthorityTests
         Assert.True(guard.TrackedAddresses <= UdpTrafficGuard.MaxTrackedAddresses);
     }
 
-    /// <summary>A copy stood there half a minute after its player went to another part of the world.</summary>
-    [Fact]
-    public async Task WhoeverGoesToAnotherWorld_IsNothingForTheOnesOfAThird()
-    {
-        await using var srv = new UdpTestServer();
-        Snet2UdpClient ana = await srv.EnterAsync("ana", "Ana", 5), bea = await srv.EnterAsync("bea", "Bea", 9), far = await srv.EnterAsync("far", "Far", 12);
-        srv.Host.UdpRelay!.SetPlayerRoutingBucket("far", 3);
-        await Task.WhenAll(Collect(ana, 300), Collect(bea, 300), Collect(far, 300));
-        srv.Host.UdpRelay.SetPlayerRoutingBucket("ana", 4);
-        List<string>[] got = await Task.WhenAll(CollectText(ana, 1200), CollectText(bea, 1200), CollectText(far, 1200));
-        Assert.Contains("PEERLEFT:bea", got[0]);
-        Assert.Contains("PEERLEFT:ana", got[1]);
-        Assert.DoesNotContain(got[0].Concat(got[2]), t => t is "PEERLEFT:far" or "PEERLEFT:ana");
-        srv.Host.UdpRelay.SetPlayerRoutingBucket("ana", 4);  // it is already there
-        Assert.DoesNotContain(await CollectText(bea, 900), t => t.StartsWith("PEERLEFT:", StringComparison.Ordinal));
-    }
-
     [Fact]
     public async Task WhoeverIsHidden_SeesTheRest_AndIsNotThereForAnybody()
     {

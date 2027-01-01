@@ -135,6 +135,21 @@ public sealed partial class FunctionStatusTests
         Assert.Equal(Table(seen), File.ReadAllText(Doc("FUNCTIONS.md")).ReplaceLineEndings("\n"));
     }
 
+    /// <summary>Whoever brings a server from FiveM reads these reasons, in their language.</summary>
+    [Fact]
+    public void WhatDoesNothing_SaysWhy_AndNoReasonIsLeftOver()
+    {
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repo(), "tools", "compat", "reasons.json")));
+        foreach (string language in new[] { "idle", "idlePt" })
+        {
+            string[] written = [.. doc.RootElement.GetProperty(language).EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)];
+            Assert.Equal(Sides.SelectMany(s => Idle(s).Values).Distinct().Order(StringComparer.Ordinal), written);
+        }
+        foreach (JsonElement reason in doc.RootElement.GetProperty("reasons").EnumerateArray())
+            foreach (string side in reason.GetProperty("sides").EnumerateArray().Select(s => s.GetString()!))
+                Assert.Empty(reason.GetProperty("names").EnumerateArray().Select(n => n.GetString()!).Intersect(Offered(side)));
+    }
+
     [Fact]
     public void WhatTheLabWrote_IsJoined_AndTheLastAnswerCounts()
     {

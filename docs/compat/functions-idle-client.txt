@@ -202,14 +202,14 @@ SetArtificialLightsStateAffectsVehicles: the rain by itself, the wind and the li
 SetAudioFlag: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetBigmapActive: the panels of the screen of this game have no function that is verified
 SetBlackout: nobody has verified this function in this game
-SetBlipAsFriendly: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipAsMissionCreatorBlip: the colour, the name and the group of a mark of the map have no function that is verified
+SetBlipAsFriendly: that detail of a mark of the map has no function that is verified
+SetBlipAsMissionCreatorBlip: that detail of a mark of the map has no function that is verified
 SetBlipCategory: that detail of a mark of the map has no function that is verified
 SetBlipHighDetail: that detail of a mark of the map has no function that is verified
 SetBlipRotation: that detail of a mark of the map has no function that is verified
 SetBlipRouteColour: that detail of a mark of the map has no function that is verified
 SetBlipSecondaryColour: that detail of a mark of the map has no function that is verified
-SetBlipShrink: the colour, the name and the group of a mark of the map have no function that is verified
+SetBlipShrink: that detail of a mark of the map has no function that is verified
 SetCanAttackFriendly: who can hurt whom is decided by the server: /pvp
 SetCanPedEquipWeapon: the parts of the weapons have no function that is verified
 SetCinematicModeActive: nobody has verified this function in this game

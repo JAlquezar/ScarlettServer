@@ -21,8 +21,9 @@ public static class OfferedFunctions
 
     /// <summary>The ones that answer, so that the script goes on, and do nothing. Null when it is not one of them.</summary>
     public static string? WhyIdle(bool client, string name) =>
-        !(client ? ClientIdle : ServerIdle).Value.TryGetValue(name, out string? why) ? null
-            : I18n.CurrentCode switch { "es" => IdleInSpanish.Value[why], "pt" => IdleInPortuguese.Value[why], _ => Sentence(why) };
+        !(client ? ClientIdle : ServerIdle).Value.TryGetValue(name, out string? why) ? null : InOtherLanguage?.TryGetValue(why, out string? said) == true ? said : Sentence(why);
+
+    private static IReadOnlyDictionary<string, string>? InOtherLanguage => I18n.CurrentCode switch { "es" => IdleInSpanish.Value, "pt" => IdleInPortuguese.Value, _ => null };
 
     private static string Sentence(string text) => char.ToUpperInvariant(text[0]) + text[1..] + ".";
 

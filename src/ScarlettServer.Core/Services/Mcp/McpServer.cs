@@ -26,9 +26,9 @@ public sealed class McpServer(IReadOnlyList<McpTool> tools, string name, string 
     private readonly SemaphoreSlim _writes = new(1, 1);
     private bool _greeted;
 
-    /// <summary>Until the input ends, which is how the other side says goodbye.</summary>
     private static readonly TimeSpan LastAnswers = TimeSpan.FromSeconds(5);
 
+    /// <summary>Until the input ends, which is how the other side says goodbye.</summary>
     public async Task RunAsync(TextReader input, TextWriter output)
     {
         var all = new ConcurrentDictionary<Task, bool>();

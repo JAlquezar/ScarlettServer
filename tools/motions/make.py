@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Writes the movements for two of scarlett-gestures (bazaar/scarlett-gestures/motions/*.bvh) from the scenes of this file.
+"""Writes the movements for two of scarlett-gestures (bazaar/scarlett-gestures/motions/*.bvh) from the scenes of this file, and the one of scarlett-lab.
 
     python make.py                 writes them
     python make.py --look out.png  and draws what each one looks like (needs Pillow)
@@ -16,6 +16,7 @@ import numpy as np
 FPS = 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'bazaar', 'scarlett-gestures', 'motions')
+LAB = os.path.join(HERE, '..', '..', 'bazaar', 'scarlett-lab', 'motions')
 
 # x to the right, y ahead, z up. Arms open, palms down.
 REST = {
@@ -183,7 +184,7 @@ def hug():
 
 def dance():
     """A box step that begins again: the one who leads goes ahead while the other one goes back."""
-    d, beat = .66, .42
+    d, beat = .72, .42
     lead = dict(lhand=(-.52, .36, 1.42), lpalm=(0, 1, -.2), lelbow=(-.9, -.4, -.7), rhand=(.06, d + .02, 1.22), rpalm=(0, -1, 0), relbow=(1, .1, -.2), look=12)
     goes = dict(rhand=(.52, d - .36, 1.42), rpalm=(0, 1, -.2), relbow=(.9, -.4, -.7), lhand=(-.20, d - .03, 1.40), lpalm=(0, -.3, -1), lelbow=(-1, .0, -.4), look=-12)
     way = [(0, 0), (0, .24), (.22, .24), (.22, .24), (.22, 0), (0, 0), (0, 0)]
@@ -222,8 +223,7 @@ def shove():
     d = .92
     push = [(0, {}), (.35, dict(rhand=(.20, .16, 1.28), lhand=(-.20, .16, 1.28), rpalm=(0, 1, 0), lpalm=(0, 1, 0), relbow=(.8, -1, -.5), lelbow=(-.8, -1, -.5), bend=-4, hips=(0, -.06, .91), rfoot=(.13, -.16, .08))),
             (.58, dict(rhand=(.15, .66, 1.30), lhand=(-.15, .66, 1.30), bend=16, hips=(0, .14, .89), lfoot=(-.12, .22, .08), nod=-8)), (.75, dict(rhand=(.17, .60, 1.28), lhand=(-.17, .60, 1.28))),
-            (1.4, dict(rhand=(.28, .10, .86), lhand=(-.28, .10, .86), bend=4, hips=(0, .06, .93), rpalm=(-1, 0, 0), lpalm=(1, 0, 0), nod=12)), (3.9, dict(nod=14))]
-    push = [(t, s) for t, s in push] + [(4.5, dict(Pose.USUAL))]
+            (1.4, dict(rhand=(.28, .10, .86), lhand=(-.28, .10, .86), bend=4, hips=(0, .06, .93), rpalm=(-1, 0, 0), lpalm=(1, 0, 0), nod=12)), (4.4, dict(nod=14)), (5.0, dict(Pose.USUAL))]
     arms = lambda y, z, elbow=(.6, .2, 1): dict(rhand=(.46, y, z), lhand=(-.46, y, z), rpalm=(0, 0, -1), lpalm=(0, 0, -1), relbow=elbow, lelbow=(-elbow[0], elbow[1], elbow[2]))
     fall = [(0, {}), (.55, {}), (.70, dict(bend=-10, pitch=-8, hips=(0, -.10, .92), nod=14, rhand=(.45, .30, 1.20), lhand=(-.45, .30, 1.20), rpalm=(0, 0, -1), lpalm=(0, 0, -1), lfoot=(-.14, -.14, .10))),
             (1.05, dict(pitch=-34, hips=(0, -.42, .55), bend=10, rfoot=(.14, .05, .10), rtoe=18, ltoe=18, **arms(-.55, .55))),
@@ -233,8 +233,20 @@ def shove():
             (2.85, dict(pitch=-30, hips=(0, -.55, .13), bend=26, nod=6, lfoot=(-.14, -.16, .08), rfoot=(.16, .02, .08), rhand=(.40, -.84, .28), lhand=(-.16, -.20, .46), lpalm=(0, 0, -1))),
             (3.3, dict(pitch=34, hips=(0, -.42, .40), bend=26, nod=-20, rfoot=(.15, -.30, .08), lfoot=(-.14, -.20, .08), rtoe=0, rhand=(.34, -.20, .36), lhand=(-.26, -.10, .46), relbow=(.6, -1, .2), lelbow=(-.6, -1, .2))),
             (3.85, dict(pitch=14, hips=(0, -.33, .78), bend=14, nod=-4, rhand=(.28, -.12, .74), lhand=(-.26, -.12, .74), rpalm=(-1, 0, 0), lpalm=(1, 0, 0))),
-            (4.5, {**Pose.USUAL, 'hips': (0, -.26, .93), 'rhand': (.27, -.20, .82), 'lhand': (-.27, -.20, .82), 'rfoot': (.12, -.28, .08), 'lfoot': (-.12, -.22, .08)})]
+            (4.5, {**Pose.USUAL, 'hips': (0, -.26, .93), 'rhand': (.27, -.20, .82), 'lhand': (-.27, -.20, .82), 'rfoot': (.12, -.28, .08), 'lfoot': (-.12, -.22, .08)}),
+            (4.8, dict(hips=(0, -.10, .925), rfoot=(.12, -.10, .12), lfoot=(-.12, -.18, .08), rhand=(.27, -.04, .82), lhand=(-.27, -.04, .82))), (5.1, dict(Pose.USUAL))]
     return push, fall, d
+
+
+def check():
+    """For the laboratory: one thing after another, each on its side, so that whoever looks can tell what is wrong."""
+    down = dict(rhand=(.27, .06, .82), lhand=(-.27, .06, .82), rpalm=(-1, 0, 0), lpalm=(1, 0, 0), relbow=(.25, -1, -.2), lelbow=(-.25, -1, -.2))
+    right = dict(rhand=(.24, .04, 1.94), rpalm=(0, 1, 0), relbow=(1, .1, 0))
+    left = dict(lhand=(-.24, .04, 1.94), lpalm=(0, 1, 0), lelbow=(-1, .1, 0))
+    cross = dict(rhand=(.72, .02, 1.42), lhand=(-.72, .02, 1.42), rpalm=(0, 0, -1), lpalm=(0, 0, -1), relbow=(0, -1, -.3), lelbow=(0, -1, -.3))
+    ahead = dict(rhand=(.18, .50, 1.05), lhand=(-.18, .50, 1.05), rpalm=(0, 0, -1), lpalm=(0, 0, -1), relbow=(.6, 0, -1), lelbow=(-.6, 0, -1))
+    low = dict(hips=(0, -.16, .58), bend=24, nod=-16, rfoot=(.15, .02, .08), lfoot=(-.15, .02, .08))
+    return [(0, {}), (.6, right), (1.5, {}), (2.1, {**down, **left}), (3.0, {}), (3.7, cross), (4.5, {}), (5.3, {**ahead, **low}), (6.1, {}), (6.9, {**Pose.USUAL, 'look': 40}), (7.5, {}), (8.3, dict(look=-40)), (8.9, {}), (9.5, dict(Pose.USUAL))]
 
 
 SCENES = dict(highfive=highfive, fistbump=fistbump, handshake=handshake, hug=hug, dance=dance, shove=shove)
@@ -320,3 +332,6 @@ if __name__ == '__main__':
         for frames, who in zip(scene(name), 'ab'):
             with open(os.path.join(OUT, f'{name}_{who}.bvh'), 'w', encoding='ascii', newline='\n') as file: file.write(text(frames))
         print(name, f'{(len(frames) - 1) / FPS:.2f} s')
+    os.makedirs(LAB, exist_ok=True)
+    frames = [body(p, (0, 0, 0)) for p in moments(check())]
+    with open(os.path.join(LAB, 'check.bvh'), 'w', encoding='ascii', newline='\n') as file: file.write(text(frames))

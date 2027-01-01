@@ -1,13 +1,19 @@
 -- Scarlett Gestures (Apache-2.0). What a character can do here: the word of /e, the group, how it is called, and the scene of the game.
 -- The numbers of the scenes come from the list of Kerosene (MIT, Copyright (c) 2026 ACDevkit and the Kerosene contributors). "m" is one that only
 -- men do in this game, and "f" one that only women do. "map:" is not a scene: it goes to a place of those that the city already has.
+-- "two:" is for two people, with the movements of motions/, and "again" one that goes on until somebody walks.
 Groups = {
     { id = 'stand', en = 'Standing', es = 'De pie' }, { id = 'sit', en = 'Sitting', es = 'Sentarse' }, { id = 'lie', en = 'Lying down', es = 'Tumbarse' },
     { id = 'lean', en = 'Leaning', es = 'Apoyarse' }, { id = 'dance', en = 'Dancing', es = 'Bailar' }, { id = 'phone', en = 'Phone and camera', es = 'Móvil y cámara' },
-    { id = 'taste', en = 'Eating, drinking and smoking', es = 'Comer, beber y fumar' }, { id = 'sport', en = 'Working out', es = 'Hacer deporte' }, { id = 'work', en = 'Working', es = 'Trabajar' },
+    { id = 'taste', en = 'Eating, drinking and smoking', es = 'Comer, beber y fumar' }, { id = 'sport', en = 'Working out', es = 'Hacer deporte' }, { id = 'together', en = 'With somebody else', es = 'Con otra persona' }, { id = 'work', en = 'Working', es = 'Trabajar' },
 }
 -- word, palabra, English, español, scene, who
 local ALL = {
+    together = {
+        { 'highfive', 'chocala', 'High five', 'Chocar los cinco', 'two:highfive' }, { 'fistbump', 'punos', 'Bump fists', 'Chocar los puños', 'two:fistbump' },
+        { 'handshake', 'darlamano', 'Shake hands', 'Darse la mano', 'two:handshake' }, { 'hug', 'abrazo', 'Hug', 'Abrazarse', 'two:hug' },
+        { 'dancetwo', 'bailarjuntos', 'Dance together', 'Bailar juntos', 'two:dance', 'again' }, { 'shove', 'empujon', 'Push them to the ground', 'Empujar y tirar al suelo', 'two:shove' },
+    },
     stand = {
         { 'handsup', 'manosarriba', 'Hands up', 'Manos arriba', 'hands' },
         { 'arms', 'brazos', 'Arms crossed', 'Brazos cruzados', 0x03F4C5C7 }, { 'gang', 'banda', 'Arms crossed, tough', 'Brazos cruzados, con chulería', 0x209CE39D, 'm' },
@@ -76,11 +82,14 @@ for _, group in ipairs(Groups) do
     for _, g in ipairs(ALL[group.id]) do
         local scene, other = g[5], g[7]
         local seat = type(scene) == 'string' and scene:match('^map:(%a+)$')
-        if not seat or Config.seats ~= false then
+        local two = type(scene) == 'string' and scene:match('^two:(%a+)$')
+        if two then
+            if Config.together ~= false then Gestures[#Gestures + 1] = { id = g[1], es_id = g[2], group = group.id, en = g[3], es = g[4], two = 'motions/' .. two, again = g[6] == 'again' } end
+        elseif not seat or Config.seats ~= false then
             Gestures[#Gestures + 1] = { id = g[1], es_id = g[2], group = group.id, en = g[3], es = g[4], scene = scene, seat = seat or nil, only = not other and g[6] or nil, other = other }
         end
     end
 end
 for _, mine in ipairs(Config.more or {}) do
-    if type(mine) == 'table' and type(mine.id) == 'string' and (mine.scene or mine.set and mine.clip) then Gestures[#Gestures + 1] = mine end
+    if type(mine) == 'table' and type(mine.id) == 'string' and (mine.scene or mine.two or mine.set and mine.clip) then Gestures[#Gestures + 1] = mine end
 end

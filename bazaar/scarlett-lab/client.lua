@@ -127,6 +127,28 @@ function shows.rows(test)
     ScarlettGameList()
 end
 
+-- A movement of a file, made outside of the game: twice, and the second time only from the waist up, so that the player can walk meanwhile.
+function shows.motion(test)
+    if not ScarlettPlayMotion then return note(test, 'button_old') end
+    local file, from, is = 'motions/check.bvh', GetGameTimer()
+    repeat
+        is = ScarlettMotion(file)
+        Wait(0)
+    until is ~= nil or now ~= test or GetGameTimer() - from > 8000
+    if now ~= test then return end
+    if not is then return note(test, 'motion_no') end
+    local me = PlayerPedId()
+    later(test, function() ScarlettStopMotion(me, 200) end)
+    for _, only in ipairs({ 'all', 'upper' }) do
+        if not ScarlettPlayMotion(me, file, { only = only ~= 'all' and only or nil }) then return note(test, 'motion_no') end
+        note(test, 'motion_came', only)
+        Wait(300)
+        while now == test and ScarlettMotionNow(me) do Wait(50) end
+        if now ~= test then return end
+        Wait(1200)
+    end
+end
+
 function shows.gesture(test)
     local me, came = PlayerPedId(), {}
     local function seen(name, is, done)

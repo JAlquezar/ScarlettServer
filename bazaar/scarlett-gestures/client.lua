@@ -1,6 +1,7 @@
 -- Scarlett Gestures (Apache-2.0). What the character of this player does. The others see it: the game of each one already tells what its
 -- player is doing, with what they have in the hand.
 --   /e <word>    does it      /e stop    ends it      /e or F3    the menu      /e seat    the nearest bench or chair of the city
+--   /e hug     asks whoever is beside you, who says /e yes or /e no: two.lua
 local T = Scarlett.text
 local now          -- what is being done: { gesture, ped }
 local last         -- the last one, to do it again
@@ -55,6 +56,9 @@ local function leaves()
     return false
 end
 
+Two.leaves = leaves
+AddEventHandler('scarlett-gestures:two', function() stop(true) end)
+
 local function watch(mine)
     local since = GetGameTimer()
     Wait(300)  -- the key that chose it may still be down
@@ -104,6 +108,12 @@ AddEventHandler('scarlett:seat', function(what, _, why)
 end)
 
 local function play(g)
+    if Two.on() then Two.stop() end
+    if g.two then
+        local asks = Two.ask(g)
+        if asks then last = g end
+        return asks
+    end
     local ped = PlayerPedId()
     if IsEntityDead(ped) or IsPedInAnyVehicle(ped, true) then
         Scarlett.notify(T('Not now: you have to be on your feet', 'Ahora no: tienes que estar a pie'), 'bad')
@@ -142,7 +152,7 @@ local function option(g) return { label = g.label, value = asked(g), action = fu
 
 local function menu()
     local options = {
-        now and { label = T('Stop', 'Parar'), note = now.gesture.label, action = function() stop() return false end } or false,
+        (now or Two.on()) and { label = T('Stop', 'Parar'), note = now and now.gesture.label, action = function() Two.stop() stop() return false end } or false,
         last and not now and has(last) and { label = T('Again', 'Otra vez'), note = last.label, action = function() play(last) return false end } or false,
     }
     for _, group in ipairs(Groups) do
@@ -154,11 +164,13 @@ local function menu()
 end
 local function open() Scarlett.menu(menu) end
 
+local YES, NO = { yes = true, y = true, si = true, sim = true }, { no = true, n = true, nao = true }
 local STOP = { stop = true, parar = true, para = true, x = true, c = true, cancel = true, cancelar = true }
 local function order(_, words)
     if #words == 0 then return open() end
     local text = table.concat(words, ' ')
-    if STOP[bare(text)] then return stop() end
+    if STOP[bare(text)] then Two.stop() return stop() end
+    if (YES[bare(text)] or NO[bare(text)]) and Two.answer(YES[bare(text)] or false) then return end
     local g, several = find(text)
     if g then return play(g) end
     if #several == 0 then return Scarlett.notify(T('There is no gesture called "%s". F3 or /e shows them all', 'No hay ningún gesto que se llame "%s". F3 o /e los enseña todos', text), 'bad') end
@@ -169,6 +181,11 @@ RegisterCommand('emote', order, false)
 RegisterCommand('gestures', open, false)
 RegisterCommand('gestos', open, false)
 RegisterKeyMapping('gestures', Scarlett.read(T('Gestures of your character', 'Gestos de tu personaje')), 'keyboard', Config.key or 'F3')
+
+if Config.together ~= false then
+    RegisterCommand('gestures_yes', function() Two.answer(true) end, false)
+    RegisterKeyMapping('gestures_yes', Scarlett.read(T('Say yes to a gesture for two', 'Decir que sí a un gesto de dos')), 'keyboard', Config.together_key or 'Y')
+end
 
 local function explain()
     TriggerEvent('chat:addSuggestion', '/e', Scarlett.read(T('Your character sits, smokes, dances... Without a word, the menu', 'Tu personaje se sienta, fuma, baila... Sin palabra, el menú')),

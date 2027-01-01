@@ -13,7 +13,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 | `scarlett-bank` | Tu dinero en el móvil: enviarlo, ingresarlo y ver los movimientos | |
 | `scarlett-contacts` | Los contactos, los mensajes y las llamadas del móvil | |
 | `scarlett-loadscreen` | Lo que se ve mientras se entra: el nombre del servidor, por dónde va y consejos | |
-| `scarlett-gestures` | Más de cien gestos que ven los demás: sentarse, fumar, bailar, hacer deporte, trabajar. Ya viene con el servidor | `/e` o F3 |
+| `scarlett-gestures` | Más de cien gestos que ven los demás: sentarse, también en los bancos de la ciudad, fumar, bailar, hacer deporte, trabajar. Y seis para dos: chocar los cinco, darse la mano, abrazarse, bailar juntos. Ya viene con el servidor | `/e` o F3 |
 | `scarlett-heists` | Tiendas que se pueden robar donde tú las pongas, con una bolsa que se cae si cae quien la lleva. En el modo Rol, registrar a los muertos. Ya viene con el servidor | `/place register` |
 | `scarlett-builder` | Pones bancos, vallas, luces y otras cosas del juego en la ciudad, para todos, y las guardas en un archivo para tu recurso. Solo para administradores | `/build` |
 | `scarlett-safezones` | Sitios donde los jugadores no se hacen daño. Ya viene con el servidor, y no hace nada hasta que pones uno | `/safezone add plaza 50` |

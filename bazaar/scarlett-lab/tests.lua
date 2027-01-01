@@ -29,6 +29,7 @@ Tests = {
     { id = 'notice', functions = { 'ScarlettGameNotice' } },
     { id = 'button', functions = { 'ScarlettPrompt' } },
     { id = 'rows', functions = { 'ScarlettGameList' } },
+    { id = 'motion', functions = { 'ScarlettPlayMotion' } },
     { id = 'gesture', functions = { 'TaskStartScenarioInPlaceHash', 'ScarlettPlayClip' } },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },

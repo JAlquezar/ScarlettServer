@@ -550,6 +550,9 @@ object prop_am_flagpole_01a 110 -218 30.2 solid no distance 250
 object 0xE35F4C932B2E9C3F 112 -218 30.2 solid no
 light 105.5 -221 33
 light 108 -221 33 color 255 120 80 range 15 power 8 distance 120
+# A piece of the city that is in the way, and a part that the game keeps hidden.
+hide 0x3505FBFE0F42198F 112.4 -221 30.6 radius 0.5
+show int_ufo_1
 ```
 
 | Lo que escribes | Lo que hace |
@@ -559,14 +562,18 @@ light 108 -221 33 color 255 120 80 range 15 power 8 distance 120
 | `solid no` | Se ve, y todos la atraviesan |
 | `distance` metros | Desde qué distancia está: 150 si no lo dices, y hasta 300 |
 | `light` x y z | Una luz. `color` lleva tres números de 0 a 255; `range` llega a 50 metros, `power` a 20 y `distance` a 200 |
+| `hide` modelo x y z | Las piezas de la ciudad con ese modelo que tocan ese lugar ni se ven ni se tocan. `radius` va de 0.1 a 25 metros: 1 si no lo dices |
+| `show` nombre | Una parte de la ciudad que el juego tiene y no enseña |
 | `#` | El resto de la línea es para ti |
 
 - El servidor lee el mapa al arrancar el recurso y dice en su consola qué línea está mal y por qué. Esa línea se queda fuera y las demás siguen. De un nombre que el juego no tiene avisa el primer jugador que entra.
 - Cada jugador solo tiene las cosas que están cerca, hasta 300, y las 32 luces más cercanas. Llegan unas pocas en cada fotograma, y esperan cuando el juego no tiene sitio: `/limits` lo enseña.
-- Un archivo lleva hasta 4096 objetos, 1024 luces y 1 MB. Las cosas no se mueven: ni se caen ni las empuja nadie.
+- `/piece` en el chat dice qué pieza de la ciudad tienes delante y la línea que la oculta: también queda en el registro del launcher, de donde se puede copiar. `/piece int_ufo_1` dice si el juego tiene una parte con ese nombre.
+- Al parar el recurso, la ciudad vuelve a estar como estaba.
+- Un archivo lleva hasta 4096 objetos, 1024 luces, 256 piezas ocultas, 64 partes y 1 MB. Las cosas no se mueven: ni se caen ni las empuja nadie.
 - `setr scarlett_maps off` en la consola apaga todos los mapas a la vez, y `on` los devuelve. Cada jugador tiene `/maps`, `/maps off` y `/maps on`.
 
-Para hacer uno sin escribir números, siendo administrador usa `/build prop_am_bench_01a` dentro del juego: la cosa va delante de ti, `B` la pone y la ven todos. `/build light 255 120 80` pone una luz, `/build remove` quita lo más cercano y `/build save mercado` escribe el archivo para tu recurso. `/base builder off` lo quita.
+Para hacer uno sin escribir números, siendo administrador usa `/build prop_am_bench_01a` dentro del juego: la cosa va delante de ti, `B` la pone y la ven todos. `/build light 255 120 80` pone una luz, `/build hide` oculta la pieza de la ciudad que miras, `/build remove` quita lo más cercano y `/build save mercado` escribe el archivo para tu recurso. `/base builder off` lo quita.
 
 Un script también puede poner un mapa mientras funciona, para un evento o para la casa de un jugador:
 
@@ -585,6 +592,9 @@ if why then print(why) end
 | `ScarlettMapPut(name, text)` | Pone un mapa. Con el mismo nombre ocupa el lugar del anterior, y lo que es igual en los dos no se mueve. Devuelve `true`, o `false` y por qué. Si solo fallan algunas líneas devuelve `true` y cuáles |
 | `ScarlettMapRemove(name)` | Lo quita. Al parar el recurso se van todos |
 | `ScarlettMapState()` | Cuántos objetos hay ahora y cuántos hay en todos los mapas, y lo mismo de las luces |
+| `ScarlettPieceInFront(metres)` | La pieza de la ciudad que mira este jugador: su modelo como lo escribe un mapa, su centro, su tamaño y a qué distancia está. `nil` si no hay ninguna |
+| `CreateModelHide(x, y, z, radius, model, false)` | Oculta piezas de la ciudad hasta `RemoveModelHide` con los mismos valores, o hasta que el recurso pare |
+| `RequestIpl(name)` | Enseña una parte de la ciudad, como en FiveM. `RemoveIpl` la oculta e `IsIplActive` dice si está a la vista. Los nombres de GTA V no valen aquí |
 
 ## Preguntar a la web
 

@@ -22,6 +22,13 @@ end
 
 local function number(v, low, high) return type(v) == 'number' and v == v and v >= low and v <= high end
 
+local function add(player, line)
+    if #lines >= Config.most then return tell(player, 'full', #lines) end
+    lines[#lines + 1] = line
+    changed(#lines, line)
+    tell(player, 'put', #lines, Config.most)
+end
+
 RegisterNetEvent('scarlett-builder:ready', function() all(tonumber(source)) end)
 
 -- { model } or { red, green, blue }, the place, how it is turned and whether it is solid.
@@ -29,7 +36,6 @@ RegisterNetEvent('scarlett-builder:put', function(what, x, y, z, heading, solid)
     local player = tonumber(source)
     if not may(player) or type(what) ~= 'table' then return end
     if not (number(x, -50000, 50000) and number(y, -50000, 50000) and number(z, -50000, 50000) and number(heading, -360, 360)) then return end
-    if #lines >= Config.most then return tell(player, 'full', #lines) end
     local line
     if type(what[1]) == 'string' then
         local name = model(what[1])
@@ -39,9 +45,7 @@ RegisterNetEvent('scarlett-builder:put', function(what, x, y, z, heading, solid)
         for i = 1, 3 do if not number(what[i], 0, 255) then return end end
         line = ('light %.2f %.2f %.2f color %d %d %d'):format(x, y, z, math.floor(what[1]), math.floor(what[2]), math.floor(what[3]))
     end
-    lines[#lines + 1] = line
-    changed(#lines, line)
-    tell(player, 'put', #lines, Config.most)
+    add(player, line)
 end)
 
 local function remove(player, at)
@@ -49,6 +53,14 @@ local function remove(player, at)
     changed(at, nil)
     tell(player, 'removed', line)
 end
+
+-- A piece of the city, as ScarlettPieceInFront gives it, out of sight for everybody.
+RegisterNetEvent('scarlett-builder:hide', function(what, x, y, z, radius)
+    local player = tonumber(source)
+    if not may(player) or type(what) ~= 'string' or not what:match('^0x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x$') then return end
+    if not (number(x, -50000, 50000) and number(y, -50000, 50000) and number(z, -50000, 50000) and number(radius, 0.1, 25)) then return end
+    add(player, ('hide %s %.2f %.2f %.2f radius %.1f'):format(what, x, y, z, radius))
+end)
 
 -- The line is said too: meanwhile somebody else may have removed another one.
 RegisterNetEvent('scarlett-builder:remove', function(at, line)
@@ -62,6 +74,16 @@ function orders.light(player, words)
     local colour = { tonumber(words[1]) or 255, tonumber(words[2]) or 236, tonumber(words[3]) or 200 }
     for i = 1, 3 do colour[i] = math.floor(math.max(0, math.min(255, colour[i]))) end
     TriggerClientEvent('scarlett-builder:hold', player, colour)
+end
+
+function orders.hide(player, words) TriggerClientEvent('scarlett-builder:ahead', player, math.max(0.1, math.min(25, tonumber(words[1]) or 0.5))) end
+
+-- A part of the city that the game keeps out of sight. Whether it has one with that name is known in the game of each player.
+function orders.show(player, words)
+    local part = model(words[1] or '')
+    if not part then return tell(player, 'bad_part') end
+    TriggerClientEvent('scarlett-builder:part', player, part)
+    add(player, 'show ' .. part)
 end
 
 function orders.air(player) TriggerClientEvent('scarlett-builder:solid', player) end

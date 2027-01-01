@@ -45,11 +45,22 @@ RegisterNetEvent('scarlett-builder:nearest', function()
     for i, line in ipairs(lines) do
         local x, y, z = line:match('^object %S+ (%S+) (%S+) (%S+)')
         if not x then x, y, z = line:match('^light (%S+) (%S+) (%S+)') end
+        if not x then x, y, z = line:match('^hide %S+ (%S+) (%S+) (%S+)') end
         local far = x and #(me - vector3(tonumber(x) + 0.0, tonumber(y) + 0.0, tonumber(z) + 0.0))
         if far and far < best then best, which = far, i end
     end
     if which then TriggerServerEvent('scarlett-builder:remove', which, lines[which]) else say('nothing_near') end
 end)
+
+RegisterNetEvent('scarlett-builder:ahead', function(radius)
+    if not ScarlettPieceInFront then return say('old') end
+    local what, at, size = ScarlettPieceInFront(40.0)
+    if not what then return say('no_piece') end
+    if math.max(size.x, size.y, size.z) > Config.biggest then return say('too_big', size.x, size.y, size.z) end
+    TriggerServerEvent('scarlett-builder:hide', what, at.x, at.y, at.z, radius)
+end)
+
+RegisterNetEvent('scarlett-builder:part', function(name) if IsIplActive(name) then say('seen', name) end end)
 
 local function held(code) return IsRawKeyDown(code) end
 

@@ -57,6 +57,14 @@ public sealed class OfficialBuilderTests
         await a.Until(() => Of(a, "one").Length == 4, "it is not removed");
         await b.Until(() => Of(b, "one").Length == 4, "the removed one is not told");
 
+        b.Emit("scarlett-builder:hide", new MpWriter().Array(5).Text("0x3505FBFE0F42198F").Number(1).Number(2).Number(3).Number(0.5));
+        foreach (string bad in new[] { "bench", "0x35", "0x3505FBFE0F42198F\nshow a" }) a.Emit("scarlett-builder:hide", new MpWriter().Array(5).Text(bad).Number(1).Number(2).Number(3).Number(0.5));
+        a.Emit("scarlett-builder:hide", new MpWriter().Array(5).Text("0x3505FBFE0F42198F").Number(1).Number(2).Number(3).Number(0.5));
+        await a.Until(() => Of(a, "one").LastOrDefault() == "5|3|hide 0x3505FBFE0F42198F 1.00 2.00 3.00 radius 0.5", "the piece is not hidden");
+        await s.Ask(a, "build show a.b", "bad_part");
+        await s.Ask(a, "build show int_ufo_1", "put");
+        Assert.Equal("6|4|show int_ufo_1", Of(a, "one")[^1]);
+
         // The file is a map for any resource.
         await s.Ask(a, "build save ../x", "bad_name");
         string saved = await s.Ask(a, "build save square", "saved");

@@ -10,7 +10,7 @@ namespace ScarlettServer.Services.Scripting;
 public static class MapFile
 {
     public const string Setting = "scarlett_map", FirstLine = "scarlett-map 1";
-    public const int MostBytes = 1 << 20, MostLine = 400, MostWords = 24, MostObjects = 4096, MostLights = 1024, MostWrong = 20;
+    public const int MostBytes = 1 << 20, MostLine = 400, MostWords = 24, MostObjects = 4096, MostLights = 1024, MostHides = 256, MostParts = 64, MostWrong = 20;
     private const double Farthest = 50000;
 
     /// <param name="Line">Zero when it is about the whole file.</param>
@@ -26,8 +26,10 @@ public static class MapFile
         var wrong = new List<Wrong>();
         if (data.Length > MostBytes) return new(false, 0, 0, [new(0, $"it is over {MostBytes >> 10} KB")]);
         string[] lines = Encoding.UTF8.GetString(data).TrimStart('\uFEFF').Split('\n');
-        bool begun = false, fullObjects = false, fullLights = false;
-        int objects = 0, lights = 0;
+        bool begun = false;
+        var kept = new Dictionary<string, int> { ["objects"] = 0, ["lights"] = 0, ["pieces hidden"] = 0, ["parts of the city"] = 0 };
+        // Of what does not fit, only the first one is told.
+        string? Keep(string what, int most) => ++kept[what] == most + 1 ? $"a map has up to {most} {what}: this one and the next ones are left out" : null;
         for (int i = 0; i < lines.Length; i++)
         {
             string line = lines[i].TrimEnd('\r', ' ', '\t');
@@ -44,19 +46,34 @@ public static class MapFile
             {
                 switch (w.Next())
                 {
-                    case "object": if (Object(w) && ++objects > MostObjects) { objects = MostObjects; if (!fullObjects) why = Full(MostObjects, "objects"); fullObjects = true; } break;
-                    case "light": if (Light(w) && ++lights > MostLights) { lights = MostLights; if (!fullLights) why = Full(MostLights, "lights"); fullLights = true; } break;
-                    case var other: w.No($"'{other}' is not known: a line begins with object or light"); break;
+                    case "object": if (Object(w)) why = Keep("objects", MostObjects); break;
+                    case "light": if (Light(w)) why = Keep("lights", MostLights); break;
+                    case "hide": if (Hide(w)) why = Keep("pieces hidden", MostHides); break;
+                    case "show": if (Show(w)) why = Keep("parts of the city", MostParts); break;
+                    case var other: w.No($"'{other}' is not known: a line begins with object, light, hide or show"); break;
                 }
                 why ??= w.Why;
             }
             if (why is not null && wrong.Count < MostWrong) wrong.Add(new(i + 1, why));
         }
         if (!begun) return new(false, 0, 0, [new(1, $"a map begins with the line: {FirstLine}")]);
-        return new(true, objects, lights, wrong);
+        return new(true, Math.Min(kept["objects"], MostObjects), Math.Min(kept["lights"], MostLights), wrong);
     }
 
-    private static string Full(int most, string what) => $"a map has up to {most} {what}: this one and the next ones are left out";
+    private static bool Hide(Words w)
+    {
+        if (!w.Model() || !w.Place()) return false;
+        while (w.More)
+            if (!(w.Next() is var what && what == "radius" ? w.Number("radius", 0.1, 25) : w.No($"what is hidden does not have '{what}': it has radius"))) return false;
+        return true;
+    }
+
+    private static bool Show(Words w)
+    {
+        string name = w.Next();
+        if (!IsModel(name)) return w.No(name.Length == 0 ? "the name of the part is missing" : $"'{name}' is not the name of a part: it has letters, numbers and _, or it is 0x and 16 digits");
+        return !w.More || w.No($"a part only has its name, and there is '{w.Next()}'");
+    }
 
     private static bool Object(Words w)
     {

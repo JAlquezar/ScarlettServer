@@ -30,7 +30,7 @@ public sealed class MapFileTests : IDisposable
     [InlineData("light 1 2 3", "")]
     [InlineData("light 1 2 3 color 255 0 10 range 12.5 power 4 distance 90", "")]
     [InlineData("   # only words", "")]
-    [InlineData("objet a 1 2 3", "'objet' is not known: a line begins with object or light")]
+    [InlineData("objet a 1 2 3", "'objet' is not known: a line begins with object, light, hide or show")]
     [InlineData("object", "the name of the model is missing")]
     [InlineData("object ../x 1 2 3", "'../x' is not the name of a model: it has letters, numbers and _, or it is 0x and 16 digits")]
     [InlineData("object 0x12 1 2 3", "'0x12' is not the name of a model: it has letters, numbers and _, or it is 0x and 16 digits")]
@@ -46,6 +46,15 @@ public sealed class MapFileTests : IDisposable
     [InlineData("light 1 2 3 range 0", "'range' needs a number from 0.5 to 50, and it has '0'")]
     [InlineData("light 1 2 3 color 256 0 0", "'color' needs a number from 0 to 255, and it has '256'")]
     [InlineData("light 1 2 3 solid yes", "a light does not have 'solid': it has color, range, power and distance")]
+    [InlineData("hide 0x3505FBFE0F42198F 1 2 3", "")]
+    [InlineData("hide prop_am_bench_01a 1 2 3 radius 0.5", "")]
+    [InlineData("hide prop_am_bench_01a 1 2 3 radius 80", "'radius' needs a number from 0.1 to 25, and it has '80'")]
+    [InlineData("hide prop_am_bench_01a 1 2 3 solid no", "what is hidden does not have 'solid': it has radius")]
+    [InlineData("hide", "the name of the model is missing")]
+    [InlineData("show int_ufo_1", "")]
+    [InlineData("show", "the name of the part is missing")]
+    [InlineData("show a.b", "'a.b' is not the name of a part: it has letters, numbers and _, or it is 0x and 16 digits")]
+    [InlineData("show a 1", "a part only has its name, and there is '1'")]
     public void EachLine_SaysInWordsWhatIsWrong(string line, string why)
     {
         MapFile.Found found = MapFile.Check(Encoding.UTF8.GetBytes($"scarlett-map 1\n{line}\n"));
@@ -66,6 +75,8 @@ public sealed class MapFileTests : IDisposable
         Assert.Equal((true, MapFile.MostObjects, MapFile.MostWrong), (found.IsMap, found.Objects, found.Wrong.Count));
         Assert.Contains("up to 4096 objects", found.Wrong[0].Why);
         Assert.Contains("nothing", found.Wrong[1].Why);
+        found = MapFile.Check(Encoding.UTF8.GetBytes("scarlett-map 1\n" + string.Concat(Enumerable.Repeat("hide a 1 2 3\n", 300)) + string.Concat(Enumerable.Repeat("show a\n", 100))));
+        Assert.Equal(["line 258: a map has up to 256 pieces hidden: this one and the next ones are left out", "line 366: a map has up to 64 parts of the city: this one and the next ones are left out"], found.Wrong.Select(w => w.ToString()));
     }
 
     [Fact]

@@ -4,6 +4,8 @@ local ORDERS = {
     { 'build', { en = 'Puts a thing of the game in the city, for everybody', es = 'Pone una cosa del juego en la ciudad, para todos' }, MODEL },
     { 'build light', { en = 'Puts a light', es = 'Pone una luz' }, { { name = { en = 'red green blue', es = 'rojo verde azul' }, help = { en = 'From 0 to 255', es = 'De 0 a 255' }, optional = true } } },
     { 'build air', { en = 'Whether the next ones can be walked on', es = 'Si los siguientes se pueden pisar' } },
+    { 'build hide', { en = 'Takes the piece of the city in front of you out of sight', es = 'Oculta la pieza de la ciudad que tienes delante' }, { { name = { en = 'radius', es = 'radio' }, help = { en = 'Metres, from 0.1 to 25', es = 'Metros, de 0.1 a 25' }, optional = true } } },
+    { 'build show', { en = 'Shows a part of the city that the game keeps hidden', es = 'Enseña una parte de la ciudad que el juego tiene oculta' }, { { name = { en = 'name', es = 'nombre' }, help = { en = 'Like int_ufo_1. /piece says whether it is there', es = 'Como int_ufo_1. /piece dice si está' } } } },
     { 'build remove', { en = 'Removes the nearest one', es = 'Quita el más cercano' } },
     { 'build undo', { en = 'Removes the last one', es = 'Quita el último' } },
     { 'build list', { en = 'How many there are', es = 'Cuántos hay' } },

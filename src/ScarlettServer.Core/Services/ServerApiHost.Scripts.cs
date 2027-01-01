@@ -17,6 +17,7 @@ public sealed partial class ServerApiHost
 
     /// <summary>The new engine while it is on.</summary>
     public ScriptWorld? ScriptWorld => _world;
+    public IReadOnlyList<string> WebPlaces => WebPlace.Words(_config.WebAllow);
 
     /// <summary>What the scripts would answer about that player, that group or that resource, and because of which rule.</summary>
     public string ExplainPermission(string name, string? playerId, string ace)
@@ -142,7 +143,7 @@ public sealed partial class ServerApiHost
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,
-            Web = () => _config.ResourceWeb,
+            Web = () => _config.ResourceWeb, WebAllow = () => _config.WebAllow, WebPort = () => _config.InfoPort,
             JavaScript = () => _config.JavaScript,
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });

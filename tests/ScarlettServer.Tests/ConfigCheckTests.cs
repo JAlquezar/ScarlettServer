@@ -72,6 +72,7 @@ public sealed class ConfigCheckTests : IDisposable
     [InlineData("{ \"RconEnabled\": true, \"RconPassword\": \"x\", \"RconPort\": 27020 }", "'RconPort' and 'InfoPort' are both 27020.")]
     [InlineData("{ \"RelayPort\": 27029 }", "'LanDiscoveryPort' and 'RelayPort' are both 27029.")]
     [InlineData("{ \"RconEnabled\": true }", "'RconPassword' is empty.")]
+    [InlineData("{ \"WebAllow\": \"nas.lan, http://x\" }", "'WebAllow' has \"http://x\", that is not a name, an address or a range.")]
     [InlineData("[]", "It must begin with {")]
     [InlineData("{\n \"MaxPlayers\": 8\n \"Region\": \"EU\" }", "It is damaged in line 3")]
     public void SaysWhatIsWrong(string json, string expected)

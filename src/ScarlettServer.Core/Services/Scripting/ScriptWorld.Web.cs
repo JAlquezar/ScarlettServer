@@ -10,24 +10,19 @@ public sealed record WebQuestion(string Address, string Method, string Path, IRe
 public sealed record WebAnswer(int Status, IReadOnlyList<(string Name, string Value)> Headers, byte[] Body);
 
 /// <summary>
-/// The web, in both directions: PerformHttpRequest asks outside, and SetHttpHandler answers to who comes. The names are written in Lua
+/// The web, in both directions: PerformHttpRequest asks where <see cref="WebGate"/> lets it, and SetHttpHandler answers to who comes. The names are written in Lua
 /// over this; the answers come back to the machine that asked as "#http" and "#web".
 /// </summary>
 public sealed partial class ScriptWorld
 {
     private const int MaxWebBytes = 16 << 20, MaxAsking = 64, MaxAnswering = 64, WebSeconds = 60, AnswerSeconds = 30;
 
-    private static readonly HttpClient Following = Client(true), Staying = Client(false);
+    private readonly WebGate _outside;
+    private readonly HashSet<string> _toldPlaces = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<uint, int> _asking = [];
     private readonly HashSet<uint> _serving = [];
     private readonly Dictionary<long, (uint Owner, TaskCompletionSource<WebAnswer?> Done)> _questions = [];
     private long _lastQuestion;
-
-    private static HttpClient Client(bool follow) => new(new SocketsHttpHandler
-    {
-        AllowAutoRedirect = follow, MaxAutomaticRedirections = 8, UseCookies = false, AutomaticDecompression = DecompressionMethods.All,
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5), ConnectTimeout = TimeSpan.FromSeconds(15),
-    }) { Timeout = TimeSpan.FromSeconds(WebSeconds) };
 
     private void DefineWeb()
     {
@@ -49,7 +44,7 @@ public sealed partial class ScriptWorld
                 return Nothing;
             }
             _asking[owner] = now + 1;
-            _ = AskAsync(owner, ticket, request, follow ? Following : Staying);
+            _ = AskAsync(owner, ticket, request, _outside.Client(follow));
             return Nothing;
         });
         Define("ScarlettServeWeb", (ResourceVm vm, ref MpReader a) => { if (a.ReadTruth()) _serving.Add(vm.Instance); else _serving.Remove(vm.Instance); return Nothing; });
@@ -94,7 +89,7 @@ public sealed partial class ScriptWorld
     {
         int status = 0;
         byte[]? body = null;
-        string? problem = null;
+        string? problem = null, closed = null;
         var headers = new List<(string, string)>();
         try
         {
@@ -111,12 +106,15 @@ public sealed partial class ScriptWorld
         }
         catch (Exception ex) when (ex is HttpRequestException or System.IO.IOException or OperationCanceledException or InvalidOperationException)
         {
-            problem = ex is OperationCanceledException ? $"no answer in {WebSeconds} seconds" : ex.Message;
+            closed = (ex.InnerException as WebPlaceException)?.Place;
+            problem = ex is OperationCanceledException ? $"no answer in {WebSeconds} seconds" : ex.InnerException is WebPlaceException not ? $"{not.Message}: /web allow {closed}" : ex.Message;
         }
         finally { request.Dispose(); }
         Post(() =>
         {
             if (_asking.TryGetValue(owner, out int n)) { if (n > 1) _asking[owner] = n - 1; else _asking.Remove(owner); }
+            if (closed is not null && Find(owner) is { } r && _toldPlaces.Count < 256 && _toldPlaces.Add($"{r.Vm.Name} {closed}"))
+                _s.Log("WARN", $"script:{r.Vm.Name}", $"It asked for {closed}, that is inside the network of this server, and the request was not made. If you trust it: /web allow {closed}");
             TellPage(owner, ticket, status, body, headers, problem);
         });
     }

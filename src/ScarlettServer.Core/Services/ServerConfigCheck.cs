@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Scripting;
 
 namespace ScarlettServer.Services;
 
@@ -110,6 +111,7 @@ public static class ServerConfigCheck
             setting.SetValue(config, value);
             if (Wrong(setting.Name, value) is { } wrong) problems.Add(wrong);
         }
+        foreach (string place in WebPlace.Words(config.WebAllow).Where(w => WebPlace.Read(w) is null)) problems.Add($"'WebAllow' has \"{place}\", that is not a name, an address or a range.");
         if (config.RconEnabled && config.RconPort == config.InfoPort) problems.Add($"'RconPort' and 'InfoPort' are both {config.InfoPort}.");
         if (config.EnableLanDiscovery && config.LanDiscoveryPort == config.RelayPort) problems.Add($"'LanDiscoveryPort' and 'RelayPort' are both {config.RelayPort}.");
         if (config.RconEnabled && config.RconPassword.Length == 0) problems.Add("'RconEnabled' is true, and 'RconPassword' is empty.");

@@ -101,6 +101,8 @@ public sealed class ServerConfig
     public string NativesOff { get; set; } = "";
     /// <summary>Resources that ask other websites, and that answer at http://server/name/. See /web.</summary>
     public bool ResourceWeb { get; set; } = true;
+    /// <summary>What the resources may ask inside this machine and its network: names, addresses or ranges, with a port or without it, separated by commas. "*" for everything. See /web.</summary>
+    public string WebAllow { get; set; } = "";
     /// <summary>MySQL.* and exports.oxmysql. Off, the queries of the resources fail. See /db.</summary>
     public bool Database { get; set; } = true;
     /// <summary>The tables that the resources bring in their .sql files and are missing are made alone. See /db tables.</summary>

@@ -141,6 +141,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Coches que ven todos | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Servidor |
 | Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
+| La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |
 | Tiempo | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Los dos |
 | Otros recursos | `exports`, `GetResourceState`, `GetInvokingResource` | Los dos |
@@ -514,6 +515,23 @@ files { 'html/*' }
 | `loadscreen_cursor 'yes'` | Enseña el ratón, por si hay enlaces |
 
 Sin `loadscreen_manual_shutdown`, se va cuando el jugador ya está en el mundo.
+
+## Preguntar a la web
+
+`PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` pregunta a cualquier sitio de internet, y `SetHttpHandler` responde en `http://<servidor>:<puerto>/<tu recurso>/`. Si algo va mal, `status` es 0 o el error, y `problem` dice qué ha pasado.
+
+Un recurso también puede preguntar a **su propio servidor**, con `http://localhost:<puerto del servidor>/<recurso>/`. Para eso no hay que cambiar nada.
+
+Cualquier otro programa de tu ordenador o de tu red, como un bot, un panel o un NAS, está cerrado hasta que el dueño del servidor lo abre. La consola lo dice la primera vez, con la orden que hay que escribir:
+
+```
+/web allow localhost:3000
+/web allow 192.168.1.20
+/web allow 192.168.1.0/24
+/web forget localhost:3000
+```
+
+Vale un nombre, una dirección o un rango, con puerto o sin él. `/web` enseña los que están abiertos, y `/web allow *` lo abre todo. Se guardan en `WebAllow`, en `server-config.json`. La base de datos del servidor no tiene que ver con esto: un MySQL en casa no necesita permiso.
 
 ## Antes de compartirlo
 

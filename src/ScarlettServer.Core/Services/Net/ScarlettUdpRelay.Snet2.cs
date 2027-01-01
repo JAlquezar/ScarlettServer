@@ -166,7 +166,7 @@ public sealed partial class ScarlettUdpRelay
                 case Snet2Tag.LinkReport:
                     if (LinkReport.TryDecode(tlv.Payload, out LinkReport link)) HearLink(peer, link, nowMs);
                     break;
-                case (>= Snet2Tag.LiveHello and <= Snet2Tag.ObjectMove) or Snet2Tag.Posture:
+                case (>= Snet2Tag.LiveHello and <= Snet2Tag.ObjectMove) or Snet2Tag.Posture or Snet2Tag.NpcPosture:
                     HandleLiveMessage(peer, tlv);
                     break;
             }

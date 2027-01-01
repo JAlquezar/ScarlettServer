@@ -44,6 +44,14 @@ public sealed record LiveOptions
     public double PoseMeters { get; init; } = 60;
     /// <summary>How many players around one are seen with every posture. With more, the same total is shared out.</summary>
     public int PosesWhole { get; init; } = 6;
+    /// <summary>A game says ten characters, eleven times each second.</summary>
+    public int NpcPosesPerSecond { get; init; } = 130;
+    /// <summary>The same for the characters of the street: all of them up to here, one of each two further on, and none beyond.</summary>
+    public double NpcPoseNearMeters { get; init; } = 20;
+    public double NpcPoseMeters { get; init; } = 45;
+    /// <summary>With more characters around one than these, the same total is shared out. Past the most, the ones that were already seen go on.</summary>
+    public int NpcPosesWhole { get; init; } = 10;
+    public int NpcPosesMost { get; init; } = 24;
 }
 
 /// <summary>
@@ -57,10 +65,10 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         public required string Id { get; init; }
         public int Bucket;
         public double X, Y, Z;
-        public bool HasPos, Listens, Poses;
+        public bool HasPos, Listens, Poses, NpcPoses;
         public uint LastSeq, PoseSeq;
         public LivePlayerAct? LastAct;
-        public Window Acts, Events, NpcActs, NpcHits, VehicleActs, ShapeParts, ObjectMoves, Postures;
+        public Window Acts, Events, NpcActs, NpcHits, VehicleActs, ShapeParts, ObjectMoves, Postures, NpcPostures;
         public readonly Dictionary<string, Window> Hurt = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Which version of each vehicle it was told.</summary>
         public readonly Dictionary<uint, int> Vehicles = [];
@@ -72,6 +80,8 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         /// <summary>Whose short numbers it knows, and when it was last told a posture of each one.</summary>
         public readonly HashSet<ushort> Named = [];
         public readonly Dictionary<ushort, long> PosesMs = [];
+        /// <summary>The same of each character of the street.</summary>
+        public readonly Dictionary<uint, long> NpcPosesMs = [];
 
         public void ForgetAll()
         {
@@ -123,17 +133,20 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
 
     /// <summary>The client understands these messages. It knows nothing yet.</summary>
     /// <param name="poses">It also understands postures.</param>
-    public void Listen(string id, bool poses = false)
+    /// <param name="npcPoses">And the ones of the characters of the street.</param>
+    public void Listen(string id, bool poses = false, bool npcPoses = false)
     {
         lock (_gate)
         {
             if (!_peers.TryGetValue(id, out Peer? p)) _peers[id] = p = new Peer { Id = id };
             p.Listens = true;
             p.Poses = poses;
+            p.NpcPoses = npcPoses;
             p.LastSeq = p.PoseSeq = 0;
             p.ForgetAll();
             p.Named.Clear();
             p.PosesMs.Clear();
+            p.NpcPosesMs.Clear();
             // It may count again from the beginning, and its first news would seem old.
             foreach ((uint netId, Car car) in _cars.ToList()) if (car.Owner == id) _cars[netId] = car with { Owner = "" };
             foreach ((uint netId, Shape shape) in _shapes.ToList()) if (shape.Owner == id) _shapes[netId] = shape with { Owner = "" };
@@ -162,7 +175,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
     public string Format()
     {
         lock (_gate)
-            return $"players={_peers.Values.Count(p => p.Listens)} acts={_acts} npcs={_npcActs} npcHits={_npcHits} vehicles={_vehicleActs}/{_cars.Count} events={_events} broken={_broken.Count} shapes={_shapesTold}/{_shapes.Count} moved={_objectMoves}/{_moved.Count} postures={_poses}/{_posesTold} refused={_refused}";
+            return $"players={_peers.Values.Count(p => p.Listens)} acts={_acts} npcs={_npcActs} npcHits={_npcHits} vehicles={_vehicleActs}/{_cars.Count} events={_events} broken={_broken.Count} shapes={_shapesTold}/{_shapes.Count} moved={_objectMoves}/{_moved.Count} postures={_poses}/{_posesTold} people={_npcPoses}/{_npcPosesTold} refused={_refused}";
     }
 
     public EntityOutboundBatch Handle(string playerId, Snet2Tlv tlv, long nowMs)
@@ -181,6 +194,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
                 Snet2Tag.VehicleShape => p.ShapeParts.TryTake(nowMs, _opt.ShapePartsPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveVehicleShape piece) && OnShape(p, piece, batch),
                 Snet2Tag.ObjectMove => p.ObjectMoves.TryTake(nowMs, _opt.ObjectMovesPerSecond) && Snet2LiveWire.TryDecode(tlv.Payload, out LiveObjectMove push) && OnObject(p, push, nowMs, batch),
                 Snet2Tag.Posture => p.Postures.TryTake(nowMs, _opt.PosesPerSecond) && OnPose(p, tlv.Payload, nowMs, batch),
+                Snet2Tag.NpcPosture => p.NpcPostures.TryTake(nowMs, _opt.NpcPosesPerSecond) && OnNpcPose(p, tlv.Payload, nowMs, batch),
                 _ => false,
             };
             if (!taken) _refused++;

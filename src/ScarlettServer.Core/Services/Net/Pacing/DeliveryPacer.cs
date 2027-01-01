@@ -37,6 +37,8 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
     private const int NearWeightMs = 30;
     /// <summary>A posture measures as much as ten movements, and a body without it still goes where its player goes.</summary>
     private const int PostureWeightMs = 90;
+    /// <summary>The street goes after the players.</summary>
+    private const int NpcPostureWeightMs = 180;
     /// <summary>Without a newer one by then, the player stopped sending and this is the last word.</summary>
     private const int LastWordMs = 250;
     /// <summary>Whoever stands still is repeated this often. With more than 220 the game of the others takes it for a cut line.</summary>
@@ -299,7 +301,7 @@ public sealed class DeliveryPacer(DeliveryPacerOptions? options = null, Func<lon
         if (waitedMs < everyMs || !isNew) return;
         _dueBytes += SizeOf(payload);
         // Waiting makes anybody urgent in the end, only that sooner for the near ones.
-        int weightMs = of.Tag == (byte)Snet2Tag.Posture ? PostureWeightMs : Math.Max(everyMs, NearWeightMs);
+        int weightMs = of.Tag == (byte)Snet2Tag.Posture ? PostureWeightMs : of.Tag == (byte)Snet2Tag.NpcPosture ? NpcPostureWeightMs : Math.Max(everyMs, NearWeightMs);
         _due.Add(new Due(Math.Min(waitedMs, 60_000) / (double)weightMs, mover, of, payload));
     }
 

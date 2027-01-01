@@ -16,6 +16,8 @@ public static partial class Snet2EntityCodecs
             _pos = 0;
         }
 
+        public readonly int Left => _data.Length - _pos;
+
         public bool U8(out byte v)
         {
             v = 0;

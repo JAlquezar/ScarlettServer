@@ -42,6 +42,9 @@ public sealed class LiveWireTests
     public void BothSidesWriteTheSameBytes()
     {
         Assert.Equal("03010700000003000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.Blows))));
+        Assert.Equal("0301070000000100000001000000", Hex(Snet2LiveWire.Encode(new LiveHello(true, 7, LiveParts.Dents | LiveParts.People))));
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString("0301070000000100000001000000"), out LiveHello both));
+        Assert.Equal(LiveParts.Dents | LiveParts.People, both.Off);
         Assert.Equal("02703109000000021200010203ffdc05000036f7ffff307500000080ddccbbaa04030201027032010000e00500000010270000204e000018fcffffc8030000e0320083ff64000040", Hex(Snet2LiveWire.Encode(Act)));
         Assert.Equal("0270310300000002c80000008877665544332211e8030000d0070000b80b000096006aff1900", Hex(Snet2LiveWire.Encode(Event)));
         Assert.Equal("020000e00400000003000601320000004d0000004e00000002703200000000a00f00008813000070170000", Hex(Snet2LiveWire.Encode(Npc)));

@@ -51,8 +51,8 @@ public sealed partial class ScarlettUdpRelay
         if ((Snet2Tag)tlv.Tag == Snet2Tag.LiveHello)
         {
             if (!Snet2LiveWire.TryDecode(tlv.Payload, out LiveHello answer) || !answer.On || answer.Generation != _liveGeneration) return;
-            bool poses = _snet2 is { } transport && transport.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? sess) && sess is not null && sess.NegotiatedCaps.HasFlag(Snet2Caps.Posture);
-            hub.Listen(peer.PlayerId, poses);
+            Snet2Caps caps = _snet2 is { } transport && transport.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? sess) && sess is not null ? sess.NegotiatedCaps : Snet2Caps.None;
+            hub.Listen(peer.PlayerId, caps.HasFlag(Snet2Caps.Posture), caps.HasFlag(Snet2Caps.NpcPosture));
             TrackLivePeer(peer);
             return;
         }

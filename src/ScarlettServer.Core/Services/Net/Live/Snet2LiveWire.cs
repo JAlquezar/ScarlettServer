@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768, Craft = 65536, Share = 131072, Guards = 262144, Lights = 524288, Police = 1048576, Shops = 2097152, Story = 4194304, Doors = 8388608, Sky = 16777216, Jams = 33554432, Population = 67108864, Radio = 2147483648 }
+public enum LiveParts : ulong { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768, Craft = 65536, Share = 131072, Guards = 262144, Lights = 524288, Police = 1048576, Shops = 2097152, Story = 4194304, Doors = 8388608, Sky = 16777216, Jams = 33554432, Population = 67108864, Radio = 2147483648, People = 4294967296 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -152,7 +152,7 @@ public static partial class Snet2LiveWire
     public const byte Version = 3;
     public const int MostSeats = 16;
 
-    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture;
+    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture or (byte)Snet2Tag.NpcPosture;
 
     public static byte[] Encode(LivePlayerCard m)
     {
@@ -166,6 +166,7 @@ public static partial class Snet2LiveWire
     {
         var w = new Snet2EntityCodecs.Writer();
         w.U8(m.Version); w.U8(m.On ? (byte)1 : (byte)0); w.U32(m.Generation); w.U32((uint)m.Off);
+        if ((ulong)m.Off >> 32 is var more and not 0) w.U32((uint)more);  // whoever does not know these parts does not read them
         return w.ToArray();
     }
 
@@ -230,9 +231,10 @@ public static partial class Snet2LiveWire
     {
         var r = new Snet2EntityCodecs.Reader(b);
         bool ok = r.U8(out byte version) & r.U8(out byte on) & r.U32(out uint generation) && version != 0;
-        uint off = 0;
+        uint off = 0, more = 0;
         ok = ok && (version < 2 || r.U32(out off));
-        m = new LiveHello(on == 1, generation, (LiveParts)off, version);
+        if (ok && r.Left >= 4) r.U32(out more);
+        m = new LiveHello(on == 1, generation, (LiveParts)(off | (ulong)more << 32), version);
         return ok;
     }
 

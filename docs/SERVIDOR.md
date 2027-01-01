@@ -329,7 +329,7 @@ Cada jugador habla con V y usa la radio con B, las teclas de su launcher. Con un
 - F9 cambia entre susurrar, hablar y gritar. Hablar llega a `VoiceProximityMeters` metros, o a los de `setr voice_range 20` en `server.cfg`. Un susurro es la cuarta parte y un grito el doble.
 - `/radio 25` cambia de canal, del 1 al 899, y `/radio off` la apaga. Quien no está en un canal no recibe lo que se dice en él. Al entrar están todos en el 1; con `set voice_radio 0` en `server.cfg`, en ninguno.
 - `/volume ana 50` baja a una persona, solo para quien lo escribe. Se recuerda.
-- `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. `/pad` dice qué mando de PlayStation o Switch se está leyendo, y `/pad off` lo deja solo para el juego. Estas tres funcionan en cualquier servidor.
+- `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. `/pad` dice qué mando de PlayStation o Switch se está leyendo, y `/pad off` lo deja solo para el juego. `/wheel` hace lo mismo con un volante: `/wheel off` lo apaga y `/wheel force 30` cambia cuánto empuja. Estas cuatro funcionan en cualquier servidor.
 
 Cada jugador decide también cómo ve los nombres sobre las cabezas: `/names off`, `/names 40` (metros) o `/names walls off`, que vuelve a enseñarlos a través de las paredes. Se guarda de un día para otro.
 

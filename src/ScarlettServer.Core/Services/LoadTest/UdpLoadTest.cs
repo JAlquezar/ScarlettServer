@@ -10,10 +10,13 @@ using ScarlettServer.Services.Security;
 
 namespace ScarlettServer.Services.LoadTest;
 
+/// <param name="Walk">Everybody on foot and with a posture, and one of each two standing still, as in a square. Otherwise all of them drive.</param>
+/// <param name="LineKbytes">What the line of each player carries each second. Zero is without limit.</param>
 /// <param name="Spread">False puts everybody in the same place, the worst case. True places them over the map.</param>
 public sealed record UdpLoadOptions(
     int Clients = 32, int Seconds = 20, EntityAuthorityMode Entities = EntityAuthorityMode.Vehicles,
-    bool Spread = false, bool Batching = false, string Cipher = CipherOption.ChaCha, int StepMs = 50, bool FullSync = false, bool Scripts = false)
+    bool Spread = false, bool Batching = false, string Cipher = CipherOption.ChaCha, int StepMs = 50, bool FullSync = false, bool Scripts = false,
+    bool Walk = false, bool Saving = true, double LossPercent = 0, int JitterMs = 0, int LineKbytes = 0)
 {
     /// <summary>Between neighbours when they are spread. With the usual scope, each one has about nine around.</summary>
     public const double SpreadMeters = 200;
@@ -23,7 +26,7 @@ public sealed record UdpLoadReport(
     UdpLoadOptions Options, int Connected, double Seconds, double ServerCpuPercent, double GeneratorCpuPercent, double ServerMemoryMb,
     double DownKbpsPerClient, double DownKbpsMax, double UpKbpsPerClient, double PacketsPerClientSecond, long PacketsSent, long PacketsReceived,
     double DelayP50Ms, double DelayP95Ms, double NearGapP50Ms, double NearGapP95Ms, int SilentPairs, int Vehicles, double CopiesReadyPercent,
-    double ActsPerClientSecond)
+    double ActsPerClientSecond, double PosturesPerClientSecond)
 {
     /// <summary>
     /// Packets of the server that never arrived, by the gaps in their numbers. What the server decides not to repeat to
@@ -39,7 +42,7 @@ public sealed record UdpLoadReport(
     public bool WithinBudget => Ok && ServerCpuPercent < 60 && DelayP95Ms < 30 && LossPercent < 0.5 && DownKbpsPerClient <= 1500;
 
     public override string ToString() => FormattableString.Invariant(
-        $"UDP_LOAD ok={Ok} budget={WithinBudget} clients={Connected}/{Options.Clients} layout={(Options.Spread ? "spread" : "together")} entities={EntityAuthorityOption.Format(Options.Entities)} batch={(Options.Batching ? "on" : "off")} cipher={Options.Cipher} fullsync={(Options.FullSync ? "on" : "off")} scripts={(Options.Scripts ? "on" : "off")} step={Options.StepMs}ms seconds={Seconds:0} serverCpu={ServerCpuPercent:0.0}%core generatorCpu={GeneratorCpuPercent:0}%core serverMem={ServerMemoryMb:0}MB down={DownKbpsPerClient:0}kbps downMax={DownKbpsMax:0}kbps up={UpKbpsPerClient:0}kbps packets={PacketsPerClientSecond:0}/s loss={LossPercent:0.000}% delayP50={DelayP50Ms:0.0}ms delayP95={DelayP95Ms:0.0}ms nearGapP50={NearGapP50Ms:0}ms nearGapP95={NearGapP95Ms:0}ms silentPairs={SilentPairs} vehicles={Vehicles} copies={CopiesReadyPercent:0.0}% acts={ActsPerClientSecond:0}/s");
+        $"UDP_LOAD ok={Ok} budget={WithinBudget} clients={Connected}/{Options.Clients} layout={(Options.Spread ? "spread" : "together")} entities={EntityAuthorityOption.Format(Options.Entities)} batch={(Options.Batching ? "on" : "off")} save={(Options.Saving ? "on" : "off")} on={(Options.Walk ? "foot" : "wheels")} line={Options.LossPercent:0.#}%/{Options.JitterMs}ms/{Options.LineKbytes}KBps cipher={Options.Cipher} fullsync={(Options.FullSync ? "on" : "off")} scripts={(Options.Scripts ? "on" : "off")} step={Options.StepMs}ms seconds={Seconds:0} serverCpu={ServerCpuPercent:0.0}%core generatorCpu={GeneratorCpuPercent:0}%core serverMem={ServerMemoryMb:0}MB down={DownKbpsPerClient:0}kbps downMax={DownKbpsMax:0}kbps up={UpKbpsPerClient:0}kbps packets={PacketsPerClientSecond:0}/s loss={LossPercent:0.000}% delayP50={DelayP50Ms:0.0}ms delayP95={DelayP95Ms:0.0}ms nearGapP50={NearGapP50Ms:0}ms nearGapP95={NearGapP95Ms:0}ms silentPairs={SilentPairs} vehicles={Vehicles} copies={CopiesReadyPercent:0.0}% acts={ActsPerClientSecond:0}/s postures={PosturesPerClientSecond:0}/s");
 }
 
 /// <summary>
@@ -60,7 +63,7 @@ public static class UdpLoadTest
             ServerName = "Load test", InfoPort = FreePort(ProtocolType.Tcp), RelayPort = FreePort(ProtocolType.Udp), MaxPlayers = options.Clients + 4,
             EnableMasterDirectory = false, EnableLanDiscovery = false, AutoBackupEnabled = false, AutoCheckUpdates = false, OnboardingTourCompleted = true,
             RateLimitPerMinute = 100_000, EntityAuthority = EntityAuthorityOption.Format(options.Entities),
-            NetBatching = options.Batching, Cipher = options.Cipher, FullSync = options.FullSync, ClientScripts = options.Scripts,
+            NetBatching = options.Batching, NetSaving = options.Saving, Cipher = options.Cipher, FullSync = options.FullSync, ClientScripts = options.Scripts,
             AntiCheat = options.FullSync ? AntiCheatOption.Record : AntiCheatOption.Off,
         };
         ServerConfigStore.Save(config, configPath);
@@ -151,7 +154,7 @@ public static class UdpLoadTest
             100 * serverCpu.TotalSeconds / seconds, 100 * selfCpu.TotalSeconds / seconds, memory,
             kbps.Average(), kbps.Max(), up * 8 / 1000.0 / seconds / players.Count, sent / seconds / players.Count, sent, arrived,
             At(delays, 0.5), At(delays, 0.95), At(gaps, 0.5), At(gaps, 0.95), silent, drivers.Length, pairs.Count == 0 ? 0 : 100 * ready / pairs.Count,
-            players.Sum(p => p.ActsHeard) / seconds / players.Count);
+            players.Sum(p => p.ActsHeard) / seconds / players.Count, players.Sum(p => p.PosturesHeard) / seconds / players.Count);
     }
 
     private static async Task<UdpLoadPlayer> EnterAsync(HttpClient http, int relayPort, int index, UdpLoadOptions options, CancellationToken ct)
@@ -173,6 +176,7 @@ public static class UdpLoadTest
         // The server limits each address. Real players do not share one, so these do not either.
         var address = new IPAddress([127, 0, 1, (byte)(1 + index / ClientsPerAddress)]);
         var link = new Snet2UdpClient(relayPort, id, token, sessionSeed, address);
+        if (options.LossPercent > 0 || options.JitterMs > 0 || options.LineKbytes > 0) link.Line = new BadLine(options.LossPercent, 10, options.JitterMs, options.LineKbytes * 1000, index);
         if (!await link.ConnectAsync(TimeSpan.FromSeconds(10), ct)) Console.Error.WriteLine($"{id} could not connect");
         return new UdpLoadPlayer(index, id, link, options);
     }

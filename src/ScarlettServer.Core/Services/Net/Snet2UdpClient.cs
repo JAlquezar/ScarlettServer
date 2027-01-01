@@ -39,6 +39,9 @@ public sealed class Snet2UdpClient : IDisposable
     public Snet2Caps NegotiatedCaps { get { lock (_gate) return _session.NegotiatedCaps; } }
     public long LastReceivedMs => Interlocked.Read(ref _lastReceivedMs);
     public ChannelReader<Snet2Tlv> Inbox => _inbox.Reader;
+    /// <summary>For the tests: what arrives goes first through a bad line.</summary>
+    public LoadTest.BadLine? Line { get; set; }
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     private readonly Snet2CardBook _cards = new();
     private long _shortMovements;
     public long ShortMovements => Interlocked.Read(ref _shortMovements);
@@ -119,6 +122,28 @@ public sealed class Snet2UdpClient : IDisposable
         }
     }
 
+    private async Task TakeAsync(byte[] datagram, List<byte[]> replies, CancellationToken ct)
+    {
+        Interlocked.Add(ref _bytesReceived, datagram.Length);
+        replies.Clear();
+        lock (_gate)
+        {
+            foreach (Snet2Tlv tlv in _session.OnDatagram(datagram, Environment.TickCount64, replies)) if (Whole(tlv) is { } whole) _inbox.Writer.TryWrite(whole);
+        }
+        Interlocked.Exchange(ref _lastReceivedMs, Environment.TickCount64);
+        foreach (byte[] reply in replies) await _udp.SendAsync(reply, ct);
+    }
+
+    private async Task TakeLaterAsync(byte[] datagram, double atMs, CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(0, atMs - _clock.Elapsed.TotalMilliseconds)), ct);
+            await TakeAsync(datagram, [], ct);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException) { /* the test ended, or the server is not there */ }
+    }
+
     private async Task ReceiveLoopAsync(CancellationToken ct)
     {
         var replies = new List<byte[]>();
@@ -127,13 +152,8 @@ public sealed class Snet2UdpClient : IDisposable
             try
             {
                 UdpReceiveResult rx = await _udp.ReceiveAsync(ct);
-                Interlocked.Add(ref _bytesReceived, rx.Buffer.Length);
-                List<Snet2Tlv> delivered;
-                replies.Clear();
-                lock (_gate) delivered = _session.OnDatagram(rx.Buffer, Environment.TickCount64, replies);
-                Interlocked.Exchange(ref _lastReceivedMs, Environment.TickCount64);
-                foreach (byte[] reply in replies) await _udp.SendAsync(reply, ct);
-                foreach (Snet2Tlv tlv in delivered) if (Whole(tlv) is { } whole) _inbox.Writer.TryWrite(whole);
+                if (Line is not { } line) await TakeAsync(rx.Buffer, replies, ct);
+                else if (line.TryPass(rx.Buffer.Length, _clock.Elapsed.TotalMilliseconds, out double atMs)) _ = TakeLaterAsync(rx.Buffer, atMs, ct);
             }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }

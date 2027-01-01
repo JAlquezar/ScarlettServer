@@ -222,7 +222,8 @@ public sealed class NetSavingTests
     public void AWifiThatLosesAFewPacketsKeepsItsShare_AndAGoodLineGetsMore()
     {
         Assert.InRange(Drive(5_000_000, 0.05, adaptive: true, neighbours: 20).Budget, 150_000, LinkBudget.Most);
-        Assert.True(Drive(5_000_000, 0, adaptive: true, neighbours: 64).Budget > 300_000);
+        const int WhatTheyAllSay = 64 * 123 * 1000 / 30;
+        Assert.InRange(Drive(5_000_000, 0, adaptive: true, neighbours: 64).Budget, WhatTheyAllSay * 95 / 100, WhatTheyAllSay * 130 / 100);
         Assert.Equal(150_000, Drive(5_000_000, 0, adaptive: true, neighbours: 5).Budget);   // nothing waits: there is no reason to give more
         var calm = new LinkBudget(150_000);
         for (int i = 0; i < 100; i++) calm.Hear(new LinkReport(900, 2000, 20, 0), false, 1000 + i);

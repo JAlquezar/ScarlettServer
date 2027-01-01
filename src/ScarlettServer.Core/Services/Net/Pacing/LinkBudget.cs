@@ -34,7 +34,7 @@ public readonly record struct LinkReport(ushort LossPermille, ushort RttMs, usho
 public sealed class LinkBudget(int first)
 {
     public const int Least = 24_000, Most = 600_000;
-    private const int QueueMs = 60, ManyLost = 120, CalmReports = 3;
+    private const int QueueMs = 60, LongQueueMs = 250, ManyLost = 120, CalmReports = 3;
     private const long EachMs = 800;
 
     private long _nextMs;
@@ -50,12 +50,13 @@ public sealed class LinkBudget(int first)
         int queueMs = r.RttMs - r.LeastRttMs;
         if (queueMs > QueueMs || r.LossPermille > ManyLost)
         {
-            // What really arrived is the best measure of what fits.
-            double less = Math.Min(BytesPerSecond * (queueMs > 3 * QueueMs ? 0.6 : 0.8), r.BytesPerSecond > 0 && queueMs > QueueMs ? r.BytesPerSecond * 0.9 : int.MaxValue);
+            // What really arrived is the best measure of what fits. With a long queue, less than that for a moment: it has to empty too.
+            double less = BytesPerSecond * 0.8;
+            if (queueMs > QueueMs && r.BytesPerSecond > 0) less = Math.Min(less, r.BytesPerSecond * (queueMs > LongQueueMs ? 0.5 : 0.85));
             BytesPerSecond = (int)Math.Clamp(less, Least, Most);
             _calm = 0;
         }
-        else if (++_calm > CalmReports && wanted) BytesPerSecond = (int)Math.Min(BytesPerSecond * 1.12, Most);
+        else if (wanted && ++_calm > CalmReports) BytesPerSecond = (int)Math.Min(BytesPerSecond * 1.08 + 1000, Most);
         return BytesPerSecond;
     }
 }

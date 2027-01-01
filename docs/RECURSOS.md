@@ -576,6 +576,7 @@ Esta parte es nueva y todavía no se ha comprobado en muchas partidas. En la con
 | `setr scarlett_phone icons` | Solo los iconos: las páginas se abren en la esquina de la pantalla |
 | `setr scarlett_phone off` | Ese móvil, como lo hizo el juego |
 | `setr scarlett_phone on` | De fábrica |
+| `setr scarlett_phone whole` | Nuestros iconos son lo que se ve nada más sacarlo, con sitio para todos. Atrás desde ellos enseña los del juego. Desde la v2.26.0 |
 | `setr scarlett_phone_game all` | Vuelven todas las aplicaciones del juego, también las que quitamos |
 | `setr scarlett_phone_walk off` | Las páginas del móvil usan el ratón y el jugador se queda quieto, como antes de la v2.17.0 |
 
@@ -616,6 +617,22 @@ Si no quieres depender de `scarlett-phone`, estas son las funciones, todas del l
 ScarlettPhoneAdd('bank', 'Bank', 'my-bank:touched')
 AddEventHandler('my-bank:touched', function(id) print(id .. ' was touched') end)
 AddEventHandler('scarlett:gamePhone', function(out) print(out and 'the phone is out' or 'the phone is away') end)
+```
+
+Un servidor que trae su propio móvil, con su propia portada, puede ponerlo ahí desde que el jugador lo saca. Hace falta un icono suyo, aunque nadie lo toque, y `scarlett-phone` apagado o sin `whole`. La pantalla tarda un momento en estar, así que se intenta varias veces:
+
+```lua
+ScarlettPhoneAdd('home', 'My phone', 'my-phone:touched')
+AddEventHandler('scarlett:gamePhone', function(out)
+    if not out then return SendNUIMessage({ shown = false }) end
+    for _ = 1, 60 do
+        if GetMobilePhoneStateForPed(PlayerPedId()) == 9 and ScarlettPhoneGlass(4, 4, 34, 60, true) then
+            SendNUIMessage({ shown = true })
+            return SetNuiFocus(true, true)
+        end
+        Wait(50)
+    end
+end)
 ```
 
 Cuando varios recursos añaden iconos, el primero de cada uno va antes que el segundo de cualquiera.

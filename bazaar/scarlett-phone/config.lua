@@ -11,12 +11,13 @@ Config = {
     -- one of the two opens the phone of the screen, with all of them.
     --   icons: false leaves the phone of the game without them    both: true, and the key works too
     --   inside: what they open is seen in the screen of that phone. With false, on a corner of the screen
+    --   whole: our icons are what is seen as soon as it is taken out, and back from them are the ones of the game. Also 'setr scarlett_phone whole'
     --   hide: icons of the game that are not there, which makes room    lock: they are there, and do nothing
     -- They are settings, social, houses, weather, news, snapmatic, gallery, fitness, bank, camera, contacts, taxi, scooter and messages, or the
     -- number of any other: it is in scarlett_net.log after the phone has been out once, [phone] the game has 0x...
     -- The three of 'hide' spend the money of the story, that the server knows nothing about. bank, contacts and messages go away by themselves
     -- while scarlett-bank and scarlett-contacts are on, because those take their place. To have them all:  setr scarlett_phone_game all
-    game = { icons = true, inside = true, both = false, hide = { 'houses', 'taxi', 'scooter' }, lock = {} },
+    game = { icons = true, inside = true, whole = false, both = false, hide = { 'houses', 'taxi', 'scooter' }, lock = {} },
     -- Who the applications may show to a player that does not have their number. 'all': everybody that is playing. 'near': only the ones
     -- that are so many meters away. 'auto': everybody, or only the ones near if ESX or QBCore are running, where each one plays a character.
     people = 'auto', near = 8.0,

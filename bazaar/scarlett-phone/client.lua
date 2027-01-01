@@ -68,13 +68,13 @@ local function paint()
 end
 
 -- What is drawn in that place of the screen is seen in the phone of the game, if the launcher can do it.
-local why  -- the last reason that was told
+local why, waiting  -- the last reason that was told, and whether it is still being tried
 local function enter(app)
     if game.inside == false or not ScarlettPhoneGlass then return end
     inGame = true
     local done, reason = ScarlettPhoneGlass(glass.right, glass.bottom, glass.width, glass.height, walks(app))
     inGame = done
-    if not done and reason ~= why then
+    if not done and reason ~= why and not waiting then
         why = reason
         print(('the page is on the screen, and not in the phone of the game: %s'):format(reason))
     end
@@ -231,11 +231,35 @@ local function place()
     dots()
 end
 
-AddEventHandler('scarlett:gamePhone', function(out)
+-- With 'whole' in config.lua, or 'setr scarlett_phone whole' in the server, our icons are on its screen from the moment that the player takes
+-- it out. To go back from them shows the ones of the game: its camera is still there.
+local out = false
+local function whole() return (game.whole or GetConvar('scarlett_phone', '') == 'whole') and game.icons ~= false and game.inside ~= false end
+local function fill()
+    if not whole() or not ScarlettPhoneGlass or waiting then return end
+    waiting = true
+    CreateThread(function()
+        -- Its screen is there some moments after the phone. In a call, or with its camera, it is left as it is.
+        for _ = 1, 60 do
+            if not out or shown or IsNuiFocused() then break end
+            if GetMobilePhoneStateForPed(PlayerPedId()) == 9 then enter() end
+            if inGame then
+                appear()
+                home()
+                break
+            end
+            Wait(50)
+        end
+        waiting = false
+    end)
+end
+
+AddEventHandler('scarlett:gamePhone', function(now)
+    out = now
     if out then
         absent = {}
         for id in pairs(gone) do absent[id] = true end
-        return
+        return fill()
     end
     if inGame then close() end  -- it was put away with a page in it
     place()

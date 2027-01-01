@@ -576,6 +576,7 @@ This part is new and has not been checked in many games yet. In the console of t
 | `setr scarlett_phone icons` | Only the icons: the pages open on a corner of the screen |
 | `setr scarlett_phone off` | That phone, as the game made it |
 | `setr scarlett_phone on` | As it comes |
+| `setr scarlett_phone whole` | Our icons are what is seen as soon as it is taken out, with room for all of them. Back from them are the ones of the game. Since v2.26.0 |
 | `setr scarlett_phone_game all` | All the applications of the game are back, also the ones that we take away |
 | `setr scarlett_phone_walk off` | The pages of the phone use the mouse and the player stands still, as before v2.17.0 |
 
@@ -616,6 +617,22 @@ If you do not want to depend on `scarlett-phone`, these are the functions, all o
 ScarlettPhoneAdd('bank', 'Bank', 'my-bank:touched')
 AddEventHandler('my-bank:touched', function(id) print(id .. ' was touched') end)
 AddEventHandler('scarlett:gamePhone', function(out) print(out and 'the phone is out' or 'the phone is away') end)
+```
+
+A server that brings a phone of its own, with its own first page, can put it there from the moment that the player takes it out. It needs an icon of its own, even if nobody touches it, and `scarlett-phone` off or without `whole`. The screen takes a moment to be there, so it is tried several times:
+
+```lua
+ScarlettPhoneAdd('home', 'My phone', 'my-phone:touched')
+AddEventHandler('scarlett:gamePhone', function(out)
+    if not out then return SendNUIMessage({ shown = false }) end
+    for _ = 1, 60 do
+        if GetMobilePhoneStateForPed(PlayerPedId()) == 9 and ScarlettPhoneGlass(4, 4, 34, 60, true) then
+            SendNUIMessage({ shown = true })
+            return SetNuiFocus(true, true)
+        end
+        Wait(50)
+    end
+end)
 ```
 
 When several resources add icons, the first one of each goes before the second one of any.

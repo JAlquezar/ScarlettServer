@@ -97,11 +97,14 @@ public sealed class ServerDocsTests
     /// <summary>They are of ESX and QBCore, that are not in this repository.</summary>
     private static readonly string[] OfFrameworks = ["giveaccountmoney", "giveitem", "givemoney", "setgang", "setjob"];
 
+    /// <summary>The game of Scarlett answers them by itself (VoiceOrders.h of ScarlettLauncher).</summary>
+    private static readonly string[] OfTheGame = ["mic", "clean"];
+
     /// <summary>An order of the console that changes its name or goes away is not left in a guide.</summary>
     [Fact]
     public void TheOrdersThatTheOtherGuidesName_Exist()
     {
-        HashSet<string> known = [.. ConsoleCatalog.Commands.Select(c => c.Name), .. OfFrameworks];
+        HashSet<string> known = [.. ConsoleCatalog.Commands.Select(c => c.Name), .. OfFrameworks, .. OfTheGame];
         string[] folders = [Path.Combine(Repo, "bazaar"), Path.Combine(Repo, "src", "ScarlettServer.Core", "BaseResources")];
         string scripts = string.Concat(folders.SelectMany(f => Directory.EnumerateFiles(f, "*.*", SearchOption.AllDirectories)).Where(f => f.EndsWith(".lua") || f.EndsWith(".js")).Select(File.ReadAllText));
         string[] guides = [.. Directory.EnumerateFiles(Path.Combine(Repo, "docs"), "*.md"), Path.Combine(Repo, "README.md")];

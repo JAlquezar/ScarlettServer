@@ -87,6 +87,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/synchz [low\|normal\|high\|max]`<br>`/synchz <foot\|cars\|traffic> <veces por segundo: 5..60>` | Cuántas veces por segundo cuenta cada juego cómo va. Más es más fluido y gasta más red; nunca pasa de los FPS de cada jugador. Sin valor, muestra el estado |
 | `/trafficlimit [coches: 16..110]` | Cuántos coches del tráfico comparte cada juego, de 16 a 110. Con menos se gastan menos FPS. Sin valor, muestra el estado |
 | `/netbatch [on\|off]` | Agrupa los movimientos por turnos, primero los cercanos. Sin valor, muestra el estado |
+| `/netsave [on\|off]` | Envía los movimientos en un tercio de los bytes, y tanto como aguante la línea de cada jugador. Sin valor, muestra el estado |
 | `/cipher [chacha\|aes]` | Cifrado de los datos del juego. Sin valor, muestra el estado |
 | `/netstats` | Estado del protocolo de red |
 | `/areahost` | Quién se ocupa de cada zona |
@@ -190,6 +191,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `SyncHzTraffic` | `10` | Lo mismo para el tráfico, de 5 a 30. |
 | `TrafficLimit` | `90` | Coches del tráfico que comparte cada juego, de 16 a 110. Ver `/trafficlimit`. |
 | `NetBatching` | `true` | Movimientos que salen juntos. Ver `/netbatch`. |
+| `NetSaving` | `true` | Movimientos en un tercio de los bytes, y tanto como aguante cada línea. Ver `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` o `aes`. Ver `/cipher`. |
 | `WorldLog` | `true` | El registro de lo que aparece y desaparece. Ver `/worldlog`. |
 | `AntiCheat` | `"record"` | `record` u `off`. Solo anota. Ver `/anticheat`. |
@@ -292,6 +294,19 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `--stress-test [players]` |  | Prueba de la red en memoria. No mide lo que aguanta tu PC. |
 | `--version`, `--help` |  | La versión, y esta lista. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | Las usa el panel consigo mismo: arrancar ya, enseñar el recorrido y actualizarse. |
+
+## La voz
+
+Cada jugador habla con V y usa la radio con B, las teclas de su launcher. Con el recurso `voice`, que viene con el servidor:
+
+- F9 cambia entre susurrar, hablar y gritar. Hablar llega a `VoiceProximityMeters` metros, o a los de `setr voice_range 20` en `server.cfg`. Un susurro es la cuarta parte y un grito el doble.
+- `/radio 25` cambia de canal, del 1 al 899, y `/radio off` la apaga. Quien no está en un canal no recibe lo que se dice en él. Al entrar están todos en el 1; con `set voice_radio 0` en `server.cfg`, en ninguno.
+- `/volume ana 50` baja a una persona, solo para quien lo escribe. Se recuerda.
+- `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. Estas dos funcionan en cualquier servidor.
+
+Un recurso pone a alguien en un canal con `SetPlayerRadio(jugador, canal[, { otros que oye }])`, también del 900 en adelante, donde nadie entra con `/radio`. `scarlett-roleplay` lo hace con la policía y las ambulancias mientras están de servicio. `SetPlayerCall(jugador, número)` une a los que tengan el mismo número, y 0 cuelga: así llaman los contactos del móvil. `GetPlayerRadio` y `GetPlayerCall` dicen cómo está cada uno.
+
+Con mucha gente junta, cada uno oye las ocho voces más cercanas; la radio y las llamadas van antes. Si instalas `pma-voice` u otro recurso de voz, el nuestro se aparta.
 
 ## Copias de seguridad
 

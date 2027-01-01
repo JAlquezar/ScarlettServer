@@ -164,6 +164,40 @@ public sealed class BaseResourcesTests
         await a.Until(() => srv.Host.Resources.IsRunning("chat"), "and with them again");
     }
 
+    /// <summary>/radio: one is in the channel that they ask for, and nobody gets in the ones of the resources by writing its number.</summary>
+    [Fact]
+    public async Task TheRadio_HasChannels()
+    {
+        await using UdpTestServer srv = Open();
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
+        string? Last() => a.Of(ScriptMessageKind.Event).LastOrDefault(m => m.Name == "voice:radio") is { Name.Length: > 0 } m ? OfficialScript.Words(m.Data) : null;
+        async Task Writes(string line, string answer, int channel)
+        {
+            Type(a, line);
+            await a.Until(() => Last() == answer, $"{line}: {Last()}");
+            Assert.Equal(channel, srv.Relay.RadioOf("a").Talks);
+        }
+        await Writes("radio", "in|1", 1);
+        await Writes("radio 25", "in|25", 25);
+        await Writes("radio 911", "how|899", 25);
+        await Writes("radio off", "off|0", 0);
+        await Writes("radio x", "how|899", 0);
+        srv.Relay.SetRadio("a", 911);
+        await Writes("radio", "work|911", 911);
+
+        // And how loud each one is: the server only says who it is.
+        ScriptClient b = await ScriptClient.EnterAsync(srv, "b", "Bea Sol", x: 900), d = await ScriptClient.EnterAsync(srv, "d", "Beatriz", x: 900);
+        string? Volume() => a.Of(ScriptMessageKind.Event).LastOrDefault(m => m.Name == "voice:volume") is { Name.Length: > 0 } m ? OfficialScript.Words(m.Data) : null;
+        foreach ((string line, string answer) in new[] { ("volume bea sol 40", "set|Bea Sol|2|40"), ("volume beatriz", "set|Beatriz|3|"), ("volume bea 10", "several|bea"), ("volume 3 150", "set|Beatriz|3|150"), ("volume zoe 1", "nobody|zoe"), ("volume", "how") })
+        {
+            Type(a, line);
+            await a.Until(() => Volume()?.StartsWith(answer, StringComparison.Ordinal) == true, $"{line}: {Volume()}");
+        }
+        Do(srv, "/base voice off");
+        await a.Until(() => !srv.Host.Resources.IsRunning("voice"), "without the resource");
+        Assert.False(Said("ERROR] [script:"));
+    }
+
     [Fact]
     public async Task OneOfTheOwner_TakesThePlace()
     {

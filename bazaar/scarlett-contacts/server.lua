@@ -38,6 +38,7 @@ local function state(player)
     return {
         number = me, contacts = contacts, people = people, chats = chats, chat = chat, blocked = no, longest = Config.longest or 240,
         messages = Config.messages ~= false, places = Config.places ~= false, logged = Config.log == true, bank = GetResourceState('scarlett-bank') == 'started',
+        calls = Config.calls ~= false and SetPlayerCall ~= nil, call = CallOf(player),
     }
 end
 
@@ -65,6 +66,10 @@ local function send(player, me, to, message)
 end
 
 local orders = {}
+CallOrders(orders, {
+    number = numberIn, show = function(player) if looking[player] then PhoneShow(player) end end,
+    missed = function(from, me, to) send(from, me, to, { k = 'missed' }) end,
+})
 
 -- The page opened, or shows something else: { chat = number } when it is a conversation.
 function orders.look(player, about)
@@ -163,7 +168,7 @@ function orders.clear(player, about)
     return true
 end
 
-PhoneOrders(orders, { state = function(player) if looking[player] then return state(player) end end, pause = Config.pause or 500, free = { look = true, closed = true, count = true, mark = true } })
+PhoneOrders(orders, { state = function(player) if looking[player] then return state(player) end end, pause = Config.pause or 500, free = { look = true, closed = true, count = true, mark = true, answer = true, hang = true } })
 
 -- For the other resources:
 --   exports['scarlett-contacts']:GetContacts(player)              { { number, name }, ... }

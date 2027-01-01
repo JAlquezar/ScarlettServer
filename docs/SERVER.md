@@ -87,6 +87,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/synchz [low\|normal\|high\|max]`<br>`/synchz <foot\|cars\|traffic> <times per second: 5..60>` | How many times per second each game tells how it goes. More is smoother and uses more network; it never goes over the FPS of each player. Without a value it shows the state |
 | `/trafficlimit [cars: 16..110]` | How many cars of the traffic each game shares, from 16 to 110. Fewer cost less FPS. Without a value it shows the state |
 | `/netbatch [on\|off]` | Groups the movements by turns, near ones first. Without a value it shows the state |
+| `/netsave [on\|off]` | Sends the movements in a third of the bytes, and as much as the line of each player takes. Without a value it shows the state |
 | `/cipher [chacha\|aes]` | Encryption of the game data. Without a value it shows the state |
 | `/netstats` | State of the network protocol |
 | `/areahost` | Who takes care of each area |
@@ -190,6 +191,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `SyncHzTraffic` | `10` | The same for the traffic, from 5 to 30. |
 | `TrafficLimit` | `90` | Cars of the traffic that each game shares, from 16 to 110. See `/trafficlimit`. |
 | `NetBatching` | `true` | Movements that leave together. See `/netbatch`. |
+| `NetSaving` | `true` | Movements in a third of the bytes, and as much as each line takes. See `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` or `aes`. See `/cipher`. |
 | `WorldLog` | `true` | The log of what appears and goes away. See `/worldlog`. |
 | `AntiCheat` | `"record"` | `record` or `off`. It only writes. See `/anticheat`. |
@@ -292,6 +294,19 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `--stress-test [players]` |  | Test of the network in memory. It does not measure what your PC can take. |
 | `--version`, `--help` |  | The version, and this list. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | The panel uses them with itself: start at once, show the tour, and update. |
+
+## The voice
+
+Each player speaks with V and uses the radio with B, the keys of their launcher. With the resource `voice`, that comes with the server:
+
+- F9 goes from a whisper to a normal voice and to a shout. A normal voice reaches `VoiceProximityMeters` metres, or the ones of `setr voice_range 20` in `server.cfg`. A whisper is a quarter and a shout the double.
+- `/radio 25` changes the channel, from 1 to 899, and `/radio off` turns it off. Who is not in a channel does not receive what is said there. Everybody starts in 1; with `set voice_radio 0` in `server.cfg`, in none.
+- `/volume ana 50` turns one person down, only for who writes it. It is remembered.
+- `/mic` chooses the microphone and `/clean off` stops taking its noise away. These two work in any server.
+
+A resource puts somebody in a channel with `SetPlayerRadio(player, channel[, { others that they hear }])`, also from 900 on, where nobody gets in with `/radio`. `scarlett-roleplay` does it with the police and the ambulances while they work. `SetPlayerCall(player, number)` joins the ones with the same number, and 0 hangs up: that is how the contacts of the phone call. `GetPlayerRadio` and `GetPlayerCall` say how each one is.
+
+In a crowd each one hears the eight nearest voices; the radio and the calls go first. If you install `pma-voice` or another resource of voice, ours steps aside.
 
 ## Backups
 

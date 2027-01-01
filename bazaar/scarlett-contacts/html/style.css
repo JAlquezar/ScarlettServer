@@ -23,6 +23,24 @@
 .fixed { margin-top: 1.4vh; padding: 0 1.4vh; }
 .fixed small { display: block; font-size: 1.6vh; color: var(--quiet); }
 
+/* ---- a call, under whatever is open ---- */
+.call { display: flex; align-items: center; gap: 1.1vh; margin: .2vh 0 1vh; padding: 1vh 1.1vh; border-radius: 2vh; background: #0f7a52; color: #fff; --quiet: rgb(255 255 255 / .84); }
+.call .face { flex: none; width: 4.8vh; height: 4.8vh; line-height: 4.8vh; font-size: 2vh; }
+.call .face.here::after { display: none; }
+.call p { flex: 1; min-width: 0; }
+.call strong, .call small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call strong { font-size: 2vh; line-height: 1.2; font-weight: 700; }
+.call small { font-size: 1.6vh; font-variant-numeric: tabular-nums; color: var(--quiet); }
+.call .press { flex: none; min-height: 4.2vh; padding: 0 1.2vh; font-size: 1.7vh; background: rgb(0 0 0 / .26); color: #fff; }
+.call .press.main { background: #fff; color: #0b5b3c; }
+.call .press.on { background: #17162a; color: #fff; }
+/* With two buttons, each one has half of the line under the name. */
+.call.asks { flex-wrap: wrap; }
+.call.asks p { flex-basis: 60%; }
+.call.asks .press { flex: 1 1 40%; }
+.missed { display: flex; align-items: center; gap: .8vh; font-weight: 600; }
+.missed .glyph { width: 2vh; height: 2vh; }
+
 /* ---- the conversations ---- */
 .view-chats .row { min-height: 7vh; }
 .view-chats .row .face { width: 5vh; height: 5vh; line-height: 5vh; font-size: 2vh; }

@@ -75,6 +75,25 @@ function IsBoss(player, kind, id)
 end
 
 OnDuty = {}  -- player -> true
+
+-- The radio of the work, while they work. After it, the channel that they had.
+local before = {}
+local function tune(player)
+    if not SetPlayerRadio or GetResourceState('pma-voice') == 'started' then return end
+    local crew = MyCrew(player, 'job')
+    local channel = OnDuty[player] and crew and tonumber(crew.radio)
+    if channel then
+        before[player] = before[player] or GetPlayerRadio(player)
+        SetPlayerRadio(player, channel)
+    elseif before[player] then
+        SetPlayerRadio(player, before[player])
+        before[player] = nil
+    end
+end
+function SetDuty(player, on)
+    OnDuty[player] = on or nil
+    tune(player)
+end
 function SetCrew(owner, kind, id, rank, name)
     local file = File(owner)
     local was = file[kind]
@@ -93,7 +112,7 @@ function SetCrew(owner, kind, id, rank, name)
     end
     local player = Playing(owner)
     if not player then return end
-    if kind == 'job' and (not was or was.id ~= id) then OnDuty[player] = nil end
+    if kind == 'job' and (not was or was.id ~= id) then SetDuty(player, false) end
     TriggerEvent('scarlett:' .. kind, player, GetCrew(player, kind))
 end
 
@@ -102,7 +121,8 @@ function Working(id)
     for player in pairs(OnDuty) do local _, _, mine = MyCrew(player, 'job') if mine == id then all[#all + 1] = player end end
     return all
 end
-AddEventHandler('playerDropped', function() OnDuty[tonumber(source)] = nil end)
+AddEventHandler('playerDropped', function() OnDuty[tonumber(source)], before[tonumber(source)] = nil, nil end)
+AddEventHandler('onResourceStop', function(name) if name == GetCurrentResourceName() then for player in pairs(before) do SetDuty(player, false) end end end)
 
 -- ---------------------------------------------------------------- for other resources
 

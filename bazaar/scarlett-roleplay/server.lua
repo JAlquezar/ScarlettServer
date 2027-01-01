@@ -25,7 +25,7 @@ AddEventHandler('onResourceStop', function(name) if name ~= GetCurrentResourceNa
 local function duty(player)
     local crew, _, id = MyCrew(player, 'job')
     if not crew then return notify(player, T('You have no job: /job', 'No tienes trabajo: /job'), 'bad') end
-    OnDuty[player] = not OnDuty[player] or nil
+    SetDuty(player, not OnDuty[player])
     TriggerEvent('scarlett:job', player, GetCrew(player, 'job'))
     notify(player, OnDuty[player] and T('You are working: %s', 'Estás trabajando: %s', crew.label) or T('You are no longer working', 'Ya no estás trabajando'), OnDuty[player] and 'good' or nil)
 end

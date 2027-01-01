@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-races'
 author 'Scarlett'
 description 'Record a track by road, on the water or in the air, race on it with laps and places in a world of its own, and keep the best times. Sprints to the mark of the map, and somebody at each start. In the chat and in the phone'
-version '2.2.0'
+version '2.2.1'
 license 'Apache-2.0'
 
 shared_scripts { 'config.lua', 'texts.lua', 'ways.lua' }

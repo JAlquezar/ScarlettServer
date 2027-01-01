@@ -38,6 +38,9 @@ AddEventHandler('onResourceStop', function(name) if name == own then choose(name
 
 -- ---------------------------------------------------------------- where there are streets
 
+local told = {}  -- the list of an owner may be long: nobody gets it more than four times in a minute
+AddEventHandler('playerDropped', function() told[source] = nil end)
+
 RegisterNetEvent('scarlett-postals:here', function(theirs)
     local player = source
     local who = GetPlayerIdentifierByType(player, 'license') or player
@@ -50,7 +53,10 @@ RegisterNetEvent('scarlett-postals:here', function(theirs)
             if not own then Postals.fromStreets(streets) end
         end
     end
-    tell(player)
+    local asked = told[player]
+    if not asked or GetGameTimer() - asked.since > 60000 then asked = { since = GetGameTimer(), times = 0 } told[player] = asked end
+    asked.times = asked.times + 1
+    if asked.times <= 4 then tell(player) end
 end)
 
 -- ---------------------------------------------------------------- /postal

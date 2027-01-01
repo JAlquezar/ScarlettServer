@@ -144,7 +144,7 @@ public sealed partial class ScriptWorld
                 if (!RunCommand(message.Text, m.Number, m)) UnknownCommand(m, message.Text);
                 break;
             case ScriptMessageKind.ClientBagSet:
-                if (MayWrite(m, message.Name) && !OnlyServer(message.Name, message.Key) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)
+                if (MayWrite(m, message.Name) && !OnlyServer(message.Name, message.Key) && (message.Key != HeldKey || IsHeld(message.Data)) && message.Key.Length is > 0 and <= MaxKeyBytes && message.Data.Length <= MaxClientValue && IsOneValue(message.Data)
                     && (_bags.GetValueOrDefault(message.Name) is not { } bag || bag.ContainsKey(message.Key) || bag.Count < MaxClientKeys))
                     BagSet(message.Name, message.Key, message.Data, replicated: true, from: m);
                 break;

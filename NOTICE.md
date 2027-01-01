@@ -314,3 +314,6 @@ What the resources may ask for (2027):
   the pace, and a limit for each resource and for all. The names, what they take and what they give back are the ones of `ox_target` 1.18.1 and
   `qtarget` (MIT, `overextended`) and of `qb-target` (GPL-3.0, `qbcore-framework`), so that what was written for them runs here. The code, the page
   and how it is chosen, with the wheel and without taking the mouse, are original Apache-2.0 work.
+- 2027-01-01: `ScarlettPlaceObject`, `ScarlettPlacePed`, `ScarlettAttachObject` and `ScarlettStartFire`: from reading FasterMP (GPL-3.0), the ideas that each game makes
+  its own copy of what is near, that those people do not move and cannot be hurt, and a limit for each resource and for all. How it is shared (state by
+  squares of 128 metres), the names and the code are original Apache-2.0 work.

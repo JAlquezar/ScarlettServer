@@ -17,6 +17,10 @@ public sealed class TargetTests
             { label = 'Greet', use = function(player, what) print('greets', player, what.player) end },
             { label = 'Rob', note = 'At night', use = function(player, what) print('robs', player, what.player) end } } })
         Scarlett.target('bins', { model = { 'prop_bin_01a', 77 }, label = 'Search', use = function(player, what) print('bin', player, what.at.x, what.entity) end })
+        stall = ScarlettPlacePed(0xE35F4C932B2E9C3F, 104.0, 0.0, 0.0, 180.0)
+        Scarlett.target('stall', { placed = stall, label = 'Buy', use = function(player, what) print('stall', player, what.placed == stall, what.at.x) end })
+        print('no stall', (pcall(Scarlett.target, 'none', { placed = 9999, label = 'Buy' })))
+        RegisterCommand('closes', function() ScarlettRemovePlaced(stall) end)
         CreateThread(function()
             car = CreateVehicle(0xE35F4C932B2E9C3F, 103.0, 0.0, 0.0, 0.0)
             while not DoesEntityExist(car) do Wait(0) end
@@ -61,6 +65,11 @@ public sealed class TargetTests
         await s.Say($"looks\t{ana.Number}\ttrue");
         Does(ana, "bakery/bins", 1, 0, 100);
         await s.Say($"bin\t{ana.Number}\t100.0\tnil");
+
+        await s.Quiet(1000);
+        Does(ana, "bakery/stall", 1, 0);
+        await s.Say($"stall\t{ana.Number}\ttrue\t104.0");
+        await s.Say("no stall\tfalse");
 
         // From far away, and what is not so.
         Does(far, "bakery/oven", 1, 0);

@@ -1,29 +1,31 @@
-# Scarlett Server v2.24.0
+# Scarlett Server v2.25.0
 
-Personajes que hacen lo que les dices, objetos tuyos hechos en Blender, mensajes privados y todo en portugués. Úsalo con Scarlett Launcher v2.19.0, que se actualiza a la vez.
+Gestos para dos, los bancos de la ciudad, parar coches de la calle, carreras por aire y por agua, y la ropa de los menús de ESX y QBCore. Úsalo con Scarlett Launcher v2.20.0, que se actualiza a la vez.
 
 ## Nuevo
 
 **Para jugar**
 
-- **Mensajes privados:** `/w Ana hola` escribe solo a Ana, y `/r` contesta a la última persona.
-- **Palabras que no quieres leer:** `/chat hide` y la palabra. Solo cambia lo que ves tú.
-- **Una escolta** que va contigo, sube a tu coche y pelea con quien te ataque: instala `scarlett-escort` desde el Bazar y escribe `/escort`.
-- **Portugués de Brasil** en el servidor, su consola, sus recursos y su guía.
+- **Gestos para dos:** chocar los cinco, chocar los puños, darse la mano, abrazarse, bailar juntos y tirar a alguien al suelo. Con `/e abrazo` se lo propones a quien tienes al lado, y se hace solo si contesta `/e si` o pulsa la Y.
+- **Sentarse en los bancos de la ciudad:** `/e asiento` va al más cercano que esté libre, y `/e apoyo` a una pared o una barandilla. Dos personas no se sientan en el mismo sitio.
+- **Carreras por el aire y por el agua**, sprints hasta la marca de tu mapa con `/race sprint`, y alguien en la salida de un circuito con `/race host`.
+- **La policía para coches de la calle** con `/pullover`, y cualquiera registra una vez a los muertos de la calle con `/search`.
 
 **Para llevar el servidor**
 
-- **Dos personas con el mismo nombre ya no se confunden:** a la segunda se le pone un número detrás.
-- **Palabras prohibidas en los nombres:** `/names block` y la palabra. También la reconoce escrita con números u otras letras.
+- **Se entra también por IPv6**, sin elegir nada. Ayuda a quien comparte su dirección con otros clientes de su operadora.
+- **El juego de tus jugadores debería cerrarse menos:** 23 sitios más donde el propio juego fallaba están protegidos.
 
 **Para construir y programar**
 
-- **Objetos tuyos.** `/model add silla.glb` convierte una escena de Blender en un objeto sólido y con su imagen, para tus mapas y recursos.
-- **Personajes con tareas.** Un recurso les dice qué hacer, una cosa tras otra: ir, seguir, conducir, proteger, atacar, huir, sentarse. Siguen con ello aunque se vaya quien los movía.
-- **Las calles.** Los recursos encuentran la calle más cercana, su sentido, su nombre y un hueco libre para un coche.
-- **Zonas con menos tráfico o menos gente** dentro de la ciudad, sin cambiar el resto.
-- **Probar una función al momento:** instala `scarlett-try` y escribe `/try GetEntityCoords(me)`.
-- **Un asistente como Claude puede trabajar con tu servidor** (`--mcp`): crea recursos, los prueba y lee el registro. Está en `docs/RECURSOS.md`, en "Con un asistente".
+- **Movimientos tuyos.** `ScarlettPlayMotion` hace con el personaje lo que hay en un archivo `.bvh`, el que exporta Blender, y los demás lo ven.
+- **Los menús de ropa de ESX y QBCore** ponen prendas de GTA VI. `/lab clothes` dice lo que llevas, y `ScarlettSetClothesNumbers` fija qué prenda es cada número.
+- **Botones y listas del propio juego** con tus palabras: `ScarlettPrompt` y `ScarlettGameList`.
+- **Los scripts de cada recurso tienen más memoria:** 64 MB en el juego y 256 MB en el servidor.
+
+## A tener en cuenta
+
+- Un personaje nuevo de ESX pide de fábrica prendas de GTA V por su número. Aquí esos números son otras prendas, así que puede empezar vestido de forma rara. Se arregla con una tabla tuya: está en `docs/RECURSOS.md`, en "La ropa por números".
 
 ## Si algo falla
 
@@ -31,24 +33,26 @@ Todo sale encendido. Se apaga en la consola del servidor:
 
 | Para | Haz |
 |---|---|
-| Que los personajes de los recursos no hagan tareas | `/fullsync tasks off` |
-| Que no se vean los objetos hechos en Blender | `setr scarlett_models off` |
-| Que dos personas puedan llamarse igual | `/names off` |
-| Que una función de los recursos no haga nada | `/natives off <nombre>` |
+| Que nadie use los bancos de la ciudad | `set scarlett_seats off` |
+| Que no haya gestos para dos | `together = false` en el `config.lua` de `scarlett-gestures` |
+| Que la policía no pare coches de la calle | `set scarlett_street_stops off` |
+| Que no se registre a los muertos de la calle | `set scarlett_street_bodies off` |
+| Que la ropa por números no haga nada | `setr scarlett_clothes off` |
+| Que vuelva la cámara de los choques | `/fullsync crashcam off` |
 
 ## English
 
-- Private messages: `/w Ana hello` writes only to Ana, and `/r` answers. `/chat hide` covers a word that you do not want to read.
-- Bring your own objects: `/model add chair.glb` turns a Blender scene into a solid object for your maps and scripts.
-- Characters with tasks: follow, drive, protect, attack, flee. They go on when the player who moved them leaves.
-- Two people inside never have the same name, and you can forbid words in names.
-- Everything speaks Brazilian Portuguese too, and an assistant like Claude can work with your server (`--mcp`).
-- None of this has been played in GTA VI yet. Use it with Scarlett Launcher v2.19.0.
+- Gestures for two: high five, handshake, hug, dance and more. `/e hug` asks whoever is beside you, and it only happens if they say `/e yes`.
+- Sit in the benches of the city with `/e seat`. Races in the air and on the water, and sprints to the mark of your map.
+- Roleplay: the police stops cars of the street with `/pullover`, and its dead can be searched once.
+- Bring your own movements: a script plays a `.bvh` file from Blender on a character, and everybody sees it.
+- The clothes menus of ESX and QBCore put on clothes of GTA VI, and players can join by IPv6.
+- None of this has been played in GTA VI yet. Use it with Scarlett Launcher v2.20.0.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | 1530 de 1530, y las comprobaciones en un juego simulado |
+| Tests automáticos | @S@, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

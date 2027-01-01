@@ -22,7 +22,6 @@ public sealed partial class ScriptWorld
         ("0", "the server only keeps vehicles and people: an object is made by a script of the client", "CreateObject CreateObjectNoOffset"),
         ("0", "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle", "CreatePedInsideVehicle"),
         ("l", "the server only keeps vehicles and people: an object is made by a script of the client", "GetAllObjects"),
-        ("", "each group of players is a world apart already, and its people of the street are the ones of its players", "SetRoutingBucketPopulationEnabled"),
         ("", "what a player may make is decided for the whole server, not for each group", "SetRoutingBucketEntityLockdownMode"),
         ("", "nobody has verified this function in this game", "SetPedToRagdoll SetPedComponentVariation SetPedPropIndex SetPedHairColor SetPedHeadBlendData"),
     ];

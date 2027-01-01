@@ -10,5 +10,5 @@
 ## Before you send it
 
 - [ ] The code is mine, and what I took from others is in `NOTICE.md`
-- [ ] New text is in `locales/en.json` and `locales/es.json`
+- [ ] New text is in `locales/en.json`, `locales/es.json` and `locales/pt.json`
 - [ ] It does not change the network messages, or there is a pull request in the other repository too

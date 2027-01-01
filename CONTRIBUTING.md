@@ -17,7 +17,7 @@ On Linux the script is `native/ScarlettScript/build_script.sh`. The native libra
 ## Rules
 
 - No NuGet packages in the server, and no C# file over 400 lines, tests aside.
-- Text that people see goes in `locales/en.json` and `locales/es.json`, with the same keys.
+- Text that people see goes in `locales/en.json`, `locales/es.json` and `locales/pt.json`, with the same keys.
 - The server decides: what a client says about money, things or other players is checked before it is believed.
 - A change in the network messages also changes [ScarlettLauncher](https://github.com/JAlquezar/ScarlettLauncher), with the same test vectors in both.
 - Something new comes turned on, and has an order that turns it off while the server runs.

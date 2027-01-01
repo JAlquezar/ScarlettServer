@@ -534,7 +534,8 @@ end
 function CreateVehicle(model, ...) return vehicle(model, spread(...)) end
 local function ped(model, x, y, z, heading) return make("CreatePed", PED, model, x, y, z, heading, false) end
 function CreatePed(_, model, ...) return ped(model, spread(...)) end
-local function object(model, x, y, z) return make("CreateObject", OBJECT, model, x, y, z, 0, false) end
+-- The fifth is whether the others see it: they do while it hangs from the body of this player.
+local function object(model, x, y, z, everybody) return make("CreateObject", OBJECT, model, x, y, z, 0, everybody) end
 function CreateObject(model, ...) return object(model, spread(...)) end
 CreateObjectNoOffset = CreateObject
 function CreatePedInsideVehicle(car, _, model, seat)

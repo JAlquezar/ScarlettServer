@@ -324,3 +324,17 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - Public documents: RFC 8489 and RFC 5769 (STUN), RFC 9002 (the ideas with which QUIC notices what was lost), RFC 5869 (HKDF). The cryptography is the one of
   .NET (ECDH P-256, HKDF, AES-256-GCM) and the Ed25519 that this repository already had. No code of others.
 - `stun.cloudflare.com` and `stun.l.google.com` are public services of Cloudflare and Google. They are only asked for the own address. See `docs/PRIVACY.md`.
+
+- 2027-01-01: `ScarlettPlaceObject`, `ScarlettPlacePed`, `ScarlettAttachObject` and `ScarlettStartFire`: from reading FasterMP (GPL-3.0), the ideas that each game makes
+  its own copy of what is near, that those people do not move and cannot be hurt, and a limit for each resource and for all. How it is shared (state by
+  squares of 128 metres), the names and the code are original Apache-2.0 work.
+- 2027-01-01: `ScarlettAttachPlayer` and the `/carry` of `scarlett-roleplay`: from reading FasterMP (GPL-3.0), the ideas that the other one is asked first,
+  that who is carried hangs from the body and not from a bone, and that it ends by itself if they get apart. The rules, the names, the places and the code
+  are original Apache-2.0 work.
+- 2027-01-01: the cash machines of `scarlett-bank`: the names of the three models of the map come from the data of Kerosene (MIT, Copyright (c) 2026 ACDevkit
+  and the Kerosene contributors), read through FasterMP (GPL-3.0). The page, the rules and the code are original Apache-2.0 work.
+- 2027-01-01: `scarlett-heists`: from reading FasterMP (GPL-3.0), the ideas that a robbery ends when who robs goes away, that the shop and the player rest after
+  it, and a limit of how many at once; and one fact, the number of the bag that this game puts on a back. The bag that falls, the times, the search of a body and
+  the code are original Apache-2.0 work.
+- 2027-01-01: the camera that comes down from the sky when a player enters (`screen_client.lua`) takes from **FasterMP** (GPL-3.0) the idea and the four heights
+  that it saw work in the game (1000, 550, 300 and 45 metres). The times, the rules of when it does not show and all of the code are ours.

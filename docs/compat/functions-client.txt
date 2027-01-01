@@ -61,11 +61,14 @@ AdvanceClockTimeTo
 AllowMotionBlurDecay
 AnimpostfxGetStackhash
 AnimpostfxIsPreloadingByStackhash
+AnimpostfxIsRunning
 AnimpostfxIsStackhashPlaying
+AnimpostfxPlay
 AnimpostfxPlayTag
 AnimpostfxPreloadPostfxByStackhash
 AnimpostfxSetPotency
 AnimpostfxSetStrength
+AnimpostfxStop
 AnimpostfxStopAll
 AnimpostfxStopStackhashPostfx
 AnimpostfxStopTag
@@ -340,6 +343,8 @@ DisableRawKeyThisFrame
 DisableRegionVfx
 DisplayHelpTextFromStringLabel
 DisplayHelpTextThisFrame
+DisplayHud
+DisplayRadar
 DistantCopCarSirens
 DoScreenFadeIn
 DoScreenFadeOut
@@ -840,6 +845,7 @@ GetSafeZoneSize
 GetScenarioPointPedIsUsing
 GetScenarioPointTypePedIsUsing
 GetScreenCoordFromWorldCoord
+GetScreenEffectIsActive
 GetScreenResolution
 GetScriptTaskActionTime
 GetScriptTaskStatus
@@ -1001,6 +1007,8 @@ HasTrainLoaded
 HasVehicleGotProjectileAttached
 HaveAllStreamingRequestsCompleted
 HideHelpTextThisFrame
+HideHudAndRadarThisFrame
+HideHudComponentThisFrame
 HidePedWeaponForScriptedCutscene
 HidePedWeapons
 HidePortablePickupWhenDetached
@@ -1122,6 +1130,7 @@ IsGameplayHintActive
 IsGuardPedInvestigating
 IsHeliPartBroken
 IsHelpMessageBeingDisplayed
+IsHudHidden
 IsIncidentValid
 IsInputDisabled
 IsInstantlyFillPedPopulationFinished
@@ -1282,6 +1291,7 @@ IsPositionOccupied
 IsProjectileInArea
 IsProjectileTypeInArea
 IsProjectileTypeWithinDistance
+IsRadarHidden
 IsRadioRetuning
 IsRawKeyDown
 IsRawKeyPressed
@@ -2083,6 +2093,8 @@ SetPedSweat
 SetPedTargetActionDisableFlag
 SetPedTargetLossResponse
 SetPedToPlayerWeaponDamageModifier
+SetPedToRagdoll
+SetPedToRagdollWithFall
 SetPedUpperBodyDamageOnly
 SetPedUseTransportSeatPreference
 SetPedUsingActionMode
@@ -2380,6 +2392,7 @@ StartExpensiveSynchronousShapeTestLosProbe
 StartFindKvp
 StartPetrolTrailDecals
 StartPlayerTeleport
+StartScreenEffect
 StartScriptFire
 StartShapeTestBox
 StartShapeTestCapsule
@@ -2389,6 +2402,7 @@ StartShapeTestSweptSphere
 StartVehicleAlarm
 StatIsPlayerVehicleAboveOcean
 StateBagHasKey
+StopAllScreenEffects
 StopAllScriptedConversions
 StopAnimPlayback
 StopAnimTask
@@ -2411,6 +2425,7 @@ StopPlaybackRecordedVehicle
 StopPlayerSwitch
 StopPlayerTeleport
 StopRenderingScriptCamsUsingCatchUp
+StopScreenEffect
 StopScriptGlobalShaking
 StopScriptedConversation
 SuppressAgitationEventsNextFrame

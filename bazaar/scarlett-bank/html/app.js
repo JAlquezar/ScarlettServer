@@ -27,12 +27,16 @@ views.home = s => {
   // What there was in the bank after each movement. The old ones do not have it.
   const known = s.moves.filter(m => Number.isFinite(m.b)).map(m => m.b).reverse();
   return {
-    title: say('bank'),
+    title: say(s.machine ? 'machine' : 'bank'),
+    action: s.machine && press(say('leave'), () => tell('close'), { icon: 'cross', bare: true }),
     body: [
       big(dollars(s.bank), 9.4),
       known.length > 1 && chart([...known, s.bank], { tall: 7, steps: true }),
       stats([say('in_cash'), dollars(s.cash)], s.moves.length && [say('today'), today ? signed(today) : dollars(0)]),
-      buttons(
+      s.machine ? buttons(
+        press(say('take'), () => go('withdraw'), { main: true, off: s.bank < 1, icon: 'withdraw' }),
+        press(say('put'), () => go('deposit'), { off: s.cash < 1, icon: 'deposit' }),
+      ) : buttons(
         press(say('send'), () => go('who'), { main: true, off: s.bank < 1, icon: 'send' }),
         s.deposit && press(say('deposit'), () => go('deposit'), { off: s.cash < 1, icon: 'deposit' }),
       ),
@@ -144,6 +148,22 @@ views.deposit = s => {
   };
 };
 
+views.withdraw = s => {
+  const n = amount(written('out')), wrong = n > s.bank ? say('short', dollars(n - s.bank)) : '';
+  const take = () => { if (n && !wrong) order('withdraw', { amount: n }); };
+  if (s.bank < 1) return { title: say('take_title'), body: [empty(say('no_bank'), 'cash')] };
+  return {
+    title: say('take_title'),
+    body: [
+      sum('out', true),
+      rest(s.bank - n, s.bank),
+      make('p', wrong ? 'note wrong' : 'note', wrong || say('left', dollars(s.bank - n))),
+      quick('out', s.bank),
+    ],
+    foot: [buttons(press(n ? say('take_out', dollars(n)) : say('take'), take, { main: true, off: !n || Boolean(wrong), key: 'take', icon: 'withdraw' }))],
+  };
+};
+
 // From another application it may come with whom to pay.
 begin = (_, about) => {
   go('home');
@@ -153,4 +173,5 @@ happened = m => {
   if (!m.good) return;
   if (here().view === 'pay' && m.key === 'sent') { paying.paid = true; here().on = undefined; notice(''); }
   if (here().view === 'deposit' && m.key === 'deposited') { trail.pop(); forget('cash'); }
+  if (here().view === 'withdraw' && m.key === 'withdrawn') { trail.pop(); forget('out'); }
 };

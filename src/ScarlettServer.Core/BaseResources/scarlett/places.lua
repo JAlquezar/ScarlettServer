@@ -1,7 +1,7 @@
 -- Scarlett (Apache-2.0). The places of the map: shops, garages, and what each resource offers with Scarlett.place. There are none until the
 -- owner of the server puts them, going to each one and writing /place: nobody knows better where they want them.
 local kinds = {}  -- kind -> { label, note, reach, colour, icon, resource }
-local points = json.decode(GetResourceKvpString('places') or '[]') or {}  -- { id, kind, x, y, z }
+local points = json.decode(GetResourceKvpString('places') or '[]') or {}  -- { id, kind, x, y, z, h }
 local KEY = 'places'
 
 local function save() SetResourceKvp(KEY, json.encode(points)) end
@@ -24,6 +24,7 @@ local function tellAll()
         telling = false
         TriggerClientEvent('scarlett:places', -1, seen())
         Scarlett.explain()  -- the chat offers the kinds that there are now
+        TriggerEvent('scarlett:placesChanged')
     end)
 end
 
@@ -39,6 +40,13 @@ exports('CountPlaces', function(kind)
     local many = 0
     for _, p in ipairs(points) do if p.kind == kind and kinds[kind] then many = many + 1 end end
     return many
+end)
+
+-- The ones of a kind: { id, at, heading }, where heading is the way that whoever put it was looking.
+exports('GetPlaces', function(kind)
+    local all = {}
+    for _, p in ipairs(points) do if p.kind == kind and kinds[kind] then all[#all + 1] = { id = p.id, at = vector3(p.x, p.y, p.z), heading = p.h or 0.0 } end end
+    return all
 end)
 
 local function byId(id) for i, p in ipairs(points) do if p.id == id then return p, i end end end
@@ -66,7 +74,7 @@ local function put(player, kind)
     if not at then return Scarlett.notify(player, Scarlett.text('It is not known yet where you are', 'Todavía no se sabe dónde estás'), 'bad') end
     local id = 0
     for _, p in ipairs(points) do id = math.max(id, p.id) end
-    points[#points + 1] = { id = id + 1, kind = kind, x = at.x, y = at.y, z = at.z }
+    points[#points + 1] = { id = id + 1, kind = kind, x = at.x, y = at.y, z = at.z, h = GetEntityHeading(GetPlayerPed(player)) }
     save()
     tellAll()
     Scarlett.notify(player, Scarlett.text('Here there is now: %s', 'Aquí hay ahora: %s', kinds[kind].label), 'good')

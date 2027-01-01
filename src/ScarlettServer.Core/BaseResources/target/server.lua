@@ -2,12 +2,12 @@
 -- what they chose; here it is looked at again: that it is there, that it is near and that the player can use their hands.
 local EACH, MOST, SPARE, GROUP = 512, 4096, 2.0, 100  -- of one resource, of all, metres for who moves meanwhile, and how many in one message
 local KINDS = { player = 0, ped = 1, vehicle = 2, object = 3 }
-local targets, count = {}, {}  -- "resource/id" -> { id, resource, at, size, net, models, kind, reach, options }, and how many of each resource
+local targets, count = {}, {}  -- "resource/id" -> { id, resource, at, size, net, placed, models, kind, reach, options }, and how many of each resource
 local changed
 
 -- ---------------------------------------------------------------- what each player knows
 
-local function plain(t) return t and { at = t.at, size = t.size, net = t.net, models = t.models, kind = t.kind, reach = t.reach, options = t.options } or nil end
+local function plain(t) return t and { at = t.at, size = t.size, net = t.net, placed = t.placed, models = t.models, kind = t.kind, dead = t.dead, reach = t.reach, options = t.options } or nil end
 
 local function send(to, keys, first)
     for from = 1, math.max(#keys, 1), GROUP do
@@ -54,12 +54,13 @@ exports('declare', function(id, target)
     local all = 0
     for _, many in pairs(count) do all = all + many end
     if (count[resource] or 0) >= EACH or all >= MOST then error(('no more targets fit: %d for each resource, and %d for all'):format(EACH, MOST), 2) end
-    if not (target.at or target.entity or target.models or KINDS[target.kind]) then error("a target needs one of these: at, entity, model or kind ('player', 'vehicle', 'ped' or 'object')", 2) end
+    if not (target.at or target.entity or target.placed or target.models or KINDS[target.kind]) then error("a target needs one of these: at, entity, placed, model or kind ('player', 'vehicle', 'ped' or 'object')", 2) end
+    if target.placed and not ScarlettGetPlaced(target.placed) then error('nothing is placed with that number', 2) end
     local net = target.entity and NetworkGetNetworkIdFromEntity(target.entity)
     if target.entity and (not net or net == 0) then error('that entity does not exist', 2) end
     local models = target.models and {}
     for i, model in ipairs(target.models or {}) do models[i] = tonumber(model) or joaat(model) end
-    targets[key] = { id = id, resource = resource, at = target.at, size = target.size, net = net, models = models, kind = target.kind, reach = target.reach, options = target.options }
+    targets[key] = { id = id, resource = resource, at = target.at, size = target.size, net = net, placed = target.placed, models = models, kind = target.kind, dead = target.dead == true or nil, reach = target.reach, options = target.options }
     count[resource] = (count[resource] or 0) + 1
     change(key)
 end)
@@ -70,7 +71,9 @@ end)
 CreateThread(function()  -- the things that are gone
     while true do
         Wait(15000)
-        for key, target in pairs(targets) do if target.net and not DoesEntityExist(NetworkGetEntityFromNetworkId(target.net)) then forget(key) end end
+        for key, target in pairs(targets) do
+            if target.net and not DoesEntityExist(NetworkGetEntityFromNetworkId(target.net)) or target.placed and not ScarlettGetPlaced(target.placed) then forget(key) end
+        end
     end
 end)
 
@@ -93,13 +96,19 @@ RegisterNetEvent('target:use', function(key, index, thing, at)
     if not target or math.type(index) ~= 'integer' or not target.options[index] or math.type(thing) ~= 'integer' or not free(player) then return end
     local what, where, size = { id = target.id }, nil, 0.0
     if target.at then where, size = target.at, target.size
+    elseif target.placed then
+        local there, bucket = ScarlettGetPlaced(target.placed)
+        if not there or bucket ~= GetPlayerRoutingBucket(player) then return end
+        what.placed, where, size = target.placed, there, 1.5
     elseif target.kind == 'player' then
         if thing == player or not GetPlayerName(thing) or GetPlayerRoutingBucket(thing) ~= GetPlayerRoutingBucket(player) then return end
+        if target.dead and GetEntityHealth(GetPlayerPed(thing)) > 0 then return end
         what.player = thing
         where = GetEntityCoords(GetPlayerPed(thing))
     elseif thing > 0 then
         local entity = NetworkGetEntityFromNetworkId(thing)
         if not entity or entity == 0 or not DoesEntityExist(entity) or GetEntityRoutingBucket(entity) ~= GetPlayerRoutingBucket(player) or not fits(target, entity) then return end
+        if target.dead and GetEntityHealth(entity) > 0 then return end
         what.entity, where = entity, GetEntityCoords(entity)
         size = GetEntityType(entity) == KINDS.vehicle and 4.0 or 0.5  -- from its middle to where it is touched
     elseif (target.models or target.kind == 'object') and type(at) == 'vector3' then where = at  -- of the map: only the game of the player knows it

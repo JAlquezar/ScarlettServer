@@ -155,6 +155,56 @@ public sealed class RoleplayTests
     }
 
     [Fact]
+    public async Task SomebodyIsCarried_IfTheySayYes_AndLedByThePolice_InHandcuffs()
+    {
+        await using CoreBench s = Open();
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10), bea = await s.EnterAsync("bea", "Bea", 11), cop = await s.EnterAsync("cop", "Cop", 12), far = await s.EnterAsync("far", "Far", 60);
+        string? Tie(CoreBench.Person who) => far.Client.State(ScarlettServer.Services.Scripting.ScriptWorld.PlayerBag + who.Number, ScarlettServer.Services.Scripting.ScriptWorld.TiedKey);
+        string Held(CoreBench.Person who) => $"{who.Events("scarlett:hold").LastOrDefault()?[0]}".ToLowerInvariant();
+
+        await far.Told("There is nobody near", "carry");
+        ana.Type("carry");
+        await bea.Sees("Ana");
+        await ana.Told("Bea does not want to", () => { bea.Pick("No"); return Task.CompletedTask; });
+        Assert.Null(Tie(bea));
+        await ana.Told("They have just been asked something", "carry");
+
+
+        // The other way round, and with a yes.
+        bea.Type("carry");
+        await ana.Sees("Bea");
+        ana.Pick("Accept");
+        await bea.Told("You carry Ana");
+        Assert.True(await s.Until(() => Tie(ana) is { } t && t != "c0" && Held(ana) == "true"), "Ana is not carried");
+        await cop.Told("It cannot be done now", "carry");  // who is nearest carries somebody
+        ana.Type("carry");
+        await bea.Told("no longer carrying");
+        Assert.True(await s.Until(() => Tie(ana) == "c0" && Held(ana) == "false"), "Ana cannot get down");
+
+        s.Do("/setjob cop police 1");
+        await cop.Told("You are working: Police", "duty");
+        await cop.Opens("job", "Police");
+        await cop.Picks("Lead by the arm", "Lead by the arm");
+        Assert.Empty(cop.Labels);
+        await cop.Back("Police");
+        await cop.Picks("Handcuffs", "Handcuffs");
+        await bea.Told("You are in handcuffs", () => cop.Picks("Bea", "Handcuffs"));
+        await cop.Back("Police");
+        await cop.Picks("Lead by the arm", "Lead by the arm");
+        Assert.Equal(["Bea"], cop.Labels);
+        await cop.Told("You lead Bea", () => cop.Picks("Bea", "Lead by the arm"));
+        Assert.True(await s.Until(() => Tie(bea) is { } t && t != "c0"), "Bea is not led");
+        int before = bea.Notices.Count;
+        bea.Type("carry");
+        Assert.True(await s.Until(() => bea.Notices.Skip(before).Any(n => n.Contains("You cannot do that now"))), "they get free by themselves");
+        await cop.Back("Police");
+        await cop.Picks("Handcuffs", "Handcuffs");
+        await bea.Told("You are free", () => cop.Picks("Bea", "Handcuffs"));
+        Assert.True(await s.Until(() => Tie(bea) == "c0" && Held(bea) == "false"), "without handcuffs they are still led");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
     public async Task ThePay_Hunger_AndTheHandcuffs_GoWithTheClock()
     {
         await using CoreBench s = Open(Rp + " scarlett-city", "set scarlett_needs auto\nset scarlett_roleplay_minute 60\n");

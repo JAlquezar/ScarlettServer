@@ -25,6 +25,9 @@ i { font-style: normal; }
   display: flex; flex-direction: column; overflow: hidden; color: var(--ink); background: linear-gradient(var(--tint), var(--ground) 60%);
   box-shadow: 0 -.15vh var(--tint);  /* no line between it and the bar of the clock */
 }
+/* Without the phone, in the middle of the screen: PhoneAppAlone of kit.lua. */
+#app.alone { right: auto; bottom: auto; left: 50%; top: 50%; translate: -50% -50%; border-radius: 2vh; box-shadow: 0 0 0 1.2vh #15191b, 0 0 0 1.35vh rgb(255 255 255 / .14), 0 3vh 8vh rgb(0 0 0 / .6); }
+.alone #home { display: none; }
 #head { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 1.1vh; min-height: 6.2vh; padding: 0 1.8vh; }
 #head h1 { flex: 1; min-width: 0; font-size: 3vh; line-height: 1.15; font-weight: 700; font-stretch: 88%; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #head:not(:has(.press, .back, h1:not(:empty))) { min-height: 1.2vh; }

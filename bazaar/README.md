@@ -14,6 +14,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 | `scarlett-contacts` | Los contactos, los mensajes y las llamadas del móvil | |
 | `scarlett-loadscreen` | Lo que se ve mientras se entra: el nombre del servidor, por dónde va y consejos | |
 | `scarlett-gestures` | Más de cien gestos que ven los demás: sentarse, fumar, bailar, hacer deporte, trabajar. Ya viene con el servidor | `/e` o F3 |
+| `scarlett-heists` | Tiendas que se pueden robar donde tú las pongas, con una bolsa que se cae si cae quien la lleva. En el modo Rol, registrar a los muertos. Ya viene con el servidor | `/place register` |
 | `scarlett-groups` | Grupos con invitación, chat propio, mapa y sin daño entre compañeros | `/group` y `/g` |
 
 Cada uno tiene un `config.lua` (`config.js` en la pantalla de carga). Si lo cambias, tu archivo se queda al actualizar.

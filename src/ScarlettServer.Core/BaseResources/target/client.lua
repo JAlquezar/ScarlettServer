@@ -48,6 +48,7 @@ local function beside(from, to)
     end
     for handle in pairs(Handles) do try(handle) end
     for id in pairs(Nets) do try(NetworkDoesNetworkIdExist(id) and NetworkGetEntityFromNetworkId(id)) end
+    for id in pairs(Placed) do try(ScarlettPlacedEntity(id)) end
     return best
 end
 
@@ -74,6 +75,7 @@ end
 local function fits(option, entity, at, metres)
     if option.menuName ~= now.menu or metres > (option.distance or REACH) then return false end
     if not IsOf(option.groups) or not IsOf(option.job) or not IsOf(option.gang) or not IsCitizen(option.citizenid) or not Carries(option.items, option.anyItem) then return false end
+    if option.dead and (entity == 0 or not IsEntityDead(entity)) then return false end
     local part
     if option.bones then
         part = entity ~= 0 and bone(option, entity, at)
@@ -104,6 +106,7 @@ local function scan()
         if kind == 1 and IsPedAPlayer(entity) then if entity ~= PlayerPedId() then add(Kinds.player, metres) end
         else
             add(Handles[entity], metres)
+            if next(Placed) then add(Placed[ScarlettPlacedId(entity)], metres) end
             add(NetworkGetEntityIsNetworked(entity) and Nets[NetworkGetNetworkIdFromEntity(entity)], metres)
             add(Models[GetEntityModel(entity)], metres)
             add(kind == 1 and Kinds.ped or kind == 2 and Kinds.vehicle or kind == 3 and Kinds.object, metres)
@@ -248,13 +251,13 @@ local function declare(key, target, act)
     if not target then return end
     local function options()
         local all = {}
-        for i, option in ipairs(target.options) do all[i] = { label = option.label, note = option.note, distance = target.reach, declared = function(_, was) act(i, was) end } end
+        for i, option in ipairs(target.options) do all[i] = { label = option.label, note = option.note, dead = target.dead, distance = target.reach, declared = function(_, was) act(i, was) end } end
         return all
     end
     local where = {}
     if target.at then where.zone = AddZone(Shapes.ball(target.at, target.size), options(), key)
-    elseif target.net or target.entity then
-        where[1] = target.net and { all = Nets, key = target.net } or { all = Handles, key = target.entity }
+    elseif target.net or target.placed or target.entity then
+        where[1] = target.net and { all = Nets, key = target.net } or target.placed and { all = Placed, key = target.placed } or { all = Handles, key = target.entity }
     elseif target.models then for i, model in ipairs(target.models) do where[i] = { all = Models, key = tonumber(model) or joaat(model) } end
     else where[1] = { all = Kinds[target.kind] } end
     for _, place in ipairs(where) do if place.key then PutAt(place.all, place.key, options(), key) else Put(place.all, options(), key) end end

@@ -33,9 +33,17 @@ RegisterNetEvent('scarlett:hold', function(on)
     local mine = on == true and {} or nil
     held = mine
     if not mine then return FreezeEntityPosition(PlayerPedId(), false) end
+    local looked = -1000
     while held == mine do  -- also in the body that they have after dying
-        FreezeEntityPosition(PlayerPedId(), true)
-        Wait(1000)
+        local now = GetGameTimer()
+        if now - looked >= 250 then
+            looked = now
+            local me = PlayerPedId()
+            mine.hangs = IsEntityAttached(me)  -- somebody carries them: a body that is nailed to its place would not go along
+            FreezeEntityPosition(me, not mine.hangs)
+        end
+        if mine.hangs then for _, control in ipairs({ 24, 25, 140, 141, 142 }) do DisableControlAction(0, control, true) end end  -- no blows and no shots from there
+        Wait(0)
     end
 end)
 -- Also when they leave the server: nobody else would let them go.

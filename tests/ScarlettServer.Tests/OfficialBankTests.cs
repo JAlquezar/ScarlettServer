@@ -95,6 +95,35 @@ public sealed class OfficialBankTests() : BankRules("scarlett")
         Assert.Empty(s.Complaints);
     }
 
+    [Fact]
+    public async Task AtACashMachine_MoneyIsTakenOut_AndNowhereElse()
+    {
+        await using OfficialScript s = Open("Config = { language = 'auto', least = 1, most = 1000000, deposit = false, movements = 10 }");
+        ScriptClient a = await s.EnterAsync("a", "Ana");
+        Action<MpWriter> Of(int amount) => w => w.Map(1).Text("amount").Int(amount);
+        Assert.Contains("machine:false", await s.State(a, "look"));
+        await s.State(a, "withdraw", Of(100), wait: Pause);
+        await s.Hear(a, "no_machine");
+
+        a.Emit("scarlett-bank:machine", new MpWriter().Array(0));
+        await a.Until(() => a.Got.Any(m => m.Name == "scarlett-bank:machine"), "the page does not open");
+        Assert.Contains("machine:true", await s.State(a, "look"));
+        string state = await s.State(a, "withdraw", Of(2000), wait: Pause);
+        Assert.Contains("cash:7000", state);
+        Assert.Contains("bank:13000", state);
+        Assert.Contains("k:out", state);
+        foreach (int wrong in new[] { 0, -5, 13_001 }) await s.State(a, "withdraw", Of(wrong), wait: Pause);
+        await s.State(a, "deposit", Of(500), wait: Pause);  // here it can, although the phone may not
+        Assert.Equal((6500L, 13_500L), await Money(s, "a"));
+
+        uint sequence = 5000;
+        a.Extra = () => [(UdpTestServer.Movement("a", ++sequence, 30, 0), false)];
+        await a.Quiet(400);
+        await s.State(a, "withdraw", Of(100), wait: Pause);
+        Assert.Equal((6500L, 13_500L), await Money(s, "a"));
+        Assert.Empty(s.Complaints);
+    }
+
     /// <summary>They come with the server, and they go with the phone: without it there is nowhere to open them.</summary>
     [Fact]
     public async Task ThePhone_HasThemInEveryServer()

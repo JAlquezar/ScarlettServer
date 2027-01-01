@@ -83,11 +83,13 @@ local function cuff(other, on, till)
     cuffed[other] = on and (till or GetGameTimer() + Config.cuffs * 60000) or nil
     whose[other] = on and Owner(other) or nil
     if not GetPlayerName(other) then return end
-    Scarlett.hold(other, on)
+    EndCarrying(other, not on)
+    Scarlett.hold(other, on or IsCarried(other))
     TriggerClientEvent('scarlett-roleplay:cuffs', other, on == true)
     notify(other, on and T('You are in handcuffs', 'Estás esposado') or T('You are free', 'Estás libre'), on and 'bad' or 'good')
 end
-exports('IsCuffed', function(player) return cuffed[tonumber(player)] ~= nil end)
+function IsCuffed(player) return cuffed[player] ~= nil end
+exports('IsCuffed', function(player) return IsCuffed(tonumber(player)) end)
 function LooseCuffs()
     for other, till in pairs(cuffed) do if GetGameTimer() > till then cuff(other, false) end end
     for owner, till in pairs(away) do if GetGameTimer() > till then away[owner] = nil end end
@@ -154,6 +156,9 @@ function does.police(player, id)
         { label = T('Handcuffs', 'Esposas'), menu = people(player, id, { title = T('Handcuffs', 'Esposas'), option = function(other)
             return { value = cuffed[other] and T('On', 'Puestas') or nil, action = function() cuff(other, not cuffed[other]) end }
         end }) },
+        { label = T('Lead by the arm', 'Llevar del brazo'), note = T('Only somebody in handcuffs', 'Solo a alguien esposado'), menu = people(player, id, { title = T('Lead by the arm', 'Llevar del brazo'),
+            empty = T('There is nobody in handcuffs near', 'No hay nadie esposado cerca'), fits = function(other) return cuffed[other] ~= nil end,
+            option = function(other) return { value = LedBy(player, other) and T('Yes', 'Sí') or nil, action = function() Lead(player, other) end } end }) },
         { label = T('Search', 'Registrar'), note = T('Only somebody in handcuffs', 'Solo a alguien esposado'), menu = people(player, id, { title = T('Search', 'Registrar'),
             empty = T('There is nobody in handcuffs near', 'No hay nadie esposado cerca'), fits = function(other) return cuffed[other] ~= nil end,
             option = function(other) return { action = function() return search(player, other, id) end } end }) },

@@ -41,6 +41,7 @@ public sealed partial class ScriptWorld
     public void EntityRemoved(uint netId) => Post(() =>
     {
         Emit("entityRemoved", MpWriter.One((long)netId));
+        ForgetWornBy(EntityBag + netId.ToString(CultureInfo.InvariantCulture));
         DropBag(EntityBag + netId.ToString(CultureInfo.InvariantCulture));
     });
 

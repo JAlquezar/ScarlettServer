@@ -1,7 +1,7 @@
 -- Scarlett (Apache-2.0). What can be done, and with which things. An option is a table with its label, whoever wrote it: names.lua knows the
 -- ways of each one, and here all of them are equal.
 Kinds = { ped = {}, vehicle = {}, object = {}, player = {}, any = {} }
-Models, Nets, Handles = {}, {}, {}  -- by model, by number on the network and by number in this game -> options
+Models, Nets, Handles, Placed = {}, {}, {}, {}  -- by model, by number on the network, by number in this game and by the one of ScarlettPlaceObject -> options
 Zones = {}                          -- id -> { id, name, resource, shape, options }
 local lastZone = 0
 
@@ -48,7 +48,7 @@ end
 
 function ForgetOwner(owner)
     for _, list in pairs(Kinds) do Take(list, nil, owner) end
-    for _, all in ipairs({ Models, Nets, Handles }) do for key in pairs(all) do TakeAt(all, key, nil, owner) end end
+    for _, all in ipairs({ Models, Nets, Handles, Placed }) do for key in pairs(all) do TakeAt(all, key, nil, owner) end end
     for id, zone in pairs(Zones) do if zone.resource == owner then Zones[id] = nil end end
 end
 

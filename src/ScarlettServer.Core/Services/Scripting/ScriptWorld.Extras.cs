@@ -61,6 +61,8 @@ public sealed partial class ScriptWorld
         DefineDoors();
         DefineSky();
         DefinePopulation();
+        DefinePlaced();
+        DefineTies();
         DefineSeats();
         DefineSight();
     }
@@ -74,6 +76,8 @@ public sealed partial class ScriptWorld
         DoorsWithoutResource(resource);
         SkyWithout(resource);
         PopulationWithout(resource);
+        PlacedWithout(resource);
+        TiesWithout(resource);
         foreach (string id in _hiders.Where(h => h.Value == resource).Select(h => h.Key).ToArray()) { _hiders.Remove(id); _s.Hide(id, false); }
     }
     private void ForgetWorldOf(int number)
@@ -82,11 +86,13 @@ public sealed partial class ScriptWorld
         ForgetShopsOf(number);
         ForgetSystemsOf(number);
         ForgetDoorsOf(number);
+        ForgetWornBy(PlayerBag + number.ToString(CultureInfo.InvariantCulture));
+        ForgetTiesOf(number);
     }
     private ulong WorldTurn()
     {
         TellWeather();
-        return Math.Min(ParkingTurn(), DoorsTurn());
+        return Math.Min(Math.Min(FiresTurn(), TiesTurn()), Math.Min(ParkingTurn(), DoorsTurn()));
     }
 
     private byte[] EntitiesNow()

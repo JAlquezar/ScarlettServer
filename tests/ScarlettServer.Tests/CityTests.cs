@@ -12,6 +12,17 @@ public sealed class CityTests
         return (boss, ana);
     }
 
+    [Fact]
+    public async Task TheCashMachine_OpensThePageOfTheBank_WhenItIsThere()
+    {
+        await using var s = new CoreBench("scarlett scarlett-city scarlett-phone scarlett-bank");
+        (_, CoreBench.Person ana) = await OpenAsync(s, "atm");
+        ana.Client.Emit("scarlett:place:use", new ScarlettServer.Services.Scripting.MpWriter().Array(1).Int(1));
+        Assert.True(await s.Until(() => ana.Events("scarlett-bank:machine").Any()), "the page does not open");
+        Assert.False(ana.IsOpen);
+        Assert.Empty(s.Complaints);
+    }
+
     private static async Task Enters(CoreBench.Person who, int id, string title)
     {
         who.Client.Emit("scarlett:place:use", new ScarlettServer.Services.Scripting.MpWriter().Array(1).Int(id));

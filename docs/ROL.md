@@ -27,7 +27,8 @@ El mapa empieza vacío: tú decides dónde va cada cosa. Entra al juego como adm
 | `/place food`, `/place pharmacy`, `/place weapons` | Tienda de comida, farmacia y armería |
 | `/place clothes` | Tienda de ropa, con las prendas del juego |
 | `/place dealer`, `/place garage` | Concesionario, y garaje para guardar y sacar los coches |
-| `/place atm` | Cajero |
+| `/place atm` | Cajero, con la página del banco |
+| `/place register` | Una tienda que se puede robar. Ponte donde irá el dependiente, mirando a los clientes |
 | `/place remove` | Quita el sitio que tengas más cerca |
 
 Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, o con `/use`.
@@ -42,12 +43,14 @@ Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, 
 
 | Trabajo | Qué puede hacer con quien tiene cerca |
 |---|---|
-| Policía | Multar, esposar, y registrar a quien esté esposado |
+| Policía | Multar, esposar, y registrar o llevar del brazo a quien esté esposado |
 | Ambulancia | Curar, y pasar la factura |
 | Mecánico | Reparar el vehículo, y pasar la factura |
 | Taxi | Cobrar el viaje |
 
 Una factura la acepta quien la paga. La multa se cobra en el momento.
+
+Cualquiera puede llevar en brazos a otro: con `/carry`, o mirándolo y eligiendo **Llevar en brazos**. El otro dice sí o no; a quien está muerto no se le pregunta. Con `/carry` otra vez se le baja, y quien va en brazos se baja igual. Dónde va el cuerpo se cambia en `config.lua`: `carry` y `lead`.
 
 Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía y se queda esposado: un minuto y 200 $ por cada estrella. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_cuffs` y `police_safe`.
 
@@ -56,11 +59,25 @@ Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una m
 Desde Scarlett Server v2.20.0 y Scarlett Launcher v2.14.0 no hay dos dineros. El juego tiene siempre el que dice el servidor, también con ESX o QBCore:
 
 - Lo que cobra una tienda o un taller del juego sale del dinero del servidor. Si no llega, se cobra lo que haya.
-- Un cajero del juego mueve el dinero entre lo que llevas encima y el banco del servidor.
+- Un cajero del mapa abre la página de tu banco, con **E**: sacar, ingresar, enviar y ver los movimientos. Solo se usa delante de él.
 - Lo que el juego regala, como el botín de un atraco, **no cuenta**: cada juego lo decide por su cuenta y el servidor no puede comprobarlo. Con `set scarlett_loot 500` cuenta, hasta esa cantidad por minuto.
 - Al salir del servidor, el juego recupera el dinero que tenía.
 
 El dinero está siempre en pantalla, arriba a la derecha. Es una prueba sobre un juego simulado: **falta verlo en GTA VI.**
+
+### Robos y cuerpos
+
+`/place register` pone a alguien detrás de un mostrador. Quien se acerca con un arma en la mano le roba mirándolo y eligiendo **Robar la tienda**, o con **E**:
+
+- El dinero sale poco a poco, mientras siga a menos de 8 metros, vivo y con el arma. Si se aleja se acaba, y se queda con lo que lleve.
+- Recibe dos estrellas, y quien trabaja de policía recibe el aviso con el sitio.
+- Va en una bolsa a la espalda, que ven todos. Es dinero cuando se ha alejado 150 metros y han pasado dos minutos.
+- Si muere o se va, la bolsa cae y la puede coger otro. Quien trabaja de policía la recupera, por una recompensa.
+- La misma tienda descansa 15 minutos, y el mismo jugador espera 5.
+
+Está en todos los modos del servidor: sin ningún `/place register` no hay nada que robar. En el modo Rol, al mirar a un jugador muerto sale **Registrar el cuerpo**: la mitad del efectivo, hasta 1.000 $, y dos cosas de su mochila. A cada jugador, una vez cada diez minutos. Lo que lleva la gente de la calle es cosa del juego, con `scarlett_loot`.
+
+Todo se cambia en el `config.lua` que te deja `/base heists copy`. Pasa pruebas automáticas: **nadie lo ha jugado todavía en GTA VI**, y puede que haya que cambiar dónde va la bolsa en la espalda (`bag.at` y `bag.turn`).
 
 ### Hambre, sed y heridas
 
@@ -78,7 +95,7 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 } })
 ```
 
-`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)` e `IsCuffed(player)` cuentan cómo está todo, y los eventos `scarlett:job` y `scarlett:gang` avisan de cada cambio. Cómo se hace un recurso, en [RECURSOS.md](RECURSOS.md).
+`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)`, `IsCuffed(player)`, `IsPolice(player)` y `CountPolice()` cuentan cómo está todo, `CallPolice(text, at)` avisa a quien trabaja de policía, y los eventos `scarlett:job` y `scarlett:gang` avisan de cada cambio. Cómo se hace un recurso, en [RECURSOS.md](RECURSOS.md).
 
 ### Apagar una parte
 
@@ -86,6 +103,8 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 |---|---|
 | Todo el rol | `/mode freeroam`, o `/base roleplay off` |
 | Las tiendas, la ropa y el garaje | `/base city off` |
+| Los robos y registrar a los muertos | `/base heists off` |
+| La página del banco en los cajeros | `machines = false` en el `config.lua` de `/base scarlett-bank copy` |
 | El hambre y la sed | `set scarlett_needs off`. Con `on` las hay siempre |
 | Las heridas | `setr scarlett_injuries off` |
 | Los círculos y los puntos del mapa | `setr scarlett_places off` |

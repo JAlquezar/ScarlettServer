@@ -118,5 +118,11 @@ exports('DepositMoney', function(player, amount, why)
     return Framework().deposit(player, amount, tostring(why or '')) == true
 end)
 
+exports('WithdrawMoney', function(player, amount, why)
+    player, amount = tonumber(player), whole(amount)
+    if not amount or not look(player) then return false end
+    return Framework().withdraw(player, amount, tostring(why or '')) == true
+end)
+
 AddEventHandler('scarlett-phone:character', look)
 AddEventHandler('playerDropped', function() people[tonumber(source)] = nil end)

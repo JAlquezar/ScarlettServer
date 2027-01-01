@@ -10,6 +10,9 @@
 --       opened(), closed()   if you want to know. They can be missing
 --   PhoneAppSay(type, more)  a message to the page, if it is open. Returns whether it was
 --   PhoneAppOpen()           the id of the application that is open, or nil
+--   PhoneAppClose()          closes the page
+--   PhoneAppAlone(id, size)  the page in the middle of the screen, without the phone: a machine, a counter. size = { width = 80, height = 60 }, in
+--                            hundredths of the height of the screen. #app has the class "alone", and it is used with the mouse
 --   PhoneAppDot(id, many)    the number that its icon has
 --
 -- With the server it is always the same, <r> being the name of the resource:
@@ -38,12 +41,12 @@ local function phone(name, ...)
     print(('scarlett-phone cannot do %s: %s'):format(name, answer))
 end
 
-local function show(app, place, about)
+local function show(app, place, about, alone)
     close()
-    local this = { app = app }
+    local this = { app = app, alone = alone }
     open = this
     SetNuiZindex(10)  -- over the page of the phone, that draws the frame
-    SendNUIMessage({ type = 'open', app = app.id, place = place, keys = place.keys, about = about, words = app.words, language = app.language, data = app.data and app.data() or nil })
+    SendNUIMessage({ type = 'open', app = app.id, place = place, keys = place.keys, about = about, alone = alone, words = app.words, language = app.language, data = app.data and app.data() or nil })
     SetNuiFocus(true, true)
     TriggerServerEvent(ORDER, 'look', about)
     if app.opened then app.opened() end
@@ -51,7 +54,7 @@ local function show(app, place, about)
     SetTimeout(3000, function()
         if open ~= this or this.seen then return end
         close()
-        phone('Close')
+        if not alone then phone('Close') end
         print('the page did not come')
     end)
 end
@@ -77,6 +80,15 @@ end
 
 function PhoneAppOpen() return open and open.app.id end
 
+function PhoneAppClose() close() end
+
+function PhoneAppAlone(id, size)
+    if not apps[id] then return false end
+    phone('Close')
+    show(apps[id], size, nil, true)
+    return true
+end
+
 function PhoneAppDot(id, many)
     if not apps[id] or apps[id].dot == many then return end
     apps[id].dot = many
@@ -84,12 +96,12 @@ function PhoneAppDot(id, many)
 end
 
 AddEventHandler('scarlett-phone:ready', function() for _, app in pairs(apps) do addIcon(app) end end)
-AddEventHandler('scarlett-phone:closed', function(id) if open and open.app.id == id then close() end end)
+AddEventHandler('scarlett-phone:closed', function(id) if open and open.app.id == id and not open.alone then close() end end)
 -- Shift+Escape gives the control back from any page: the page has to go with it.
 AddEventHandler('scarlett:focusTaken', function(name) if name == ME then close() end end)
 
 RegisterNUICallback('opened', function(_, cb) cb(true) if open then open.seen = true end end)
-RegisterNUICallback('close', function(_, cb) cb(true) if open then close() phone('Back') end end)
+RegisterNUICallback('close', function(_, cb) cb(true) if open then local alone = open.alone close() if not alone then phone('Back') end end end)
 RegisterNUICallback('order', function(data, cb) cb(true) TriggerServerEvent(ORDER, data.order, data.about, data.mark) end)
 RegisterNUICallback('go', function(data, cb) cb(phone('Open', data.app, data.about) == true) end)
 

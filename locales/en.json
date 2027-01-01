@@ -189,7 +189,7 @@
     "str.srv.sync_hdr": "WEATHER, TIME & RULES",
     "str.srv.sync_hour_tip": "Game hour (0-23)",
     "str.srv.sync_min_tip": "Game minute (0-59)",
-    "str.srv.sync_scale_tip": "Clock speed (0 = frozen, 1 = normal)",
+    "str.srv.sync_scale_tip": "Minutes of the game in each real minute: 0 = stopped, 1 = real time, 12 = a day in 2 hours, 30 = a day in 48 minutes",
     "str.srv.sync_ff": "Player damage (PvP)",
     "str.srv.sync_scope_tip": "How far players see each other, in meters (50-5000, 0 = unlimited)",
     "str.srv.sync_traffic_tip": "Traffic vehicle density multiplier (0.0 = off, 1.0 = normal, max 1.5)",

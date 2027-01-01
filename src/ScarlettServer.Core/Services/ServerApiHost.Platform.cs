@@ -46,6 +46,7 @@ public sealed partial class ServerApiHost
         Storage.EnsureInitialized();
         StateBags.ReloadFromStorage();
         WorldSync.SetEnvironment(_config.Weather, _config.GameHour, _config.GameMinute, _config.TimeScale);
+        WorldSync.StartClock();
         WorldSync.SetRules(_config.GameMode, _config.FriendlyFire, _config.ScopeRadiusMeters);
         WorldSync.SetPopulation(_config.TrafficDensity, _config.PedDensity, _config.RandomCopsEnabled, _config.SharedAmbientSync);
         WorldSync.SetVoice(_config.VoiceEnabled, _config.VoiceProximityMeters);

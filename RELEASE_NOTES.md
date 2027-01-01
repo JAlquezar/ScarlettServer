@@ -73,5 +73,5 @@ Todo sale encendido. Se apaga en la consola del servidor:
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | 1388 de 1388, y las comprobaciones en un juego simulado |
+| Tests automáticos | 1389 de 1389, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

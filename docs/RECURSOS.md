@@ -924,8 +924,10 @@ El modelo se llama como su archivo y se usa como cualquiera del juego: en un map
 | Todos los objetos de la escena | Un solo modelo. Oculta los que no quieras y marca Visible Objects al exportar |
 | El color o la imagen de Base Color | Lo mismo. Las imágenes tienen que ser PNG, y todas juntas van en una de hasta 512 puntos de lado |
 | Un objeto cuyo nombre empieza por `col_` | No se ve: es una caja que para a quien choca con ella. Sin ninguno, las cajas salen de la forma, hasta 64 |
+| Un objeto cuyo nombre empieza por `solid_` | Tampoco se ve, y se toca tal como es, cara a cara. Duplica el objeto, cambia el nombre a la copia y quítale detalle: caben 4.096 caras |
 | Modificadores | Marca Apply Modifiers al exportar. Si hay demasiadas caras, Decimate quita algunas |
 
+- Una rampa, una torre redonda o una cueva no están hechas de cajas. Escribe `/model add C:\blender\ramp.glb solid` y se toca tal como se ve. Si tiene más de 4.096 caras, usa un objeto `solid_`.
 - Una superficie solo se ve por fuera: dale algo de grosor a una lámina (Solidify). No hay cristal, ni luz, ni movimiento.
 - Caben unas 30.000 caras en cada modelo y 64 modelos en cada recurso. Cada jugador tiene hasta 128 distintos hasta que cierra el juego, con un millón de esquinas entre todos.
 - También lo puede usar un mapa o un script de otro recurso, si ese recurso arranca después del que trae el modelo.
@@ -960,7 +962,11 @@ scarlett_models { 'models/*.model' }
 | `piece` | Empieza una parte de hasta 126 esquinas y 76 caras. Un modelo lleva hasta 512 |
 | `corner` x y z, normal, u v | Una esquina en metros, la dirección a la que mira ahí la superficie y su lugar en la imagen: 0 0 es arriba a la izquierda y 1 1 abajo a la derecha |
 | `face` a b c | Tres esquinas de esa parte, contadas desde 1, en el sentido contrario al de un reloj vistas desde fuera |
-| `box` x y z x y z | Una caja de la colisión, desde su esquina más baja hasta la más alta. Sin ninguna, todos lo atraviesan |
+| `box` x y z x y z | Una caja de la colisión, desde su esquina más baja hasta la más alta |
+| `solid` | Lo que se ve es lo que se toca, cara a cara |
+| `piece solid` | Empieza una parte que no se ve y se toca tal como es. Sus esquinas son solo `corner` x y z |
+
+Sin `box` y sin `solid`, todos lo atraviesan. Las cajas le cuestan menos al juego, así que úsalas para lo que tiene forma de caja. Para una cuesta, algo redondo o un hueco, `solid`: hasta 4.096 caras entre todas. Al juego se le dice qué caras están juntas y cuánto gira ahí la superficie, para que un coche no note las juntas de un suelo liso. `solid` necesita Scarlett Launcher 2.22: uno anterior deja fuera ese modelo y lo dice en su registro.
 
 El servidor lo lee al arrancar el recurso y dice qué línea está mal. Media forma no sirve de nada, así que un modelo con algo mal no se envía.
 

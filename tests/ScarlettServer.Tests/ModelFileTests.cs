@@ -34,8 +34,11 @@ public sealed class ModelFileTests : IDisposable
     [InlineData("picture a-1_b.png  # next to it", "")]
     [InlineData("box -1 -1 0 1 1 2.5", "")]
     [InlineData("box 0 0 0 0.01 0.01 0.01", "")]
+    [InlineData("solid", "")]
     [InlineData("corner -64 64 0.0001 -0.577 0.577 0.577 -3.99 3.99", "")]
-    [InlineData("vertex 1 2 3", "'vertex' is not known: a line begins with piece, corner, face, box, color or picture")]
+    [InlineData("vertex 1 2 3", "'vertex' is not known: a line begins with piece, corner, face, box, solid, color or picture")]
+    [InlineData("piece hidden", "a piece is only 'piece', or 'piece solid' when it is not seen and stops who touches it")]
+    [InlineData("solid 1", "there is something left over: '1'")]
     [InlineData("corner 1 2", "'z' needs a number from -64 to 64")]
     [InlineData("corner 1 2 65 0 0 1 0 0", "'z' needs a number from -64 to 64, and it has '65'")]
     [InlineData("corner 1 2 1e1 0 0 1 0 0", "'z' needs a number from -64 to 64, and it has '1e1'")]
@@ -73,6 +76,11 @@ public sealed class ModelFileTests : IDisposable
     [InlineData("piece\npiece\n", "line 3: piece 1 has no faces")]
     [InlineData("color 1 2 3\ncolor 1 2 3\n", "line 3: a model has one color or one picture")]
     [InlineData("color 1 2 3\npicture a.png\n", "line 3: a model has one color or one picture")]
+    [InlineData("piece solid\ncorner 0 0 0\ncorner 1 0 0\ncorner 0 1 0\nface 1 2 3\n", "nothing of it is seen: it needs a piece that is not only solid")]
+    [InlineData("piece solid\ncorner 0 0 0 0 0 1 0 0\n", "line 3: there is something left over: '0'")]
+    [InlineData("piece solid\n", "piece 1 has no faces")]
+    [InlineData("piece solid\npiece\n", "line 3: piece 1 has no faces")]
+    [InlineData("piece solid\ncorner 0 0 0\nface 1 1 1\n", "line 4: a face comes after the corners of its piece, and there are not three yet")]
     [InlineData("piece\ncorner 0 0 0 0 0 1 0 0\ncorner 0.001 0 0 0 0 1 0 0\ncorner 0 0.001 0 0 0 1 0 0\nface 1 2 3\n", "it is smaller than a centimetre")]
     public void WhatIsMissing_IsToldToo(string body, string why) => Assert.Equal(why, Assert.Single(Read(body).Wrong).ToString());
 
@@ -87,6 +95,11 @@ public sealed class ModelFileTests : IDisposable
         Assert.Equal("line 82: a piece has up to 76 faces", Read(Flat + string.Concat(Enumerable.Repeat("face 1 2 3\n", 76))).Wrong[0].ToString());
         Assert.Equal("line 2562: a model has up to 512 pieces", Read(string.Concat(Enumerable.Repeat(Flat, 513))).Wrong[0].ToString());
         Assert.Equal("line 71: a model has up to 64 boxes", Read(Flat + string.Concat(Enumerable.Repeat("box 0 0 0 1 1 1\n", 65))).Wrong[0].ToString());
+        string hidden = "piece solid\ncorner 0 0 0\ncorner 1 0 0\ncorner 0 1 0\n" + string.Concat(Enumerable.Repeat("face 1 2 3\n", 64)), full = Flat + string.Concat(Enumerable.Repeat(hidden, 64));
+        Assert.Equal((true, 65, 1, 4096), (Read(full).Good, Read(full).Pieces, Read(full).Faces, Read(full).Solid));
+        Assert.Equal("line 4363: the solid pieces of a model have up to 4096 faces between all of them", Read(full + "piece solid\ncorner 0 0 0\ncorner 1 0 0\ncorner 0 1 0\nface 1 2 3\n").Wrong[0].ToString());
+        Assert.Equal("'solid' makes each one of its faces stop who touches it, and there are up to 4096: it has 4097", Read(full + "solid\n").Wrong[0].ToString());
+        Assert.Equal((true, 4033), (Read(Flat + string.Concat(Enumerable.Repeat(hidden, 63)) + "solid\n").Good, Read(Flat + string.Concat(Enumerable.Repeat(hidden, 63)) + "solid\n").Solid));
         Assert.Equal(MapFile.MostWrong, Read(string.Concat(Enumerable.Repeat("nothing\n", 1000))).Wrong.Count);
         ModelFile.Found most = Read(string.Concat(Enumerable.Repeat(Flat, 512)).Replace("\n", "\r\n"));
         Assert.Equal((true, 512, 1536, 512), (most.Good, most.Pieces, most.Corners, most.Faces));

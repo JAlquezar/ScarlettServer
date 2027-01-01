@@ -242,7 +242,7 @@ function shows.places(test)
     note(test, 'places_info', ('%d of %d, %d of %d'):format(ScarlettMapState()))
 end
 
--- Two models of this resource: the script puts the arrow, and a map has the cube.
+-- Three models of this resource: the script puts the arrow, and a map has the cube and the ramp.
 function shows.model(test)
     local arrow = GetHashKey('lab_arrow')
     if not ScarlettMapPut or not IsModelInCdimage(arrow) then return note(test, 'model_failed', 'this launcher is older than the test, or its models are off: /models') end
@@ -262,7 +262,8 @@ function shows.model(test)
     FreezeEntityPosition(object, true)
     local a = math.rad(side)
     later(test, function() ScarlettMapRemove('lab-model') end)
-    ScarlettMapPut('lab-model', ('scarlett-map 1\nobject lab_cube %.2f %.2f %.2f heading %.1f'):format(x + math.cos(a) * 2.5, y + math.sin(a) * 2.5, z - 1.0, side % 360.0))
+    local function beside(name, right) return ('object %s %.2f %.2f %.2f heading %.1f'):format(name, x + math.cos(a) * right, y + math.sin(a) * right, z - 1.0, side % 360.0) end
+    ScarlettMapPut('lab-model', table.concat({ 'scarlett-map 1', beside('lab_cube', 2.5), beside('lab_ramp', -3.5) }, '\n'))
     Wait(6000)
     note(test, 'model_info', ('the arrow in %d ms, %d of %d of the map'):format(ms, ScarlettMapState()))
 end

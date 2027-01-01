@@ -24,7 +24,7 @@ public static partial class ConsoleCommandProcessor
                 host.Logs.WriteAudit("Console", "model remove", value, "");
                 RestartModels(host, onUiRefresh);
                 return;
-            default: host.EmitLog("WARN", "cmd", "Usage: /model [add <file.glb>|list|remove <name>]"); return;
+            default: host.EmitLog("WARN", "cmd", "Usage: /model [add <file.glb> [solid]|list|remove <name>]"); return;
         }
     }
 
@@ -36,7 +36,8 @@ public static partial class ConsoleCommandProcessor
         {
             try
             {
-                ConvertedModel model = ModelConverter.Convert(FileOf(typed.Trim().Trim('"'), host.Resources.DirectoryPath));
+                (string path, bool solid) = ModelConverter.Asked(typed);
+                ConvertedModel model = ModelConverter.Convert(FileOf(path, host.Resources.DirectoryPath), solid: solid);
                 string file = OwnModelFolder.Save(host.Resources.DirectoryPath, model);
                 host.EmitLog("ADMIN", "cmd", I18n.F("str.model.made", model.Name, ModelConverter.Metres(model.Size), model.Faces, model.Boxes, file));
                 foreach (string note in model.Notes) host.EmitLog("WARN", "cmd", "  " + note);

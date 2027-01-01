@@ -924,8 +924,10 @@ The model is called as its file, and it is used as any other of the game: in a m
 | All the objects of the scene | One single model. Hide the ones that you do not want, and tick Visible Objects when you export |
 | The colour or the picture of Base Color | The same. The pictures have to be PNG, and all together go in one of up to 512 points each side |
 | An object whose name begins with `col_` | It is not seen: it is a box that stops who walks into it. Without any, the boxes are made from the shape, up to 64 |
+| An object whose name begins with `solid_` | It is not seen either, and it is touched as it is, face by face. Duplicate the object, rename the copy and take detail away from it: there is room for 4,096 faces |
 | Modifiers | Tick Apply Modifiers when you export. With too many faces, Decimate takes some away |
 
+- A ramp, a round tower or a cave is not made of boxes. Write `/model add C:\blender\ramp.glb solid` and it is touched just as it is seen. If it has more than 4,096 faces, use an object `solid_`.
 - A surface is only seen from its outside: give some thickness to a sheet (Solidify). There is no glass, light or movement.
 - There is room for about 30,000 faces in each model, and for 64 models in each resource. Each player has up to 128 different ones until the game closes, with a million corners between all of them.
 - A map or a script of another resource can use it too, if that resource starts after the one that brings the model.
@@ -960,7 +962,11 @@ scarlett_models { 'models/*.model' }
 | `piece` | Begins a part of up to 126 corners and 76 faces. A model has up to 512 |
 | `corner` x y z, normal, u v | A corner in metres, the direction to which the surface looks there, and its place in the picture: 0 0 is the top left and 1 1 the bottom right |
 | `face` a b c | Three corners of that piece, counted from 1, in the opposite way to a clock when it is seen from outside |
-| `box` x y z x y z | A box of the collision, from its lowest corner to its highest one. Without any, everybody walks through it |
+| `box` x y z x y z | A box of the collision, from its lowest corner to its highest one |
+| `solid` | What is seen is what is touched, face by face |
+| `piece solid` | Begins a part that is not seen and is touched as it is. Its corners are only `corner` x y z |
+
+Without `box` and without `solid`, everybody walks through it. Boxes cost the game less, so use them for what has the shape of a box. For a slope, something round or a hole, `solid`: up to 4,096 faces between all of them. The game is told which faces are together and how much the surface turns there, so that a car does not feel the joints of a flat floor. `solid` needs Scarlett Launcher 2.22: an older one leaves that model out and says so in its log.
 
 The server reads it when the resource starts and says which line is wrong. Half a shape is of no use, so a model with something wrong is not sent.
 

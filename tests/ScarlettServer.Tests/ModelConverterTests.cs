@@ -164,6 +164,71 @@ public sealed class ModelConverterTests : IDisposable
         Assert.Equal([0.25f, -0.25f, 0, 0.75f, 0.25f, 3], Assert.Single(Lines(m, "box")));
     }
 
+    /// <summary>Its faces are written as they are, without being drawn, and nobody guesses boxes for it. Its name also says it for what hangs from it.</summary>
+    [Fact]
+    public void AnObjectThatStopsFaceByFace_IsNotDrawnEither()
+    {
+        var file = new GltfMaker();
+        int small = file.Box(new(0, 0, 0), new(1, 1, 1));
+        file.Node(small, "ramp").Node(small, "Solid_ramp", ",\"translation\":[0.25,0,-0.25],\"scale\":[0.5,3,0.5]");
+        ConvertedModel m = Made(file);
+        Assert.Equal((12, 12, 0), (m.Faces, m.Solid, m.Boxes));
+        string text = System.Text.Encoding.UTF8.GetString(m.Text);
+        string[] hidden = text[text.IndexOf("piece solid\n", StringComparison.Ordinal)..].Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(1 + 8 + 12, hidden.Length);
+        Assert.Contains("corner 0.25 -0.25 0", hidden);
+        Assert.Contains("corner 0.75 0.25 3", hidden);
+        ModelFile.Found found = ModelFile.Check(m.Text);
+        Assert.Equal((true, 12, 12, 0), (found.Good, found.Faces, found.Solid, found.Boxes));
+        Assert.Contains("12", Assert.Single(m.Notes));
+
+        // With a box too, both.
+        ConvertedModel both = Made(file.Node(small, "col_base"));
+        Assert.Equal((12, 1), (both.Solid, both.Boxes));
+    }
+
+    /// <summary>Who does not know Blender writes one more word, and what is seen is what is touched.</summary>
+    [Fact]
+    public void WithTheWordSolid_WhatIsSeenIsWhatIsTouched()
+    {
+        var file = new GltfMaker();
+        int small = file.Box(new(0, 0, 0), new(1, 1, 1));
+        ConvertedModel m = ModelConverter.Convert(file.Node(small).Make(), _dir, "ramp", solid: true);
+        ModelFile.Found found = ModelFile.Check(m.Text);
+        Assert.Equal((true, 12, 12, 0, 1), (found.Good, found.Faces, found.Solid, found.Boxes, found.Pieces));
+        Assert.Equal((12, 0), (m.Solid, m.Boxes));
+
+        var many = new GltfMaker();
+        int one = many.Box(new(0, 0, 0), new(1, 1, 1));
+        for (int i = 0; i < 342; i++) many.Node(one, "b" + i, string.Create(CultureInfo.InvariantCulture, $",\"translation\":[{i % 19 * 2},0,{i / 19 * 2}]"));
+        Assert.Equal("too_many_touched", Assert.Throws<ModelException>(() => ModelConverter.Convert(many.Make(), _dir, "many", solid: true)).Key);
+        Assert.Equal(0, ModelConverter.Convert(many.Make(), _dir, "many").Solid);
+    }
+
+    [Theory]
+    [InlineData("C:\\a b\\ramp.glb", "C:\\a b\\ramp.glb", false)]
+    [InlineData("\"C:\\a b\\ramp.glb\"", "C:\\a b\\ramp.glb", false)]
+    [InlineData("\"C:\\a b\\ramp.glb\" solid", "C:\\a b\\ramp.glb", true)]
+    [InlineData(" C:\\a b\\ramp.glb   SOLID ", "C:\\a b\\ramp.glb", true)]
+    [InlineData("solid.glb", "solid.glb", false)]
+    public void TheWordGoesAfterTheFile(string typed, string file, bool solid) => Assert.Equal((file, solid), ModelConverter.Asked(typed));
+
+    [Fact]
+    public void WhatStopsFaceByFace_MovesWithTheRest_AndHasItsLimit()
+    {
+        var file = new GltfMaker();
+        int far = file.Box(new(100, 20, 0), new(102, 21, 2));
+        ConvertedModel m = Made(file.Node(far).Node(far, "solid_far"));
+        Assert.Contains("piece solid\ncorner ", System.Text.Encoding.UTF8.GetString(m.Text));
+        Assert.All(Lines(m, "corner"), c => Assert.InRange(c[0], -1, 1));
+
+        var many = new GltfMaker();
+        int one = many.Box(new(0, 0, 0), new(1, 1, 1));
+        many.Node(one);
+        for (int i = 0; i < 342; i++) many.Node(one, "solid_" + i, string.Create(CultureInfo.InvariantCulture, $",\"translation\":[{i % 19 * 2},0,{i / 19 * 2}]"));
+        Assert.Equal("too_many_solid", Assert.Throws<ModelException>(() => Made(many)).Key);
+    }
+
     [Fact]
     public void WhatWasFarFromTheOrigin_IsPutByTheMiddleOfItsBase()
     {
@@ -293,12 +358,13 @@ public sealed class ModelConverterTests : IDisposable
         await using var srv = new UdpTestServer(c => c.BaseResources = "", prepare: host => host.Log += line => { lock (log) log.Add(line); });
         void Do(string line) => Assert.True(ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config), line);
         ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana");
-        Do($"/model add \"{scene}\"");
+        Do($"/model add \"{scene}\" solid");
         await a.Until(() => a.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == OwnModelFolder.Resource), "the model does not reach the player");
         ScriptMessage start = a.Of(ScriptMessageKind.ResourceStart).Last(m => m.Name == OwnModelFolder.Resource);
         Dictionary<string, string> files = await a.DownloadAsync(start.Data);
         Assert.Equal(["*", "models/mi_senal.model", "models/mi_senal.png"], files.Keys.Order(StringComparer.Ordinal));
         Assert.Contains("meta scarlett_model models/mi_senal.model", files["*"]);
+        Assert.Contains("\nsolid\n", files["models/mi_senal.model"]);
         Do("/model list");
         await Say("mi_senal");
         Do("/model add nothing.glb");

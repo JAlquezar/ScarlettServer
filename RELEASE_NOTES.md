@@ -1,52 +1,30 @@
-# Scarlett Server v2.26.0
+# Scarlett Server v2.27.0
 
-Códigos postales en el mapa, emisoras de radio tuyas, bots que repiten lo que grabas, el móvil entero para tu servidor y castigos del antitrampas a tu elección. Úsalo con Scarlett Launcher v2.21.0, que se actualiza a la vez.
+Los objetos que haces tú se tocan tal como son: se puede subir una rampa, entrar en una cueva y apoyarse en una torre redonda. Úsalo con Scarlett Launcher v2.22.0, que se actualiza a la vez.
 
 ## Nuevo
 
-**Para jugar**
-
-- **Códigos postales.** Cada trozo de ciudad tiene un código de cuatro cifras, igual para todos. Sale en placas en el mapa grande, y el de donde estás, en una esquina. `/postal 5640` te lleva hasta allí, y los avisos a la policía lo dicen.
-- **Emisoras tuyas.** El recurso `scarlett-radio`, del Bazar, pone tus canciones en los coches y en altavoces. Todos oyen lo mismo a la vez. Se instala aparte, y las canciones las pones tú.
-
-**Para llevar el servidor**
-
-- **Graba un salto, una pelea o una curva y míralo desde fuera.** `/bot record`, `/bot save` y `/bot play`: un bot repite lo que hiciste, y no hace falta nadie más.
-- **Castigos del antitrampas, regla por regla.** `/anticheat teleport kick` o `/anticheat speed ban 1d` se aplican a la tercera en diez minutos, nunca a quien puede expulsar. De fábrica no se castiga a nadie.
-- **El móvil entero para tu servidor:** con `setr scarlett_phone whole`, lo primero que se ve al sacarlo son los iconos de tus recursos.
-
-**Para construir y programar**
-
-- **`ScarlettMapPlates`** pone placas con texto en el mapa grande, y **`ScarlettGetStreetGrid`** dice en qué partes hay calles. Un script hecho para `nearest-postal` funciona sin instalarlo.
-- **`ScarlettGetSounds`** da los sonidos de un recurso y cuánto duran.
-
-## Arreglos
-
-- Un recurso que parabas justo mientras se releían las carpetas volvía a encenderse solo.
+- **Rampas, cuevas y torres redondas.** Hasta ahora un modelo tuyo solo paraba a la gente con cajas. Escribe `solid` al final de la orden, `/model add C:\blender\rampa.glb solid`, y se toca tal como se ve, hasta 4.096 caras.
+- **Si tu modelo tiene mucho detalle,** en Blender duplica el objeto, dale a la copia un nombre que empiece por `solid_` y simplifícala. La copia no se ve: solo se toca.
+- **Los coches no notan las juntas de un suelo liso.** El juego recibe qué caras están juntas y cuánto gira ahí la superficie.
+- **Para escribirlo a mano,** el archivo del modelo admite las líneas `solid` y `piece solid`. Está en la guía de recursos.
+- **`/lab start model`** (recurso `scarlett-lab`) pone además una rampa de seis metros para probarlo.
 
 ## Si algo falla
 
-Todo sale encendido, menos los castigos, el móvil entero y las emisoras, que los pones tú. Se apaga en la consola del servidor:
-
-| Para | Haz |
-|---|---|
-| Que no haya códigos postales | `setr scarlett_postals off` |
-| Quitar solo las placas del mapa | `setr scarlett_plates off` |
-| Que una regla no castigue | `/anticheat teleport off`, con el nombre de la regla |
-| Que vuelva el móvil de siempre | `setr scarlett_phone on` |
+`setr scarlett_models off` en la consola quita a la vez todos los modelos propios. Sin la palabra `solid`, un modelo sigue con cajas, como antes. Un launcher anterior al v2.22.0 deja fuera los modelos con `solid` y lo dice en su registro.
 
 ## English
 
-- Postal codes: each piece of the city has a code, in plates on the big map and in a corner of the screen. `/postal 5640` takes you there, and the calls to the police say it.
-- Your own radio stations: the `scarlett-radio` resource of the Bazaar plays your songs in cars and speakers, the same second for everybody.
-- Record a jump, a fight or a bend with `/bot record` and see a bot do it again with `/bot play`. You need nobody else.
-- Anti-cheat penalties that you choose, rule by rule, such as `/anticheat teleport kick`. From the start nobody is punished.
-- None of this has been played in GTA VI yet. Use it with Scarlett Launcher v2.21.0.
+- The models that you make can be touched just as they are: go up a ramp, into a cave or around a round tower. Write `/model add C:\blender\ramp.glb solid`.
+- With a lot of detail, duplicate the object in Blender, give the copy a name that begins with `solid_` and make it simpler. It is not seen, only touched.
+- Cars do not feel the joints of a flat floor.
+- None of this has been played in GTA VI yet. `setr scarlett_models off` takes all the models away. Use it with Scarlett Launcher v2.22.0.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | 1588 de 1588, y las comprobaciones en un juego simulado |
+| Tests automáticos | 1604 de 1604, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

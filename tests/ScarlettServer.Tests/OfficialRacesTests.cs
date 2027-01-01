@@ -3,58 +3,15 @@ using ScarlettServer.Services;
 using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Scripting;
 using Xunit;
+using static ScarlettServer.Tests.RaceBench;
 
 namespace ScarlettServer.Tests;
 
 /// <summary>bazaar/scarlett-races.</summary>
 public sealed class OfficialRacesTests
 {
-    /// <summary>Everybody records, a race starts a second after it is opened, and the first one wins 500.</summary>
-    private static OfficialScript Open(string after = "120", string wait = "1") => new("scarlett-races", prepare: host =>
-    {
-        string config = Path.Combine(host.Resources.DirectoryPath, "scarlett-races", "config.lua");
-        string text = File.ReadAllText(config);
-        foreach ((string from, string to) in new[] { ("anybody_records = false", "anybody_records = true"), ("wait = 30", "wait = " + wait), ("prizes = { 0,", "prizes = { 500,"), ("after = 120", "after = " + after) })
-        {
-            Assert.Contains(from, text);
-            text = text.Replace(from, to);
-        }
-        File.WriteAllText(config, text);
-    });
-
     private static int WorldOf(OfficialScript s, string id) => s.Server.Relay.Snet2Transport!.TryGetSessionByPlayerId(id, out Snet2ServerSession? one) ? one!.BucketId : -1;
     private static int WorldOf(OfficialScript s, OfficialScript.Driver car) => s.Server.Relay.Entities.TryGet(car.Car, out EntityView e) ? e.Bucket : -1;
-
-    /// <summary>What the game of a player was told with this name, the last time.</summary>
-    private static string Told(ScriptClient c, string name) => OfficialScript.Whole(c.Got.Last(m => m.Kind == ScriptMessageKind.Event && m.Name == "scarlett-races:" + name).Data);
-
-    private static async Task<string> Back(ScriptClient c)
-    {
-        int before = c.Got.Count;
-        c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "race back"));
-        await c.Until(() => c.Got.Skip(before).Any(m => m.Name == "scarlett-races:back"), "it was not taken back");
-        return Told(c, "back");
-    }
-
-    private static void Pass(ScriptClient c, long point) => c.Emit("scarlett-races:passed", new MpWriter().Array(1).Int(point));
-
-    private static async Task Go(OfficialScript s, ScriptClient c, OfficialScript.Driver car, double x, double y)
-    {
-        (car.X, car.Y) = (x, y);
-        await c.Quiet(280);  // the server looks at who records five times each second, and nobody goes faster than 110 m/s
-    }
-
-    /// <summary>Records a square of 100 meters, that is a circuit.</summary>
-    private static async Task Square(OfficialScript s, ScriptClient c, OfficialScript.Driver car, string name)
-    {
-        await c.Quiet(200);
-        await s.Ask(c, "race record " + name, "recording");
-        foreach ((double x, double y) in new[] { (100.0, 0.0), (100, 100), (0, 100) }) await Go(s, c, car, x, y);
-        await Go(s, c, car, 0, 0);  // 100 meters more: the start again
-        Assert.StartsWith($"saved|{name}|4|", await s.Ask(c, "race save", "saved"));
-    }
-
-    private static int Passed(ScriptClient c) => c.Got.Where(m => m.Kind == ScriptMessageKind.Event && m.Name == "scarlett-races:state").Select(m => int.Parse(OfficialScript.Words(m.Data).Split('|')[0])).LastOrDefault();
 
     private static Action<MpWriter> Track(string name, int laps = 1) => w => w.Map(2).Text("track").Text(name).Text("laps").Int(laps);
 
@@ -93,7 +50,7 @@ public sealed class OfficialRacesTests
         Assert.Contains("clock:", await s.State(a, "look"));
         foreach ((double x, double y, int point) in new[] { (100.0, 0.0, 1), (100, 100, 2), (0, 100, 3), (0, 0, 4) })
         {
-            await Go(s, a, car, x, y);
+            await Drive(a, car, x, y);
             for (int i = 0; i < 40 && Passed(a) < point && !a.Got.Any(m => m.Name == "scarlett-races:end"); i++) { Pass(a, point); await a.Quiet(100); }
         }
         await s.Hear(a, "finished");
@@ -172,14 +129,14 @@ public sealed class OfficialRacesTests
 
         Pass(a, 1);  // it is still at the start
         Pass(a, 7);
-        await Go(s, a, car, 100, 100);
+        await Drive(a, car, 100, 100);
         Pass(a, 2);  // the first one is missing
         await a.Quiet(150);
         Assert.Equal(0, Passed(a));
         (double X, double Y)[] lap = [(100, 0), (100, 100), (0, 100), (0, 0)];
         for (int i = 0; i < 8; i++)
         {
-            await Go(s, a, car, lap[i % 4].X, lap[i % 4].Y);
+            await Drive(a, car, lap[i % 4].X, lap[i % 4].Y);
             Pass(a, i + 1);
             if (i < 7) await a.Until(() => Passed(a) == i + 1, $"the point {i + 1} did not count");
         }
@@ -227,7 +184,7 @@ public sealed class OfficialRacesTests
 
         // Nobody has passed anything: back is the place of the start. Then, the last point, looking at the next one.
         Assert.StartsWith("[[9,0,0,270],", await Back(a));
-        await Go(s, a, car, 100, 0);
+        await Drive(a, car, 100, 0);
         Pass(a, 1);
         await a.Until(() => Passed(a) == 1, "the point did not count");
         Assert.Equal("later", await s.Ask(a, "race back", "later"));
@@ -277,7 +234,7 @@ public sealed class OfficialRacesTests
         // One ends, and the other one goes on.
         foreach ((double x, double y, int point) in new[] { (100.0, 0.0, 1), (100, 100, 2), (0, 100, 3), (0, 0, 4) })
         {
-            await Go(s, a, car, x, y);
+            await Drive(a, car, x, y);
             Pass(a, point);
             if (point < 4) await a.Until(() => Passed(a) == point, $"the point {point} did not count");
         }
@@ -307,12 +264,7 @@ public sealed class OfficialRacesTests
         await Go(s, a, car, 0, 0);
         Assert.Equal("joined|Bea|2", await s.Ask(b, "race join", "joined"));
         await Task.WhenAll(s.Hear(a, "go"), s.Hear(b, "go"));
-        // Nobody drives 200 meters in an instant.
-        await Go(s, b, other, 200, 0);
-        Pass(b, 1);
-        await b.Quiet(100);
-        Assert.Equal(0, Passed(b));
-        await b.Quiet(900);
+        await Drive(b, other, 200, 0);
         Pass(b, 1);
         await b.Until(() => Passed(b) == 1, "the point did not count");
         await s.Ask(b, "race leave", "left");

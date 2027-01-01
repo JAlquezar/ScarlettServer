@@ -1,9 +1,17 @@
 -- Scarlett Races (Apache-2.0). The tracks, how they are recorded and their best times. Each race is in race.lua, and its world in world.lua.
 -- The page, in page.lua, is made with what the end of race.lua leaves in Races.
-local recording = {}  -- player -> { name, points, trail, full }
+local recording = {}  -- player -> { name, kind, points, trail, full, closed }
+local riding = {}     -- player -> what they go in, if it is not by road
 
 local function tell(player, key, ...) TriggerClientEvent('scarlett-races:tell', player, key, ...) end
 local function placeOf(player) return GetEntityCoords(GetPlayerPed(player)) end
+
+-- Their game says it when it changes, because only the game knows what each model is.
+RegisterNetEvent('scarlett-races:riding', function(kind)
+    if type(kind) == 'string' and Ways[kind] and type(Ways[kind]) == 'table' then riding[tonumber(source)] = kind end
+end)
+SetNetEventLimit('scarlett-races:riding', 4, 8, 64)
+local function rides(player) return riding[player] or 'road' end
 
 local function clock(ms)
     return ('%d:%02d.%03d'):format(ms // 60000, ms // 1000 % 60, ms % 1000)
@@ -32,6 +40,9 @@ end
 
 local function at(point) return vector3(point[1], point[2], point[3]) end
 
+-- By road if it does not say it: the ones from before 2.2 do not.
+local function kindOf(track) return type(Ways[track.kind]) == 'table' and track.kind or 'road' end
+
 -- The meters of a lap: a circuit goes back to its start.
 local function long(track)
     local points, meters = track.points, 0
@@ -48,7 +59,7 @@ end
 
 -- The first meters, step by step: the road is there, and not in the straight line to the next point. The places of the start are on them.
 local STEP = 3.0
-local TRAIL = math.max(0, math.min(68.0, Config.gap - Config.reach - 4.0))
+local function trailOf(way) return math.max(0, math.min((way.row or 0.0) * 15 + 0.5, way.gap - way.reach - 4.0)) end
 
 local orders = {}
 
@@ -59,7 +70,8 @@ function orders.list(player)
     if #all == 0 then return tell(player, 'no_tracks') end
     for _, name in ipairs(all) do
         local track = load(name)
-        tell(player, 'track', name, #track.points, long(track) / 1000)
+        local kind = kindOf(track)
+        tell(player, kind == 'road' and 'track' or 'track_' .. kind, name, #track.points, long(track) / 1000)
     end
 end
 
@@ -68,28 +80,36 @@ function orders.record(player, name)
     if not isName(name) then return tell(player, 'bad_name') end
     if load(name) then return tell(player, 'taken', name) end
     if GetVehiclePedIsIn(GetPlayerPed(player), false) == 0 then return tell(player, 'in_car') end
-    local here = placeOf(player)
-    recording[player] = { name = name, points = { { here.x, here.y, here.z } }, trail = { { here.x, here.y, here.z } }, long = 0 }
-    tell(player, 'recording', name)
+    local here, kind = placeOf(player), rides(player)
+    if Ways[kind].off then return tell(player, 'kind_off') end
+    recording[player] = { name = name, kind = kind, points = { { here.x, here.y, here.z } }, trail = { { here.x, here.y, here.z } }, long = 0 }
+    tell(player, kind == 'road' and 'recording' or 'recording_away', name)
 end
 
 -- While somebody records, the server looks where they are. Nothing that their game says is needed.
+-- In the air and on the water nobody can stop at the start to write: the lap closes by itself when they pass by there again.
+local function follow(player, one)
+    local way, here = Ways[one.kind], placeOf(player)
+    local step = #(here - at(one.trail[#one.trail]))
+    if #one.points == 1 and step >= STEP and one.long + step <= trailOf(way) then one.trail[#one.trail + 1], one.long = { here.x, here.y, here.z }, one.long + step end
+    if one.kind ~= 'road' and #one.points >= Config.fewest and #(here - at(one.points[1])) < way.gap / 2 then
+        one.closed = true
+        return tell(player, 'closed', #one.points)
+    end
+    if #(here - at(one.points[#one.points])) < way.gap then return end
+    if #one.points < Config.most then
+        one.points[#one.points + 1] = { here.x, here.y, here.z }
+        tell(player, 'point', #one.points)
+    elseif not one.full then
+        one.full = true
+        tell(player, 'too_long', #one.points)
+    end
+end
+
 CreateThread(function()
     while true do
         Wait(200)
-        for player, one in pairs(recording) do
-            local here, last = placeOf(player), at(one.points[#one.points])
-            local step = #(here - at(one.trail[#one.trail]))
-            if #one.points == 1 and step >= STEP and one.long + step <= TRAIL then one.trail[#one.trail + 1], one.long = { here.x, here.y, here.z }, one.long + step end
-            if #(here - last) >= Config.gap then
-                if #one.points >= Config.most then
-                    if not one.full then one.full = true tell(player, 'too_long', #one.points) end
-                else
-                    one.points[#one.points + 1] = { here.x, here.y, here.z }
-                    tell(player, 'point', #one.points)
-                end
-            end
-        end
+        for player, one in pairs(recording) do if not one.closed then follow(player, one) end end
     end
 end)
 
@@ -99,8 +119,9 @@ function orders.save(player)
     if #one.points < Config.fewest then return tell(player, 'too_short', #one.points, Config.fewest) end
     recording[player] = nil
     -- It is a circuit when it is saved where it began. The start closes the lap, so a last point next to it is not needed.
-    local track = { points = one.points, trail = one.trail, author = GetPlayerName(player), loop = #(placeOf(player) - at(one.points[1])) < Config.gap }
-    if track.loop and #(at(track.points[#track.points]) - at(track.points[1])) < Config.gap / 2 then table.remove(track.points) end
+    local gap = Ways[one.kind].gap
+    local track = { points = one.points, trail = one.trail, author = GetPlayerName(player), loop = one.closed or #(placeOf(player) - at(one.points[1])) < gap, kind = one.kind ~= 'road' and one.kind or nil }
+    if track.loop and #(at(track.points[#track.points]) - at(track.points[1])) < gap / 2 then table.remove(track.points) end
     SetResourceKvp('track:' .. one.name, json.encode(track))
     tell(player, 'saved', one.name, #track.points, long(track) / 1000)
 end
@@ -117,6 +138,7 @@ function orders.delete(player, name)
     DeleteResourceKvp('track:' .. name)
     for laps = 1, Config.laps do DeleteResourceKvp(('best:%s:%d'):format(name, laps)) end
     tell(player, 'deleted', name)
+    TriggerEvent('scarlett-races:trackDeleted', name)
 end
 
 -- ---------------------------------------------------------------- best times
@@ -154,8 +176,8 @@ end
 
 Races = {
     orders = orders, records = records, names = names, load = load, long = long, best = best, clock = clock, keepTime = keepTime, lapsOf = lapsOf,
-    tell = tell, placeOf = placeOf, at = at,
+    tell = tell, placeOf = placeOf, at = at, rides = rides, kindOf = kindOf,
     recording = function(player) return recording[player] end,
 }
 
-AddEventHandler('playerDropped', function() recording[tonumber(source)] = nil end)
+AddEventHandler('playerDropped', function() recording[tonumber(source)], riding[tonumber(source)] = nil, nil end)

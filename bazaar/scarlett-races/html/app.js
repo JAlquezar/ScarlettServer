@@ -66,7 +66,16 @@ const banners = s => [...s.races].sort((a, b) => Number(b.mine ?? 0) - Number(a.
     r.open && !inRace(s) && press(say('join'), () => { go('race', { race: r.id }); order('join', { track: r.track }); }, { main: true, key: 'join ' + r.id, icon: 'flag' }),
     press(say('racers'), () => go('race', { race: r.id }), { key: 'race ' + r.id, icon: 'people' }),
   )));
-const inRace = s => s.races.some(r => r.mine);
+const inRace = s => s.races.some(r => r.mine) || s.sprint?.mine === true;
+/** What kind of track it is: a circuit or not, and where it goes if it is not by road. */
+const kindOf = t => say(t.loop ? 'circuit' : 'sprint') + (t.kind && t.kind !== 'road' ? `, ${say(t.kind)}` : '');
+/** The sprint that I am in, or the one that can be joined from here. */
+const dash = s => s.sprint && make('div', 'banner',
+  make('strong', '', say('dash_open', s.sprint.by, km(s.sprint.km))),
+  s.sprint.open && make('div', 'grid', lights(s.sprint.starts, s.dashWait ?? 20), make('b', 'big', `${s.sprint.starts} s`)),
+  ...s.sprint.racers.map((x, i) => line({ place: i + 1, name: x.name, mine: x.player === s.me, side: s.sprint.open ? '' : say('dash_left', x.left) })),
+  s.sprint.mine ? buttons(press(say('leave'), () => order('leave'), { sure: say('leave_sure'), key: 'dash leave', icon: 'out' }))
+    : s.sprint.open && !inRace(s) && buttons(press(say('join'), () => order('join'), { main: true, key: 'dash join', icon: 'flag' })));
 const lapsOf = n => `${n} ${say(n === 1 ? 'one_lap' : 'lap').toLowerCase()}`;
 
 views.home = s => ({
@@ -74,9 +83,11 @@ views.home = s => ({
   action: s.may && !s.recording ? press(say('record'), () => { forget('name'); go('record'); }, { key: 'record', icon: 'plus' }) : null,
   body: [
     s.recording && row({ title: capital(s.recording.name), sub: `${say('recording')}, ${km(s.recording.km)} km`, icon: make('i', 'light'), side: glyph('next'), press: () => go('record'), key: 'recording' }),
+    dash(s),
     banners(s),
+    s.sprints && !inRace(s) && row({ title: say('dash_start'), sub: say('dash_help'), icon: glyph('flag'), press: () => order('sprint'), key: 'dash' }),
     tracks.map(t => row({
-      title: capital(t.name), sub: `${km(t.km)} km, ${say(t.loop ? 'circuit' : 'sprint').toLowerCase()}`, icon: wayOf(t.shape, { loop: t.loop }),
+      title: capital(t.name), sub: `${km(t.km)} km, ${kindOf(t).toLowerCase()}`, icon: wayOf(t.shape, { loop: t.loop }),
       side: t.record && make('span', 'held', make('b', '', t.record.time), make('small', '', t.record.name)), press: () => { laps = 1; go('track', { track: t.name }); }, key: 'track ' + t.name,
     })),
     !tracks.length && empty(`${say('no_tracks')}. ${say(s.may ? 'may_record' : 'may_not')}`, 'flag'),
@@ -90,7 +101,7 @@ views.track = (s, about) => {
     title: capital(t.name),
     body: [
       wayOf(t.shape, { loop: t.loop, wide: true }),
-      stats([say('length'), `${km(t.km)} km`], [say('kind'), say(t.loop ? 'circuit' : 'sprint')], t.author && [say('author'), t.author]),
+      stats([say('length'), `${km(t.km)} km`], [say('kind'), kindOf(t)], t.author && [say('author'), t.author]),
       t.loop && stepper(s.laps),
       inRace(s) && make('p', 'note under', say('busy')),
       part(say('best'), t.loop ? lapsOf(laps) : ''),

@@ -17,7 +17,7 @@ local function tracks()
     for i, name in ipairs(Races.names()) do
         if i > 60 then break end
         local track = Races.load(name)
-        list[i] = { name = name, points = #track.points, km = Races.long(track) / 1000, loop = track.loop == true, shape = shape(track.points, 40), author = track.author }
+        list[i] = { name = name, points = #track.points, km = Races.long(track) / 1000, loop = track.loop == true, kind = Races.kindOf(track), shape = shape(track.points, 40), author = track.author }
         local first = Races.best(name, 1)[1]
         if first then list[i].record = { name = first.name, time = Races.clock(first.time) } end
     end
@@ -46,6 +46,12 @@ local function state(player)
         local at = GetEntityCoords(GetPlayerPed(player))
         now.recording.at = { math.floor(at.x), math.floor(at.y) }
     end
+    local sprint = Races.sprinting(player) or Races.sprintNear(player)
+    if sprint then
+        now.sprint = { by = sprint.by, km = sprint.metres / 1000, open = sprint.state == 'ready', starts = math.max(0, (sprint.starts - GetGameTimer()) // 1000), mine = Races.sprinting(player) ~= nil or nil, racers = {} }
+        for i, one in ipairs(Races.sprintStandings(sprint)) do now.sprint.racers[i] = { player = one.player, name = one.racer.name, left = math.floor(one.left) } end
+    end
+    now.sprints, now.dashWait = not Sprint.off or nil, Sprint.wait
     if race then
         now.race = { id = race.id, track = race.track, laps = race.laps, by = race.by, open = race.state == 'ready', starts = math.max(0, (race.starts - GetGameTimer()) // 1000), total = race.total, racers = {}, clock = race.began and GetGameTimer() - race.began or nil }
         for i, one in ipairs(Races.standings(race)) do
@@ -71,6 +77,7 @@ PhoneOrders({
     end,
     start = changes(Races.orders.start), join = changes(Races.orders.join), leave = changes(Races.orders.leave), back = changes(Races.orders.back),
     record = changes(Races.orders.record), save = changes(Races.orders.save), cancel = changes(Races.orders.cancel), delete = changes(Races.orders.delete),
+    sprint = changes(Races.orders.sprint),
 }, { state = state, pause = 300, free = { look = true } })
 
 AddEventHandler('playerDropped', function() looking[source] = nil end)

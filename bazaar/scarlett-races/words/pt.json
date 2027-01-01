@@ -1,0 +1,9 @@
+{
+  "This menu needs the resource \"scarlett\"": "Este menu precisa do recurso \"scarlett\"",
+  "There is no player %s": "Não há nenhum jogador %s",
+  "There are several: use the number of /players": "Há vários: use o número de /players",
+  "%s: a number from %s to %s": "%s: um número de %s a %s",
+  "%s: a number": "%s: um número",
+  "%s: one of these: %s": "%s: um destes: %s",
+  "/%s is for inside the game": "/%s é para dentro do jogo"
+}

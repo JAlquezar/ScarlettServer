@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2765 | 353 |
+| Not seen | 2765 | 356 |
 | Does nothing | 334 | 11 |
 
 ## Every function
@@ -191,7 +191,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ClearHdArea` | Not seen |  |
 | `ClearHelp` | Not seen |  |
 | `ClearInteractionFlag` | Not seen |  |
-| `ClearInterval` | Not seen |  |
+| `ClearInterval` | Not seen | Not seen |
 | `ClearItemset` | Not seen |  |
 | `ClearLastDrivenVehicle` | Not seen |  |
 | `ClearOverrideWeather` | Not seen |  |
@@ -240,6 +240,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `CollectableGetNumTurnedIn` | Not seen |  |
 | `CollectableGetSubcategory` | Not seen |  |
 | `ComputePedMoveBlendRatioForMaxSpeed` | Not seen |  |
+| `ConnectWebSocket` |  | Not seen |
 | `ControlLandingGear` | Not seen |  |
 | `Cos` | Not seen |  |
 | `CountPedsInCombatWithTarget` | Not seen |  |
@@ -2364,7 +2365,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `SetIkTarget` | Not seen |  |
 | `SetInputExclusive` | Not seen |  |
 | `SetInteriorActive` | Not seen |  |
-| `SetInterval` | Not seen |  |
+| `SetInterval` | Not seen | Not seen |
 | `SetIsScriptedSpeechDisabled` | Not seen |  |
 | `SetItemInteractionState` | Not seen |  |
 | `SetLightsColorForEntity` | Not seen |  |

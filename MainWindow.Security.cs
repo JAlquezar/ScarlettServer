@@ -176,18 +176,14 @@ public partial class MainWindow
                     return;
                 try
                 {
-                    ServerBackupService.RestoreBackup(b.FilePath, _apiHost.BaseDirectory, _configPath);
+                    IReadOnlyList<string> problems = _apiHost.RestoreBackup(b.FilePath, "HostUI");
                     _config = ServerConfigStore.Load(_configPath);
                     _apiHost.UpdateConfig(_config);
-                    _apiHost.Players.Load();
-                    _apiHost.Moderation.Load();
-                    _apiHost.Access.Load();
-                    _apiHost.TellDamagedFiles();
-                    _apiHost.Logs.WriteAudit("HostUI", "backup_restore", b.FileName);
                     PopulateFields();
                     RefreshSecurityViews();
                     RefreshPlayersList();
                     RefreshBansList();
+                    if (problems.Count > 0) MessageBox.Show(this, string.Join("\n", problems), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
                 catch (Exception ex) { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
             };
@@ -267,9 +263,9 @@ public partial class MainWindow
     {
         try
         {
-            ServerBackupEntry bk = ServerBackupService.CreateBackup(_apiHost.BaseDirectory, _configPath, "Manual UI", _config.BackupRetentionCount);
-            _apiHost.Logs.WriteAudit("HostUI", "backup_create", bk.FileName);
+            ServerBackupEntry bk = _apiHost.MakeBackup("Manual UI", "HostUI");
             RefreshSecurityViews();
+            if (bk.Problems.Count > 0) MessageBox.Show(this, string.Join("\n", bk.Problems), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
     }

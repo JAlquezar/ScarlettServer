@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using ScarlettServer.Services.Storage;
 
 namespace ScarlettServer.Services;
 
@@ -10,7 +11,11 @@ public sealed record ServerBackupEntry(
     string FileName,
     DateTime CreatedLocal,
     long SizeBytes,
-    string Note);
+    string Note)
+{
+    /// <summary>What is in it but did not pass its check, because it is damaged in the server too.</summary>
+    public IReadOnlyList<string> Problems { get; init; } = [];
+}
 
 internal sealed record ServerBackupMeta(DateTimeOffset CreatedUtc, string Note);
 
@@ -55,7 +60,8 @@ public static class ServerBackupService
         }
 
         string cleanNote = (note ?? string.Empty).Trim();
-        string tmp = zipPath + ".tmp";
+        string tmp = zipPath + ".tmp", database = zipPath + ".db.tmp";
+        var problems = new List<string>();
 
         try
         {
@@ -67,9 +73,14 @@ public static class ServerBackupService
                     foreach (string file in Directory.EnumerateFiles(dataDir, "*", SearchOption.AllDirectories))
                     {
                         string rel = Path.GetRelativePath(dataDir, file).Replace('\\', '/');
-                        // The database makes this one again when it opens, and keeps parts of it locked.
-                        if (rel.EndsWith("-shm", StringComparison.Ordinal)) continue;
+                        if (rel.EndsWith(".tmp", StringComparison.Ordinal) || SqliteCopy.OwnerOf(file) is not null) continue;
+                        if (!SqliteCopy.IsDatabase(file)) { AddOpenFile(archive, file, $"data/{rel}"); continue; }
+                        SqliteCopy.Delete(database);
+                        if (SqliteCopy.Make(file, database) is not { } wrong) { AddOpenFile(archive, database, $"data/{rel}"); continue; }
+                        // As it is: somebody may still get something out of it.
+                        problems.Add($"{rel}: {wrong}");
                         AddOpenFile(archive, file, $"data/{rel}");
+                        if (File.Exists(file + "-wal")) AddOpenFile(archive, file + "-wal", $"data/{rel}-wal");
                     }
                 }
 
@@ -88,10 +99,12 @@ public static class ServerBackupService
             try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* cleanup */ }
             throw;
         }
+        finally { SqliteCopy.Delete(database); }
 
-        EnforceRetention(backupsDir, retentionCount);
+        // One with something damaged does not take the place of the good ones of before.
+        if (problems.Count == 0) EnforceRetention(backupsDir, retentionCount);
         var fi = new FileInfo(zipPath);
-        return new ServerBackupEntry(zipPath, fi.Name, fi.LastWriteTime, fi.Length, cleanNote);
+        return new ServerBackupEntry(zipPath, fi.Name, fi.LastWriteTime, fi.Length, cleanNote) { Problems = problems };
     }
 
     /// <summary>Also what the server has open for writing: the database is open from the start, and one refusal lost the whole backup.</summary>
@@ -127,7 +140,11 @@ public static class ServerBackupService
         return result.OrderByDescending(b => b.CreatedLocal).ToList();
     }
 
-    public static void RestoreBackup(string zipPath, string baseDir, string? configPath)
+    /// <summary>
+    /// It is all taken out before anything changes, and a database that does not pass its check stays as the server has it: what it
+    /// gives back is which ones, and why.
+    /// </summary>
+    public static IReadOnlyList<string> RestoreBackup(string zipPath, string baseDir, string? configPath)
     {
         if (!File.Exists(zipPath))
             throw new FileNotFoundException("Backup no encontrado.", zipPath);
@@ -143,36 +160,45 @@ public static class ServerBackupService
             ? Path.Combine(fullBase, "server-config.json")
             : Path.GetFullPath(configPath);
 
-        using ZipArchive archive = ZipFile.OpenRead(zipPath);
-        foreach (ZipArchiveEntry entry in archive.Entries)
+        string apart = Path.Combine(BackupsDir(fullBase), $".restore-{Guid.NewGuid():N}");
+        var problems = new List<string>();
+        try
         {
-            if (string.IsNullOrEmpty(entry.Name))
-                continue;
+            var files = new List<(string From, string To)>();
+            using (ZipArchive archive = ZipFile.OpenRead(zipPath))
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    string norm = entry.FullName.Replace('\\', '/').TrimStart('/');
+                    bool config = norm.Equals("server-config.json", StringComparison.OrdinalIgnoreCase);
+                    if (string.IsNullOrEmpty(entry.Name) || (!config && !norm.StartsWith("data/", StringComparison.OrdinalIgnoreCase))) continue;
+                    string dest = config ? targetConfig : Path.GetFullPath(Path.Combine(fullBase, norm)), from = Path.GetFullPath(Path.Combine(apart, norm));
+                    if (!config && !dest.StartsWith(basePrefix, StringComparison.OrdinalIgnoreCase) || !from.StartsWith(apart + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException($"Entrada insegura bloqueada: {entry.FullName}");
+                    Directory.CreateDirectory(Path.GetDirectoryName(from)!);
+                    entry.ExtractToFile(from);
+                    files.Add((from, dest));
+                }
 
-            string norm = entry.FullName.Replace('\\', '/').TrimStart('/');
-            if (norm.Equals(MetaEntryName, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            string dest;
-            if (norm.Equals("server-config.json", StringComparison.OrdinalIgnoreCase))
+            foreach ((string from, string to) in files)
             {
-                dest = targetConfig;
+                if (SqliteCopy.OwnerOf(from) is not null) continue;  // a backup of before brings it, and it goes in with its database
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                if (SqliteCopy.IsDatabase(from))
+                {
+                    string whole = from + ".whole";
+                    if ((SqliteCopy.Make(from, whole) ?? SqliteCopy.Replace(whole, to)) is { } wrong) problems.Add($"{Path.GetFileName(to)}: {wrong}");
+                    continue;
+                }
+                File.Copy(from, to + ".tmp", overwrite: true);
+                File.Move(to + ".tmp", to, overwrite: true);
             }
-            else if (norm.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
-            {
-                dest = Path.GetFullPath(Path.Combine(fullBase, norm));
-                if (!dest.StartsWith(basePrefix, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"Entrada insegura bloqueada: {entry.FullName}");
-            }
-            else
-            {
-                continue;
-            }
-
-            string? dir = Path.GetDirectoryName(dest);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            entry.ExtractToFile(dest, overwrite: true);
         }
+        finally
+        {
+            try { if (Directory.Exists(apart)) Directory.Delete(apart, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problems.Add($"{apart}: {ex.Message}"); }
+        }
+        return problems;
     }
 
     public static void DeleteBackup(string zipPath)

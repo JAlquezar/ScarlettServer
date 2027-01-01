@@ -165,11 +165,8 @@ public sealed partial class ServerApiHost
         if (method == "POST" && path == "/api/admin/backup")
         {
             AdminBackupRequest? req = JsonSerializer.Deserialize<AdminBackupRequest>(body, JsonOptions);
-            ServerBackupEntry bk = ServerBackupService.CreateBackup(
-                BaseDirectory, ConfigFilePath, req?.Note ?? "Backup vía API remota", _config.BackupRetentionCount);
-            Logs.WriteAudit("RemoteAPI", "backup", bk.FileName, bk.Note);
-            StateChanged?.Invoke();
-            await WriteJsonAsync(ctx.Response, 200, new { ok = true, fileName = bk.FileName, sizeBytes = bk.SizeBytes });
+            ServerBackupEntry bk = MakeBackup(req?.Note ?? "Backup vía API remota", "RemoteAPI");
+            await WriteJsonAsync(ctx.Response, 200, new { ok = true, fileName = bk.FileName, sizeBytes = bk.SizeBytes, problems = bk.Problems });
             return;
         }
 

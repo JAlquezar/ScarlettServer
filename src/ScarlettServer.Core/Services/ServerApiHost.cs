@@ -319,28 +319,6 @@ public sealed partial class ServerApiHost : IDisposable
         }
     }
 
-    private async Task AutoBackupLoopAsync(CancellationToken ct)
-    {
-        while (!ct.IsCancellationRequested)
-        {
-            int mins = Math.Clamp(_config.AutoBackupIntervalMinutes, 5, 1440);
-            try { await Task.Delay(TimeSpan.FromMinutes(mins), ct); }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
-
-            if (_config.AutoBackupEnabled)
-            {
-                try
-                {
-                    ServerBackupEntry bk = ServerBackupService.CreateBackup(
-                        BaseDirectory, ConfigFilePath, "Auto-backup programado", _config.BackupRetentionCount);
-                    EmitLog("INFO", "backup", $"Backup automático creado: {bk.FileName}");
-                    StateChanged?.Invoke();
-                }
-                catch (Exception ex) { EmitLog("WARN", "backup", $"Auto-backup error: {ex.Message}"); }
-            }
-        }
-    }
-
     private ServerInfoPayload BuildInfo(string host)
     {
         ServerModEntry[] mods = _config.RequiredMods.ToArray();

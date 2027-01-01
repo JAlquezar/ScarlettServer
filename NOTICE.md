@@ -325,3 +325,5 @@ What the resources may ask for (2027):
 - 2027-01-01: `scarlett-heists`: from reading FasterMP (GPL-3.0), the ideas that a robbery ends when who robs goes away, that the shop and the player rest after
   it, and a limit of how many at once; and one fact, the number of the bag that this game puts on a back. The bag that falls, the times, the search of a body and
   the code are original Apache-2.0 work.
+- 2027-01-01: the camera that comes down from the sky when a player enters (`screen_client.lua`) takes from **FasterMP** (GPL-3.0) the idea and the four heights
+  that it saw work in the game (1000, 550, 300 and 45 metres). The times, the rules of when it does not show and all of the code are ours.

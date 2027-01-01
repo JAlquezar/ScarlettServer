@@ -196,6 +196,12 @@ En un servidor no empieza ninguna misión de la historia. Lo que la historia dej
 `ScarlettGameNotice(tipo, título, línea, segundos)` dice algo con el aspecto del juego. El tipo es `'big'`, `'band'`, `'card'`, `'tip'` o `'line'`, y devuelve `false` si el juego no lo acepta: entonces dilo de otra forma. Uno cada medio segundo por recurso.
 `TaskPlayAnim` hace la animación si es de este juego. Las de GTA V no están aquí: las más conocidas (manos arriba, beber, comer, el móvil, arrodillarse, bailar…) pasan a ser una escena parecida de este juego, con su objeto en la mano, y las demás no se ven, pero tu código sigue como si se vieran. Lo mismo con `TaskStartScenarioInPlace` y los nombres `WORLD_HUMAN_…`. Los demás jugadores lo ven.
 `ScarlettFindMapModel(modelos, metros)`, en los scripts del jugador, busca una pieza del mapa que esté cerca: un modelo o hasta 16, y hasta 50 metros, 2 si no se dice. Devuelve el primero que esté, tal como lo escribiste, o nada. Así sabe `scarlett-bank` que hay un cajero delante.
+
+`ScarlettHideHud('minimap', 'money', true)`, en los scripts del jugador, esconde los paneles del juego uno a uno, y con `false` al final vuelven. Son `minimap` (mapa), `compass` (brújula), `clock` (reloj), `health` (vida), `stamina` (resistencia), `focus` (concentración), `money` (dinero), `weapon` (arma), `ammo` (munición), `stars` (estrellas), `vehicle` (vehículo), `profile` (relación y perfil criminal) y `parachute` (paracaídas), y `'all'` son todos. Se pide una vez, no en cada fotograma. Un panel que esconden dos recursos vuelve cuando lo sueltan los dos, y todo vuelve al parar el recurso. Devuelve `false` si el juego es otra versión, y entonces `ScarlettGetHudParts()` da una lista vacía. Las de FiveM también sirven: `DisplayRadar`, `DisplayHud`, `HideHudAndRadarThisFrame`, `IsRadarHidden` y `HideHudComponentThisFrame` con 1 (estrellas), 2 (arma), 3, 4 y 13 (dinero), 6 y 8 (vehículo).
+
+`ScarlettScreenEffect('hurt')` salpica la pantalla de rojo unos tres segundos. También admite el número de un efecto de este juego, y sin nada se acaba. `ScarlettScreenFilter(nombre, fuerza, segundos)` cambia los colores hasta `ScarlettScreenFilter()`: `MKU_drugtrip_intro`, `POSTFX_DRUG_cokeGOOD`, `Drug_Mandy_Spangled` y `timelapse_sleep`, que hace correr las nubes. La fuerza va de 0 a 1, y es 0,5 si no se dice. Las dos devuelven `false` con lo que no se sabe que funcione. `StartScreenEffect` y `AnimpostfxPlay` de FiveM las usan para los efectos de drogas y de morir; el registro dice qué otros nombres no tienen nada parecido aquí.
+
+`ScarlettGetCameraOwner()` dice de qué recurso es la cámara que se ve (`RenderScriptCams`), `character` mientras el jugador hace su personaje, o nada. Míralo antes de poner la tuya.
 `ScarlettPlayClip(persona, diccionario, clip, opciones)` hace un clip de este juego. Las opciones son `{ ms = 4000, flags = 49, speed = 1.0, only = 'upper' }`, y devuelve `false` si el diccionario no está cargado. Para un gesto de la lista del menú, `exports['scarlett-gestures']:play('sit')`, y `:stop()` para pararlo.
 Cambiar con las funciones `SetServer…` el tiempo, la hora o la calle de todos, y usar `ScarlettSetTime`, necesita el permiso del dueño, en `server.cfg`: `add_ace resource.mi-tormenta command.weather allow`, y lo mismo con `time`, `traffic`, `peds` y `cops`. Dura hasta que se cierra el servidor; los ajustes del dueño no se tocan. `ScarlettSetWeather` y `ScarlettSetPopulation` no lo necesitan: son prestados, y al parar tu recurso vuelve lo que tenía el dueño.
 La base de datos se escribe en MySQL. Si el dueño no tiene un MySQL, el servidor la guarda en un archivo suyo y traduce: cambiar una columna, las funciones de fechas, textos y JSON, `SHOW` y `DESCRIBE` también funcionan. Lo que deja fuera, porque ese archivo no puede: un `FOREIGN KEY` o un `CHECK` añadido a una tabla que ya existe, y el sitio de una columna (`FIRST`, `AFTER`).
@@ -365,6 +371,10 @@ explain()
 La ayuda avisa, pero no impide nada: tu orden tiene que comprobar igual lo que recibe.
 
 Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/chat size`, `/chat time` y `/chat show`. El dueño puede volver al chat que dibuja el launcher con `setr scarlett_chat native`, y al de la página con `setr scarlett_chat page`.
+
+Cada jugador elige también qué paneles del juego ve: `/hidehud` abre la lista, y lo que esconde sigue escondido en su PC.
+
+Cuando alguien entra, una cámara baja del cielo hasta él mientras se va la pantalla de carga. Andar o saltar la corta, y `/sky` la enseña otra vez. No sale a quien está haciendo su personaje, ni si otro recurso enseña una cámara suya. `setr scarlett_sky off` la quita, también con el servidor en marcha.
 
 ## Páginas
 

@@ -191,6 +191,33 @@ AddEventHandler('scarlett:picked', function(resource, player, token, index, valu
     draw(player, state)
 end)
 
+-- ---------------------------------------------------------------- what is chosen by looking at it, with Alt held
+-- Scarlett.target('oven', { at = vector3(1.0, 2.0, 3.0), label = 'Oven', use = function(player, what) return { title = 'Oven', options = ... } end })
+-- Instead of at (with size): entity, model (one or several) or kind ('player', 'vehicle', 'ped' or 'object'). reach: from how near, in metres.
+-- Several things to do: options = { { label, note, use }, ... }. what: { id, at, entity, player }. Without a table it is taken away.
+
+local targets = {}
+local function aim() return GetResourceState('target') == 'started' and exports.target or nil end
+local function aimed(target)
+    local one = { at = target.at, size = target.size or 1.0, entity = target.entity, kind = target.kind, reach = target.reach or 2.0, options = {} }
+    if target.model then one.models = type(target.model) == 'table' and target.model or { target.model } end
+    for i, option in ipairs(target.options or { target }) do one.options[i] = { label = option.label, note = option.note } end
+    return one
+end
+function Scarlett.target(id, target)
+    if aim() then aim():declare(id, target and aimed(target) or nil) end  -- it complains here of what is not right
+    targets[id] = target or nil
+end
+AddEventHandler('scarlett:targetReady', function() for id, target in pairs(targets) do try(function() aim():declare(id, aimed(target)) end) end end)
+AddEventHandler('scarlett:targetUsed', function(resource, player, id, index, what)
+    local target = resource == me and targets[id]
+    local option = target and (target.options or { target })[index]
+    local menu = option and option.use and run(option.use, player, what)
+    if type(menu) ~= 'table' and type(menu) ~= 'function' or not core() then return end
+    menus[player] = { stack = { menu }, at = what.at, reach = (target.reach or 2.0) + 4.0 }
+    draw(player, menus[player])
+end)
+
 if not server then
     -- Something that is full or empty: Scarlett.bar('fuel', { label = 'Fuel', full = 0.4 }), and nil to take it away.
     function Scarlett.bar(id, bar) if core() then core():bar(id, bar) end end

@@ -225,6 +225,7 @@ Arranca el servidor, entra en el juego, ve a donde quieras la tienda y escribe `
 | `Scarlett.item(id, item)` | Declara un objeto de la mochila | Servidor |
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | Lo que lleva cada uno | Servidor |
 | `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place` | Servidor |
+| `Scarlett.target(id, target)` | Algo que se elige mirándolo, con **Alt** pulsado | Los dos |
 | `Scarlett.command(name, about, act)` | Una orden que se explica en el chat y llega ya comprobada | Servidor |
 | `Scarlett.hold(player, on)` | Deja a un jugador quieto y con las manos atadas, o lo suelta | Servidor |
 | `Scarlett.t(key, ...)` | Un texto de tus archivos `locales/en.json`, `locales/es.json`... | Los dos |
@@ -235,6 +236,22 @@ Del lado del jugador no se escribe `player`: solo hay uno.
 **Las opciones de un menú.** `label` es lo que se lee, `note` una segunda línea y `value` lo que va a la derecha. Al elegirla se llama a `action`. Lo que devuelve decide qué pasa después: un menú se abre encima, `false` lo cierra todo, y cualquier otra cosa vuelve a dibujar el mismo. Con `choices` se elige entre varios valores con las flechas de los lados, con `ask` se pide un número o un texto, `danger = true` pide pulsar dos veces y `off = true` la deja a la vista sin poder elegirla.
 
 **Un menú que cambia** es una función que lo devuelve: se llama cada vez que se dibuja. Así el dinero o las existencias salen siempre al día.
+
+**Mirar y elegir.** Con **Alt** pulsado hay un punto en el centro de la pantalla y, a su lado, lo que se puede hacer con lo que tiene debajo. La rueda pasa de una cosa a otra y un clic la hace.
+
+```lua
+Scarlett.target('oven', { at = vector3(100.0, 20.0, 5.0), label = Scarlett.text('Oven', 'Horno'), use = function(player, what)
+    return { title = 'Oven', options = { { label = 'Bake', action = function() Scarlett.bag.give(player, 'bread', 1) end } } }
+end })
+Scarlett.target('bins', { model = 'prop_bin_01a', label = 'Search', use = function(player, what) end })
+Scarlett.target('people', { kind = 'player', reach = 3.0, options = {
+    { label = 'Give a hand', use = function(player, what) Scarlett.notify(what.player, 'Hello') end },
+} })
+```
+
+Vale para un sitio (`at`, y `size` en metros), para una cosa (`entity`), para todas las de un modelo (`model`, uno o varios) o para una clase: `'player'`, `'vehicle'`, `'ped'` u `'object'`. `reach` es desde qué distancia, 2 metros si no se dice. Lo que devuelve `use` se abre como un menú, y `Scarlett.target(id)` lo quita. Puesto en el servidor, es el servidor quien vuelve a mirar a quien lo usa: que la cosa existe y es la que dice, que está cerca, que el jugador está vivo y libre, y que no lo hace demasiado seguido. Solo las cosas del mapa, que no están en la red, están donde dice el juego del jugador.
+
+Un recurso que usa `ox_target`, `qtarget` o `qb-target` no necesita ninguno: sus nombres responden aquí, con zonas, modelos, entidades, `canInteract`, trabajos y objetos. Los iconos no se dibujan. Si el dueño instala uno de esos, responde el suyo. `/base target off` apaga el nuestro.
 
 **Los textos en archivos.** Con `files { 'locales/*.json' }` en el manifiesto y un archivo por idioma, quien traduce tu recurso no toca su código. Cada jugador lee el suyo, y el inglés donde falte un texto:
 

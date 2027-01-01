@@ -254,3 +254,7 @@ What the resources may ask for (2027):
   manual of MySQL 8.0, and how a table is made again with other columns, the public documentation of SQLite. Original Apache-2.0 work.
 - `ScriptWorld.Sockets.cs`: RFC 6455. In JavaScript, the names are the ones of the WebSocket of the browsers (WHATWG) and of the `ws` package (MIT),
   that is not included. Original Apache-2.0 work.
+- `BaseResources/target` and `Scarlett.target`: from reading FasterMP (GPL-3.0), the idea that the server looks again at the place, the distance and
+  the pace, and a limit for each resource and for all. The names, what they take and what they give back are the ones of `ox_target` 1.18.1 and
+  `qtarget` (MIT, `overextended`) and of `qb-target` (GPL-3.0, `qbcore-framework`), so that what was written for them runs here. The code, the page
+  and how it is chosen, with the wheel and without taking the mouse, are original Apache-2.0 work.

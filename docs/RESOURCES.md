@@ -225,6 +225,7 @@ Start the server, join with the game, go where you want the shop and write `/pla
 | `Scarlett.item(id, item)` | Declares a thing for the bag | Server |
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | What each one carries | Server |
 | `Scarlett.place(kind, place)` | Declares a kind of place, that the owner puts with `/place` | Server |
+| `Scarlett.target(id, target)` | Something that is chosen by looking at it, with **Alt** held | Both |
 | `Scarlett.command(name, about, act)` | An order that the chat explains, and that arrives already checked | Server |
 | `Scarlett.hold(player, on)` | Keeps a player still and with their hands tied, or lets them go | Server |
 | `Scarlett.t(key, ...)` | A text of your files `locales/en.json`, `locales/es.json`... | Both |
@@ -235,6 +236,22 @@ On the side of the player, `player` is not written: there is only one.
 **The options of a menu.** `label` is what is read, `note` a second line and `value` what goes on the right. Choosing it calls `action`. What it returns decides what comes next: a menu opens on top, `false` closes everything, and anything else draws the same one again. With `choices` one of several values is chosen with the arrows to the sides, `ask` asks for a number or a text, `danger = true` has to be pressed twice, and `off = true` leaves it in sight without letting anybody choose it.
 
 **A menu that changes** is a function that returns it: it is called each time that it is drawn. That way the money and the stock are always as they are now.
+
+**Look and choose.** With **Alt** held there is a point in the middle of the screen, and next to it what can be done with what is under it. The wheel goes from one to another, and a click does it.
+
+```lua
+Scarlett.target('oven', { at = vector3(100.0, 20.0, 5.0), label = Scarlett.text('Oven', 'Horno'), use = function(player, what)
+    return { title = 'Oven', options = { { label = 'Bake', action = function() Scarlett.bag.give(player, 'bread', 1) end } } }
+end })
+Scarlett.target('bins', { model = 'prop_bin_01a', label = 'Search', use = function(player, what) end })
+Scarlett.target('people', { kind = 'player', reach = 3.0, options = {
+    { label = 'Give a hand', use = function(player, what) Scarlett.notify(what.player, 'Hello') end },
+} })
+```
+
+It is for a place (`at`, and `size` in metres), for one thing (`entity`), for all the ones of a model (`model`, one or several) or for a kind: `'player'`, `'vehicle'`, `'ped'` or `'object'`. `reach` is from how near, 2 metres if it is not said. What `use` returns opens as a menu, and `Scarlett.target(id)` takes it away. Put on the server, it is the server that looks again at who uses it: that the thing exists and is the one that it says, that it is near, that the player is alive and free, and that it is not too often. Only the things of the map, that are not on the network, are where the game of the player says.
+
+A resource that uses `ox_target`, `qtarget` or `qb-target` needs none of them: their names answer here, with zones, models, entities, `canInteract`, jobs and items. The icons are not drawn. If the owner installs one of those, theirs answers. `/base target off` turns ours off.
 
 **The texts in files.** With `files { 'locales/*.json' }` in the manifest, and one file for each language, whoever translates your resource does not touch its code. Each player reads theirs, and English where a text is missing:
 

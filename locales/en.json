@@ -827,6 +827,8 @@
     "str.srv.mod_admin_about": "/admin, /god, /fly, /tp, /car and the other orders for the staff.",
     "str.srv.mod_menus": "Menus, money and bag",
     "str.srv.mod_menus_about": "What the others use. Without it there are no shops, no roleplay and no menu for the staff.",
+    "str.srv.mod_target": "Look and choose",
+    "str.srv.mod_target_about": "With Alt held, what can be done with what one looks at. The resources use it, also the ones of ox_target and qb-target.",
     "str.srv.mod_phone": "Phone",
     "str.srv.mod_phone_about": "With bank and contacts, inside the phone of the game.",
     "str.srv.mod_city": "City",

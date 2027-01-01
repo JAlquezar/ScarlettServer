@@ -827,6 +827,8 @@
     "str.srv.mod_admin_about": "/admin, /god, /fly, /tp, /car y las demás órdenes del staff.",
     "str.srv.mod_menus": "Menús, dinero y mochila",
     "str.srv.mod_menus_about": "Lo que usan los demás. Sin él no hay tiendas, rol ni menú del staff.",
+    "str.srv.mod_target": "Mirar y elegir",
+    "str.srv.mod_target_about": "Con Alt pulsado, lo que se puede hacer con lo que uno mira. Lo usan los recursos, también los de ox_target y qb-target.",
     "str.srv.mod_phone": "Móvil",
     "str.srv.mod_phone_about": "Con banco y contactos, dentro del móvil del juego.",
     "str.srv.mod_city": "Ciudad",

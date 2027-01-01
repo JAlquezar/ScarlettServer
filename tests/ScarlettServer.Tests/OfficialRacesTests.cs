@@ -10,11 +10,11 @@ namespace ScarlettServer.Tests;
 public sealed class OfficialRacesTests
 {
     /// <summary>Everybody records, a race starts a second after it is opened, and the first one wins 500.</summary>
-    private static OfficialScript Open(string after = "120") => new("scarlett-races", prepare: host =>
+    private static OfficialScript Open(string after = "120", string wait = "1") => new("scarlett-races", prepare: host =>
     {
         string config = Path.Combine(host.Resources.DirectoryPath, "scarlett-races", "config.lua");
         string text = File.ReadAllText(config);
-        foreach ((string from, string to) in new[] { ("anybody_records = false", "anybody_records = true"), ("wait = 30", "wait = 1"), ("prizes = { 0,", "prizes = { 500,"), ("after = 120", "after = " + after) })
+        foreach ((string from, string to) in new[] { ("anybody_records = false", "anybody_records = true"), ("wait = 30", "wait = " + wait), ("prizes = { 0,", "prizes = { 500,"), ("after = 120", "after = " + after) })
         {
             Assert.Contains(from, text);
             text = text.Replace(from, to);
@@ -198,7 +198,7 @@ public sealed class OfficialRacesTests
     [Fact]
     public async Task ARace_HasItsOwnWorld_AndEverybodyComesBack()
     {
-        await using OfficialScript s = Open(after: "2");
+        await using OfficialScript s = Open(after: "2", wait: "3");
         ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea"), c = await s.EnterAsync("c", "Carl"), d = await s.EnterAsync("d", "Dan");
         OfficialScript.Driver car = new(s, a, "a"), other = new(s, b, "b", 5), third = new(s, c, "c", 10);
         d.Extra = () => [(UdpTestServer.Movement("d", (uint)Environment.TickCount, car.X, car.Y, car: car.Car, seat: 1), false)];  // sits beside Ana
@@ -211,6 +211,7 @@ public sealed class OfficialRacesTests
         s.Server.Relay.SetPlayerRoutingBucket("b", 3);  // Bea was in another one already
         s.Server.Relay.Entities.SetBucket(other.Car, 3);
         await s.Ask(a, "race start one", "open");
+        await s.Seated((b, "b", other), (c, "c", third), (d, "d", car));
         await s.Ask(b, "race join", "joined");
         await s.Ask(c, "race join", "joined");
         await s.Ask(d, "race join", "in_car");   // who only sits there does not race
@@ -247,7 +248,7 @@ public sealed class OfficialRacesTests
     [Fact]
     public async Task SeveralRaces_RunAtTheSameTime()
     {
-        await using OfficialScript s = Open();
+        await using OfficialScript s = Open(wait: "3");
         ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea", 1000);
         OfficialScript.Driver car = new(s, a, "a"), other = new(s, b, "b", 1000);
         await Square(s, a, car, "one");
@@ -257,7 +258,7 @@ public sealed class OfficialRacesTests
         await s.Ask(b, "race save", "saved");
         ScriptClient c = await s.EnterAsync("c", "Carl", 1005);
         OfficialScript.Driver third = new(s, c, "c", 1005);
-        await c.Quiet(200);
+        await s.Seated((c, "c", third));
 
         await s.Ask(a, "race start one", "open");
         await s.Ask(b, "race join two", "no_race");
@@ -297,7 +298,7 @@ public sealed class OfficialRacesTests
         var car = new OfficialScript.Driver(s, a, "a");
         var other = new OfficialScript.Driver(s, b, "b", 5);
         // From one place to another: it has no laps, though they ask for them.
-        await a.Quiet(200);
+        await s.Seated((a, "a", car), (b, "b", other));
         await s.Ask(a, "race record line", "recording");
         foreach (double x in new[] { 200.0, 400, 600 }) await Go(s, a, car, x, 0);
         Assert.StartsWith("saved|line|4|0.6", await s.Ask(a, "race save", "saved"));

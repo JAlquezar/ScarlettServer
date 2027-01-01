@@ -1,7 +1,6 @@
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -35,11 +34,6 @@ public sealed class DurableWebhookQueue : IDisposable
     public const int MaxQueueSize = 200;
     public const int MaxAttempts = 6;
     private static readonly int[] BackoffSeconds = [2, 5, 15, 45, 120, 300];
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
 
     private static readonly HttpClient DefaultHttp = new() { Timeout = TimeSpan.FromSeconds(5) };
 
@@ -196,28 +190,11 @@ public sealed class DurableWebhookQueue : IDisposable
         lock (_gate)
         {
             _pending.Clear();
-            try
-            {
-                if (!File.Exists(_queueFile)) return;
-                var loaded = JsonSerializer.Deserialize<List<WebhookJob>>(File.ReadAllText(_queueFile), JsonOptions);
-                if (loaded is not null)
-                    _pending.AddRange(loaded.Where(j => !string.IsNullOrWhiteSpace(j.WebhookUrl)));
-            }
-            catch
-            {
-                // Ignore corrupt queue file.
-            }
+            _pending.AddRange((DataFile.Read<List<WebhookJob>>(_queueFile) ?? []).OfType<WebhookJob>().Where(j => !string.IsNullOrWhiteSpace(j.WebhookUrl)));
         }
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_queueFile);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _queueFile + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_pending, JsonOptions));
-        File.Move(tmp, _queueFile, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_queueFile, _pending);
 
     private static async Task<WebhookDeliveryResult> SendViaHttpAsync(WebhookJob job, CancellationToken ct)
     {

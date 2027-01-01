@@ -106,6 +106,28 @@ public sealed class CompatFunctionsTests
         Assert.Equal("94b65461736b57617270506564496e746f56656869636c6592000392014dff", Convert.ToHexString(OrderVector.Warp(3)).ToLowerInvariant());
     }
 
+    [Fact]
+    public async Task TheClockOfTheServer_IsReadAsInTheGame()
+    {
+        await using UdpTestServer srv = Open(Manifest("hour"), ("hour/s.lua", """
+            RegisterCommand('hour', function()
+                local year, month, day, hour, minute, second = GetLocalTime()
+                local now = os.date('*t')
+                print('cloud', math.abs(GetCloudTimeAsInt() - os.time()) <= 2, math.type(GetCloudTimeAsInt()), math.abs(GetVimpServerTime() // 1000 - os.time()) <= 2)
+                print('local', year == now.year, month == now.month, day == now.day, hour == now.hour, second ~= nil)
+                print('clock', GetClockHours(), GetClockMinutes(), GetClockSeconds() < 60)
+                print('timer', GetGameTimer() > 0, math.type(GetGameTimer()))
+            end)
+            """));
+        await Say("[script:hour] started");
+        srv.Host.WorldSync.SetEnvironment("clear", 21, 34, 0);
+        Run(srv, "/hour");
+        await Say("cloud\ttrue\tinteger\ttrue");
+        await Say("local\ttrue\ttrue\ttrue\ttrue\ttrue");
+        await Say("clock\t21\t34\ttrue");
+        await Say("timer\ttrue\tinteger");
+    }
+
     private static class OrderVector
     {
         private static MpWriter On(string name, int count, int number) => new MpWriter().Array(count + 1).Text(name).Array(2).Int(0).Int(number);

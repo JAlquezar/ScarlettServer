@@ -329,36 +329,17 @@ public sealed partial class PlayerDatabase
     private void LoadUnlocked()
     {
         _players.Clear();
-        try
+        foreach (PlayerRecord p in (DataFile.Read<List<PlayerRecord>>(_filePath) ?? []).OfType<PlayerRecord>())
         {
-            if (!File.Exists(_filePath)) return;
-            List<PlayerRecord>? list = JsonSerializer.Deserialize<List<PlayerRecord>>(File.ReadAllText(_filePath), JsonOptions);
-            if (list is null) return;
-            foreach (PlayerRecord p in list)
-            {
-                if (!string.IsNullOrWhiteSpace(p.PlayerId))
-                {
-                    p.IdentityKeyHex ??= "";
-                    p.Appearance ??= new CharacterAppearance();
-                    p.CharacterSlots ??= new List<SavedCharacterSlot>();
-                    _players[p.PlayerId] = p;
-                }
-            }
-        }
-        catch
-        {
-            // Keep empty dictionary if corrupt.
+            if (string.IsNullOrWhiteSpace(p.PlayerId)) continue;
+            p.IdentityKeyHex ??= "";
+            p.Appearance ??= new CharacterAppearance();
+            p.CharacterSlots ??= new List<SavedCharacterSlot>();
+            _players[p.PlayerId] = p;
         }
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_players.Values.ToList(), JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, _players.Values.ToList());
 
     private static PlayerRecord Clone(PlayerRecord src) =>
         JsonSerializer.Deserialize<PlayerRecord>(JsonSerializer.Serialize(src, JsonOptions), JsonOptions) ?? src;

@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -16,12 +15,6 @@ public sealed class WhitelistEntry
 /// </summary>
 public sealed class AccessControlService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _rolesPath;
     private readonly string _whitelistPath;
@@ -60,11 +53,11 @@ public sealed class AccessControlService
     {
         lock (_gate)
         {
-            _roles = LoadJson<Dictionary<string, string>>(_rolesPath) is { } r
+            _roles = DataFile.Read<Dictionary<string, string>>(_rolesPath) is { } r
                 ? new Dictionary<string, string>(r, StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            _whitelist = LoadJson<List<WhitelistEntry>>(_whitelistPath) ?? new List<WhitelistEntry>();
+            _whitelist = [.. (DataFile.Read<List<WhitelistEntry>>(_whitelistPath) ?? []).OfType<WhitelistEntry>()];
         }
     }
 
@@ -89,7 +82,7 @@ public sealed class AccessControlService
                 _roles.Remove(id);
             else
                 _roles[id] = normalized;
-            SaveJson(_rolesPath, _roles);
+            DataFile.Write(_rolesPath, _roles);
             return normalized;
         }
     }
@@ -124,7 +117,7 @@ public sealed class AccessControlService
             if (existing is not null)
             {
                 if (!string.IsNullOrWhiteSpace(note)) existing.Note = note.Trim();
-                SaveJson(_whitelistPath, _whitelist);
+                DataFile.Write(_whitelistPath, _whitelist);
                 return existing;
             }
 
@@ -135,7 +128,7 @@ public sealed class AccessControlService
                 AddedUtc = DateTimeOffset.UtcNow,
             };
             _whitelist.Add(entry);
-            SaveJson(_whitelistPath, _whitelist);
+            DataFile.Write(_whitelistPath, _whitelist);
             return entry;
         }
     }
@@ -145,7 +138,7 @@ public sealed class AccessControlService
         lock (_gate)
         {
             int removed = _whitelist.RemoveAll(w => w.PlayerId.Equals(playerId.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (removed > 0) SaveJson(_whitelistPath, _whitelist);
+            if (removed > 0) DataFile.Write(_whitelistPath, _whitelist);
             return removed > 0;
         }
     }
@@ -154,26 +147,5 @@ public sealed class AccessControlService
     {
         lock (_gate)
             return _whitelist.OrderByDescending(w => w.AddedUtc).ToList();
-    }
-
-    private static T? LoadJson<T>(string path)
-    {
-        try
-        {
-            return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path), JsonOptions) : default;
-        }
-        catch
-        {
-            return default;
-        }
-    }
-
-    private static void SaveJson<T>(string path, T value)
-    {
-        string? dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(value, JsonOptions));
-        File.Move(tmp, path, overwrite: true);
     }
 }

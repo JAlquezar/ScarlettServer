@@ -228,3 +228,12 @@ The posture of the players and what each line carries:
   number instead of the name, saying once what almost never changes, silence of whoever stands still, and a budget that follows the line of each
   player. The format, the distances, the turns and the budget are ours and were measured with our own load test. Original Apache-2.0 work in
   `Snet2BodyPose.cs`, `LiveHub.Poses.cs`, `Snet2Motion.cs`, `AppearanceBook.cs` and `LinkBudget.cs`. No code or text of it is included.
+
+The care of a server (2027):
+- 2027-01-01: Conceptual review of how FasterMP (GPL-3.0) is administered. Ideas considered: going over the settings without starting, naming
+  the one that has a letter wrong, saying which rule decides a permission, and a test that compares the documents with the program.
+  `ServerConfigCheck.cs`, `DataFile.cs`, `AcePermissionService.Explain` and `ServerDocsTests.cs` are original Apache-2.0 work.
+- `test_ace` is the name that FiveM gives to that order. Which functions of the clock a script expects comes from the documentation of FiveM.
+- The copy of a database in use follows the public documentation of SQLite (Online Backup API, `PRAGMA quick_check`), and which orders end a
+  transaction, the one of MySQL (statements that cause an implicit commit). `SqliteCopy.cs` and `SqlImport.cs` are original Apache-2.0 work.
+- `WebGate.cs`: the reserved ranges are the ones that IANA publishes (RFC 6890 and the registries of IPv4 and IPv6). Original Apache-2.0 work.

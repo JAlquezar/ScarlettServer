@@ -12,7 +12,7 @@ namespace ScarlettServer.Tests;
 /// <summary>The MySQL protocol against a server written here from its documentation: it checks the password as a real one does.</summary>
 public sealed class MySqlWireTests
 {
-    private sealed class FakeMySql : IDisposable
+    internal sealed class FakeMySql : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
         private readonly string _method, _password;

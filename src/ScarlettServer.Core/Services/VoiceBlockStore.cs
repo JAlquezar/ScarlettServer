@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -10,12 +9,6 @@ namespace ScarlettServer.Services;
 /// </summary>
 public sealed class VoiceBlockStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _filePath;
     private readonly Dictionary<string, HashSet<string>> _blockedBy = new(StringComparer.OrdinalIgnoreCase);
@@ -81,29 +74,18 @@ public sealed class VoiceBlockStore
         lock (_gate)
         {
             _blockedBy.Clear();
-            if (!File.Exists(_filePath)) return;
-            try
+            foreach (var kv in DataFile.Read<Dictionary<string, List<string>>>(_filePath) ?? [])
             {
-                var raw = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(File.ReadAllText(_filePath), JsonOptions);
-                if (raw is null) return;
-                foreach (var kv in raw)
-                {
-                    if (string.IsNullOrWhiteSpace(kv.Key) || kv.Value is null) continue;
-                    var set = new HashSet<string>(kv.Value.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
-                    if (set.Count > 0) _blockedBy[kv.Key.Trim()] = set;
-                }
+                if (string.IsNullOrWhiteSpace(kv.Key) || kv.Value is null) continue;
+                var set = new HashSet<string>(kv.Value.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
+                if (set.Count > 0) _blockedBy[kv.Key.Trim()] = set;
             }
-            catch { /* keep empty on corrupt file */ }
         }
     }
 
     private void SaveUnlocked()
     {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         var dto = _blockedBy.ToDictionary(kv => kv.Key, kv => kv.Value.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.OrdinalIgnoreCase);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(dto, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
+        DataFile.Write(_filePath, dto);
     }
 }

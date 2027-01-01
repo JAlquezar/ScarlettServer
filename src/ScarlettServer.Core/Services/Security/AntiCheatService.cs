@@ -46,7 +46,7 @@ public sealed partial class AntiCheatService
     private readonly Dictionary<uint, VehicleTimestampState> _vehicles = new();
     private readonly Queue<AntiCheatViolation> _violations = new();
 
-    public AntiCheatPolicy Policy { get; private set; }
+    public AntiCheatPolicy Policy { get; }
     public bool Enabled { get; set; } = true;
     public long TotalChecks { get; private set; }
     public long TotalViolations { get; private set; }
@@ -54,15 +54,6 @@ public sealed partial class AntiCheatService
     public AntiCheatService(AntiCheatPolicy? policy = null)
     {
         Policy = policy ?? new AntiCheatPolicy();
-    }
-
-    public void UpdatePolicy(bool enabled, int strikeKickThreshold)
-    {
-        lock (_gate)
-        {
-            Enabled = enabled;
-            Policy = Policy with { StrikeKickThreshold = Math.Clamp(strikeKickThreshold, 1, 50) };
-        }
     }
 
     public MovementCheckResult EvaluateMovement(

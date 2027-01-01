@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -23,12 +22,6 @@ public sealed record WaypointEntry(
 /// </summary>
 public sealed class WorldCatalogService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly string _itemsPath;
     private readonly string _waypointsPath;
     private readonly object _gate = new();
@@ -49,7 +42,7 @@ public sealed class WorldCatalogService
             _items = LoadOrSeed(_itemsPath, DefaultItems);
             _waypoints = LoadOrSeed(_waypointsPath, DefaultWaypoints);
             if (MigrateLegacyAirportWaypoint(_waypoints))
-                SaveAtomic(_waypointsPath, _waypoints);
+                DataFile.Write(_waypointsPath, _waypoints);
         }
     }
 
@@ -122,7 +115,7 @@ public sealed class WorldCatalogService
         {
             _items.RemoveAll(i => i.Id.Equals(cleanId, StringComparison.OrdinalIgnoreCase));
             _items.Add(item);
-            SaveAtomic(_itemsPath, _items);
+            DataFile.Write(_itemsPath, _items);
         }
         return item;
     }
@@ -132,7 +125,7 @@ public sealed class WorldCatalogService
         lock (_gate)
         {
             int removed = _items.RemoveAll(i => i.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
-            if (removed > 0) SaveAtomic(_itemsPath, _items);
+            if (removed > 0) DataFile.Write(_itemsPath, _items);
             return removed > 0;
         }
     }
@@ -159,7 +152,7 @@ public sealed class WorldCatalogService
         {
             _waypoints.RemoveAll(w => w.Id.Equals(cleanId, StringComparison.OrdinalIgnoreCase));
             _waypoints.Add(wp);
-            SaveAtomic(_waypointsPath, _waypoints);
+            DataFile.Write(_waypointsPath, _waypoints);
         }
         return wp;
     }
@@ -169,32 +162,17 @@ public sealed class WorldCatalogService
         lock (_gate)
         {
             int removed = _waypoints.RemoveAll(w => w.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
-            if (removed > 0) SaveAtomic(_waypointsPath, _waypoints);
+            if (removed > 0) DataFile.Write(_waypointsPath, _waypoints);
             return removed > 0;
         }
     }
 
     private static List<T> LoadOrSeed<T>(string path, Func<List<T>> seedFactory)
     {
-        try
-        {
-            if (File.Exists(path))
-                return JsonSerializer.Deserialize<List<T>>(File.ReadAllText(path), JsonOptions) ?? seedFactory();
-        }
-        catch { /* corrupt catalog -> reseed cleanly */ }
-
+        if (DataFile.Read<List<T>>(path) is { } own) return [.. own.OfType<T>()];
         List<T> seeded = seedFactory();
-        SaveAtomic(path, seeded);
+        if (!File.Exists(path)) DataFile.Write(path, seeded);
         return seeded;
-    }
-
-    private static void SaveAtomic<T>(string path, List<T> list)
-    {
-        string? dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(list, JsonOptions));
-        File.Move(tmp, path, overwrite: true);
     }
 
     private static List<ItemDefinition> DefaultItems() =>

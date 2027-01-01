@@ -282,11 +282,12 @@ public static class Snet2Ed25519
             if (raw.Length == 32)
                 return (raw, GetPublicKey(raw));
             string txt = System.Text.Encoding.UTF8.GetString(raw).Trim();
-            if (txt.Length == 64)
+            if (txt.Length == 64 && txt.All(char.IsAsciiHexDigit))
             {
                 byte[] seed = Convert.FromHexString(txt);
                 return (seed, GetPublicKey(seed));
             }
+            DataFile.Damaged(keyFilePath, "it is not a key");
         }
 
         string? dir = Path.GetDirectoryName(keyFilePath);

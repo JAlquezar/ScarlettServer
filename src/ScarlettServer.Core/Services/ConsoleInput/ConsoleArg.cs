@@ -16,6 +16,8 @@ public sealed class ConsoleSources
     public Func<bool, IEnumerable<ConsoleOption>> Resources { get; init; } = _ => [];
     public Func<IEnumerable<ConsoleOption>> Approvals { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> Shifts { get; init; } = () => [];
+    public Func<IEnumerable<ConsoleOption>> Bans { get; init; } = () => [];
+    public Func<IEnumerable<ConsoleOption>> WebPlaces { get; init; } = () => [];
     /// <summary>True for the ones of the bazaar that this server has.</summary>
     public Func<bool, IEnumerable<ConsoleOption>> Bazaar { get; init; } = _ => [];
 
@@ -30,6 +32,8 @@ public sealed class ConsoleSources
             .Where(r => host.Resources.IsRunning(r.Id) == running)
             .Select(r => new ConsoleOption(r.Id, Note: r.Name)),
         Approvals = () => host.Staff.GetApprovals("pending").Select(a => new ConsoleOption(a.Id, Note: $"{a.Action} {a.Target}")),
+        WebPlaces = () => host.WebPlaces.Select(p => new ConsoleOption(p)),
+        Bans = () => host.Moderation.GetActiveBans().Select(b => new ConsoleOption(b.Id, Note: $"{b.Username ?? b.PlayerId ?? b.IpAddress}: {b.Reason}")),
         Bazaar = installed => host.KnownBazaar.Where(r => r.Installed is not null == installed).Select(r => new ConsoleOption(r.Item.Id, Note: r.Item.Title)),
         Shifts = () => host.Staff.GetActiveShifts().Select(s => new ConsoleOption(s.PlayerId, Note: s.Role)),
     };
@@ -79,8 +83,8 @@ public sealed class ConsoleArg
         || (Range is { } r && double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= r.Min && v <= r.Max)
         || Options(sources).Any(o => o.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>As it is shown in the usage of the command.</summary>
-    public string Label(ConsoleSources sources)
+    /// <summary>As it is shown in the usage of the command, in the language of the server or with other texts.</summary>
+    public string Label(ConsoleSources sources, Func<string, string>? texts = null)
     {
         string text;
         if (IsLiteral) text = Name;
@@ -88,7 +92,7 @@ public sealed class ConsoleArg
         {
             string[] words = IsClosed ? Options(sources).Select(o => o.Value).ToArray() : [];
             string range = Range is { } r ? string.Create(CultureInfo.InvariantCulture, $"{r.Min:0.##}..{r.Max:0.##}") : "";
-            string name = I18n.T("str.cmd.arg." + Name);
+            string name = (texts ?? I18n.T)("str.cmd.arg." + Name);
             text = (words.Length, range.Length) switch
             {
                 (> 0 and <= MaxInlineOptions, 0) => string.Join('|', words),

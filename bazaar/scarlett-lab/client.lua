@@ -177,6 +177,31 @@ function shows.places(test)
     note(test, 'places_info', ('%d of %d, %d of %d'):format(ScarlettMapState()))
 end
 
+-- Two models of this resource: the script puts the arrow, and a map has the cube.
+function shows.model(test)
+    local arrow = GetHashKey('lab_arrow')
+    if not ScarlettMapPut or not IsModelInCdimage(arrow) then return note(test, 'model_failed', 'this launcher is older than the test, or its models are off: /models') end
+    local start, side = GetGameTimer(), GetEntityHeading(PlayerPedId())
+    RequestModel(arrow)
+    while now == test and not HasModelLoaded(arrow) and GetGameTimer() - start < 25000 do Wait(50) end
+    if now ~= test then return end
+    if not HasModelLoaded(arrow) then return note(test, 'model_failed', 'it did not come. The log of this player says why, in the lines of "models"') end
+    local ms = GetGameTimer() - start
+    local x, y, z = ahead(4.0)
+    local object = CreateObject(arrow, x, y, z - 1.0, false, false, false)
+    SetModelAsNoLongerNeeded(arrow)
+    if object == 0 then return note(test, 'model_failed', 'its object was not created') end
+    later(test, function() if DoesEntityExist(object) then DeleteEntity(object) end end)
+    SetEntityCoordsNoOffset(object, x, y, z - 1.0, false, false, false)
+    SetEntityHeading(object, side)
+    FreezeEntityPosition(object, true)
+    local a = math.rad(side)
+    later(test, function() ScarlettMapRemove('lab-model') end)
+    ScarlettMapPut('lab-model', ('scarlett-map 1\nobject lab_cube %.2f %.2f %.2f heading %.1f'):format(x + math.cos(a) * 2.5, y + math.sin(a) * 2.5, z - 1.0, side % 360.0))
+    Wait(6000)
+    note(test, 'model_info', ('the arrow in %d ms, %d of %d of the map'):format(ms, ScarlettMapState()))
+end
+
 -- What is in the middle of the view goes away, and comes back with the next test.
 function shows.piece(test)
     if not ScarlettPieceInFront then return note(test, 'piece_none', 'this launcher is older than the test') end

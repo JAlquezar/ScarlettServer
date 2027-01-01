@@ -20,6 +20,7 @@ Tests = {
     { id = 'picture' },
     { id = 'ground', functions = { 'DrawMarker', 'CreateCheckpoint' } },
     { id = 'places', functions = { 'ScarlettMapPut' } },
+    { id = 'model' },
     { id = 'piece', functions = { 'CreateModelHide', 'RemoveModelHide' } },
     { id = 'sound', functions = { 'ScarlettPlaySound' } },
     { id = 'drawing' },

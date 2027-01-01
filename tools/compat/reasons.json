@@ -90,7 +90,7 @@
   },
   "idle": {
     "how long somebody can be under the water is not known": "Se desconoce cuánto puede aguantar alguien bajo el agua: responde siempre que está entero.",
-    "how much fuel or oil a vehicle has is not known: it always says that it is full": "Se desconoce cuánta gasolina o aceite tiene un vehículo: responde siempre que está lleno.",
+    "how much oil a vehicle has is not known: it always says that it is full": "Se desconoce cuánto aceite tiene un vehículo: responde siempre que está lleno. La gasolina sí funciona.",
     "nobody has verified this function in this game": "Nadie ha comprobado esa función en la build 1.0.2.1, y no se llama a una función del juego sin comprobar.",
     "the parts of the weapons have no function that is verified": "Los accesorios de las armas no tienen una función comprobada en la build 1.0.2.1. Dar un arma, su munición y quitarla sí funciona.",
     "that measure of a vehicle has no function that is verified": "Ese dato del vehículo no tiene una función comprobada en la build 1.0.2.1.",
@@ -99,7 +99,7 @@
     "that detail of a mark of the map has no function that is verified": "La marca sale en el mapa con su nombre, su color y su icono, pero ese detalle no tiene una función comprobada en la build 1.0.2.1.",
     "that part of a vehicle has no function that is verified": "Esa pieza de los vehículos no tiene una función comprobada en la build 1.0.2.1.",
     "the parts of the vehicles have no name that is known": "No se sabe qué nombre visible tiene cada pieza de un vehículo.",
-    "the doors of the buildings have no function that is verified": "Las puertas de los edificios no tienen una función comprobada en la build 1.0.2.1.",
+    "the doors of this game shut by themselves as the game wants": "Las puertas de GTA VI se cierran solas a su manera, y eso no se cambia. Cerrarlas con llave y abrirlas sí funciona.",
     "the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object": "Las texturas del juego no se sustituyen: ScarlettDuiOnObject pone una página en la pantalla de un objeto.",
     "the drawings of GTA V (scaleform and textures) are not in this game": "Los dibujos de GTA V (scaleform y texturas) no están en GTA VI.",
     "the game has no box to write in: a page (NUI) can have one": "GTA VI no tiene esa caja para escribir. Una página del recurso (NUI) sí puede tenerla.",
@@ -185,13 +185,11 @@
         "GetVehicleCurrentRpm",
         "GetVehicleDrivetrain",
         "GetVehicleEngineTemperature",
-        "GetVehicleFuelLevel",
         "GetVehicleFuelState",
         "GetVehicleGearRatio",
         "GetVehicleHighGear",
         "GetVehicleNextGear",
-        "SetVehicleFuelFraction",
-        "SetVehicleFuelLevel"
+        "SetVehicleFuelFraction"
       ]
     },
     {
@@ -243,7 +241,6 @@
         "GetVimpPageTextureCopies",
         "GetVimpPageTextureInfo",
         "PauseVimpPageTexture",
-        "SetVimpDuiOnEntity",
         "SetVimpDuiTexture",
         "SetVimpEntityScreen",
         "SetVimpPageTexture"
@@ -318,7 +315,6 @@
         "client"
       ],
       "names": [
-        "SetNewWaypoint",
         "SetEntityLocallyInvisible",
         "GetVehicleDeformationData",
         "ViBeginLocalVehiclePreview"

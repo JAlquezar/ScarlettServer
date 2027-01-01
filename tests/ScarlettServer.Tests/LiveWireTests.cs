@@ -50,6 +50,10 @@ public sealed class LiveWireTests
         Assert.Equal("030000e0090000000001" + Hex(Bent), Hex(Snet2LiveWire.Encode(Assert.Single(LiveShape.Split(0xE0000003, 9, Bent)))));
         Assert.Equal("02703106000000018877665544332211e8030000d0070000b80b0000dc050000c4090000ac0d0000e80330f82823", Hex(Snet2LiveWire.Encode(Push)));
         Assert.Equal("0270310a00000000000000000000e8030000d0070000b80b000000000000000000000000000000000000000000000000000000000000000000000000000001030000e002", Hex(Snet2LiveWire.Encode(Door)));
+        Assert.Equal("030000e009000000003c0500000000000000000000ff", Hex(Snet2LiveWire.Encode(new LiveVehicleAct
+        {
+            NetId = 0xE0000003, Seq = 9, Flags = LiveVehicleFlags.Cabin | LiveVehicleFlags.Searchlight | (LiveVehicleFlags)(3u << 12 | 5u << 16),
+        })));
     }
 
     [Fact]

@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096 }
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -105,6 +105,12 @@ public readonly record struct LiveNpcHit(uint NetId, string Victim, uint Weapon,
 public enum LiveVehicleFlags : uint
 {
     None = 0, Left = 1, Right = 2, Lights = 4, HighBeam = 8, SirenAudio = 32, RoofDown = 64, Fire = 128, Wreck = 256, Alarm = 512,
+    /// <summary>The light inside, and the searchlight of a helicopter or a boat.</summary>
+    Cabin = 1024, Searchlight = 2048,
+    /// <summary>A number from 0 to 5: how the lights of its siren turn.</summary>
+    Pattern = 7 << 12,
+    /// <summary>One bit for each of the four windows that are down.</summary>
+    Rolled = 15 << 16,
 }
 
 public sealed record LiveVehicleAct

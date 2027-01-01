@@ -10,8 +10,8 @@ public sealed record ConsoleCommand(string Name, params ConsoleArg[][] Forms)
     public bool TerminalOnly { get; init; }
     public string HelpKey => "str.cmd." + Name;
 
-    public IEnumerable<string> Usages(ConsoleSources sources) =>
-        Forms.Select(f => string.Join(' ', f.Select(a => a.Label(sources)).Prepend("/" + Name)));
+    public IEnumerable<string> Usages(ConsoleSources sources, Func<string, string>? texts = null) =>
+        Forms.Select(f => string.Join(' ', f.Select(a => a.Label(sources, texts)).Prepend("/" + Name)));
 }
 
 /// <summary>

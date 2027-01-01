@@ -36,6 +36,8 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 [docs/ROLEPLAY.md](docs/ROLEPLAY.md) explains the roleplay that comes with the server (`/mode roleplay`), and how to put ESX or QBCore instead with one button. En español: [docs/ROL.md](docs/ROL.md).
 The official resources are in [bazaar](bazaar).
 
+[docs/SERVER.md](docs/SERVER.md) has every order of the console, every setting of `server-config.json`, the options to start without a window, and the backups. En español: [docs/SERVIDOR.md](docs/SERVIDOR.md).
+
 ## HTTP Endpoints
 
 | Method & Route | Purpose |

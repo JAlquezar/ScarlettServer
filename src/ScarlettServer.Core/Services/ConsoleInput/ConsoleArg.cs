@@ -83,8 +83,8 @@ public sealed class ConsoleArg
         || (Range is { } r && double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= r.Min && v <= r.Max)
         || Options(sources).Any(o => o.Value.Equals(token, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>As it is shown in the usage of the command.</summary>
-    public string Label(ConsoleSources sources)
+    /// <summary>As it is shown in the usage of the command, in the language of the server or with other texts.</summary>
+    public string Label(ConsoleSources sources, Func<string, string>? texts = null)
     {
         string text;
         if (IsLiteral) text = Name;
@@ -92,7 +92,7 @@ public sealed class ConsoleArg
         {
             string[] words = IsClosed ? Options(sources).Select(o => o.Value).ToArray() : [];
             string range = Range is { } r ? string.Create(CultureInfo.InvariantCulture, $"{r.Min:0.##}..{r.Max:0.##}") : "";
-            string name = I18n.T("str.cmd.arg." + Name);
+            string name = (texts ?? I18n.T)("str.cmd.arg." + Name);
             text = (words.Length, range.Length) switch
             {
                 (> 0 and <= MaxInlineOptions, 0) => string.Join('|', words),

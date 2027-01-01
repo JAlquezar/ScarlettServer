@@ -189,8 +189,7 @@ public static partial class ConsoleCommandProcessor
                         apiHost.EmitLog("WARN", "cmd", $"Player '{arg1}' not online.");
                         return true;
                     }
-                    string reason = string.IsNullOrWhiteSpace(arg2) ? "Kicked from server console." : arg2;
-                    apiHost.KickPlayer(target.PlayerId, reason);
+                    apiHost.KickPlayer(target.PlayerId, arg2, "Console");
                     onUiRefresh?.Invoke();
                 }
                 return true;

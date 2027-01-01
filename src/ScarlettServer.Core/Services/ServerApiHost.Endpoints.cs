@@ -145,13 +145,13 @@ public sealed partial class ServerApiHost
         string? token = ctx.Request.QueryString["token"];
         if (!string.IsNullOrWhiteSpace(token) && _kickedTokens.TryGetValue(token, out var kickInfo))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = true, reason = kickInfo.Reason });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = kickInfo.IsKick, code = kickInfo.Code, reason = kickInfo.Reason, said = kickInfo.Said });
             return;
         }
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
         {
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = false, message = "Sesión expirada." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, kicked = false, code = SessionEnd.Unknown, message = "Sesión expirada." });
             return;
         }
 

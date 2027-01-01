@@ -44,7 +44,9 @@ public sealed record SignedHeartbeatEnvelope(
     string PublicKeyHex,
     long HeartbeatTimestampUtc,
     string HeartbeatSignatureHex,
-    string UdpProbeKeyHex = "");
+    string UdpProbeKeyHex = "",
+    string ServerVersion = "",
+    int ProtocolVersion = 0);
 
 /// <summary>
 /// Manages server Ed25519 identity for signed Hub heartbeats, opt-in Global Banlist caching, and Hub attestation verification.
@@ -111,7 +113,9 @@ public sealed class HubIntegrationService
             ServerPublicKeyHex,
             ts,
             sigHex,
-            udpProbeKeyHex);
+            udpProbeKeyHex,
+            info.ServerVersion,
+            info.ProtocolVersion);
     }
 
     public PortCheckAsk BuildPortCheck(ServerConfig config, string udpProbeKeyHex, long? timestampOverride = null)

@@ -43,7 +43,7 @@ public sealed partial class ServerApiHost
         if (_config.HasPassword && !PasswordHasher.Verify(_config.PasswordSalt, _config.PasswordHash, req?.Password ?? ""))
         {
             EmitLog("WARN", "auth", $"Contraseña incorrecta para '{player}' ({clientIp})");
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Contraseña incorrecta." });
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "wrong_password", message = "Contraseña incorrecta." });
             return;
         }
 
@@ -51,7 +51,7 @@ public sealed partial class ServerApiHost
         if (ban is not null)
         {
             EmitLog("WARN", "auth", $"Acceso denegado a '{player}' por ban {ban.Id}");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = ban.ForThePlayer() });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = SessionEnd.Banned, message = ban.ForThePlayer() });
             return;
         }
 
@@ -83,7 +83,7 @@ public sealed partial class ServerApiHost
         if (_config.EnableWhitelist && !Access.IsWhitelisted(playerId))
         {
             EmitLog("WARN", "whitelist", $"Bloqueado '{player}' ({playerId}) por no estar en whitelist.");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "not_whitelisted", message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
             return;
         }
 
@@ -146,7 +146,7 @@ public sealed partial class ServerApiHost
                 return;
             }
 
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "server_full", message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
             return;
         }
 

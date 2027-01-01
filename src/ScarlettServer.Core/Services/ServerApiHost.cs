@@ -96,7 +96,7 @@ public sealed partial class ServerApiHost : IDisposable
     private static readonly HttpClient Http = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(12) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, (string Reason, DateTimeOffset At)> _kickedTokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, SessionEnd> _kickedTokens = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DirectoryEntry> _directory = new(StringComparer.OrdinalIgnoreCase);
 
     private string _modsDir;

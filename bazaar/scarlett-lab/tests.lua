@@ -19,6 +19,8 @@ Tests = {
     { id = 'picture' },
     { id = 'ground' },
     { id = 'places' },
+    { id = 'piece' },
+    { id = 'sound' },
     { id = 'notice' },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },

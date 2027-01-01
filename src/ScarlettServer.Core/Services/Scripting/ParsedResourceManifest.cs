@@ -41,6 +41,8 @@ public sealed class ParsedResourceManifest
     public List<string> Files { get; set; } = new();
     /// <summary>The maps of objects. They reach the players although its files do not name them, as the page does.</summary>
     public List<string> Maps { get; set; } = new();
+    /// <summary>The sounds that its scripts play, that the server looks at before sending them: see SoundFile.</summary>
+    public List<string> Sounds { get; set; } = new();
     public List<string> Exports { get; set; } = new();
     public List<string> ServerExports { get; set; } = new();
     public List<StreamAssetEntry> StreamAssets { get; set; } = new();

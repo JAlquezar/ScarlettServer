@@ -147,6 +147,39 @@ function shows.places(test)
     note(test, 'places_info', ('%d of %d, %d of %d'):format(ScarlettMapState()))
 end
 
+-- What is in the middle of the view goes away, and comes back with the next test.
+function shows.piece(test)
+    if not ScarlettPieceInFront then return note(test, 'piece_none', 'this launcher is older than the test') end
+    Wait(8000)
+    if now ~= test then return end
+    local model, at, size = ScarlettPieceInFront(30.0)
+    if not model then return note(test, 'piece_none', '') end
+    local said = ('%s, %.1f x %.1f x %.1f'):format(model, size.x, size.y, size.z)
+    if math.max(size.x, size.y, size.z) > 40.0 then return note(test, 'piece_big', said) end
+    CreateModelHide(at.x, at.y, at.z, 0.5, tonumber(model), false)
+    later(test, function() RemoveModelHide(at.x, at.y, at.z, 0.5, tonumber(model), false) end)
+    note(test, 'piece_info', said)
+end
+
+-- A bell that goes around the player, and then far away.
+function shows.sound(test)
+    if not ScarlettPlaySound then return note(test, 'sound_failed', 'this launcher is older than the test') end
+    local me = GetEntityCoords(PlayerPedId())
+    local a = math.rad(GetEntityHeading(PlayerPedId()))
+    local function around(right, front) return vector3(me.x + math.cos(a) * right - math.sin(a) * front, me.y + math.sin(a) * right + math.cos(a) * front, me.z) end
+    local bell = ScarlettPlaySound('sounds/bell.wav', { at = around(6.0, 0.0), range = 40.0, loop = true })
+    if not bell then return note(test, 'sound_failed', '') end
+    later(test, function() ScarlettStopSound(bell, 200) end)
+    Wait(500)
+    local state = ScarlettSoundState(bell)
+    note(test, state and 'sound_info' or 'sound_failed', state and ('%s, %.1f s, %s'):format(state.state, state.length, state.heard and 'heard' or 'not heard') or '')
+    for _, place in ipairs({ { 6.0, 0.0 }, { 0.0, 6.0 }, { -6.0, 0.0 }, { 0.0, 30.0 } }) do
+        ScarlettChangeSound(bell, { at = around(place[1], place[2]) })
+        Wait(3000)
+        if now ~= test then return end
+    end
+end
+
 function shows.person(test)
     local x, y, z = ahead(3.0)
     made(test, CreatePed(4, GetEntityModel(PlayerPedId()), x, y, z, GetEntityHeading(PlayerPedId()) + 180.0, false, false), 'person_failed')

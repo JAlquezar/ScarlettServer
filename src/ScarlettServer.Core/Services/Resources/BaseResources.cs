@@ -21,7 +21,7 @@ public static class BaseResources
     public sealed record Module(string Id, string[] Parts);
     public static IReadOnlyList<Module> Modules { get; } =
     [
-        new("chat", ["chat"]), new("admin", ["admin"]), new("menus", [Core]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
+        new("chat", ["chat"]), new("sounds", ["sounds"]), new("admin", ["admin"]), new("menus", [Core]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
         new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("builder", ["scarlett-builder"]), new("roleplay", [Roleplay]),
     ];
 

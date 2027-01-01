@@ -596,6 +596,55 @@ if why then print(why) end
 | `CreateModelHide(x, y, z, radius, model, false)` | Hides pieces of the city until `RemoveModelHide` with the same values, or until the resource stops |
 | `RequestIpl(name)` | Shows a part of the city, as in FiveM. `RemoveIpl` hides it and `IsIplActive` says whether it is in sight. The names of GTA V do not work here |
 
+## Sounds
+
+A bell on a door, the music of a bar, an alarm that is heard from the street. The sound is a file of your resource, and each player hears it from where it is, softer when they go away. They come out of the same speakers as the voice.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+client_script 'client.lua'
+scarlett_sounds { 'sounds/*.ogg' }
+```
+
+```lua
+-- client.lua
+local music = ScarlettPlaySound('sounds/song.ogg', { at = vector3(105.5, -220.0, 30.2), range = 25.0, volume = 0.6, loop = true })
+Wait(60000)
+ScarlettStopSound(music, 2000)
+```
+
+The files are WAV of 16 bits or Opus. An mp3 or an old `.ogg` (Vorbis) is changed with [ffmpeg](https://ffmpeg.org), and the server tells you in its console when one is not right:
+
+```
+ffmpeg -i song.mp3 -c:a libopus -b:a 96k song.ogg
+```
+
+| What you ask for | What it does |
+|---|---|
+| `at` | Where it is, as a `vector3`. Without it, it is heard the same from anywhere |
+| `entity` | It goes with that car, person or thing, and ends with it |
+| `range` | From how many metres it is no longer heard: from 1 to 300, and 30 if you do not say it |
+| `volume` | From 0 to 1 |
+| `loop` | When it ends, it begins again |
+| `from` | In which second it begins. So whoever comes later hears the same part as the others |
+| `fade` | How many milliseconds it takes to come, and to go when it is paused |
+| `paused` | `true` leaves it waiting where it is |
+
+| Function | What it does |
+|---|---|
+| `ScarlettPlaySound(file, options)` | Begins a sound, and gives its number. `@bar/sounds/song.ogg` is the one of the resource `bar`. `nil` if it is not there |
+| `ScarlettChangeSound(number, options)` | Changes what you say of a sound that is on, and the rest stays |
+| `ScarlettStopSound(number, ms)` | Ends it, slowly if you say in how many milliseconds |
+| `ScarlettSoundState(number)` | Its `state` (loading, playing or paused), `seconds`, `length`, `volume`, and whether it is `heard` from here. `nil` once it is over |
+| `ScarlettFindSound(name)` | Which resource has a sound with that name, without its folder nor its ending |
+
+- So that everybody hears it, the server sends an event to all of them and each game plays it.
+- A file has up to 8 MB and 15 minutes. Each resource may have 32 sounds on, and of all of them the 8 that are heard the most are played.
+- Each player has `/sounds`, with a number from 0 to 100, over what the resources say: 0 turns them off. `setr scarlett_sounds off` in the console turns off the ones of the whole server.
+- A script of FiveM that uses `xsound` or `interact-sound` works without installing them: the resource `sounds`, that every server has, answers in their place with the files of your resources. It looks for `bell` in `sounds/bell.ogg` or `sounds/bell.wav` of any of them. Addresses of the internet are not heard; if you need them, put the original one in `resources` and it is used instead. `/base sounds off` removes it.
+
 ## Asking the web
 
 `PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` asks any site of the internet, and `SetHttpHandler` answers at `http://<server>:<port>/<your resource>/`. When something goes wrong, `status` is 0 or the error, and `problem` says what.

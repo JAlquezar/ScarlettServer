@@ -35,7 +35,7 @@ public sealed class ScriptPackages
         List<string> files = m.Files.Where(f => !scripts.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
         foreach (string? page in new[] { ManifestParser.PageFile(m), ManifestParser.LoadScreenFile(m) })
             if (page is not null && !files.Contains(page, StringComparer.OrdinalIgnoreCase)) files.Add(page);
-        files.AddRange(m.Maps.Except(files, StringComparer.OrdinalIgnoreCase).ToList());
+        files.AddRange(m.Maps.Concat(m.Sounds).Except(files, StringComparer.OrdinalIgnoreCase).ToList());
         if (scripts.Count == 0 && files.Count == 0) return null;
 
         var blobs = new Dictionary<string, Blob>(StringComparer.Ordinal);
@@ -58,6 +58,7 @@ public sealed class ScriptPackages
             string sha = Sha(data);
             bool map = !script && m.Maps.Contains(path, StringComparer.OrdinalIgnoreCase);
             if (map && !IsMap(path, data)) continue;
+            if (!script && m.Sounds.Contains(path, StringComparer.OrdinalIgnoreCase) && SoundFile.Check(data).Why is { Length: > 0 } why) { warn($"{path}: {why}. It is not sent"); continue; }
             // Scripts and maps are kept as they were when the resource started: editing the file must not leave the players that join halfway.
             blobs[sha] = script || map ? new Blob(data, null) : new Blob(null, full);
             Line(script ? "script" : "file", $"{sha} {data.Length} {path.Replace('\\', '/')}");
@@ -68,7 +69,7 @@ public sealed class ScriptPackages
         Line("meta", $"{ResourceDialect.Setting} {ResourceDialect.NameOf(dialect)}");  // the first one is the one that counts
         // The names of the server scripts stay here, and the files are already in the list.
         foreach ((string key, string value) in m.Metadata)
-            if (!key.StartsWith("server_", StringComparison.OrdinalIgnoreCase) && !key.Equals("file", StringComparison.OrdinalIgnoreCase) && !key.Equals(MapFile.Setting, StringComparison.OrdinalIgnoreCase)) Line("meta", $"{key} {value}");
+            if (!key.StartsWith("server_", StringComparison.OrdinalIgnoreCase) && !key.Equals("file", StringComparison.OrdinalIgnoreCase) && !key.Equals(MapFile.Setting, StringComparison.OrdinalIgnoreCase) && !key.Equals(SoundFile.Setting, StringComparison.OrdinalIgnoreCase)) Line("meta", $"{key} {value}");
 
         byte[] bytes = Encoding.UTF8.GetBytes(text.ToString());
         blobs[Sha(bytes)] = new Blob(bytes, null);

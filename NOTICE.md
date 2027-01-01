@@ -263,3 +263,7 @@ Cars that stay (2027):
 - 2027-01-01: Maps of objects. From reading FasterMP (GPL-3.0), the idea that a resource carries a file with objects of the game that exist only near
   the player, checked in both sides. The format, its words, the limits, the builder and `MapFile.cs` are original Apache-2.0 work. No code or text
   of it is included.
+- 2027-01-01: Hidden pieces and parts of the city in those same files: the facts of the game are in the notice of ScarlettLauncher.
+- 2027-01-01: Sounds of the resources. `SoundFile.cs` reads the Ogg and Opus of RFC 3533, RFC 6716 and RFC 7845, and the WAV of its public description. The
+  resource `sounds` answers to the public names of the exports of xsound and of the events of interact-sound, so that the scripts that call them work. Only
+  the names are theirs: neither their code nor their pages were read or included. The bell of `scarlett-lab` was made here, with a formula.

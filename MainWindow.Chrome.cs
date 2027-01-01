@@ -116,7 +116,7 @@ public partial class MainWindow
                 BorderHeroMasterBadge.BorderBrush = (Brush)FindResource("Warn");
             }
         }
-        if (TxtRailRoomCode is not null) TxtRailRoomCode.Text = I18n.F("str.srv.room_fmt", _config.RoomCode);
+        if (TxtRailRoomCode is not null) TxtRailRoomCode.Text = I18n.F("str.srv.room_fmt", InviteShown);
         if (TxtRailPorts is not null) TxtRailPorts.Text = $"HTTP :{_config.InfoPort} · UDP :{_config.RelayPort}";
 
         string host = string.IsNullOrWhiteSpace(_config.PublicHost) ? "127.0.0.1" : _config.PublicHost.Trim();

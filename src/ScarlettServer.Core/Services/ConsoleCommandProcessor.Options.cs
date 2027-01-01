@@ -48,6 +48,12 @@ public static partial class ConsoleCommandProcessor
                 if (apiHost.IsRunning) { Report(apiHost.PortVerdict.Title); Report(apiHost.PortVerdict.Advice); }
                 return true;
 
+            case "invite":
+                if (arg.ToLowerInvariant() is not ("" or "on" or "off")) { apiHost.EmitLog("WARN", "cmd", "Usage: /invite [on|off]"); return true; }
+                if (arg.Length > 0) { Change(() => config.InviteCode = IsOn(arg)); apiHost.ApplyInvite(); }
+                Report($"Invite -> {(config.InviteCode ? apiHost.InviteText : "OFF")} | {apiHost.InviteAdvice}");
+                return true;
+
             case "oneport":
                 if (arg.ToLowerInvariant() is not ("" or "on" or "off")) { apiHost.EmitLog("WARN", "cmd", "Usage: /oneport [on|off]"); return true; }
                 if (arg.Length > 0) Change(() => config.OnePort = IsOn(arg));

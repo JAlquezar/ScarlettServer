@@ -185,7 +185,7 @@ public sealed partial class ServerApiHost
             role,
             transportMode = _config.TransportMode,
             relayAddress,
-            roomCode = _config.RoomCode,
+            roomCode = InviteText is { Length: > 0 } invite ? invite : _config.RoomCode,
             motd = _config.Motd,
             serverName = _config.ServerName,
             stats = rec.Stats,

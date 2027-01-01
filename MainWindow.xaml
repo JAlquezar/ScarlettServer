@@ -1462,8 +1462,8 @@
                           <ColumnDefinition Width="*"/>
                           <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TxtRoomCode"/>
-                        <Button Grid.Column="1" Content="{DynamicResource str.srv.generate}" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="OnRegenRoom"/>
+                        <TextBox x:Name="TxtRoomCode" IsReadOnly="True" FontFamily="Cascadia Code, Consolas"/>
+                        <Button Grid.Column="1" Content="{DynamicResource str.srv.copy_short}" Style="{StaticResource Btn}" Margin="8,0,0,0" Click="OnCopyInvite"/>
                       </Grid>
 
                       <TextBlock x:Name="TxtPasswordStatus" Text="{DynamicResource str.srv.cfg_pass_none}" Style="{StaticResource LabelSmall}"/>

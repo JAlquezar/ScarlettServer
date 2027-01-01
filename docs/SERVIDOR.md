@@ -97,6 +97,8 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/anticheat [off\|record]` | Antitrampas. Sin valor, muestra el estado y lo último que anotó |
 | `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
 | `/ports [on\|off]`<br>`/ports check` | Abre los puertos en el router y dice si se puede entrar desde Internet |
+| `/invite [on\|off]` | El código con el que entran tus amigos, sin dirección y sin abrir puertos. Sin valor lo enseña y dice si funciona |
+| `/oneport [on\|off]` | Entrar y descargar también por el puerto de la partida, cifrado, para que no haga falta abrir otro. Sin valor enseña el estado |
 | `/downloads [on\|off]`<br>`/downloads <Mbps entre todos: 1..10000> [Mbps cada uno: 1..10000]` | A qué velocidad descargan los jugadores los recursos, en megabits por segundo: entre todos, y cada uno. Con gente jugando es menos. Sin valor enseña el estado |
 | `/netcut [segundos: 1..120]` | Simula un corte de red durante unos segundos |
 
@@ -243,6 +245,8 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `RelayPort` | `27019` | Puerto UDP del juego, de 1 a 65535. |
 | `OpenPorts` | `true` | Pide al router que deje pasar esos dos puertos (UPnP), y lo retira al cerrar el servidor. Ver `/ports`. |
 | `OnePort` | `true` | Entrar y descargar también por el puerto UDP, cifrado: el TCP puede estar cerrado. Ver `/oneport`. |
+| `InviteCode` | `true` | Entrar con un código, sin la dirección y sin abrir puertos. Ver [Tus amigos entran con un código](#tus-amigos-entran-con-un-código). |
+| `StunServers` | `"stun.cloudflare.com:3478, stun.l.google.com:19302"` | Quién le dice al servidor su propia dirección en Internet, para el código. |
 | `DownloadTotalMbps` | `200` | Megabits por segundo para las descargas de todos los jugadores juntos, de 0 a 10000. `0` es sin límite. Ver `/downloads`. |
 | `DownloadClientMbps` | `80` | Lo mismo para cada jugador, de 0 a 10000. `0` es sin límite. |
 | `DownloadPlayingPercent` | `25` | Cuánto queda de los dos mientras alguien juega, de 5 a 100. Las descargas y la partida comparten la línea. |
@@ -271,6 +275,17 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `UiEssentialsMode` | `false` | El panel enseña solo lo esencial. |
 | `OnboardingTourCompleted` | `false` | Ya viste el recorrido del panel. |
 | `OnboardingTourVersion` | `0` | Cuál de ellos. |
+
+## Tus amigos entran con un código
+
+El servidor tiene un código como `K2YB-RHVP-ECR9`, y `/invite` lo enseña. Tus amigos lo escriben donde el launcher pide la dirección, y entran. No hace falta abrir puertos ni dar tu dirección, y sirve también con servidores privados.
+
+- Es siempre el mismo, porque sale de la clave del servidor. Si contestara otro servidor en su lugar, el launcher lo notaría.
+- No es una contraseña. Quien lo tiene puede llamar a la puerta: para elegir quién entra, usa la contraseña o la lista blanca.
+- Al entrar, los dos preguntan al hub de Scarlett, que le dice a cada uno dónde está el otro. Lo que juegas no pasa por él.
+- Algunos routers, sobre todo en oficinas y con datos móviles, no dejan que esto funcione. Si es el tuyo, `/invite` lo dice. Entonces abre el puerto UDP, el 27019 si no lo has cambiado: no hace falta ninguno más.
+
+El launcher de cada jugador tiene que seguir abierto mientras juega en un servidor en el que entró así.
 
 ## Sin ventana
 

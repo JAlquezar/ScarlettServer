@@ -14,6 +14,8 @@ public partial class MainWindow
 {
     private bool _routerAsked;
 
+    private string InviteShown => _apiHost.InviteText is { Length: > 0 } code ? code : "-";
+
     private void ShowPorts(bool apiUp)
     {
         if (PortsVerdict is null) return;

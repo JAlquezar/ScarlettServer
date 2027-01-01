@@ -210,7 +210,7 @@ public partial class MainWindow : Window
         TxtPublicHost.Text = _config.PublicHost;
         TxtInfoPort.Text = _config.InfoPort.ToString();
         TxtRelayPort.Text = _config.RelayPort.ToString();
-        TxtRoomCode.Text = _config.RoomCode;
+        TxtRoomCode.Text = InviteShown;
 
         bool external = string.Equals(_config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase);
         CmbTransportMode.SelectedIndex = external ? 1 : 0;
@@ -272,7 +272,6 @@ public partial class MainWindow : Window
         _config.PublicHost = TxtPublicHost.Text.Trim();
         _config.InfoPort = infoPort;
         _config.RelayPort = relayPort;
-        _config.RoomCode = string.IsNullOrWhiteSpace(TxtRoomCode.Text) ? ServerConfigStore.GenerateRoomCode() : TxtRoomCode.Text.Trim();
         _config.TransportMode = (CmbTransportMode.SelectedItem as ComboBoxItem)?.Tag as string ?? "native-udp";
         _config.EnableMasterDirectory = ChkEnableMasterDirectory.IsChecked == true;
         _config.MasterServerUrl = TxtMasterServerUrl.Text.Trim();

@@ -124,6 +124,11 @@ public sealed partial class ScarlettUdpRelay
             _passage?.Receive(remote, data);
             return;
         }
+        if (Meet.Stun.IsAnswer(data))
+        {
+            _stun?.Take(data);
+            return;
+        }
         if (UdpProbe.IsProbe(data))
         {
             await AnswerProbeAsync(udp, remote, data, ct);

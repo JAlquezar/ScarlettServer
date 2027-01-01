@@ -24,6 +24,10 @@ public sealed class ServerConfig
     public bool OpenPorts { get; set; } = true;
     /// <summary>Joining and downloading by the port of the game too, encrypted, so that no other one has to be open. See /oneport.</summary>
     public bool OnePort { get; set; } = true;
+    /// <summary>Entering with a code, without the address and without opening ports. The hub introduces both sides. See /invite.</summary>
+    public bool InviteCode { get; set; } = true;
+    /// <summary>Who tells the server its own address in the Internet, for the code. The second one is to compare.</summary>
+    public string StunServers { get; set; } = "stun.cloudflare.com:3478, stun.l.google.com:19302";
     /// <summary>Megabits each second for the downloads of everybody together, and of each player. 0 is no limit. See /downloads.</summary>
     public int DownloadTotalMbps { get; set; } = 200;
     public int DownloadClientMbps { get; set; } = 80;

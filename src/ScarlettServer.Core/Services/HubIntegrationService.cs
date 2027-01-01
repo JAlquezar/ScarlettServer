@@ -90,6 +90,8 @@ public sealed class HubIntegrationService
         ServerPublicKeyHex = Convert.ToHexString(ServerPublicKey32).ToLowerInvariant();
     }
 
+    public byte[] Sign(byte[] message) => Snet2Ed25519.Sign(_serverSeed32, message);
+
     public static byte[] BuildHeartbeatSigningMessage(
         string id,
         string name,

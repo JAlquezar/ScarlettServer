@@ -264,6 +264,6 @@ public sealed class PassageLinkTests
         using var link = new PassageLink(0x01020304, keys, false, d => sent = d.ToArray(), new(4, PassageStream.FirstWindow), () => 0);
         PassageStream s = link.Begin();
         _ = s.WriteAsync("hola"u8.ToArray()).AsTask();
-        Assert.Equal("", Convert.ToHexString(sent!).ToLowerInvariant());
+        Assert.Equal("f5535404040302010000000000000000c45aefc0c53c81e36d07ea865be9ff9009df7abc4b1c61348eba384bfbad8ed9675697", Convert.ToHexString(sent!).ToLowerInvariant());
     }
 }

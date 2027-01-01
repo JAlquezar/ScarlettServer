@@ -12,7 +12,12 @@ namespace ScarlettServer;
 
 public partial class MainWindow
 {
-    private void OnRegenRoom(object sender, RoutedEventArgs e) => TxtRoomCode.Text = ServerConfigStore.GenerateRoomCode();
+    private void OnCopyInvite(object sender, RoutedEventArgs e)
+    {
+        if (_apiHost.InviteText is not { Length: > 0 } code) { ShowToast(_apiHost.InviteAdvice, isError: true); return; }
+        try { Clipboard.SetText(code); ShowToast($"{code}: {_apiHost.InviteAdvice}"); }
+        catch (System.Runtime.InteropServices.ExternalException) { ShowToast(code); } // another program has the clipboard
+    }
 
     private void OnClearPassword(object sender, RoutedEventArgs e)
     {

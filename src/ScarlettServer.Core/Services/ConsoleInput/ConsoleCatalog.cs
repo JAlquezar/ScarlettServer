@@ -86,6 +86,7 @@ public static class ConsoleCatalog
             [Literal("trust", "str.cmd.bazaar.trust")]),
         new("ports", [OnOff().Maybe()], [Literal("check", "str.cmd.ports.check")]),
         new("oneport", [OnOff().Maybe()]),
+        new("invite", [OnOff().Maybe()]),
         new("downloads", [OnOff().Maybe()], [Number("mbps", 1, 10000), Number("mbpseach", 1, 10000).Maybe()]),
         new("netcut", [Number("seconds", 1, ScarlettUdpRelay.MaxNetCutSeconds).Maybe()]),
         new("cipher", [Choice("cipher", Explained("cipher", "chacha", "aes")).Maybe()]),

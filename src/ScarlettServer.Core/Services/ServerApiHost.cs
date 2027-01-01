@@ -95,6 +95,8 @@ public sealed partial class ServerApiHost : IDisposable
     };
 
     private static readonly HttpClient Http = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(12) };
+    /// <summary>For what is asked and answered when something happens.</summary>
+    private static readonly HttpClient LongHttp = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(60) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, SessionEnd> _kickedTokens = new(StringComparer.Ordinal);
@@ -217,12 +219,15 @@ public sealed partial class ServerApiHost : IDisposable
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
         StartPorts();
+        ApplyInvite();
         StateChanged?.Invoke();
     }
 
     public void Stop()
     {
         _ = Ports.StopAsync();
+        _invite?.Dispose();
+        _invite = null;
         Bot.Stop(this);
         bool wasRunning = IsRunning;
         if (wasRunning) TendParkedCars();

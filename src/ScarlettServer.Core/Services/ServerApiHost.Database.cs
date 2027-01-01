@@ -138,14 +138,14 @@ public sealed partial class ServerApiHost
         }
     }
 
-    /// <summary>Runs a file of SQL that is in the folder of the server, as the ones that many resources bring.</summary>
+    /// <summary>Runs a file of SQL that is in the folder of the server, as the ones that many resources bring: all of it or nothing.</summary>
     public void ImportSql(string file)
     {
         if (ManifestParser.SafePath(BaseDirectory, file) is not { } path) { EmitLog("WARN", "database", $"[database] There is no '{file}' in the folder of the server ({BaseDirectory})"); return; }
         string sql;
         try { sql = File.ReadAllText(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { EmitLog("ERROR", "database", $"[database] {file}: {ex.Message}"); return; }
-        Database.Submit(session => { session.Run(sql, SqlParameters.None, several: true); return null; }, (_, error) =>
-            EmitLog(error is null ? "INFO" : "ERROR", "database", $"[database] {file}: {error ?? "imported"}"));
+        Database.Submit(session => { SqlImport.Run(session, sql); return null; }, (_, error) =>
+            EmitLog(error is null ? "INFO" : "ERROR", "database", $"[database] {file}: {error ?? "imported"}"), alone: true);
     }
 }

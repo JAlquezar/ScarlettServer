@@ -92,7 +92,7 @@
     "how long somebody can be under the water is not known": "Se desconoce cuánto puede aguantar alguien bajo el agua: responde siempre que está entero.",
     "how much fuel or oil a vehicle has is not known: it always says that it is full": "Se desconoce cuánta gasolina o aceite tiene un vehículo: responde siempre que está lleno.",
     "nobody has verified this function in this game": "Nadie ha comprobado esa función en la build 1.0.2.1, y no se llama a una función del juego sin comprobar.",
-    "taking a weapon away, and its parts, have no function that is verified": "No hay una función comprobada en la build 1.0.2.1 para quitar un arma ni para sus accesorios. Dar un arma y munición sí funciona.",
+    "the parts of the weapons have no function that is verified": "Los accesorios de las armas no tienen una función comprobada en la build 1.0.2.1. Dar un arma, su munición y quitarla sí funciona.",
     "that measure of a vehicle has no function that is verified": "Ese dato del vehículo no tiene una función comprobada en la build 1.0.2.1.",
     "the animations of GTA V are not in this game": "Las animaciones de GTA V no están en GTA VI: tienen otros nombres.",
     "the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this": "La ropa y la cara de GTA V no están en GTA VI. La de este juego se cambia con `SetPlayerOutfitPiece`.",
@@ -206,14 +206,12 @@
       ]
     },
     {
-      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. El arma se da con `GiveWeaponToPed`; quitarla pasa por el inventario del juego.",
-      "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. A weapon is given with `GiveWeaponToPed`; taking it away goes through the inventory of the game.",
+      "why": "Lee o escribe memoria interna del juego cuya posición no está verificada en la build 1.0.2.1. El arma se da con `GiveWeaponToPed` y se quita con `RemoveWeaponFromPed`.",
+      "en": "It reads or writes memory of the game whose place is not verified in build 1.0.2.1. A weapon is given with `GiveWeaponToPed` and taken away with `RemoveWeaponFromPed`.",
       "sides": [
         "client"
       ],
       "names": [
-        "RemoveAllPedWeapons",
-        "RemoveWeaponFromPed",
         "DrawPedWeapon"
       ]
     },

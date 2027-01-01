@@ -236,6 +236,8 @@ CreateGuardZoneForEntity
 CreateItemset
 CreateLawDispatchResponseForCoords
 CreateMobilePhoneForPed
+CreateModelHide
+CreateModelHideExcludingScriptObjects
 CreateNewScriptedConversation
 CreateObject
 CreateObjectNoOffset
@@ -817,6 +819,7 @@ GetResourceKvpString
 GetResourceMetadata
 GetResourceState
 GetRoomKeyForGameViewport
+GetSafeCoordForPed
 GetSafeZoneSize
 GetScenarioPointPedIsUsing
 GetScenarioPointTypePedIsUsing
@@ -910,6 +913,7 @@ GetVehiclePedIsUsing
 GetVehiclePetrolTankHealth
 GetVehiclePlateType
 GetVehiclePropSet
+GetVehicleRadioStation
 GetVehicleSlotParts
 GetVehicleSlots
 GetVehicleType
@@ -928,6 +932,8 @@ GetVolumeScale
 GetWantedLevelRadius
 GetWantedLevelThreshold
 GetWantedScore
+GetWaterHeight
+GetWaterHeightNoWaves
 GetWaypointCoords
 GetWaypointDistanceAlongRoute
 GetWeaponDamageType
@@ -1109,6 +1115,7 @@ IsInteriorReady
 IsInteriorScene
 IsInterpolatingFromScriptCams
 IsInterpolatingToScriptCams
+IsIplActive
 IsItemsetValid
 IsJapaneseVersion
 IsLawIncidentActive
@@ -1172,6 +1179,8 @@ IsPedHelmetVisorUp
 IsPedHuman
 IsPedInAnyBoat
 IsPedInAnyConversation
+IsPedInAnyHeli
+IsPedInAnyPlane
 IsPedInAnyVehicle
 IsPedInCombat
 IsPedInCurrentConversation
@@ -1562,6 +1571,7 @@ ReleasePedVisibilityTracking
 ReleaseScriptAudioBank
 RemapRawKeymap
 RemoveAllPedAmmo
+RemoveAllPedWeapons
 RemoveAllProjectilesOfType
 RemoveAllShockingEvents
 RemoveAllShockingEventsOfType
@@ -1582,6 +1592,8 @@ RemoveEntityFromEntityMask
 RemoveEventHandler
 RemoveFromItemset
 RemoveGroup
+RemoveIpl
+RemoveModelHide
 RemoveMotionTypeAsset
 RemoveNamedPtfxAsset
 RemoveNavmeshBlockingVolume
@@ -1607,6 +1619,7 @@ RemoveRelationshipGroup
 RemoveScenarioAsset
 RemoveScenarioBlockingArea
 RemoveScenarioBlockingAreas
+RemoveScriptFire
 RemoveScriptFirePosition
 RemoveShockingEvent
 RemoveShockingEventSpawnBlockingAreas
@@ -1620,6 +1633,7 @@ RemoveVehicleStuckCheck
 RemoveVehicleUpsidedownCheck
 RemoveVehicleWindow
 RemoveWaypointRecording
+RemoveWeaponFromPed
 RenderScriptCams
 ReportPoliceSpottedPlayer
 RequestAdditionalCollisionAtCoord
@@ -1629,6 +1643,7 @@ RequestClipSet
 RequestCollisionAtCoord
 RequestCollisionForModel
 RequestEntityVisibilityTracking
+RequestIpl
 RequestModel
 RequestMotionTypeAsset
 RequestNamedPtfxAsset
@@ -2159,6 +2174,7 @@ SetTransitionOutOfTimecycleModifier
 SetTransitionTimecycleModifier
 SetTransportConfigFlag
 SetVehHasNormalRadio
+SetVehRadioStation
 SetVehicleActAsIfHasSirenOn
 SetVehicleActAsIfHighSpeedForFragSmashing
 SetVehicleActiveDuringPlayback
@@ -2330,6 +2346,7 @@ StartExpensiveSynchronousShapeTestLosProbe
 StartFindKvp
 StartPetrolTrailDecals
 StartPlayerTeleport
+StartScriptFire
 StartShapeTestBox
 StartShapeTestCapsule
 StartShapeTestLosProbe

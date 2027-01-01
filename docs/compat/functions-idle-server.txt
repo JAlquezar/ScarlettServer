@@ -2,10 +2,8 @@ CreateObject: the server only keeps vehicles and people: an object is made by a 
 CreateObjectNoOffset: the server only keeps vehicles and people: an object is made by a script of the client
 CreatePedInsideVehicle: the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle
 GetAllObjects: the server only keeps vehicles and people: an object is made by a script of the client
-GiveWeaponComponentToPed: taking a weapon away, and its parts, have no function that is verified
-RemoveAllPedWeapons: taking a weapon away, and its parts, have no function that is verified
-RemoveWeaponComponentFromPed: taking a weapon away, and its parts, have no function that is verified
-RemoveWeaponFromPed: taking a weapon away, and its parts, have no function that is verified
+GiveWeaponComponentToPed: the parts of the weapons have no function that is verified
+RemoveWeaponComponentFromPed: the parts of the weapons have no function that is verified
 SetPedComponentVariation: nobody has verified this function in this game
 SetPedHairColor: nobody has verified this function in this game
 SetPedHeadBlendData: nobody has verified this function in this game

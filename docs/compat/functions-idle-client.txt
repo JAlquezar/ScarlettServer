@@ -19,13 +19,13 @@ ClearPedProp: the clothes and the face of GTA V are not in this game: SetPlayerO
 ClearVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
 CreateFakeMpGamerTag: the names over the heads are the ones of Scarlett
 CreateMobilePhone: the phone and the photos of GTA V are not in this game
-CreateParachuteBagObject: taking a weapon away, and its parts, have no function that is verified
+CreateParachuteBagObject: the parts of the weapons have no function that is verified
 CreateRuntimeTextureFromDuiHandle: the drawings of GTA V (scaleform and textures) are not in this game
 CreateRuntimeTxd: the drawings of GTA V (scaleform and textures) are not in this game
-CreateWeaponObject: taking a weapon away, and its parts, have no function that is verified
+CreateWeaponObject: the parts of the weapons have no function that is verified
 DestroyMobilePhone: the phone and the photos of GTA V are not in this game
 DisablePlayerFiring: who can hurt whom is decided by the server: /pvp
-DisablePlayerVehicleRewards: taking a weapon away, and its parts, have no function that is verified
+DisablePlayerVehicleRewards: the parts of the weapons have no function that is verified
 DisableScreenblurFade: nobody has verified this function in this game
 DisplayAmmoThisFrame: the panels of the screen of this game have no function that is verified
 DisplayHud: the panels of the screen of this game have no function that is verified
@@ -34,7 +34,7 @@ DisplayRadar: the panels of the screen of this game have no function that is ver
 DoesBlipHaveGpsRoute: the colour, the name and the group of a mark of the map have no function that is verified
 DoesExtraExist: that part of a vehicle has no function that is verified
 DoesRelationshipGroupExist: the police, the traffic and the scenes of GTA V are not the ones of this game
-DoesWeaponTakeWeaponComponent: taking a weapon away, and its parts, have no function that is verified
+DoesWeaponTakeWeaponComponent: the parts of the weapons have no function that is verified
 DoorSystemFindExistingDoor: the doors of the buildings have no function that is verified
 DoorSystemGetDoorState: the doors of the buildings have no function that is verified
 DoorSystemSetAutomaticDistance: the doors of the buildings have no function that is verified
@@ -53,13 +53,13 @@ EndTextCommandScaleformString: the drawings of GTA V (scaleform and textures) ar
 EndTextCommandSetBlipName: the colour, the name and the group of a mark of the map have no function that is verified
 FreeMemoryForHighQualityPhoto: the phone and the photos of GTA V are not in this game
 GetAllVehicleModels: the game has not said which name each vehicle has
-GetAmmoInClip: taking a weapon away, and its parts, have no function that is verified
+GetAmmoInClip: the parts of the weapons have no function that is verified
 GetAnimDuration: the animations of GTA V are not in this game
 GetBlipSprite: the colour, the name and the group of a mark of the map have no function that is verified
 GetCamActiveViewModeContext: nobody has verified this function in this game
 GetCamViewModeForContext: nobody has verified this function in this game
 GetClosestPed: nobody has verified this function in this game
-GetCurrentPedVehicleWeapon: taking a weapon away, and its parts, have no function that is verified
+GetCurrentPedVehicleWeapon: the parts of the weapons have no function that is verified
 GetDisplayNameFromVehicleModel: the game has not said which name each vehicle has
 GetDriftTyresEnabled: that part of a vehicle has no function that is verified
 GetEntityArchetypeName: nobody has verified this function in this game
@@ -67,7 +67,7 @@ GetFollowPedCamViewMode: nobody has verified this function in this game
 GetHeightmapBottomZForPosition: nobody has verified this function in this game
 GetHudComponentSize: the panels of the screen of this game have no function that is verified
 GetLiveryName: the parts of the vehicles have no name that is known
-GetMaxAmmo: taking a weapon away, and its parts, have no function that is verified
+GetMaxAmmo: the parts of the weapons have no function that is verified
 GetModSlotName: the parts of the vehicles have no name that is known
 GetModTextLabel: the parts of the vehicles have no name that is known
 GetNameOfZone: the names of the streets and of the districts are not read from this game yet
@@ -88,7 +88,7 @@ GetPedPaletteVariation: the clothes and the face of GTA V are not in this game: 
 GetPedPropIndex: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetPedPropTextureIndex: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetPedTextureVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedWeaponTintIndex: taking a weapon away, and its parts, have no function that is verified
+GetPedWeaponTintIndex: the parts of the weapons have no function that is verified
 GetPedheadshotTxdString: the panels of the screen of this game have no function that is verified
 GetPlayerInvincible: nobody has verified this function in this game
 GetPlayerUnderwaterTimeRemaining: how long somebody can be under the water is not known
@@ -126,11 +126,11 @@ GetVehicleWheelType: that part of a vehicle has no function that is verified
 GetVehicleWheelWidth: that measure of a vehicle has no function that is verified
 GetVehicleXenonLightsColor: that part of a vehicle has no function that is verified
 GetVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
-GetWeaponTimeBetweenShots: taking a weapon away, and its parts, have no function that is verified
-GiveWeaponComponentToPed: taking a weapon away, and its parts, have no function that is verified
-GiveWeaponComponentToWeaponObject: taking a weapon away, and its parts, have no function that is verified
-HasPedBeenDamagedByWeapon: taking a weapon away, and its parts, have no function that is verified
-HasPedGotWeaponComponent: taking a weapon away, and its parts, have no function that is verified
+GetWeaponTimeBetweenShots: the parts of the weapons have no function that is verified
+GiveWeaponComponentToPed: the parts of the weapons have no function that is verified
+GiveWeaponComponentToWeaponObject: the parts of the weapons have no function that is verified
+HasPedBeenDamagedByWeapon: the parts of the weapons have no function that is verified
+HasPedGotWeaponComponent: the parts of the weapons have no function that is verified
 HasPtfxAssetLoaded: the particles and the effects of the screen of GTA V are not in this game
 HasScaleformMovieLoaded: the drawings of GTA V (scaleform and textures) are not in this game
 HasSoundFinished: the sounds of GTA V are not in this game: a page (NUI) can sound
@@ -145,10 +145,8 @@ IsGameEnhancedVersion: this is not the Enhanced edition of GTA V
 IsNamedRendertargetLinked: the drawings of GTA V (scaleform and textures) are not in this game
 IsNamedRendertargetRegistered: the drawings of GTA V (scaleform and textures) are not in this game
 IsPedComponentVariationValid: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-IsPedInAnyHeli: that measure of a vehicle has no function that is verified
-IsPedInAnyPlane: that measure of a vehicle has no function that is verified
 IsPedInAnyPoliceVehicle: nobody has verified this function in this game
-IsPedPlantingBomb: taking a weapon away, and its parts, have no function that is verified
+IsPedPlantingBomb: the parts of the weapons have no function that is verified
 IsPedUsingScenario: nobody has verified this function in this game
 IsPedheadshotReady: the panels of the screen of this game have no function that is verified
 IsPedheadshotValid: the panels of the screen of this game have no function that is verified
@@ -160,8 +158,8 @@ IsVehicleModLoadDone: that part of a vehicle has no function that is verified
 IsVehicleWheelBrokenOff: that part of a vehicle has no function that is verified
 LinkNamedRendertarget: the drawings of GTA V (scaleform and textures) are not in this game
 LoadInterior: the police, the traffic and the scenes of GTA V are not the ones of this game
-N_0x762db2d380b48d04: taking a weapon away, and its parts, have no function that is verified
-N_0xf92099527db8e2a7: taking a weapon away, and its parts, have no function that is verified
+N_0x762db2d380b48d04: the parts of the weapons have no function that is verified
+N_0xf92099527db8e2a7: the parts of the weapons have no function that is verified
 NetworkConcealPlayer: nobody has verified this function in this game
 NetworkGetEntityKillerOfPlayer: nobody has verified this function in this game
 NetworkRegisterEntityAsNetworked: nobody has verified this function in this game
@@ -183,7 +181,7 @@ PushScaleformMovieFunctionParameterBool: the drawings of GTA V (scaleform and te
 PushScaleformMovieFunctionParameterFloat: the drawings of GTA V (scaleform and textures) are not in this game
 PushScaleformMovieFunctionParameterInt: the drawings of GTA V (scaleform and textures) are not in this game
 PushScaleformMovieFunctionParameterString: the drawings of GTA V (scaleform and textures) are not in this game
-RefillAmmoInstantly: taking a weapon away, and its parts, have no function that is verified
+RefillAmmoInstantly: the parts of the weapons have no function that is verified
 RegisterNamedRendertarget: the drawings of GTA V (scaleform and textures) are not in this game
 RegisterPedheadshot: the panels of the screen of this game have no function that is verified
 RegisterPedheadshotTransparent: the panels of the screen of this game have no function that is verified
@@ -191,15 +189,13 @@ RegisterPedheadshot_3: the panels of the screen of this game have no function th
 ReleaseNamedRendertarget: the drawings of GTA V (scaleform and textures) are not in this game
 ReleaseNamedScriptAudioBank: the sounds of GTA V are not in this game: a page (NUI) can sound
 ReleaseSoundId: the sounds of GTA V are not in this game: a page (NUI) can sound
-RemoveAllPedWeapons: taking a weapon away, and its parts, have no function that is verified
 RemoveDoorFromSystem: the doors of the buildings have no function that is verified
 RemoveMpGamerTag: the names over the heads are the ones of Scarlett
 RemovePtfxAsset: the particles and the effects of the screen of GTA V are not in this game
 RemoveReplaceTexture: the drawings of GTA V (scaleform and textures) are not in this game
 RemoveVehiclesFromGeneratorsInArea: the police, the traffic and the scenes of GTA V are not the ones of this game
 RemoveWeaponAsset: the game loads the weapons by itself
-RemoveWeaponComponentFromPed: taking a weapon away, and its parts, have no function that is verified
-RemoveWeaponFromPed: taking a weapon away, and its parts, have no function that is verified
+RemoveWeaponComponentFromPed: the parts of the weapons have no function that is verified
 RequestAnimSet: the animations of GTA V are not in this game
 RequestAudioBank: the sounds of GTA V are not in this game: a page (NUI) can sound
 RequestPtfxAsset: the particles and the effects of the screen of GTA V are not in this game
@@ -221,7 +217,7 @@ ScaleformMovieMethodAddParamPlayerNameString: the drawings of GTA V (scaleform a
 ScaleformMovieMethodAddParamTextureNameString: the drawings of GTA V (scaleform and textures) are not in this game
 SetAbilityBarVisibility: the panels of the screen of this game have no function that is verified
 SetAllLowPriorityVehicleGeneratorsActive: the police, the traffic and the scenes of GTA V are not the ones of this game
-SetAmmoInClip: taking a weapon away, and its parts, have no function that is verified
+SetAmmoInClip: the parts of the weapons have no function that is verified
 SetArtificialLightsState: the rain by itself, the wind and the lights of the city have no function that is verified
 SetArtificialLightsStateAffectsVehicles: the rain by itself, the wind and the lights of the city have no function that is verified
 SetAudioFlag: the sounds of GTA V are not in this game: a page (NUI) can sound
@@ -242,7 +238,7 @@ SetBlipRouteColour: the colour, the name and the group of a mark of the map have
 SetBlipSecondaryColour: the colour, the name and the group of a mark of the map have no function that is verified
 SetBlipShrink: the colour, the name and the group of a mark of the map have no function that is verified
 SetCanAttackFriendly: who can hurt whom is decided by the server: /pvp
-SetCanPedEquipWeapon: taking a weapon away, and its parts, have no function that is verified
+SetCanPedEquipWeapon: the parts of the weapons have no function that is verified
 SetCinematicModeActive: nobody has verified this function in this game
 SetCreateRandomCopsNotOnScenarios: the police, the traffic and the scenes of GTA V are not the ones of this game
 SetCreateRandomCopsOnScenarios: the police, the traffic and the scenes of GTA V are not the ones of this game
@@ -283,7 +279,7 @@ SetPedDecoration: the clothes and the face of GTA V are not in this game: SetPla
 SetPedDefaultComponentVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedEyeColor: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedFaceFeature: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedGadget: taking a weapon away, and its parts, have no function that is verified
+SetPedGadget: the parts of the weapons have no function that is verified
 SetPedHairColor: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedHeadBlendData: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedHeadOverlay: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
@@ -299,13 +295,13 @@ SetPedStealthMovement: the animations of GTA V are not in this game
 SetPedStrafeClipset: the animations of GTA V are not in this game
 SetPedToRagdoll: nobody has verified this function in this game
 SetPedToRagdollWithFall: nobody has verified this function in this game
-SetPedWeaponTintIndex: taking a weapon away, and its parts, have no function that is verified
-SetPlayerCanDoDriveBy: taking a weapon away, and its parts, have no function that is verified
+SetPedWeaponTintIndex: the parts of the weapons have no function that is verified
+SetPlayerCanDoDriveBy: the parts of the weapons have no function that is verified
 SetPlayerHealthRechargeLimit: nobody has verified this function in this game
 SetPlayerMaxArmour: nobody has verified this function in this game
 SetPlayerMeleeWeaponDamageModifier: nobody has verified this function in this game
 SetPlayerMeleeWeaponDefenseModifier: nobody has verified this function in this game
-SetPlayerParachuteTintIndex: taking a weapon away, and its parts, have no function that is verified
+SetPlayerParachuteTintIndex: the parts of the weapons have no function that is verified
 SetPlayerSprint: nobody has verified this function in this game
 SetPlayerVehicleDamageModifier: nobody has verified this function in this game
 SetPlayerWeaponDamageModifier: nobody has verified this function in this game
@@ -329,7 +325,6 @@ SetTaskMoveNetworkSignalBool: the animations of GTA V are not in this game
 SetTaskMoveNetworkSignalFloat: the animations of GTA V are not in this game
 SetUserRadioControlEnabled: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetVariableOnSound: the sounds of GTA V are not in this game: a page (NUI) can sound
-SetVehRadioStation: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetVehicleAutoRepairDisabled: that part of a vehicle has no function that is verified
 SetVehicleDashboardColor: that part of a vehicle has no function that is verified
 SetVehicleDashboardColour: that part of a vehicle has no function that is verified
@@ -353,9 +348,9 @@ SetVehicleWheelType: that part of a vehicle has no function that is verified
 SetVehicleWheelWidth: that part of a vehicle has no function that is verified
 SetVehicleXenonLightsColor: that part of a vehicle has no function that is verified
 SetVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
-SetWeaponObjectTintIndex: taking a weapon away, and its parts, have no function that is verified
-SetWeaponsNoAutoreload: taking a weapon away, and its parts, have no function that is verified
-SetWeaponsNoAutoswap: taking a weapon away, and its parts, have no function that is verified
+SetWeaponObjectTintIndex: the parts of the weapons have no function that is verified
+SetWeaponsNoAutoreload: the parts of the weapons have no function that is verified
+SetWeaponsNoAutoswap: the parts of the weapons have no function that is verified
 SetWind: the rain by itself, the wind and the lights of the city have no function that is verified
 ShowHeadingIndicatorOnBlip: the colour, the name and the group of a mark of the map have no function that is verified
 ShowHudComponentThisFrame: the panels of the screen of this game have no function that is verified
@@ -380,10 +375,10 @@ TaskGoStraightToCoord: nobody has verified this function in this game
 TaskMoveNetworkByName: the animations of GTA V are not in this game
 TaskPlayAnim: the animations of GTA V are not in this game
 TaskPlayAnimAdvanced: the animations of GTA V are not in this game
-TaskSwapWeapon: taking a weapon away, and its parts, have no function that is verified
+TaskSwapWeapon: the parts of the weapons have no function that is verified
 ThefeedHideThisFrame: the panels of the screen of this game have no function that is verified
 ThefeedSetNextPostBackgroundColor: the panels of the screen of this game have no function that is verified
-ToggleUsePickupsForPlayer: taking a weapon away, and its parts, have no function that is verified
+ToggleUsePickupsForPlayer: the parts of the weapons have no function that is verified
 ToggleVehicleMod: that part of a vehicle has no function that is verified
 TriggerScreenblurFadeIn: nobody has verified this function in this game
 TriggerScreenblurFadeOut: nobody has verified this function in this game

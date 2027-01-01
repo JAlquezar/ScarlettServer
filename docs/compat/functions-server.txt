@@ -206,9 +206,11 @@ RegisterNetEvent
 RegisterResourceAsEventHandler
 RegisterServerCallback
 RegisterServerEvent
+RemoveAllPedWeapons
 RemoveConvarChangeListener
 RemoveEventHandler
 RemoveStateBagChangeHandler
+RemoveWeaponFromPed
 RenameResourceFile
 RequestPlayerCommerceSession
 RunServerCommand

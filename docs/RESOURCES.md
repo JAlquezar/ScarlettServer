@@ -562,6 +562,23 @@ SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put
 
 Do it in the game of whoever drives: that is how the others see it. The power goes from half to three times, and only for cars and motorcycles.
 
+## Changing the place: parts of the map, things and fire
+
+What a client resource asks for changes the game of that player, so ask for it in the game of everybody who has to see it:
+
+```lua
+local thing = GetGamePool('CObject')[1]                          -- something that is close
+local at = GetEntityCoords(thing)
+CreateModelHide(at.x, at.y, at.z, 1.0, GetEntityModel(thing), true)
+RequestIpl('int_ufo_1')                                          -- a part of the map that only comes out in a mission
+local fire = StartScriptFire(at.x + 3.0, at.y, at.z, 5, false)    -- and RemoveScriptFire(fire)
+local found, spot = GetSafeCoordForPed(at.x, at.y, at.z, true, 0) -- where somebody can stand, close to here
+```
+
+When the resource stops, everything goes back to its place and its fires go out. The names are the ones of GTA VI: the `RequestIpl` of GTA V do nothing, and the log says so. Limits for each resource: 256 hidden things and 64 fires.
+
+`RemoveWeaponFromPed` and `RemoveAllPedWeapons` take away the weapons that a player carries, also from the server. It takes about a second.
+
 ## The loading screen
 
 Every server brings one: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). How to change it is in [bazaar/README.md](../bazaar/README.md). If you make yours, ours gives way by itself. With several, `setr scarlett_loadscreen <resource>` chooses.

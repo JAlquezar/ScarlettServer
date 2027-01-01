@@ -562,6 +562,23 @@ SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put
 
 Ponlo desde el juego de quien conduce: así lo ven los demás. La potencia va de la mitad al triple, y solo en coches y motos.
 
+## Cambiar el sitio: piezas del mapa, objetos y fuego
+
+Lo que pide un recurso de cliente cambia el juego de ese jugador, así que pídelo en el de todos los que tengan que verlo:
+
+```lua
+local thing = GetGamePool('CObject')[1]                          -- something that is close
+local at = GetEntityCoords(thing)
+CreateModelHide(at.x, at.y, at.z, 1.0, GetEntityModel(thing), true)
+RequestIpl('int_ufo_1')                                          -- a part of the map that only comes out in a mission
+local fire = StartScriptFire(at.x + 3.0, at.y, at.z, 5, false)    -- and RemoveScriptFire(fire)
+local found, spot = GetSafeCoordForPed(at.x, at.y, at.z, true, 0) -- where somebody can stand, close to here
+```
+
+Al parar el recurso vuelve todo a su sitio y se apagan sus fuegos. Los nombres son los de GTA VI: los `RequestIpl` de GTA V no hacen nada y el registro lo dice. Límites por recurso: 256 objetos ocultos y 64 fuegos.
+
+`RemoveWeaponFromPed` y `RemoveAllPedWeapons` quitan las armas que lleva encima un jugador, también desde el servidor. Tardan alrededor de un segundo.
+
 ## La pantalla de carga
 
 Todos los servidores traen una: [bazaar/scarlett-loadscreen](../bazaar/scarlett-loadscreen). Cómo cambiarla está en [bazaar/README.md](../bazaar/README.md). Si haces la tuya, la nuestra se aparta sola. Con varias, `setr scarlett_loadscreen <recurso>` elige.

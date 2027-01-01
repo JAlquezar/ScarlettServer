@@ -29,17 +29,30 @@ local function plate()
     return out
 end
 
+-- What its owner put on it in a workshop: its paint and its parts. An older server does not know it, and then it comes out as it was bought.
+local function keep(player)
+    local mine = outside[player]
+    local look = mine and type(ScarlettGetVehicleLook) == 'function' and DoesEntityExist(mine.car) and ScarlettGetVehicleLook(mine.car)
+    if not look or look == mine.look then return end
+    local cars = load(player)
+    if not cars[mine.number] then return end
+    mine.look, cars[mine.number].look = look, look
+    save(player, cars)
+end
+
 -- The car that a player has outside. One that the game lost, or that was wrecked, is back in the garage.
 local function current(player)
     local mine = outside[player]
     if not mine then return nil end
     if DoesEntityExist(mine.car) and GetEntityHealth(mine.car) > 0 then return mine end
+    keep(player)
     if DoesEntityExist(mine.car) then DeleteEntity(mine.car) end
     outside[player] = nil
     tell(player, 'wrecked', mine.name)
 end
 
 local function takeBack(player)
+    keep(player)
     local mine = outside[player]
     outside[player] = nil
     if not mine or not DoesEntityExist(mine.car) then return end
@@ -121,8 +134,9 @@ function orders.out(player, which)
     if made == 0 then return tell(player, 'failed') end
     SetVehicleNumberPlateText(made, car.plate)
     if car.fuel then SetVehicleFuelLevel(made, car.fuel) end
+    if car.look and type(ScarlettSetVehicleLook) == 'function' then ScarlettSetVehicleLook(made, car.look) end
     ScarlettGiveVehicleKey(made, player)
-    outside[player] = { car = made, number = number, name = car.name, locked = false }
+    outside[player] = { car = made, number = number, name = car.name, locked = false, look = car.look }
     Entity(made).state:set('garage', { owner = tonumber(player), locked = false }, true)
     tell(player, 'is_out', car.name, car.plate)
 end
@@ -200,6 +214,14 @@ exports('Open', function(player, view)
     if not player or not GetPlayerName(player) then return false end
     orders[view == 'shop' and 'shop' or 'cars'](player)
     return true
+end)
+
+-- The game or the server may go at any moment: what was put on a car is not lost with them.
+CreateThread(function()
+    while true do
+        Wait(15000)
+        for player in pairs(outside) do keep(player) end
+    end
 end)
 
 AddEventHandler('playerDropped', function()

@@ -267,6 +267,8 @@ public sealed partial class ServerApiHost
             if (double.IsFinite(level)) relay()?.AmendVehicle(netId, a => a with { Fuel = (byte)Math.Round(Math.Clamp(level, 0, 100) * 2.54) });
         }
         public bool Delete(uint netId) => relay()?.DeleteScriptEntity(netId) ?? false;
+        public byte[] LookOf(uint netId) => relay()?.Entities.LookOf(netId) ?? [];
+        public bool SetLook(uint netId, byte[] look) => relay()?.SetVehicleLook(netId, look) ?? false;
         public void DeleteAllOf(string resource) => relay()?.DeleteScriptEntities(resource);
         public EntityView? Find(uint netId) => relay() is { } r && r.Entities.TryGet(netId, out EntityView e) ? e : null;
         public IReadOnlyList<EntityView> All() => relay()?.Entities.GetAll() ?? [];

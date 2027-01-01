@@ -78,6 +78,47 @@ public sealed class OfficialGarageTests
         Assert.Empty(s.Complaints);
     }
 
+    /// <summary>What was put on a car in a workshop used to be lost: it came out of the garage as it was bought.</summary>
+    [Fact]
+    public async Task WhatWasPutOnTheCar_IsKept_HoweverItGoesBackToTheGarage()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea", 5);
+        ScarlettServer.Services.Net.EntityRegistry all = s.Server.Relay.Entities;
+        byte[] first = [7, 0, 0, 0, 1, 1, 1, 1], painted = [7, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2], again = [7, 0, 0, 0, 3, 3, 3, 3];
+        await s.Ask(a, "garage buy bmx", "bought");
+        await s.Ask(a, "garage buy bmx", "bought");
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.Empty(all.LookOf(Assert.Single(Cars(s))));  // as the game makes it
+        Assert.True(all.SetLook(Cars(s)[0], first));
+        Assert.True(all.SetLook(Cars(s)[0], painted));
+        await s.Ask(a, "garage store", "stored");
+        await s.Ask(a, "garage out 2", "is_out");
+        Assert.Empty(all.LookOf(Assert.Single(Cars(s))));  // each one has its own
+        await s.Ask(a, "garage store", "stored");
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.Equal(painted, all.LookOf(Assert.Single(Cars(s))));
+
+        // The player leaves without keeping it, and comes back.
+        Assert.True(all.SetLook(Cars(s)[0], again));
+        s.Server.Host.KickPlayer("a", "bye");
+        await b.Until(() => Cars(s).Length == 0, "the car of who left stays");
+        a = await s.EnterAsync("a", "Ana");
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.Equal(again, all.LookOf(Assert.Single(Cars(s))));
+
+        // It is wrecked: the garage brings it back as it was. What is sold is not what the next one has.
+        Assert.True(all.SetLook(Cars(s)[0], painted));
+        Assert.True(s.Server.Relay.DeleteScriptEntity(Cars(s)[0]));
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.Equal(again, all.LookOf(Assert.Single(Cars(s))));
+        await s.Ask(a, "garage store", "stored");
+        await s.Ask(a, "garage sell 1", "sold");
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.Empty(all.LookOf(Assert.Single(Cars(s))));
+        Assert.Empty(s.Complaints);
+    }
+
     /// <summary>What app.js asks for, through the script of the player.</summary>
     private static async Task<string> FromPage(OfficialScript s, ScriptClient c, Action<MpWriter> args, string answer = "state")
     {

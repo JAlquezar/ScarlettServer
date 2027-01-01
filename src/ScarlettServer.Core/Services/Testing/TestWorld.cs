@@ -256,6 +256,8 @@ internal sealed class TestWorld : IDisposable
         public bool Delete(uint netId) { bool there = all.TryGet(netId, out _); if (there) _ = all.Remove(netId); return there; }
         public bool LetGo(uint netId) => all.LetGo(netId);
         public void SetFuel(uint netId, double level) { }
+        public byte[] LookOf(uint netId) => all.LookOf(netId);
+        public bool SetLook(uint netId, byte[] look) => all.SetLook(netId, look);
         public void DeleteAllOf(string resource) => all.RemoveAllOf(resource);
         public EntityView? Find(uint netId) => all.TryGet(netId, out EntityView e) ? e : null;
         public IReadOnlyList<EntityView> All() => all.GetAll();

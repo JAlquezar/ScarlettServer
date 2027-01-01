@@ -55,6 +55,16 @@ public sealed partial class ScriptWorld
         // A hundred is full. One that nobody has driven yet is as the game makes them.
         Define("GetVehicleFuelLevel", (ResourceVm _, ref MpReader a) =>
             MpWriter.One(CarAt(ref a) is not { } e ? 0.0 : _s.Entities?.StateOf(e.NetId) is { Fuel: < LiveVehicleAct.NoFuel } s ? s.Fuel / 2.54 : 100.0));
+        // Its paint and its parts, in one text that is kept as it is and given back to another one of the same model.
+        Define("ScarlettGetVehicleLook", (ResourceVm _, ref MpReader a) =>
+            CarAt(ref a) is { } e && _s.Entities!.LookOf(e.NetId) is { Length: > 0 } look ? MpWriter.One(Convert.ToBase64String(look)) : MpWriter.OneRaw(MpWriter.Nil));
+        Define("ScarlettSetVehicleLook", (ResourceVm _, ref MpReader a) =>
+        {
+            EntityView? e = CarAt(ref a);
+            string text = a.End || a.NextIsNil ? "" : a.ReadAsText();
+            byte[] look = new byte[Snet2EntityCodecs.MaxMetadataBytes];
+            return MpWriter.One(e is not null && Convert.TryFromBase64String(text, look, out int length) && _s.Entities!.SetLook(e.NetId, look[..length]));
+        });
         Define("GetVehicleDoorLockStatus", (ResourceVm _, ref MpReader a) =>
         {
             if (CarAt(ref a) is not { } e) return MpWriter.One(0L);

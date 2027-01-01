@@ -13,6 +13,9 @@ public interface IScriptEntities
     bool LetGo(uint netId);
     /// <summary>From 0 to 100, of a vehicle that nobody moves.</summary>
     void SetFuel(uint netId, double level);
+    /// <summary>The paint and the parts of a vehicle, as its game says them. Empty when nobody has.</summary>
+    byte[] LookOf(uint netId);
+    bool SetLook(uint netId, byte[] look);
     void DeleteAllOf(string resource);
     EntityView? Find(uint netId);
     IReadOnlyList<EntityView> All();

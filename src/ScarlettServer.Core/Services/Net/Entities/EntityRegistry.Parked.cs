@@ -57,6 +57,21 @@ public sealed partial class EntityRegistry
             })).ToList();
     }
 
+    /// <summary>The paint and the parts of a vehicle, four bytes each, after its preset. Empty until somebody has said them: as the game makes it.</summary>
+    public byte[] LookOf(uint netId) { lock (_gate) return _entities.TryGetValue(netId, out Entity? e) && e.Kind == Snet2EntityKind.Vehicle ? e.Metadata : []; }
+
+    /// <summary>From now on it is like that for whoever comes near, and when it is kept. A vehicle with parts is never left without any: its game was still making it.</summary>
+    public bool SetLook(uint netId, byte[] look)
+    {
+        if (look.Length is < 4 or > Snet2EntityCodecs.MaxMetadataBytes || look.Length % 4 != 0) return false;
+        lock (_gate)
+        {
+            if (!_entities.TryGetValue(netId, out Entity? e) || e.Kind != Snet2EntityKind.Vehicle || (look.Length == 4 && e.Metadata.Length > 4)) return false;
+            e.Metadata = look;
+            return true;
+        }
+    }
+
     /// <summary>Puts one back in its place, without anybody that moves it. Zero when it cannot be, or it was too long ago.</summary>
     public (uint NetId, EntityOutboundBatch Batch) Park(ParkedCar c, long nowMs, DateTimeOffset nowUtc)
     {

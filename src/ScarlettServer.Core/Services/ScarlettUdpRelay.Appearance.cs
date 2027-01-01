@@ -72,6 +72,10 @@ public sealed partial class ScarlettUdpRelay
         string[] parts = payload.Split('|');
         if (parts.Length < 3 || !TryParseHexOrUInt(parts[1], out uint vehNetId) || vehNetId == 0)
             return;
+        // Only whoever moves a vehicle says how it is. It is repeated every few seconds, so whoever has just got in does not lose anything.
+        if (_entities.TryGet(vehNetId, out EntityView e) &&
+            (!string.Equals(e.Owner, sender.PlayerId, StringComparison.OrdinalIgnoreCase) || !_entities.SetLook(vehNetId, LookIn(parts))))
+            return;
 
         byte[] copy = new byte[rawBytes.Length];
         Buffer.BlockCopy(rawBytes, 0, copy, 0, rawBytes.Length);
@@ -85,6 +89,32 @@ public sealed partial class ScarlettUdpRelay
                 await DeliverPeerDatagramAsync(udp, kv.Value, copy, ct, reliable: true);
         }
     }
+
+    /// <summary>The look of a vehicle as the registry has it, from what its driver says. Empty when it makes no sense.</summary>
+    private static byte[] LookIn(string[] parts)
+    {
+        if (!uint.TryParse(parts.Length > 3 ? parts[3] : "0", NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint preset)) return [];
+        byte[] first = BitConverter.GetBytes(preset);
+        if (parts[2] is "none" or "") return first;
+        if (!parts[2].StartsWith("b64:", StringComparison.Ordinal)) return [.. first, .. ParseHexItems(parts[2], '+').SelectMany(BitConverter.GetBytes)];
+        byte[] items = new byte[Snet2EntityCodecs.MaxMetadataBytes];
+        return Convert.TryFromBase64String(parts[2][4..], items, out int length) ? [.. first, .. items.AsSpan(0, length)] : [];
+    }
+
+    /// <summary>A script changes how a vehicle looks: the same as if its driver had been in a workshop, and also for the driver.</summary>
+    public bool SetVehicleLook(uint netId, byte[] look)
+    {
+        if (!_entities.SetLook(netId, look) || !_entities.TryGet(netId, out EntityView e)) return false;
+        string items = look.Length == 4 ? "none" : "b64:" + Convert.ToBase64String(look.AsSpan(4));
+        byte[] told = Encoding.UTF8.GetBytes($"VEH_LOOK:{OfTheServer}|0x{netId:x8}|{items}|{BitConverter.ToUInt32(look):x}");
+        _cachedVehLooks[netId] = told;
+        if (_udp is not { } udp) return true;
+        foreach (PeerEntry p in _peers.Values) if (p.BucketId == e.Bucket) _ = DeliverPeerDatagramAsync(udp, p, told, CancellationToken.None, reliable: true);
+        return true;
+    }
+
+    /// <summary>Who says it when it is not a player. No identifier of a player is like this.</summary>
+    private const string OfTheServer = "scarlett";
 
     private async Task SendCachedOutfitsToPeerAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
     {

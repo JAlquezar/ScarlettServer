@@ -358,3 +358,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
   for everybody. Who is not protected after a fight, what they pay, the zones that any resource can have and all the code are original Apache-2.0 work.
 - `/resource test`: from reading FasterMP (GPL-3.0), the idea that an author tries a resource with players that do not exist, without the game and
   without building anything. The world apart, the kit, what is read without running and all the code are our own.
+- 2027-01-01: characters with tasks from the server (`ScarlettPedTasks`). From reading FasterMP (GPL-3.0), which tasks a resource wants to give, and that
+  the game that drives the vehicle should move the character too. From reading FiveM (OneSync), that the task of a character is part of its state, and how
+  `GetPedScriptTaskCommand` and `GetPedScriptTaskStage` answer. The chain of steps, who goes on with it, what is checked and all the code are our own.

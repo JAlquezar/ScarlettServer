@@ -19,7 +19,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `CancelEvent` | `local handler = AddEventHandler('may:i', function() CancelEvent() end)` | [Say no to an event](../examples/tests/talking.lua#L34). Decir que no a un evento |
 | `Citizen` | `Citizen.CreateThread(function() Citizen.Wait(0) end)  -- the same with the long name` | [Do something while the rest goes on](../examples/tests/language.lua#L2). Hacer algo mientras lo demás sigue |
 | `ClearInterval` | `ClearInterval(each)` | [In a while, once or many times](../examples/tests/language.lua#L12). Dentro de un rato, una vez o muchas |
-| `ClearPedTasks` | `ClearPedTasks(ped)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
+| `ClearPedTasks` | `ClearPedTasks(ped)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
 | `ClearPedTasksImmediately` | `ClearPedTasksImmediately(ped)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
 | `ClearPlayerWantedLevel` | `ClearPlayerWantedLevel(player.number)` | [The police: stars, the most that there may be, and places without it](../examples/tests/world.lua#L30). La policía: estrellas, el máximo y las zonas sin ella |
 | `ClearTimeout` | `ClearTimeout(late)` | [In a while, once or many times](../examples/tests/language.lua#L12). Dentro de un rato, una vez o muchas |
@@ -31,12 +31,13 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `CreateColshapeRectangle` | `local turned = CreateColshapeRectangle(0.0, 0.0, 0.0, 10.0, 6.0, 45.0)` | [The shapes that it may have](../examples/tests/zones.lua#L19). Las formas que puede tener |
 | `CreateColshapeSphere` | `local shop, inside = CreateColshapeSphere(100.0, 50.0, 8.0, 5.0), nil` | [Know who goes into a place and who leaves it](../examples/tests/zones.lua#L2). Saber quién entra en un sitio y quién sale |
 | `CreatePed` | `local person = CreatePed(4, PERSON, 12.0, 20.0, 5.0, 0.0, true, true)` | [Make a car and a person, and take them away](../examples/tests/entities.lua#L4). Hacer un coche y una persona, y quitarlos |
+| `CreatePedInsideVehicle` | `local driver = CreatePedInsideVehicle(car, 4, GUARD, -1, true, true)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
 | `CreateThread` | `CreateThread(function() Wait(20) order[#order + 1] = 'later' end)` | [Do something while the rest goes on](../examples/tests/language.lua#L2). Hacer algo mientras lo demás sigue |
 | `CreateThreadNow` | `CreateThreadNow(function() order[#order + 1] = 'at once' end)` | [Do something while the rest goes on](../examples/tests/language.lua#L2). Hacer algo mientras lo demás sigue |
 | `CreateVehicle` | `local car = CreateVehicle(CAR, 10.0, 20.0, 5.0, 90.0, true, true)` | [Make a car and a person, and take them away](../examples/tests/entities.lua#L4). Hacer un coche y una persona, y quitarlos |
 | `CreateVehicleServerSetter` | `local other = CreateVehicleServerSetter(CAR, 'automobile', 30.0, 20.0, 5.0, 90.0)` | [Make a car and a person, and take them away](../examples/tests/entities.lua#L4). Hacer un coche y una persona, y quitarlos |
 | `DeleteColshape` | `DeleteColshape(shop)` | [Know who goes into a place and who leaves it](../examples/tests/zones.lua#L2). Saber quién entra en un sitio y quién sale |
-| `DeleteEntity` | `DeleteEntity(car)` | [Make a car and a person, and take them away](../examples/tests/entities.lua#L4). Hacer un coche y una persona, y quitarlos |
+| `DeleteEntity` | `DeleteEntity(ped)` | [A character that runs to a car, drives to a place, gets out and smokes](../examples/tests/characters.lua#L8). Un personaje que corre a un coche, conduce a un sitio, se baja y se pone a fumar |
 | `DeleteFunctionReference` | `DeleteFunctionReference(f)` | [What does not exist here says no, so that a resource of FiveM goes on](../examples/tests/language.lua#L68). Lo que no existe aquí contesta que no, para que un recurso de FiveM siga |
 | `DeletePed` | `DeletePed(person)` | [Make a car and a person, and take them away](../examples/tests/entities.lua#L4). Hacer un coche y una persona, y quitarlos |
 | `DeleteResourceFile` | `equal(DeleteResourceFile(me, 'notes/two.txt'), true)` | [The files of a resource](../examples/tests/saved.lua#L32). Los archivos de un recurso |
@@ -111,6 +112,8 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `GetNumResources` | `for i = 0, GetNumResources() - 1 do if GetResourceByFindIndex(i) == 'examples' then found = true end end` | [Which resources there are, and what they say of themselves](../examples/tests/resources.lua#L13). Qué recursos hay y qué dicen de sí mismos |
 | `GetPedArmour` | `equal(GetPedArmour(ped), 0)` | [The character of a player](../examples/tests/entities.lua#L31). El personaje de un jugador |
 | `GetPedInVehicleSeat` | `equal(GetPedInVehicleSeat(car, -1), ped)  -- -1 is who drives` | [Who goes in which car](../examples/tests/entities.lua#L43). Quién va en qué coche |
+| `GetPedScriptTaskCommand` | `equal({ doing(ped), GetPedScriptTaskCommand(ped) == GetHashKey('SCRIPT_TASK_GO_TO_COORD_ANY_MEANS'), GetPedScriptTaskStage(ped) < 3 }, { 'go', true, true })` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `GetPedScriptTaskStage` | `equal({ doing(ped), GetPedScriptTaskStage(ped) }, { nil, 3 })` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
 | `GetPlayerCall` | `equal(GetPlayerCall(player.number), 31)` | [The radio and the calls: who hears whom](../examples/tests/players.lua#L78). La radio y las llamadas: quién oye a quién |
 | `GetPlayerEP` | `equal(GetPlayerEP(player.number), '127.0.0.1')` | [How their connection is, and how long they have been here](../examples/tests/players.lua#L22). Cómo va su conexión y cuánto lleva dentro |
 | `GetPlayerEndpoint` | `equal(GetPlayerEndpoint(player.number), '127.0.0.1')` | [How their connection is, and how long they have been here](../examples/tests/players.lua#L22). Cómo va su conexión y cuánto lleva dentro |
@@ -156,7 +159,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `GetVimpServerTime` | `equal(math.abs(GetVimpServerTime() // 1000 - os.time()) <= 2, true)` | [The time: of the server, of the game, and the one that measures](../examples/tests/language.lua#L30). La hora: la del servidor, la del juego y la que mide cuánto pasa |
 | `GivePlayerBankMoney` | `equal(GivePlayerBankMoney(player.number, 5, 'interest'), true)` | [The money, in hand and in the bank](../examples/tests/money.lua#L2). El dinero, en la mano y en el banco |
 | `GivePlayerMoney` | `equal(GivePlayerMoney(player.number, 100, 'a gift'), true)` | [The money, in hand and in the bank](../examples/tests/money.lua#L2). El dinero, en la mano y en el banco |
-| `GiveWeaponToPed` | `GiveWeaponToPed(ped, `WEAPON_PISTOL`, 30, false, true)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
+| `GiveWeaponToPed` | `GiveWeaponToPed(ped, 'WEAPON_PISTOL', 200, false, true)` | [An escort that goes with a player, gets in their car and fights whoever attacks them](../examples/tests/characters.lua#L25). Un escolta que va con un jugador, sube a su coche y pelea con quien le ataque |
 | `GlobalState` | `GlobalState.round = 3` | [Something that every game knows, without sending events](../examples/tests/state.lua#L2). Algo que saben todos los juegos, sin mandar eventos |
 | `IsAceAllowed` | `equal(IsAceAllowed('files.examples'), false)  -- this resource may not write in the files of that one` | [What each one may do, and each resource](../examples/tests/players.lua#L60). Qué puede hacer cada uno, y cada recurso |
 | `IsColshapeCircle` | `equal({ IsColshapeCircle(circle), IsColshapeCylinder(cylinder), IsColshapeCuboid(box) }, { true, true, true })` | [The shapes that it may have](../examples/tests/zones.lua#L19). Las formas que puede tener |
@@ -229,6 +232,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettDoor` | Inside of `AddEventHandler`: use that one | |
 | `ScarlettEntitiesNow` | Inside of `GetGamePool`: use that one | |
 | `ScarlettGetParkedVehicle` | `equal(DoesEntityExist(ScarlettGetParkedVehicle(spot)), true)` | [A parked car that waits for somebody to take it, and then there is another](../examples/tests/entities.lua#L92). Un coche aparcado que espera a que alguien lo coja, y luego hay otro |
+| `ScarlettGetPedTask` | `equal(ScarlettGetPedTask(ped), nil)` | [A character that runs to a car, drives to a place, gets out and smokes](../examples/tests/characters.lua#L8). Un personaje que corre a un coche, conduce a un sitio, se baja y se pone a fumar |
 | `ScarlettGetPlaced` | `equal(ScarlettGetPlaced(bench), vector3(10.0, 20.0, 5.0))` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettGetPlayerCarrier` | `equal(ScarlettGetPlayerCarrier(leo.number), GetPlayerPed(player.number))` | [Carry a player, and let go](../examples/tests/placed.lua#L34). Llevar a un jugador a cuestas, y soltarlo |
 | `ScarlettGetWeather` | `local weather, changes = ScarlettGetWeather()` | [The time and the weather of everybody](../examples/tests/world.lua#L2). La hora y el tiempo de todos |
@@ -243,6 +247,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettMovePlaced` | `equal(ScarlettMovePlaced(bench, 11.0, 20.0, 5.0, 0.0), true)` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettOpenSocket` | Inside of `ConnectWebSocket`: use that one | |
 | `ScarlettParkVehicle` | `local spot = ScarlettParkVehicle(CAR, 40.0, 20.0, 5.0, 90.0, { plate = 'RENT 1', fuel = 80, refill = 600 })` | [A parked car that waits for somebody to take it, and then there is another](../examples/tests/entities.lua#L92). Un coche aparcado que espera a que alguien lo coja, y luego hay otro |
+| `ScarlettPedTasks` | `equal(ScarlettPedTasks(ped, {` | [A character that runs to a car, drives to a place, gets out and smokes](../examples/tests/characters.lua#L8). Un personaje que corre a un coche, conduce a un sitio, se baja y se pone a fumar |
 | `ScarlettPlaceObject` | `local bench = ScarlettPlaceObject(BENCH, 10.0, 20.0, 5.0, 90.0, { sight = 60 })` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettPlacePed` | `local guard = ScarlettPlacePed(GUARD, 12.0, 20.0, 5.0, 180.0, { scenario = 'WORLD_HUMAN_GUARD_STAND', bucket = 5 })` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettReadConsole` | Inside of `RegisterConsoleListener`: use that one | |
@@ -316,6 +321,29 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `StateBagHasKey` | `equal(StateBagHasKey(bag, 'level'), true)` | [By the name of whose it is](../examples/tests/state.lua#L33). Por el nombre de quién es |
 | `StopResource` | `equal(StopResource('examples'), true)` | [Stop one and start it again](../examples/tests/resources.lua#L31). Parar uno y volver a iniciarlo |
 | `TakePlayerMoney` | `equal(TakePlayerMoney(player.number, 30, 'bread'), true)` | [The money, in hand and in the bank](../examples/tests/money.lua#L2). El dinero, en la mano y en el banco |
+| `TaskCombatPed` | `TaskCombatPed(ped, who, 0, 16)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
+| `TaskCower` | `TaskCower(ped, -1)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
+| `TaskEnterVehicle` | `TaskEnterVehicle(ped, car, 10000, -1, 2.0, 1, 0)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
+| `TaskFollowNavMeshToCoord` | `TaskFollowNavMeshToCoord(ped, 40.0, 20.0, 5.0, 1.0, 20000, 2.0, false, 0.0)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskFollowToOffsetOfEntity` | `TaskFollowToOffsetOfEntity(ped, who, 0.0, -1.0, 0.0, 1.0, -1, 3.0, true)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskGoStraightToCoord` | `TaskGoStraightToCoord(ped, 40.0, 20.0, 5.0, 1.0, 20000, 0.0, 0.5)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskGoToCoordAnyMeans` | `TaskGoToCoordAnyMeans(ped, 40.0, 20.0, 5.0, 2.0, 0, false, 786603, 0.0)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskGoToEntity` | `TaskGoToEntity(ped, who, -1, 2.0, 1.0, 0, 0)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskHandsUp` | `TaskHandsUp(ped, 5000, who, -1, false)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
+| `TaskLeaveAnyVehicle` | `TaskLeaveAnyVehicle(ped, 0, 0)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
+| `TaskLeaveVehicle` | `TaskLeaveVehicle(ped, car, 0)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
+| `TaskPlayAnim` | `TaskPlayAnim(ped, 'dictionary', 'clip', 8.0, -8.0, -1, 1, 0.0, false, false, false)` | [A scene and a clip](../examples/tests/characters.lua#L81). Una escena y un clip |
+| `TaskReactAndFleePed` | `TaskReactAndFleePed(ped, who)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
+| `TaskSmartFleeCoord` | `TaskSmartFleeCoord(ped, 0.0, 0.0, 5.0, 80.0, -1, false, false)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
+| `TaskSmartFleePed` | `TaskSmartFleePed(ped, who, 80.0, -1, false, false)` | [To fight, to run away and to give up](../examples/tests/characters.lua#L65). Pelear, huir y rendirse |
+| `TaskStandStill` | `TaskStandStill(ped, 5000)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskStartScenarioInPlace` | `TaskStartScenarioInPlace(ped, 'WORLD_HUMAN_SMOKING', 0, true)` | [A scene and a clip](../examples/tests/characters.lua#L81). Una escena y un clip |
+| `TaskTurnPedToFaceCoord` | `TaskTurnPedToFaceCoord(ped, 0.0, 0.0, 5.0, 1500)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskTurnPedToFaceEntity` | `TaskTurnPedToFaceEntity(ped, who, 1500)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
+| `TaskVehicleDriveToCoord` | `TaskVehicleDriveToCoord(ped, car, 900.0, 40.0, 6.0, 20.0, 1.0, CAR, 786603, 5.0, true)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
+| `TaskVehicleDriveToCoordLongrange` | `TaskVehicleDriveToCoordLongrange(ped, car, 900.0, 40.0, 6.0, 20.0, 786603, 10.0)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
+| `TaskVehicleDriveWander` | `TaskVehicleDriveWander(ped, car, 15.0, 786603)` | [The functions of FiveM, in a car](../examples/tests/characters.lua#L91). Las funciones de FiveM, en coche |
+| `TaskWanderStandard` | `TaskWanderStandard(ped, 10.0, 10)` | [The functions of FiveM, on foot](../examples/tests/characters.lua#L42). Las funciones de FiveM, a pie |
 | `TaskWarpPedIntoVehicle` | `TaskWarpPedIntoVehicle(ped, car, -1)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
 | `TempBanPlayer` | `TempBanPlayer(leo.number, 'Ten minutes')` | [Put somebody out, or for ten minutes](../examples/tests/players.lua#L32). Echar a alguien, o no dejar que vuelva en diez minutos |
 | `TriggerClientCallback` | `TriggerClientCallback('where', player.number, function(answer) said = answer end, 'the boat')` | [The server asks the game of a player](../examples/tests/talking.lua#L93). El servidor pregunta al juego de un jugador |

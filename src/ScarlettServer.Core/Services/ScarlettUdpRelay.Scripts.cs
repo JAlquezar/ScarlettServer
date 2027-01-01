@@ -18,6 +18,8 @@ public interface IScriptChannelHandler
     void StarsSeen(string playerId, int stars) { }
     /// <summary>A player has died, and which other one did it, if it was one.</summary>
     void PlayerDied(string playerId, string? killerId) { }
+    /// <summary>A player has hit another one, and it counts.</summary>
+    void PlayerHurt(string playerId, string byId) { }
     /// <summary>What this player sees while the game loads, or null.</summary>
     Snet2LoadScreen? LoadScreenFor(string playerId, string name) => null;
 }

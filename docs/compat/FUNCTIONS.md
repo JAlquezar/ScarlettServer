@@ -15,8 +15,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2725 | 326 |
-| Does nothing | 350 | 13 |
+| Not seen | 2729 | 354 |
+| Does nothing | 350 | 11 |
 
 ## Every function
 
@@ -272,7 +272,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `CreateObjectNoOffset` | Not seen | Does nothing |
 | `CreateParachuteBagObject` | Does nothing |  |
 | `CreatePed` | Not seen | Not seen |
-| `CreatePedInsideVehicle` | Not seen | Does nothing |
+| `CreatePedInsideVehicle` | Not seen | Not seen |
 | `CreatePersistentCharacter` | Not seen |  |
 | `CreatePickUpRopeForCargobob` | Not seen |  |
 | `CreateRuntimeTexture` | Does nothing |  |
@@ -881,6 +881,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetPedRegisterProp` | Not seen |  |
 | `GetPedRelationshipGroupDefaultHash` | Not seen |  |
 | `GetPedRelationshipGroupHash` | Not seen |  |
+| `GetPedScriptTaskCommand` |  | Not seen |
+| `GetPedScriptTaskStage` |  | Not seen |
 | `GetPedSeeingRange` | Not seen |  |
 | `GetPedSourceOfDeath` | Not seen |  |
 | `GetPedStamina` | Not seen |  |
@@ -2006,6 +2008,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetDoors` | Not seen |  |
 | `ScarlettGetHudParts` | Not seen |  |
 | `ScarlettGetParkedVehicle` |  | Not seen |
+| `ScarlettGetPedTask` |  | Not seen |
 | `ScarlettGetPlaced` |  | Not seen |
 | `ScarlettGetPlayerCarrier` |  | Not seen |
 | `ScarlettGetShopPrice` | Not seen |  |
@@ -2029,6 +2032,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettObjectsNow` | Not seen |  |
 | `ScarlettOpenSocket` |  | Not seen |
 | `ScarlettParkVehicle` |  | Not seen |
+| `ScarlettPedTasks` |  | Not seen |
 | `ScarlettPhoneAdd` | Not seen |  |
 | `ScarlettPhoneDot` | Not seen |  |
 | `ScarlettPhoneGlass` | Not seen |  |
@@ -2981,32 +2985,35 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskCombatAnimalWarn` | Not seen |  |
 | `TaskCombatHatedTargets` | Not seen |  |
 | `TaskCombatHatedTargetsNoLosTest` | Not seen |  |
-| `TaskCombatPed` | Not seen |  |
+| `TaskCombatPed` | Not seen | Not seen |
 | `TaskCombatPedAtCoords` | Not seen |  |
-| `TaskCower` | Not seen |  |
+| `TaskCower` | Not seen | Not seen |
 | `TaskDisembarkVehicle` | Not seen |  |
 | `TaskDriveBy` | Not seen |  |
 | `TaskDuck` | Not seen |  |
-| `TaskEnterVehicle` | Not seen |  |
+| `TaskEnterVehicle` | Not seen | Not seen |
 | `TaskEvasiveAnim` | Not seen |  |
 | `TaskEveryoneLeaveVehicle` | Not seen |  |
+| `TaskFleeCoord` | Not seen |  |
+| `TaskFleePed` | Not seen |  |
 | `TaskFlyAway` | Not seen |  |
 | `TaskFlyToCoord` | Not seen |  |
 | `TaskFlyingCircle` | Not seen |  |
-| `TaskFollowToOffsetOfEntity` | Not seen |  |
+| `TaskFollowNavMeshToCoord` |  | Not seen |
+| `TaskFollowToOffsetOfEntity` | Not seen | Not seen |
 | `TaskForceFireAtEntityWhileAiming` | Not seen |  |
 | `TaskForceMotionState` | Not seen |  |
-| `TaskGoStraightToCoord` | Does nothing |  |
+| `TaskGoStraightToCoord` | Does nothing | Not seen |
 | `TaskGoStraightToCoordRelativeToEntity` | Not seen |  |
 | `TaskGoToCoordAndAimAtHatedEntitiesNearCoord` | Not seen |  |
-| `TaskGoToCoordAnyMeans` | Not seen |  |
+| `TaskGoToCoordAnyMeans` | Not seen | Not seen |
 | `TaskGoToCoordAnyMeansExtraParams` | Not seen |  |
 | `TaskGoToCoordWhileAimingAtCoord` | Not seen |  |
-| `TaskGoToEntity` | Not seen |  |
+| `TaskGoToEntity` | Not seen | Not seen |
 | `TaskGuardAssignedDefensiveArea` | Not seen |  |
 | `TaskGuardCurrentPosition` | Not seen |  |
 | `TaskGuardDefensiveArea` | Not seen |  |
-| `TaskHandsUp` | Not seen |  |
+| `TaskHandsUp` | Not seen | Not seen |
 | `TaskHeliChase` | Not seen |  |
 | `TaskHeliMission` | Not seen |  |
 | `TaskIntimidated2` | Not seen |  |
@@ -3016,8 +3023,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskKnockedOut` | Not seen |  |
 | `TaskKnockedOutSetDuration` | Not seen |  |
 | `TaskKnockedOutSetTuning` | Not seen |  |
-| `TaskLeaveAnyVehicle` | Not seen |  |
-| `TaskLeaveVehicle` | Not seen |  |
+| `TaskLeaveAnyVehicle` | Not seen | Not seen |
+| `TaskLeaveVehicle` | Not seen | Not seen |
 | `TaskMoveNetworkByName` | Does nothing |  |
 | `TaskOpenVehicleDoor` | Not seen |  |
 | `TaskParachute` | Not seen |  |
@@ -3030,13 +3037,14 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskPlaneMission` | Not seen |  |
 | `TaskPlaneTaxi` | Not seen |  |
 | `TaskPlantBomb` | Not seen |  |
-| `TaskPlayAnim` | Not seen | Does nothing |
+| `TaskPlayAnim` | Not seen | Not seen |
 | `TaskPlayAnimAdvanced` | Not seen | Does nothing |
 | `TaskPolice` | Not seen |  |
 | `TaskPutPedDirectlyIntoCover` | Not seen |  |
 | `TaskPutPedDirectlyIntoCoverFromCoords` | Not seen |  |
 | `TaskRappelFromHeli` | Not seen |  |
 | `TaskReact` | Not seen |  |
+| `TaskReactAndFleePed` |  | Not seen |
 | `TaskReloadWeapon` | Not seen |  |
 | `TaskSetBlockingOfNonTemporaryEvents` | Not seen |  |
 | `TaskSetCrouchMovement` | Not seen |  |
@@ -3045,14 +3053,16 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskShockingEventReact` | Not seen |  |
 | `TaskShuffleToNextVehicleSeat` | Not seen |  |
 | `TaskSkyDive` | Not seen |  |
-| `TaskStandStill` | Not seen |  |
+| `TaskSmartFleeCoord` | Not seen | Not seen |
+| `TaskSmartFleePed` | Not seen | Not seen |
+| `TaskStandStill` | Not seen | Not seen |
 | `TaskStartScenarioAtPosition` | Not seen |  |
-| `TaskStartScenarioInPlace` | Not seen |  |
+| `TaskStartScenarioInPlace` | Not seen | Not seen |
 | `TaskStartScenarioInPlaceHash` | Not seen |  |
 | `TaskStayInCover` | Not seen |  |
 | `TaskSwapWeapon` | Does nothing |  |
-| `TaskTurnPedToFaceCoord` | Not seen |  |
-| `TaskTurnPedToFaceEntity` | Not seen |  |
+| `TaskTurnPedToFaceCoord` | Not seen | Not seen |
+| `TaskTurnPedToFaceEntity` | Not seen | Not seen |
 | `TaskTurnToFaceClosestPed` | Not seen |  |
 | `TaskUseNearestScenarioChainToCoord` | Not seen |  |
 | `TaskUseNearestScenarioToCoord` | Not seen |  |
@@ -3062,12 +3072,13 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskVehicleAimAtPed` | Not seen |  |
 | `TaskVehicleChase` | Not seen |  |
 | `TaskVehicleDriveStraightToPoint` | Not seen |  |
-| `TaskVehicleDriveToCoord` | Not seen |  |
+| `TaskVehicleDriveToCoord` | Not seen | Not seen |
 | `TaskVehicleDriveToCoord2` | Not seen |  |
+| `TaskVehicleDriveToCoordLongrange` |  | Not seen |
 | `TaskVehicleDriveToDestination` | Not seen |  |
 | `TaskVehicleDriveToDestination2` | Not seen |  |
 | `TaskVehicleDriveToPoint2` | Not seen |  |
-| `TaskVehicleDriveWander` | Not seen |  |
+| `TaskVehicleDriveWander` | Not seen | Not seen |
 | `TaskVehicleEscort` | Not seen |  |
 | `TaskVehicleFollow` | Not seen |  |
 | `TaskVehicleGotoNavmesh` | Not seen |  |
@@ -3082,7 +3093,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskWanderAndConverseWithPed` | Not seen |  |
 | `TaskWanderInArea` | Not seen |  |
 | `TaskWanderInVolume` | Not seen |  |
-| `TaskWanderStandard` | Not seen |  |
+| `TaskWanderStandard` | Not seen | Not seen |
 | `TaskWanderSwim` | Not seen |  |
 | `TaskWarpPedIntoVehicle` | Not seen | Not seen |
 | `TempBanPlayer` |  | Not seen |

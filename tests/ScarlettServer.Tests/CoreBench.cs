@@ -62,10 +62,10 @@ internal sealed class CoreBench : IAsyncDisposable
 
     public (long Cash, long Bank) Money(string id) => Server.Host.Players.GetById(id)!.Stats is var m ? (m.Money, m.Bank) : default;
 
-    public async Task<Person> EnterAsync(string id, string name, double x = 0, bool admin = false)
+    public async Task<Person> EnterAsync(string id, string name, double x = 0, bool admin = false, ScarlettServer.Services.Net.EntityClient? game = null)
     {
         if (admin) Server.Host.Access.SetRole(id, "admin");
-        ScriptClient c = await ScriptClient.EnterAsync(Server, id, name, x: x);
+        ScriptClient c = await ScriptClient.EnterAsync(Server, id, name, x: x, game: game);
         _here.Add(c);
         return new Person(this, c);
     }

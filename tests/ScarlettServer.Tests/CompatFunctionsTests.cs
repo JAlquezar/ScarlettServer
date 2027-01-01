@@ -89,8 +89,8 @@ public sealed class CompatFunctionsTests
                 local ped = GetPlayerPed(a[1])
                 SetEntityCoords(ped, 1.5, 2.0, 3.0, false, false, false, true)
                 TaskWarpPedIntoVehicle(ped, 77, -1)
-                print('idle', CreatePedInsideVehicle(77, 1), #GetAllObjects(), CreateObject(1, 2, 3, 4), TaskPlayAnim(ped, 'a', 'b'))
-                CreatePedInsideVehicle(77, 1)
+                print('idle', CreateObjectNoOffset(77, 1), #GetAllObjects(), CreateObject(1, 2, 3, 4), TaskPlayAnimAdvanced(ped, 'a', 'b'))
+                CreateObjectNoOffset(77, 1)
                 print('online', GetPlayerTimeOnline(a[1]) >= 0, GetPlayerTimeOnline(99))
             end)
             """));
@@ -105,7 +105,7 @@ public sealed class CompatFunctionsTests
         Assert.Empty(Orders(b));
         await Say("idle\t0\t0\t0");
         await Say("online\ttrue\t0");
-        lock (_log) Assert.Single(_log, l => l.Contains("CreatePedInsideVehicle does nothing here"));
+        lock (_log) Assert.Single(_log, l => l.Contains("CreateObjectNoOffset does nothing here"));
         Assert.Equal("99af536574456e74697479436f6f726473920003cb3ff8000000000000cb4000000000000000cb4008000000000000c2c2c2c3", Convert.ToHexString(OrderVector.Coords(3)).ToLowerInvariant());
         Assert.Equal("94b65461736b57617270506564496e746f56656869636c6592000392014dff", Convert.ToHexString(OrderVector.Warp(3)).ToLowerInvariant());
     }

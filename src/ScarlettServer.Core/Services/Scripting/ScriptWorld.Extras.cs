@@ -63,6 +63,7 @@ public sealed partial class ScriptWorld
         DefinePopulation();
         DefinePlaced();
         DefineTies();
+        DefineTasks();
         DefineSeats();
         DefineSight();
     }
@@ -78,6 +79,7 @@ public sealed partial class ScriptWorld
         PopulationWithout(resource);
         PlacedWithout(resource);
         TiesWithout(resource);
+        TasksWithout(resource);
         foreach (string id in _hiders.Where(h => h.Value == resource).Select(h => h.Key).ToArray()) { _hiders.Remove(id); _s.Hide(id, false); }
         SafeWithout(resource);
     }
@@ -93,7 +95,7 @@ public sealed partial class ScriptWorld
     private ulong WorldTurn()
     {
         TellWeather();
-        return Math.Min(Math.Min(FiresTurn(), TiesTurn()), Math.Min(ParkingTurn(), DoorsTurn()));
+        return new[] { FiresTurn(), TiesTurn(), TasksTurn(), ParkingTurn(), DoorsTurn() }.Min();
     }
 
     private byte[] EntitiesNow()

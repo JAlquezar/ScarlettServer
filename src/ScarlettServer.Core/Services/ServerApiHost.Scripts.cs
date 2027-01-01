@@ -110,6 +110,7 @@ public sealed partial class ServerApiHost
             FindResource = Resources.Find,
             ResourceNames = () => Resources.GetAll().Select(r => r.Id).ToList(),
             Entities = new RelayScriptEntities(() => UdpRelay),
+            TasksOn = () => UdpRelay is { } r && r.FullSync && !r.FullSyncOff.HasFlag(LiveParts.Tasks),
             LoadScreenFacts = LoadScreenFacts,
             WhyGone = id => _whyGone.TryRemove(id, out string? reason) ? reason : "disconnected",
             RunConsole = line => ConsoleCommandProcessor.TryOrderPlayer(line, this) ?? RunLater(line),
@@ -273,6 +274,7 @@ public sealed partial class ServerApiHost
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => relay()?.Entities.SetOrphanMode(netId, mode);
         public EntityOrphanMode OrphanModeOf(uint netId) => relay()?.Entities.OrphanModeOf(netId) ?? EntityOrphanMode.Usual;
         public LiveVehicleAct? StateOf(uint netId) => relay()?.VehicleStateOf(netId);
+        public void SetCompany(uint netId, string? playerId) => relay()?.Entities.SetCompany(netId, playerId);
         public void SetPlayerSight(string playerId, double metres) => relay()?.Entities.SetPlayerSight(playerId, metres);
     }
 }

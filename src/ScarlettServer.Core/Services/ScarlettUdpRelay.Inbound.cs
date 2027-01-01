@@ -156,6 +156,7 @@ public sealed partial class ScarlettUdpRelay
         (victim.LastAttackerName, victim.LastAttackerId) = (sender.DisplayName, sender.PlayerId);
         victim.LastHitUtc = DateTimeOffset.UtcNow;
         Pvp?.Hurt(sender.PlayerId);
+        _scripts?.PlayerHurt(victim.PlayerId, sender.PlayerId);
         _pacer.Fight(sender.PlayerId, victim.PlayerId);
         string weapon = parts[2].Trim();
         // Where it went in, if the game of whoever shot knows. A game that does not look for it stops reading before.

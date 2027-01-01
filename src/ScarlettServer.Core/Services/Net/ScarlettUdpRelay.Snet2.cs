@@ -75,6 +75,7 @@ public sealed partial class ScarlettUdpRelay
                 kv.Value.BucketId = bucketId;
         }
         _entities.MovePeer(cleanId, bucketId);
+        _moved[cleanId] = Environment.TickCount64;
 
         if (_snet2 is not null && _udp is not null)
         {
@@ -324,6 +325,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 PumpEntities();
                 PumpLive();
+                PumpPartings(Environment.TickCount64);
                 PumpLooks(Environment.TickCount64);
                 _snet2?.PumpMaintenance(new UdpSnet2Sink(udp, this), Environment.TickCount64);
             }

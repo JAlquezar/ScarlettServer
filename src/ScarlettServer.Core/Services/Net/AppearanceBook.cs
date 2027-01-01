@@ -37,6 +37,12 @@ public sealed class AppearanceBook(long againMs = 60_000)
         }
     }
 
+    /// <summary>The game of `receiver` no longer has that player: if they see each other again it has to hear it again.</summary>
+    public void Unsay(string receiver, string playerId)
+    {
+        lock (_gate) if (_told.TryGetValue(receiver, out Dictionary<string, (int, long)>? told)) told.Remove(playerId);
+    }
+
     /// <summary>What `receiver` still does not know of the ones it can see.</summary>
     public List<byte[]> Missing(string receiver, IEnumerable<string> seen, long nowMs)
     {

@@ -119,6 +119,31 @@ public sealed class UdpMessageAuthorityTests
         Assert.Equal(1, score.Kills);
     }
 
+    /// <summary>Without this each one leaves their character standing for half a minute in the game of the other.</summary>
+    [Fact]
+    public async Task WhoeverNoLongerSharesTheWorld_IsTakenAwayFromTheGameOfTheOther()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient a = await srv.EnterAsync("alice", "Alice"), b = await srv.EnterAsync("bob", "Bob", 2), c = await srv.EnterAsync("carl", "Carl", 4);
+        uint n = 100;
+        async Task Move() { n++; await a.SendAsync(UdpTestServer.Movement("alice", n, 0)); await b.SendAsync(UdpTestServer.Movement("bob", n, 2)); await c.SendAsync(UdpTestServer.Movement("carl", n, 4)); }
+        await Move();
+        await Task.Delay(200);
+        srv.Relay.SetPlayerRoutingBucket("alice", 7);
+        srv.Relay.SetPlayerRoutingBucket("bob", 7);
+        await Move();
+        List<string>[] heard = await Task.WhenAll(CollectText(a, 1200), CollectText(b, 1200), CollectText(c, 1200));
+        static string[] Gone(List<string> said) => [.. said.Where(t => t.StartsWith("PEERLEFT:", StringComparison.Ordinal)).Select(t => t[9..]).Order()];
+        Assert.Equal(["carl"], Gone(heard[0]));
+        Assert.Equal(["carl"], Gone(heard[1]));
+        Assert.Equal(["alice", "bob"], Gone(heard[2]));
+
+        // There and back before anybody notices: nothing is said.
+        srv.Relay.SetPlayerRoutingBucket("bob", 0);
+        srv.Relay.SetPlayerRoutingBucket("bob", 7);
+        Assert.Empty(Gone(await CollectText(a, 900)));
+    }
+
     [Fact]
     public async Task Bucket_IsForgottenWithWhoeverLeaves()
     {

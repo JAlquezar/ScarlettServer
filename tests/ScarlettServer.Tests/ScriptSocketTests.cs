@@ -97,6 +97,7 @@ public sealed class ScriptSocketTests
         using var echo = new Echo();
         string code = $"RegisterCommand('dial', function() ConnectWebSocket('ws://localhost:{echo.Port}/', {{ message = function(ws, t) print('got', t) ws:send('again') end, close = function(_, n, why) print('closed', n, why) end }}) end)";
         await using var s = new CoreBench("", null, ("talk/fxmanifest.lua", Manifest), ("talk/s.lua", code));
+        Assert.True(await s.Until(() => s.Log.Any(l => l.Contains("[script:talk] started"))), string.Join("\n", s.Log));
         s.Do("/dial");
         Assert.True(await s.Until(() => s.Log.Any(l => l.Contains("closed\t1006\tlocalhost:") && l.Contains("did not allow it")) && s.Log.Any(l => l.Contains("If you trust it: /web allow localhost:"))), string.Join("\n", s.Log));
         Assert.Empty(echo.Heard);

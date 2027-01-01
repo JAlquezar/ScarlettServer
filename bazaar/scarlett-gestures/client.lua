@@ -1,6 +1,6 @@
 -- Scarlett Gestures (Apache-2.0). What the character of this player does. The others see it: the game of each one already tells what its
 -- player is doing, with what they have in the hand.
---   /e <word>    does it      /e stop    ends it      /e or F3    the menu
+--   /e <word>    does it      /e stop    ends it      /e or F3    the menu      /e seat    the nearest bench or chair of the city
 local T = Scarlett.text
 local now          -- what is being done: { gesture, ped }
 local last         -- the last one, to do it again
@@ -42,7 +42,8 @@ end
 local function stop(quick)
     local was = now
     now = nil
-    if was and DoesEntityExist(was.ped) then ClearPedTasks(was.ped, not quick) end
+    if was and was.seat then ScarlettLeaveSeat(quick)
+    elseif was and DoesEntityExist(was.ped) then ClearPedTasks(was.ped, not quick) end
     if was then TriggerEvent('scarlett-gestures:changed', nil) end
 end
 
@@ -61,7 +62,8 @@ local function watch(mine)
         local ped = PlayerPedId()
         if ped ~= mine.ped or IsEntityDead(ped) then now = nil return TriggerEvent('scarlett-gestures:changed', nil) end
         if Config.walking_ends ~= false and not IsNuiFocused() and leaves() then return stop(true) end
-        if mine.scene and not mine.seen then
+        if mine.seat then mine.seen = true
+        elseif mine.scene and not mine.seen then
             if IsPedUsingScenarioHash(ped, mine.scene) then mine.seen = true
             elseif GetGameTimer() - since > 2500 then
                 stop(true)
@@ -86,6 +88,24 @@ local function load(set)
     return true
 end
 
+local NO_SEAT = {
+    none = { 'There is no free place for that near you', 'No hay ningún sitio libre para eso cerca de ti' },
+    taken = { 'Somebody has just taken it', 'Alguien acaba de ocuparlo' },
+    off = { 'This is off in this server', 'Esto está apagado en este servidor' },
+    other = { 'Your character cannot get there', 'Tu personaje no puede llegar hasta ahí' },
+}
+local function noSeat(why)
+    local words = NO_SEAT[why] or NO_SEAT.other
+    Scarlett.notify(T(words[1], words[2]), 'bad')
+end
+-- It is over by itself: a hit, somebody else who was quicker, or the server.
+AddEventHandler('scarlett:seat', function(what, _, why)
+    if what == 'using' or why == 'another' or not (now and now.seat) then return end
+    now = nil
+    if what == 'failed' or why == 'server' then noSeat(why == 'server' and 'off' or why) end
+    TriggerEvent('scarlett-gestures:changed', nil)
+end)
+
 local function play(g)
     local ped = PlayerPedId()
     if IsEntityDead(ped) or IsPedInAnyVehicle(ped, true) then
@@ -97,9 +117,14 @@ local function play(g)
         Scarlett.notify(T('Your character does not have that one in this game', 'Tu personaje no tiene ese gesto en este juego'), 'bad')
         return false
     end
-    local mine = { gesture = g, ped = ped }
+    local mine = { gesture = g, ped = ped, seat = g.seat }
+    if g.seat then
+        local seat, why = ScarlettUseSeat(nil, g.seat)
+        if not seat then noSeat(why) return false end
+    end
     now, last = mine, g
-    if g.set then
+    if g.seat then -- the character is on its way
+    elseif g.set then
         if not load(g.set) or now ~= mine or not ScarlettPlayClip(ped, g.set, g.clip, g.flags or 1) then if now == mine then now = nil end return false end
     elseif g.scene == 'hands' then TaskHandsUp(ped, -1)
     else

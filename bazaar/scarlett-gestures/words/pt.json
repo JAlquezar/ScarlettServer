@@ -234,5 +234,13 @@
   "Fish": "Pescar",
   "/e fish": "/e pescar",
   "Behind the counter": "Atender uma loja",
-  "/e shop": "/e loja"
+  "/e shop": "/e loja",
+  "In the nearest free seat": "No assento livre mais próximo",
+  "/e seat": "/e assento",
+  "In the nearest free place for it": "No lugar livre mais próximo",
+  "/e rest": "/e apoio",
+  "There is no free place for that near you": "Não há nenhum lugar livre para isso perto de você",
+  "Somebody has just taken it": "Alguém acabou de ocupar",
+  "This is off in this server": "Isto está desligado neste servidor",
+  "Your character cannot get there": "O seu personagem não consegue chegar até lá"
 }

@@ -255,6 +255,7 @@ SetResourceKvpFloatNoSync
 SetResourceKvpInt
 SetResourceKvpIntNoSync
 SetResourceKvpNoSync
+SetRoutingBucketPopulationEnabled
 SetServerCops
 SetServerPeds
 SetServerTime

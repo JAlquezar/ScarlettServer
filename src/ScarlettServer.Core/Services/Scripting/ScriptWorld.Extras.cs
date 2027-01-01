@@ -135,6 +135,9 @@ public sealed partial class ScriptWorld
             int seat = (int)a.ReadInt() + 1;
             if (e is null) return MpWriter.One(0L);
             if (e.Players.TryGetValue(seat, out string? player) && _members.TryGetValue(player, out Member? m)) return MpWriter.One(PlayerPeds + m.Number);
+            // Who has just sat down, or a game that does not take part in the registry: what their own movement says.
+            m = _members.Values.FirstOrDefault(o => SeenOf(o) is { } seen && seen.Seat == seat && seen.VehicleNetId == e.NetId);
+            if (m is not null) return MpWriter.One(PlayerPeds + m.Number);
             return MpWriter.One((long)(e.PedSeats.FirstOrDefault(s => s.Seat == seat)?.EntityNetId ?? 0));
         });
         Define("GetEntityRotation", (ResourceVm vm, ref MpReader a) =>

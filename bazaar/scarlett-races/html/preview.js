@@ -1,5 +1,5 @@
 // Scarlett Races (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=track, race or record   ?race=open or running, with ?out=1 or ?won=1   ?recording=1   ?none=1 no tracks   ?player=1 who may not record   ?long=1   ?lang=es   ?phone=1
+//   ?view=track, race or record   ?race=open or running, with ?out=1 or ?won=1, and ?two=1 another one   ?recording=1   ?none=1 no tracks   ?player=1 who may not record   ?long=1   ?lang=es   ?phone=1
 'use strict';
 {
   const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', none = ask.has('none'), running = ask.get('race') === 'running';
@@ -9,6 +9,7 @@
   const racers = ['Jorge', ask.has('long') ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz', 'Bea', 'Carl'].map((name, i) => ({ player: i + 1, name, passed: 40 - i * 7, place: running && i === (ask.has('won') ? 0 : 1) ? 1 : undefined, time: running && i === (ask.has('won') ? 0 : 1) ? '4:12.034' : undefined, at: list[0]?.shape[(4 + i * 5) % 30] ?? [0, 0] }));
   const state = {
     me: 1, may: !ask.has('player'), laps: 10, wait: 30, fewest: 4, tracks: list,
+    races: ask.has('race') ? [{ id: 1, track: names[0], laps: 3, by: 'Ana Ruiz', open: !running, starts: 12, racers: 4, mine: !ask.has('out') || undefined }, ...(ask.has('two') ? [{ id: 2, track: names[1], laps: 1, by: 'Carl', open: true, starts: 21, racers: 2 }] : [])] : [],
     race: ask.has('race') ? { track: names[0], laps: 3, by: 'Ana Ruiz', open: !running, starts: 12, total: 96, clock: running ? 254300 : undefined, racers: ask.has('out') ? racers.slice(1) : ask.has('won') ? racers : [racers[1], racers[0], ...racers.slice(2)] } : undefined,
     recording: ask.has('recording') ? { name: 'new-one', points: 14, km: 1.2, shape: round(30, 400, 300, .3).slice(0, 14), at: round(30, 400, 300, .3)[15] } : undefined,
     best: { track: names[0], laps: 1, list: none || ask.has('nobest') ? [] : [{ name: 'Ana Ruiz', time: '1:23.456' }, { name: 'Jorge', time: '1:25.010', gap: '+1.554', mine: true }, { name: 'Bea', time: '1:31.222', gap: '+7.766' }] },

@@ -129,7 +129,8 @@ public sealed partial class ScriptWorld
         {
             Member? m = PlayerAt(ref a);
             long bucket = a.ReadInt();
-            if (m is not null && bucket is >= 0 and <= int.MaxValue) _s.SetBucket(m.Id, (int)bucket);
+            // Whoever is leaving would find themselves there the next time that they enter.
+            if (m is not null && !ReferenceEquals(m, _leaving) && bucket is >= 0 and <= int.MaxValue) _s.SetBucket(m.Id, (int)bucket);
             return Nothing;
         });
     }

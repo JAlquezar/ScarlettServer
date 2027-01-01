@@ -314,3 +314,6 @@ What the resources may ask for (2027):
   the pace, and a limit for each resource and for all. The names, what they take and what they give back are the ones of `ox_target` 1.18.1 and
   `qtarget` (MIT, `overextended`) and of `qb-target` (GPL-3.0, `qbcore-framework`), so that what was written for them runs here. The code, the page
   and how it is chosen, with the wheel and without taking the mouse, are original Apache-2.0 work.
+- `bazaar/scarlett-races` 2.0: from reading FasterMP (GPL-3.0), the ideas of a world for each race, a place for each racer at the start, going back to the
+  last point, and ghosts in both ways that become solid only when they are apart. How the places are made, with the way of whoever recorded the track,
+  the rules of the server, the page and all the code are original Apache-2.0 work.

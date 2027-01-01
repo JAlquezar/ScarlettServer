@@ -133,7 +133,7 @@ internal sealed class OfficialScript : IAsyncDisposable
         return Whole(Last()!.Data);
     }
 
-    private static string Whole(byte[] data)
+    public static string Whole(byte[] data)
     {
         var reader = new MpReader(data);
         return Whole(ref reader);

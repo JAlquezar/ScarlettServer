@@ -22,6 +22,20 @@ public sealed class OfficialRacesTests
         File.WriteAllText(config, text);
     });
 
+    private static int WorldOf(OfficialScript s, string id) => s.Server.Relay.Snet2Transport!.TryGetSessionByPlayerId(id, out Snet2ServerSession? one) ? one!.BucketId : -1;
+    private static int WorldOf(OfficialScript s, OfficialScript.Driver car) => s.Server.Relay.Entities.TryGet(car.Car, out EntityView e) ? e.Bucket : -1;
+
+    /// <summary>What the game of a player was told with this name, the last time.</summary>
+    private static string Told(ScriptClient c, string name) => OfficialScript.Whole(c.Got.Last(m => m.Kind == ScriptMessageKind.Event && m.Name == "scarlett-races:" + name).Data);
+
+    private static async Task<string> Back(ScriptClient c)
+    {
+        int before = c.Got.Count;
+        c.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "race back"));
+        await c.Until(() => c.Got.Skip(before).Any(m => m.Name == "scarlett-races:back"), "it was not taken back");
+        return Told(c, "back");
+    }
+
     private static void Pass(ScriptClient c, long point) => c.Emit("scarlett-races:passed", new MpWriter().Array(1).Int(point));
 
     private static async Task Go(OfficialScript s, ScriptClient c, OfficialScript.Driver car, double x, double y)
@@ -177,6 +191,101 @@ public sealed class OfficialRacesTests
         Assert.StartsWith("record|1|Ana|0:", await s.Ask(b, "race records one 2", "record"));
         await s.Ask(b, "race records one", "no_records");  // the ones of another number of laps
         await s.Ask(a, "race start one", "open");           // and there may be another race
+        Assert.Empty(s.Complaints);
+    }
+
+    /// <summary>The ones of a race are in a world of their own, in their places; whoever leaves, goes or finishes comes back to where they were.</summary>
+    [Fact]
+    public async Task ARace_HasItsOwnWorld_AndEverybodyComesBack()
+    {
+        await using OfficialScript s = Open(after: "2");
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea"), c = await s.EnterAsync("c", "Carl"), d = await s.EnterAsync("d", "Dan");
+        OfficialScript.Driver car = new(s, a, "a"), other = new(s, b, "b", 5), third = new(s, c, "c", 10);
+        d.Extra = () => [(UdpTestServer.Movement("d", (uint)Environment.TickCount, car.X, car.Y, car: car.Car, seat: 1), false)];  // sits beside Ana
+        // The first meters little by little, as a game does: the places of the start are on them.
+        await a.Quiet(200);
+        await s.Ask(a, "race record one", "recording");
+        foreach (double x in new[] { 12.0, 24, 36, 48, 60, 72, 100 }) await Go(s, a, car, x, 0);
+        foreach ((double x, double y) in new[] { (100.0, 100.0), (0, 100), (0, 0) }) await Go(s, a, car, x, y);
+        await s.Ask(a, "race save", "saved");
+        s.Server.Relay.SetPlayerRoutingBucket("b", 3);  // Bea was in another one already
+        s.Server.Relay.Entities.SetBucket(other.Car, 3);
+        await s.Ask(a, "race start one", "open");
+        await s.Ask(b, "race join", "joined");
+        await s.Ask(c, "race join", "joined");
+        await s.Ask(d, "race join", "in_car");   // who only sits there does not race
+        await Task.WhenAll(s.Hear(a, "go"), s.Hear(b, "go"), s.Hear(c, "go"));
+
+        int world = WorldOf(s, "a");
+        Assert.NotEqual(0, world);
+        Assert.Equal([world, world, world, world, world, world], new[] { WorldOf(s, "b"), WorldOf(s, "c"), WorldOf(s, "d"), WorldOf(s, car), WorldOf(s, other), WorldOf(s, third) });
+        // Ana joined first, so she is at the front: nine meters, looking at the east. Bea is at her left and half a row behind.
+        Assert.Equal("[[9,0,0,270],[1,2,3]]", Told(a, "grid"));
+        Assert.Equal("[[4.5,3.5,0,270],[1,2,3]]", Told(b, "grid"));
+        Assert.Equal("[[0,0,0,270],[1,2,3]]", Told(c, "grid"));
+
+        // Nobody has passed anything: back is the place of the start. Then, the last point, looking at the next one.
+        Assert.StartsWith("[[9,0,0,270],", await Back(a));
+        await Go(s, a, car, 100, 0);
+        Pass(a, 1);
+        await a.Until(() => Passed(a) == 1, "the point did not count");
+        Assert.Equal("later", await s.Ask(a, "race back", "later"));
+        await a.Quiet(4100);
+        Assert.StartsWith("[[100,0,0,0],", await Back(a));
+
+        await s.Ask(c, "race leave", "left");
+        await c.Until(() => WorldOf(s, "c") == 0 && WorldOf(s, third) == 0, "Carl did not come back");
+        s.Server.Host.KickPlayer("b", "bye");
+        await a.Until(() => WorldOf(s, other) == 3, "the car of Bea did not come back");
+        ScriptClient again = await s.EnterAsync("b", "Bea");
+        Assert.Equal(0, WorldOf(s, "b"));
+        s.Do("/resource stop scarlett-races");
+        await a.Until(() => WorldOf(s, "a") == 0 && WorldOf(s, "d") == 0 && WorldOf(s, car) == 0, "the ones that were racing did not come back when it stopped");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task SeveralRaces_RunAtTheSameTime()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea", 1000);
+        OfficialScript.Driver car = new(s, a, "a"), other = new(s, b, "b", 1000);
+        await Square(s, a, car, "one");
+        await b.Quiet(200);
+        await s.Ask(b, "race record two", "recording");
+        foreach ((double x, double y) in new[] { (1100.0, 0.0), (1100, 100), (1000, 100), (1000, 0) }) await Go(s, b, other, x, y);
+        await s.Ask(b, "race save", "saved");
+        ScriptClient c = await s.EnterAsync("c", "Carl", 1005);
+        OfficialScript.Driver third = new(s, c, "c", 1005);
+        await c.Quiet(200);
+
+        await s.Ask(a, "race start one", "open");
+        await s.Ask(b, "race join two", "no_race");
+        await s.Ask(b, "race start one", "busy");
+        await s.Ask(b, "race start two", "open");
+        await s.Ask(c, "race join", "joined");  // without saying which, the one that starts nearest
+        string state = await s.State(c, "look");
+        Assert.Contains("races:[{", state);
+        Assert.Contains("name:Bea", state);           // theirs, if they do not ask for another one
+        Assert.DoesNotContain("name:Ana", state);
+        Assert.Contains("name:Ana", await s.State(c, "look", w => w.Map(1).Text("race").Int(1)));
+        await Task.WhenAll(s.Hear(a, "go"), s.Hear(b, "go"), s.Hear(c, "go"));
+        Assert.NotEqual(WorldOf(s, "a"), WorldOf(s, "b"));
+        Assert.Equal(WorldOf(s, "b"), WorldOf(s, "c"));
+
+        // One ends, and the other one goes on.
+        foreach ((double x, double y, int point) in new[] { (100.0, 0.0, 1), (100, 100, 2), (0, 100, 3), (0, 0, 4) })
+        {
+            await Go(s, a, car, x, y);
+            Pass(a, point);
+            if (point < 4) await a.Until(() => Passed(a) == point, $"the point {point} did not count");
+        }
+        await s.Hear(a, "over");
+        await a.Until(() => WorldOf(s, "a") == 0, "Ana did not come back");
+        Assert.NotEqual(0, WorldOf(s, "b"));
+        await s.Ask(b, "race leave", "left");
+        await s.Ask(c, "race leave", "left");
+        await c.Until(() => WorldOf(s, "b") == 0 && WorldOf(s, "c") == 0, "they did not come back");
         Assert.Empty(s.Complaints);
     }
 

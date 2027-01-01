@@ -25,7 +25,12 @@ local function tracks()
 end
 
 local function state(player)
-    local look, now, race = looking[player] or {}, { me = player, may = Races.records(player), laps = Config.laps, wait = Config.wait, fewest = Config.fewest }, Races.now()
+    local look, now = looking[player] or {}, { me = player, may = Races.records(player), laps = Config.laps, wait = Config.wait, fewest = Config.fewest, races = {} }
+    local all, mine = Races.all(), Races.of(player)
+    for i, one in ipairs(all) do
+        now.races[i] = { id = one.id, track = one.track, laps = one.laps, by = one.by, open = one.state == 'ready', starts = math.max(0, (one.starts - GetGameTimer()) // 1000), racers = #Races.standings(one), mine = one == mine or nil }
+    end
+    local race = Races.get(look.race) or mine or all[1]  -- the one that they look at, or theirs
     if look.all then now.tracks, look.all = tracks(), nil end
     if look.track and Races.load(look.track) then
         now.best = { track = look.track, laps = look.laps, list = {} }
@@ -35,15 +40,15 @@ local function state(player)
             now.best.list[i] = { name = one.name, time = Races.clock(one.time), gap = i > 1 and ('+%.3f'):format((one.time - first) / 1000) or nil, mine = one.who == who or nil }
         end
     end
-    local mine = Races.recording(player)
-    if mine then
-        now.recording = { name = mine.name, points = #mine.points, km = Races.long({ points = mine.points }) / 1000, shape = shape(mine.points, 80) }
+    local making = Races.recording(player)
+    if making then
+        now.recording = { name = making.name, points = #making.points, km = Races.long({ points = making.points }) / 1000, shape = shape(making.points, 80) }
         local at = GetEntityCoords(GetPlayerPed(player))
         now.recording.at = { math.floor(at.x), math.floor(at.y) }
     end
     if race then
-        now.race = { track = race.track, laps = race.laps, by = race.by, open = race.state == 'ready', starts = math.max(0, (race.starts - GetGameTimer()) // 1000), total = race.total, racers = {}, clock = race.began and GetGameTimer() - race.began or nil }
-        for i, one in ipairs(Races.standings()) do
+        now.race = { id = race.id, track = race.track, laps = race.laps, by = race.by, open = race.state == 'ready', starts = math.max(0, (race.starts - GetGameTimer()) // 1000), total = race.total, racers = {}, clock = race.began and GetGameTimer() - race.began or nil }
+        for i, one in ipairs(Races.standings(race)) do
             local at = GetEntityCoords(GetPlayerPed(one.player))
             now.race.racers[i] = { player = one.player, name = one.racer.name, passed = one.racer.passed, place = one.racer.place, time = one.racer.place and Races.clock(one.racer.when - race.began) or nil, at = { math.floor(at.x), math.floor(at.y) } }
         end
@@ -62,9 +67,9 @@ end end
 PhoneOrders({
     -- all: also the tracks. The page asks for them when it opens, and later only for what moves
     look = function(player, about)
-        looking[player] = { all = about.all == true, track = name(about) ~= '' and name(about) or nil, laps = math.max(1, math.min(Config.laps, math.tointeger(tonumber(about.laps)) or 1)) }
+        looking[player] = { all = about.all == true, track = name(about) ~= '' and name(about) or nil, race = math.tointeger(tonumber(about.race)), laps = math.max(1, math.min(Config.laps, math.tointeger(tonumber(about.laps)) or 1)) }
     end,
-    start = changes(Races.orders.start), join = changes(Races.orders.join), leave = changes(Races.orders.leave),
+    start = changes(Races.orders.start), join = changes(Races.orders.join), leave = changes(Races.orders.leave), back = changes(Races.orders.back),
     record = changes(Races.orders.record), save = changes(Races.orders.save), cancel = changes(Races.orders.cancel), delete = changes(Races.orders.delete),
 }, { state = state, pause = 300, free = { look = true } })
 

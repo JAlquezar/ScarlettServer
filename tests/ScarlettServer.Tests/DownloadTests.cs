@@ -44,6 +44,8 @@ public sealed class DownloadTests
     {
         public DateTimeOffset Now = DateTimeOffset.UnixEpoch.AddYears(50);
         public override DateTimeOffset GetUtcNow() => Now;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Now.UtcTicks;
     }
 
     /// <summary>How long it takes some clients to get that many bytes each, when each one waits its turn.</summary>

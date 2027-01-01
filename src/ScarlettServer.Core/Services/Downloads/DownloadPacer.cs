@@ -23,12 +23,13 @@ public readonly record struct DownloadLimits(double Total, double Each)
 public sealed class DownloadPacer(Func<DownloadLimits> limits, TimeProvider? clock = null)
 {
     /// <summary>What may go at once after a rest. Without it a small file would wait for nothing.</summary>
-    private static readonly TimeSpan Burst = TimeSpan.FromMilliseconds(250);
+    private const double Burst = 0.25;
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly object _gate = new();
-    private readonly Dictionary<IPAddress, DateTimeOffset> _each = [];
-    private DateTimeOffset _all;
+    // Seconds of a clock that only goes forward: when Windows puts its own right, nobody waits for an hour.
+    private readonly Dictionary<IPAddress, double> _each = [];
+    private double _all;
 
     /// <summary>Takes the turn of a piece, and says how long it has to wait for it.</summary>
     public TimeSpan Take(IPAddress who, int bytes)
@@ -36,14 +37,13 @@ public sealed class DownloadPacer(Func<DownloadLimits> limits, TimeProvider? clo
         DownloadLimits limit = limits();
         lock (_gate)
         {
-            DateTimeOffset now = _clock.GetUtcNow(), start = now - Burst;
+            double now = (double)_clock.GetTimestamp() / _clock.TimestampFrequency, start = now - Burst;
             if (_each.Count > 256) foreach (IPAddress old in _each.Where(e => e.Value < start).Select(e => e.Key).ToList()) _each.Remove(old);
             _each[who] = Later(_each.GetValueOrDefault(who), limit.Each);
             _all = Later(_all, limit.Total);
-            TimeSpan wait = (_each[who] > _all ? _each[who] : _all) - now;
-            return wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+            return TimeSpan.FromSeconds(Math.Max(0, Math.Max(_each[who], _all) - now));
 
-            DateTimeOffset Later(DateTimeOffset free, double perSecond) => perSecond <= 0 ? start : (free > start ? free : start) + TimeSpan.FromSeconds(bytes / perSecond);
+            double Later(double free, double perSecond) => perSecond <= 0 ? start : Math.Max(free, start) + bytes / perSecond;
         }
     }
 }

@@ -14,6 +14,8 @@ ScarlettFindSeat
 ScarlettFindShopItems
 ScarlettFindSound
 ScarlettFindStreetSpot
+ScarlettGameList
+ScarlettGameListAnswer
 ScarlettGameMoney
 ScarlettGameNotice
 ScarlettGetCameraOwner
@@ -30,6 +32,8 @@ ScarlettMapPut
 ScarlettMapRemove
 ScarlettMapState
 ScarlettModelName
+ScarlettMotion
+ScarlettMotionNow
 ScarlettObjectsNow
 ScarlettPhoneAdd
 ScarlettPhoneDot
@@ -46,8 +50,12 @@ ScarlettPlacedEntity
 ScarlettPlacedId
 ScarlettPlateOf
 ScarlettPlayClip
+ScarlettPlayMotion
 ScarlettPlaySound
 ScarlettPlayers
+ScarlettPrompt
+ScarlettPromptPressed
+ScarlettRemovePrompt
 ScarlettScreenCard
 ScarlettScreenEffect
 ScarlettScreenFilter
@@ -56,6 +64,7 @@ ScarlettScreenState
 ScarlettSetClothesNumbers
 ScarlettSetGameMoney
 ScarlettSoundState
+ScarlettStopMotion
 ScarlettStopSound
 ScarlettTakePhoto
 ScarlettTellLoadingScreen

@@ -2,11 +2,11 @@
 
 A test writes this page: do not change it by hand. Una prueba escribe esta página: no se cambia a mano.
 
-How each one is called comes from the table with which Scarlett calls the game: 2127 of 2758. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
+How each one is called comes from the table with which Scarlett calls the game: 2127 of 2784. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
 
-83 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
+88 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
 
-En español: cómo se llama cada función sale de la tabla con la que Scarlett llama al juego. Las que están en blanco llevan los mismos argumentos que en FiveM. 83 tienen un ejemplo, que se ejecuta cada vez que Scarlett cambia con un juego que no es el de verdad. Si alguien las ha visto funcionar en el de verdad está en [FUNCTIONS.md](FUNCTIONS.md).
+En español: cómo se llama cada función sale de la tabla con la que Scarlett llama al juego. Las que están en blanco llevan los mismos argumentos que en FiveM. 88 tienen un ejemplo, que se ejecuta cada vez que Scarlett cambia con un juego que no es el de verdad. Si alguien las ha visto funcionar en el de verdad está en [FUNCTIONS.md](FUNCTIONS.md).
 
 | Function | How it is called, and what it answers | Example |
 |---|---|---|
@@ -1759,6 +1759,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettFindShopItems` |  |  |
 | `ScarlettFindSound` |  |  |
 | `ScarlettFindStreetSpot` |  |  |
+| `ScarlettGameList` |  |  |
+| `ScarlettGameListAnswer` |  |  |
 | `ScarlettGameMoney` |  |  |
 | `ScarlettGameNotice` |  |  |
 | `ScarlettGetCameraOwner` |  |  |
@@ -1775,6 +1777,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettMapRemove` |  |  |
 | `ScarlettMapState` |  |  |
 | `ScarlettModelName` |  |  |
+| `ScarlettMotion` |  |  |
+| `ScarlettMotionNow` |  |  |
 | `ScarlettObjectsNow` |  |  |
 | `ScarlettPhoneAdd` |  |  |
 | `ScarlettPhoneDot` |  |  |
@@ -1791,8 +1795,12 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettPlacedId` |  |  |
 | `ScarlettPlateOf` |  |  |
 | `ScarlettPlayClip` |  |  |
+| `ScarlettPlayMotion` |  |  |
 | `ScarlettPlaySound` |  |  |
 | `ScarlettPlayers` |  |  |
+| `ScarlettPrompt` |  |  |
+| `ScarlettPromptPressed` |  |  |
+| `ScarlettRemovePrompt` |  |  |
 | `ScarlettScreenCard` |  |  |
 | `ScarlettScreenEffect` |  |  |
 | `ScarlettScreenFilter` |  |  |
@@ -1801,6 +1809,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettSetClothesNumbers` |  |  |
 | `ScarlettSetGameMoney` |  |  |
 | `ScarlettSoundState` |  |  |
+| `ScarlettStopMotion` |  |  |
 | `ScarlettStopSound` |  |  |
 | `ScarlettTakePhoto` |  |  |
 | `ScarlettTellLoadingScreen` |  |  |

@@ -15,8 +15,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2758 | 361 |
-| Does nothing | 349 | 11 |
+| Not seen | 2784 | 361 |
+| Does nothing | 334 | 11 |
 
 ## Every function
 
@@ -2028,6 +2028,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettFindSound` | Not seen |  |
 | `ScarlettFindStreetSpot` | Not seen |  |
 | `ScarlettFreeStreetCar` |  | Not seen |
+| `ScarlettGameList` | Not seen |  |
+| `ScarlettGameListAnswer` | Not seen |  |
 | `ScarlettGameMoney` | Not seen |  |
 | `ScarlettGameNotice` | Not seen |  |
 | `ScarlettGetCameraOwner` | Not seen |  |
@@ -2058,6 +2060,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettMapRemove` | Not seen |  |
 | `ScarlettMapState` | Not seen |  |
 | `ScarlettModelName` | Not seen |  |
+| `ScarlettMotion` | Not seen |  |
+| `ScarlettMotionNow` | Not seen |  |
 | `ScarlettMovePlaced` |  | Not seen |
 | `ScarlettObjectsNow` | Not seen |  |
 | `ScarlettOpenSocket` |  | Not seen |
@@ -2080,12 +2084,16 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettPlacedId` | Not seen |  |
 | `ScarlettPlateOf` | Not seen |  |
 | `ScarlettPlayClip` | Not seen |  |
+| `ScarlettPlayMotion` | Not seen |  |
 | `ScarlettPlaySound` | Not seen |  |
 | `ScarlettPlayers` | Not seen |  |
+| `ScarlettPrompt` | Not seen |  |
+| `ScarlettPromptPressed` | Not seen |  |
 | `ScarlettReadConsole` |  | Not seen |
 | `ScarlettRemovePlaced` |  | Not seen |
 | `ScarlettRemovePoliceArea` |  | Not seen |
 | `ScarlettRemovePopulationArea` |  | Not seen |
+| `ScarlettRemovePrompt` | Not seen |  |
 | `ScarlettScreenCard` | Not seen |  |
 | `ScarlettScreenEffect` | Not seen |  |
 | `ScarlettScreenFilter` | Not seen |  |
@@ -2104,6 +2112,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettSetWorldSystem` |  | Not seen |
 | `ScarlettSoundState` | Not seen |  |
 | `ScarlettStartFire` |  | Not seen |
+| `ScarlettStopMotion` | Not seen |  |
 | `ScarlettStopSound` | Not seen |  |
 | `ScarlettStopStreetCar` |  | Not seen |
 | `ScarlettTakePhoto` | Not seen |  |

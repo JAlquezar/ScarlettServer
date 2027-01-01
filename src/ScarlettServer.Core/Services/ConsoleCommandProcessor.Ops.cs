@@ -139,6 +139,10 @@ public static partial class ConsoleCommandProcessor
                 Bazaar(arg1, arg2.Trim(), apiHost, onUiRefresh);
                 return true;
 
+            case "model":
+                Model(arg1, arg2.Trim(), apiHost, onUiRefresh);
+                return true;
+
             case "webhooks":
                 apiHost.EmitLog("ADMIN", "cmd", $"Webhooks: pending={apiHost.Webhooks.PendingCount} delivered={apiHost.Webhooks.DeliveredCount} failed={apiHost.Webhooks.FailedAttemptCount} dead={apiHost.Webhooks.DeadLetterCount}");
                 return true;

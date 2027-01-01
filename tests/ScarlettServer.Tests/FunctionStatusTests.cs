@@ -19,7 +19,7 @@ public sealed partial class FunctionStatusTests
     private static readonly string[] Sides = ["client", "server"];
     private static readonly bool Writes = Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1";
 
-    private static string Repo()
+    internal static string Repo()
     {
         string at = AppContext.BaseDirectory;
         while (!Directory.Exists(Path.Combine(at, "docs", "compat"))) at = Path.GetDirectoryName(at)!;

@@ -15,3 +15,4 @@ ui_page 'html/index.html'
 files { 'html/index.html', 'html/board.html' }
 scarlett_sound 'sounds/bell.wav'
 scarlett_picture 'drawings/star.png'
+scarlett_models { 'models/lab_arrow.model', 'models/lab_cube.model' }

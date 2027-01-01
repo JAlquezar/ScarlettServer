@@ -794,6 +794,75 @@ if why then print(why) end
 | `CreateModelHide(x, y, z, radius, model, false)` | Oculta piezas de la ciudad hasta `RemoveModelHide` con los mismos valores, o hasta que el recurso pare |
 | `RequestIpl(name)` | Enseña una parte de la ciudad, como en FiveM. `RemoveIpl` la oculta e `IsIplActive` dice si está a la vista. Los nombres de GTA V no valen aquí |
 
+## Un modelo tuyo
+
+Algo que el juego no tiene: un cartel, una flecha, un monumento. Hazlo en [Blender](https://www.blender.org), guárdalo con Archivo > Exportar > glTF 2.0 (.glb) y escribe una orden en la consola del servidor:
+
+```
+/model add C:\blender\arrow.glb
+```
+
+```
+scarlett-map 1
+object arrow 105.5 -220 30.2 heading 90
+```
+
+```lua
+-- client.lua
+RequestModel('arrow')
+while not HasModelLoaded('arrow') do Wait(50) end
+local thing = CreateObject('arrow', 105.5, -220.0, 30.2, false, false, false)
+```
+
+El modelo se llama como su archivo y se usa como cualquiera del juego: en un mapa, con `CreateObject` y con `ScarlettPlaceObject`. Va al recurso `my-models`, que arranca solo, y cada jugador lo recibe al entrar. `/model list` dice cuáles hay y `/model remove arrow` borra uno.
+
+| En Blender | En el juego |
+|---|---|
+| Una unidad | Un metro, hasta 128 de lado y 64 de alto |
+| El origen de la escena | El punto por el que se coloca el objeto. Si la escena está lejos de él, el centro de su base |
+| Todos los objetos de la escena | Un solo modelo. Oculta los que no quieras y marca Visible Objects al exportar |
+| El color o la imagen de Base Color | Lo mismo. Las imágenes tienen que ser PNG, y todas juntas van en una de hasta 512 puntos de lado |
+| Un objeto cuyo nombre empieza por `col_` | No se ve: es una caja que para a quien choca con ella. Sin ninguno, las cajas salen de la forma, hasta 64 |
+| Modificadores | Marca Apply Modifiers al exportar. Si hay demasiadas caras, Decimate quita algunas |
+
+- Una superficie solo se ve por fuera: dale algo de grosor a una lámina (Solidify). No hay cristal, ni luz, ni movimiento.
+- Caben unas 30.000 caras en cada modelo y 64 modelos en cada recurso. Cada jugador tiene hasta 128 distintos hasta que cierra el juego, con un millón de esquinas entre todos.
+- También lo puede usar un mapa o un script de otro recurso, si ese recurso arranca después del que trae el modelo.
+- `setr scarlett_models off` en la consola los apaga todos a la vez, y `on` los devuelve. Cada jugador tiene `/models`, que dice cómo va cada uno, `/models off` y `/models on`.
+
+Lo que escribe la orden es un archivo de texto, y se puede escribir a mano o con otro programa:
+
+```
+scarlett-model 1
+# A sign of one metre, seen from the south. Its picture is sign.png, next to this file.
+picture sign.png
+piece
+corner -0.5 0 0  0 -1 0  0 1
+corner 0.5 0 0  0 -1 0  1 1
+corner 0.5 0 1  0 -1 0  1 0
+corner -0.5 0 1  0 -1 0  0 0
+face 1 2 3
+face 1 3 4
+box -0.5 -0.05 0 0.5 0.05 1
+```
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+scarlett_models { 'models/*.model' }
+```
+
+| Lo que escribes | Lo que hace |
+|---|---|
+| `picture` archivo, o `color` rojo verde azul | Lo que lo cubre: un PNG con lados de 16, 32, 64, 128, 256 o 512 puntos que está al lado del modelo, o un color con números de 0 a 255 |
+| `piece` | Empieza una parte de hasta 126 esquinas y 76 caras. Un modelo lleva hasta 512 |
+| `corner` x y z, normal, u v | Una esquina en metros, la dirección a la que mira ahí la superficie y su lugar en la imagen: 0 0 es arriba a la izquierda y 1 1 abajo a la derecha |
+| `face` a b c | Tres esquinas de esa parte, contadas desde 1, en el sentido contrario al de un reloj vistas desde fuera |
+| `box` x y z x y z | Una caja de la colisión, desde su esquina más baja hasta la más alta. Sin ninguna, todos lo atraviesan |
+
+El servidor lo lee al arrancar el recurso y dice qué línea está mal. Media forma no sirve de nada, así que un modelo con algo mal no se envía.
+
 ## Sonidos
 
 Una campanilla en una puerta, la música de un bar, una alarma que se oye desde la calle. El sonido es un archivo de tu recurso, y cada jugador lo oye desde donde está, más flojo cuanto más se aleja. Salen por los mismos altavoces que la voz.

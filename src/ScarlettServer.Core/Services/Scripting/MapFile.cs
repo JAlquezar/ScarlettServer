@@ -127,7 +127,7 @@ public static class MapFile
         return !char.IsAsciiDigit(t[0]) && t.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
     }
 
-    private sealed class Words(string line)
+    internal sealed class Words(string line)
     {
         private readonly string[] _words = Cut(line);
         private int _at;
@@ -143,12 +143,17 @@ public static class MapFile
         public string Next() => More ? _words[_at++] : "";
         public bool No(string why) { Why = why; return false; }
 
-        public bool Number(string of, double low, double high)
+        public bool Number(string of, double low, double high) => Number(of, low, high, out _);
+        public bool Number(string of, double low, double high, out double value)
         {
             string t = Next();
-            return IsNumber(t, low, high) || No(FormattableString.Invariant($"'{of}' needs a number from {low} to {high}") + Has(t));
+            value = 0;
+            if (!IsNumber(t, low, high)) return No(FormattableString.Invariant($"'{of}' needs a number from {low} to {high}") + Has(t));
+            value = double.Parse(t, NumberStyles.Float, CultureInfo.InvariantCulture);
+            return true;
         }
-        public bool Place() => Number("x", -Farthest, Farthest) && Number("y", -Farthest, Farthest) && Number("z", -Farthest, Farthest);
+        public bool Place() => Place(Farthest, stackalloc double[3]);
+        public bool Place(double farthest, Span<double> at) => Number("x", -farthest, farthest, out at[0]) && Number("y", -farthest, farthest, out at[1]) && Number("z", -farthest, farthest, out at[2]);
         public bool Model()
         {
             string t = Next();

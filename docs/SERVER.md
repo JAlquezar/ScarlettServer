@@ -63,6 +63,7 @@ The orders of the resources are written in the same place, and so are the permis
 |---|---|
 | `/resource [reload]`<br>`/resource start <resource>`<br>`/resource restart <resource>`<br>`/resource stop <resource>`<br>`/resource test <resource>`<br>`/resource usage`<br>`/resource new <empty\|page\|phone> <name> [js]` | Reloads, starts or stops resources |
 | `/bazaar [find] [text]`<br>`/bazaar info <resource of the bazaar>`<br>`/bazaar install <resource of the bazaar>`<br>`/bazaar update <resource of the bazaar>`<br>`/bazaar remove <resource of the bazaar>`<br>`/bazaar trust` | Reviewed resources of the hub: they are installed here and the players receive them when they join |
+| `/model [list]`<br>`/model add <file.glb>`<br>`/model remove <model>` | Turns a scene of Blender into a model that scripts and maps can use |
 | `/base [on\|off]`<br>`/base <resource> <on\|off\|copy>` | The resources that come with the server, as the database or the chat. With 'off' it runs without them |
 | `/import <folder>` | Reads the folder of a FiveM or VI-MP server and says what would work here. It runs nothing |
 | `/clientscripts [on\|off]` | Runs the resources in the new engine, also in the game of each player. Without a value it shows the state |

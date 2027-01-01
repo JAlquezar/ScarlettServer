@@ -14,6 +14,7 @@ public static partial class ManifestParser
         ["dependencies"] = "dependency", ["provides"] = "provide", ["files"] = "file", ["exports"] = "export", ["server_exports"] = "server_export",
         ["shared_scripts"] = "shared_script", ["server_scripts"] = "server_script", ["client_scripts"] = "client_script", ["games"] = "game",
         ["scarlett_maps"] = MapFile.Setting, ["scarlett_sounds"] = SoundFile.Setting, ["scarlett_pictures"] = PictureFile.Setting,
+        ["scarlett_models"] = ModelFile.Setting,
     };
 
     public static ParsedResourceManifest? LoadFromFolder(string resourceDir)
@@ -40,6 +41,7 @@ public static partial class ManifestParser
         manifest.Maps = ExpandSafeGlobs(resourceDir, manifest.Metadata.All(MapFile.Setting));
         manifest.Sounds = ExpandSafeGlobs(resourceDir, manifest.Metadata.All(SoundFile.Setting));
         manifest.Pictures = ExpandSafeGlobs(resourceDir, manifest.Metadata.All(PictureFile.Setting));
+        manifest.Models = ExpandSafeGlobs(resourceDir, manifest.Metadata.All(ModelFile.Setting));
         manifest.StreamAssets = DiscoverStreamAssets(resourceDir);
         return manifest;
     }

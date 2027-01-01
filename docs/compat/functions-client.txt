@@ -15,6 +15,7 @@ AddBoundsToAggregateVolume
 AddConvarChangeListener
 AddCoverPoint
 AddDispatchSpawnBlockingArea
+AddDoorToSystem
 AddEntityToAudioMixGroup
 AddEntityToEntityMask
 AddEntityToEntityMaskWithIntensity
@@ -357,6 +358,10 @@ DoesVehicleHaveRoof
 DoesVehicleHaveStuckVehicleCheck
 DoesVehicleHaveWeapons
 DoesVolumeExist
+DoorSystemFindExistingDoor
+DoorSystemGetDoorState
+DoorSystemSetDoorState
+DoorSystemSetOpenRatio
 DrawBinkMovie
 DrawBox
 DrawLightWithRange
@@ -993,6 +998,7 @@ IsDisabledRawKeyDown
 IsDisabledRawKeyPressed
 IsDisabledRawKeyReleased
 IsDisabledRawKeyUp
+IsDoorRegisteredWithSystem
 IsDuiAvailable
 IsDuplicityVersion
 IsEntityAMissionEntity
@@ -1506,6 +1512,7 @@ RemoveDecalsFromObject
 RemoveDecalsFromVehicle
 RemoveDecalsInRange
 RemoveDispatchSpawnBlockingArea
+RemoveDoorFromSystem
 RemoveEntityFromAudioMixGroup
 RemoveEntityFromEntityMask
 RemoveEventHandler

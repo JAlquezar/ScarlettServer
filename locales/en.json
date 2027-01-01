@@ -712,6 +712,7 @@
     "str.cmd.fullsync.police": "what the resources say about the police of the game, and the arrests",
     "str.cmd.fullsync.shops": "shops of the game: closed by a resource, their prices, and what is eaten",
     "str.cmd.fullsync.story": "no mission of the story begins, and its systems are turned off by name",
+    "str.cmd.fullsync.doors": "the doors of the buildings: the ones that the resources lock and the ones that the players have open",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

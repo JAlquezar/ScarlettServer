@@ -262,3 +262,7 @@ Cars that stay (2027):
 - 2027-01-01: conceptual review of **FasterMP** (GPL-3.0) for the systems of the story. Taken: the idea that a server switches them by name, and the
   names, which are data of the game. That off wins between two resources, and the limits, are ours. `ScriptWorld.Story.cs` is original Apache-2.0
   work. No code or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (`larp-net/src/world_sync.rs` and its server, GPL-3.0) for the doors of the buildings. Taken: the idea
+  that a door has the same number in every game, that only a player next to it may say that it is open, and that a broken one lasts while there is
+  somebody around. The rules by place and by player, the shared states and the limits are ours. `ScriptWorld.Doors.cs` is original Apache-2.0
+  work. No code or text of it is included.

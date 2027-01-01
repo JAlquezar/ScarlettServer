@@ -52,7 +52,7 @@ public sealed partial class ServerApiHost
         r.ContentLength64 = range.Length;
         if (range is { IsPart: true, From: > 0 }) Interlocked.Increment(ref _downloadsResumed);
 
-        IPAddress who = ctx.Request.RemoteEndPoint.Address;
+        IPAddress who = WhoAsks(ctx).Address;
         bool limited = LimitThisComputer || !IPAddress.IsLoopback(who);
         CancellationToken ct = _cts?.Token ?? CancellationToken.None;
         Interlocked.Increment(ref _downloadsNow);

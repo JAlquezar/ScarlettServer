@@ -111,6 +111,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         {
             try { _udp.Client.IOControl((IOControlCode)(-1744830452), new byte[4], null); } catch { /* Windows only */ }
         }
+        OpenPassage(_snet2!);
         _cts = new CancellationTokenSource();
         // Never on the thread that calls. In the panel it is the one of the window, and every repaint stopped the network of all the players.
         UdpClient udp = _udp;
@@ -126,6 +127,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
     public void Stop()
     {
         _cts?.Cancel();
+        ClosePassage();
         try { _udp?.Close(); } catch { /* closing */ }
         try { _udp?.Dispose(); } catch { /* closing */ }
         _udp = null; _cts?.Dispose(); _cts = null;

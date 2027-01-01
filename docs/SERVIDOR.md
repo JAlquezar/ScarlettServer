@@ -242,6 +242,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `InfoPort` | `27020` | Puerto TCP de la web del servidor, de 1 a 65535. |
 | `RelayPort` | `27019` | Puerto UDP del juego, de 1 a 65535. |
 | `OpenPorts` | `true` | Pide al router que deje pasar esos dos puertos (UPnP), y lo retira al cerrar el servidor. Ver `/ports`. |
+| `OnePort` | `true` | Entrar y descargar también por el puerto UDP, cifrado: el TCP puede estar cerrado. Ver `/oneport`. |
 | `DownloadTotalMbps` | `200` | Megabits por segundo para las descargas de todos los jugadores juntos, de 0 a 10000. `0` es sin límite. Ver `/downloads`. |
 | `DownloadClientMbps` | `80` | Lo mismo para cada jugador, de 0 a 10000. `0` es sin límite. |
 | `DownloadPlayingPercent` | `25` | Cuánto queda de los dos mientras alguien juega, de 5 a 100. Las descargas y la partida comparten la línea. |

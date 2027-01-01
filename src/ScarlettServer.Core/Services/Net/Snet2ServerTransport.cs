@@ -74,6 +74,7 @@ public sealed partial class Snet2ServerTransport
     }
 
     public ReadOnlySpan<byte> ServerPublicKey => _serverEdPub;
+    public byte[] SignAsServer(byte[] message) => Snet2Ed25519.Sign(_serverEdSeed, message);
     public Snet2NodeStore Nodes => _nodes;
 
     /// <summary>Decides which sessions exist. While null, every handshake is refused.</summary>

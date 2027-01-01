@@ -1,0 +1,41 @@
+using System.Net;
+using System.Net.Sockets;
+using ScarlettServer.Services.Passage;
+
+namespace ScarlettServer.Services;
+
+/// <summary>The connections of the launcher by the port of the game. See <see cref="PassageHost"/>.</summary>
+public sealed partial class ScarlettUdpRelay
+{
+    private PassageHost? _passage;
+    private volatile bool _passageOn;
+
+    /// <summary>Where the web server of this program listens. It is the only thing that is reached by a passage.</summary>
+    public int WebPort { get; set; }
+    /// <summary>Null while the server is stopped.</summary>
+    public PassageHost? Passage => _passage;
+
+    public bool PassageOn
+    {
+        get => _passageOn;
+        set { _passageOn = value; if (_passage is { } p) p.On = value; }
+    }
+
+    private void OpenPassage(Net.Snet2ServerTransport identity) =>
+        _passage = new PassageHost(identity.ServerPublicKey.ToArray(), identity.SignAsServer, () => WebPort, SendFromHere) { On = _passageOn };
+
+    /// <summary>It says goodbye, so before the port closes.</summary>
+    private void ClosePassage()
+    {
+        _passage?.Dispose();
+        _passage = null;
+    }
+
+    /// <summary>From the port of the game, without waiting. If the system has no room for it, it is one more packet that was lost.</summary>
+    private void SendFromHere(IPEndPoint to, ReadOnlyMemory<byte> datagram)
+    {
+        if (_udp is not { } udp || IsCut(to)) return;
+        try { udp.Client.SendTo(datagram.Span, SocketFlags.None, to); }
+        catch (Exception ex) when (ex is SocketException or ObjectDisposedException) { /* it is sent again */ }
+    }
+}

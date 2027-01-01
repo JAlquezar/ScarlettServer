@@ -48,6 +48,12 @@ public static partial class ConsoleCommandProcessor
                 if (apiHost.IsRunning) { Report(apiHost.PortVerdict.Title); Report(apiHost.PortVerdict.Advice); }
                 return true;
 
+            case "oneport":
+                if (arg.ToLowerInvariant() is not ("" or "on" or "off")) { apiHost.EmitLog("WARN", "cmd", "Usage: /oneport [on|off]"); return true; }
+                if (arg.Length > 0) Change(() => config.OnePort = IsOn(arg));
+                Report($"OnePort -> {(config.OnePort ? "ON" : "OFF")}, UDP {config.RelayPort} | {apiHost.OnePortStatus}");
+                return true;
+
             case "downloads":
                 var usual = new ServerConfig();
                 if (arg.Equals("off", StringComparison.OrdinalIgnoreCase)) Change(() => (config.DownloadTotalMbps, config.DownloadClientMbps) = (0, 0));

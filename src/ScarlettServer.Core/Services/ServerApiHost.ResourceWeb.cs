@@ -31,7 +31,7 @@ public sealed partial class ServerApiHost
             return true;
         }
         var headers = ctx.Request.Headers.AllKeys.OfType<string>().Select(name => (name, ctx.Request.Headers[name] ?? "")).ToList();
-        WebAnswer? answer = await world.AskResourceAsync(resource, new WebQuestion(ctx.Request.RemoteEndPoint.ToString(), method, path, headers, body));
+        WebAnswer? answer = await world.AskResourceAsync(resource, new WebQuestion(WhoAsks(ctx).ToString(), method, path, headers, body));
         if (answer is null) return false;
 
         HttpListenerResponse r = ctx.Response;

@@ -555,6 +555,7 @@
     "str.cmd.netcut": "Simulates that the network goes down for some seconds",
     "str.cmd.ports": "Opens the ports in the router, and says whether people can enter from the Internet",
     "str.cmd.ports.check": "Tries them now from outside",
+    "str.cmd.oneport": "Joining and downloading by the port of the game too, encrypted, so that no other one has to be open. Without a value it shows the state",
     "str.cmd.downloads": "How fast the players download the resources, in megabits each second: in all, and each one. While people play it is less. Without a value it shows the state",
     "str.ports.opened": "The router {1} sends {0} to this PC ({2}).",
     "str.ports.asking": "Asking the hub to try the ports from outside...",

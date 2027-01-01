@@ -22,6 +22,8 @@ public sealed class ServerConfig
     public int RelayPort { get; set; } = 27019;
     /// <summary>Asks the router to let players in (UPnP), and takes it back when the server closes. See /ports.</summary>
     public bool OpenPorts { get; set; } = true;
+    /// <summary>Joining and downloading by the port of the game too, encrypted, so that no other one has to be open. See /oneport.</summary>
+    public bool OnePort { get; set; } = true;
     /// <summary>Megabits each second for the downloads of everybody together, and of each player. 0 is no limit. See /downloads.</summary>
     public int DownloadTotalMbps { get; set; } = 200;
     public int DownloadClientMbps { get; set; } = 80;

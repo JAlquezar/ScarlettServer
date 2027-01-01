@@ -27,7 +27,7 @@ public sealed partial class ServerApiHost
         string supplied = ctx.Request.Headers["X-Admin-Key"] ?? "";
         if (!ConstantTimeMatch(_config.AdminApiKey, supplied))
         {
-            EmitLog("WARN", "security", $"Intento fallido en API Admin ({path}) desde {ctx.Request.RemoteEndPoint?.Address}");
+            EmitLog("WARN", "security", $"Intento fallido en API Admin ({path}) desde {WhoAsks(ctx).Address}");
             await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "X-Admin-Key inválida." });
             return;
         }

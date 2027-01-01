@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Passage;
 using ScarlettServer.Services.Ports;
 using ScarlettServer.Services.Security;
 
@@ -115,9 +116,14 @@ public sealed partial class ScarlettUdpRelay
         bool snet2 = Snet2Wire.IsSnet2Packet(data);
         bool handshake = snet2
             ? data[2] is (byte)Snet2PacketKind.ClientHello or (byte)Snet2PacketKind.ClientAuth
-            : data.AsSpan().StartsWith("HELLO:"u8);
+            : data.AsSpan().StartsWith("HELLO:"u8) || PassageWire.IsHello(data);
         if (!_guard.TryAccept(remote.Address, data.Length, handshake, Environment.TickCount64))
             return;
+        if (PassageWire.IsPassage(data))
+        {
+            _passage?.Receive(remote, data);
+            return;
+        }
         if (UdpProbe.IsProbe(data))
         {
             await AnswerProbeAsync(udp, remote, data, ct);

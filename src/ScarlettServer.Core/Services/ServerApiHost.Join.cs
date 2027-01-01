@@ -13,7 +13,7 @@ public sealed partial class ServerApiHost
 
     private async Task HandleJoinAsync(HttpListenerContext ctx)
     {
-        string clientIp = ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1";
+        string clientIp = WhoAsks(ctx).Address.ToString();
         (bool allowedRate, int retrySec) = Gate.TryConsumeJoinAttempt(clientIp, _config.RateLimitPerMinute);
         if (!allowedRate)
         {

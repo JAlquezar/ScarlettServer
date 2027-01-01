@@ -242,6 +242,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `InfoPort` | `27020` | TCP port of the web of the server, from 1 to 65535. |
 | `RelayPort` | `27019` | UDP port of the game, from 1 to 65535. |
 | `OpenPorts` | `true` | Asks the router to let those two ports in (UPnP), and takes it back when the server closes. See `/ports`. |
+| `OnePort` | `true` | Joining and downloading by the UDP port too, encrypted: the TCP one may be closed. See `/oneport`. |
 | `DownloadTotalMbps` | `200` | Megabits each second for the downloads of all the players together, from 0 to 10000. `0` is no limit. See `/downloads`. |
 | `DownloadClientMbps` | `80` | The same for each player, from 0 to 10000. `0` is no limit. |
 | `DownloadPlayingPercent` | `25` | How much of both is left while somebody plays, from 5 to 100. The downloads and the game share the line. |

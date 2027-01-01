@@ -63,7 +63,7 @@ public sealed partial class ServerApiHost
         JoinWaitPayload? req = null;
         try { if (body is not null) req = JsonSerializer.Deserialize<JoinWaitPayload>(body, JsonOptions); }
         catch (JsonException) { /* answered below */ }
-        string ip = ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1";
+        string ip = WhoAsks(ctx).Address.ToString();
         if (req?.Ticket is not { } ticket || !_atTheDoor.TryGetValue(ticket, out PendingJoin? p) || p.Ip != ip)
         {
             await WriteJsonAsync(ctx.Response, 410, new { ok = false, code = "wait_over", message = "La espera ha terminado. Vuelve a entrar. / The wait is over. Join again." });

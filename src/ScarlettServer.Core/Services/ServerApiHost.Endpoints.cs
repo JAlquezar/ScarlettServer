@@ -184,7 +184,7 @@ public sealed partial class ServerApiHost
         }
 
         string host = string.IsNullOrWhiteSpace(info.Host)
-            ? (ctx.Request.RemoteEndPoint?.Address.ToString() ?? "127.0.0.1")
+            ? (WhoAsks(ctx).Address.ToString())
             : info.Host;
 
         _directory[info.Id] = new DirectoryEntry { Info = info with { Host = host }, LastSeenUtc = DateTimeOffset.UtcNow };

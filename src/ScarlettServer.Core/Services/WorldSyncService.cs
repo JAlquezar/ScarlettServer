@@ -42,7 +42,21 @@ public sealed record PlayerScore(string Player, int Kills, int Deaths);
 public sealed class WorldSyncService
 {
     public static readonly string[] ValidWeathers =
-        ["clear", "clouds", "rain", "thunder", "fog", "sunset"];
+        ["clear", "clouds", "rain", "thunder", "fog", "sunset", "sunny", "overcast", "drizzle", "hurricane"];
+
+    /// <summary>The names of GTA V, for whoever comes from FiveM. The same pairs as GameWeather.h of the plugin; this game has no snow.</summary>
+    private static readonly Dictionary<string, string> GtaVWeathers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["extrasunny"] = "sunny", ["neutral"] = "clear", ["smog"] = "overcast", ["foggy"] = "fog", ["clearing"] = "drizzle", ["halloween"] = "fog",
+        ["snow"] = "overcast", ["snowlight"] = "overcast", ["xmas"] = "overcast", ["blizzard"] = "hurricane",
+    };
+
+    /// <summary>The weather of that name, also by the one of GTA V. Nothing if the game has none like it.</summary>
+    public static string? WeatherOf(string? name)
+    {
+        string clean = (name ?? "").Trim().ToLowerInvariant();
+        return ValidWeathers.Contains(clean) ? clean : GtaVWeathers.GetValueOrDefault(clean);
+    }
 
     public static readonly string[] ValidGameModes =
         ["freeroam", "roleplay", "deathmatch", "race"];
@@ -141,8 +155,7 @@ public sealed class WorldSyncService
         lock (_clockGate)
         {
             CountClockUnlocked(now ?? DateTimeOffset.UtcNow);
-            string clean = (weather ?? "clear").Trim().ToLowerInvariant();
-            _weather = ValidWeathers.Contains(clean) ? clean : "clear";
+            _weather = WeatherOf(weather) ?? "clear";
             (hour, minute) = (Math.Clamp(hour, 0, 23), Math.Clamp(minute, 0, 59));
             if ((hour, minute) != (_gameHour, _gameMinute)) _clockDue = TimeSpan.Zero;
             (_gameHour, _gameMinute) = (hour, minute);

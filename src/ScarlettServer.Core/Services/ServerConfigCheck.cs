@@ -122,6 +122,7 @@ public static class ServerConfigCheck
 
     private static string? Wrong(string name, object value)
     {
+        if (name == nameof(ServerConfig.Weather) && WorldSyncService.WeatherOf((string)value) is not null) return null;  // also by the names of GTA V
         if (Words.TryGetValue(name, out string[]? words))
             return words.Contains(((string)value).Trim(), StringComparer.OrdinalIgnoreCase) ? null : $"'{name}' is \"{value}\", and it can be: {string.Join(", ", words)}.";
         if (!Ranges.TryGetValue(name, out (double Least, double Most) range)) return null;

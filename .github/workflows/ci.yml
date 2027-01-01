@@ -6,7 +6,6 @@ on:
   pull_request:
     branches: [ main ]
 
-# The actions of others go by their commit, which nobody can move. The version is next to it.
 jobs:
   # With only documents, the tests that read them are enough.
   what-changed:
@@ -29,7 +28,7 @@ jobs:
           code=true
           if files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA") && [ -n "$files" ]; then
             echo "$files"
-            if ! grep -qvE '^(docs/.*|[^/]+\.md|\.github/(ISSUE_TEMPLATE/.+|pull_request_template\.md))$' <<< "$files"; then code=false; fi
+            if ! grep -qvE '^(docs/.*|[^/]+\.md)$' <<< "$files"; then code=false; fi
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
@@ -76,7 +75,7 @@ jobs:
 
       - name: Test the documents
         if: needs.what-changed.outputs.code != 'true'
-        run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo --filter "FullyQualifiedName~GuideTests|FullyQualifiedName~PrivacyPageTests|FullyQualifiedName~ServerDocsTests|FullyQualifiedName~CompatFunctionsTests"
+        run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo --filter "FullyQualifiedName~GuideTests|FullyQualifiedName~ServerDocsTests|FullyQualifiedName~CompatFunctionsTests|FullyQualifiedName~PrivacyPageTests"
 
   build-headless-linux:
     needs: what-changed

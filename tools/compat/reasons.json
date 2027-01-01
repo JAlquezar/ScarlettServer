@@ -83,7 +83,7 @@
     "the server makes people on the street: TaskWarpPedIntoVehicle puts one in a vehicle": "El servidor crea a las personas en la calle: `TaskWarpPedIntoVehicle` las sube a un vehículo.",
     "the server only keeps vehicles and people: an object is made by a script of the client": "El servidor solo guarda vehículos y personas. Un objeto lo crea un script del cliente.",
     "the sounds of GTA V are not in this game: a page (NUI) can sound": "Los sonidos de GTA V no están en GTA VI. Una página del recurso (NUI) sí puede sonar.",
-    "the weather of this game has other names, and nobody has checked them": "El tiempo atmosférico de GTA VI tiene otros nombres y nadie los ha comprobado.",
+    "the rain by itself, the wind and the lights of the city have no function that is verified": "La lluvia suelta, el viento y las luces de la ciudad no tienen una función comprobada en la build 1.0.2.1. El tiempo entero sí se cambia.",
     "who can hurt whom is decided by the server: /pvp": "Quién puede herir a quién lo decide el servidor con `/pvp`."
   },
   "reasons": [

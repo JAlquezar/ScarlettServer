@@ -64,9 +64,9 @@ public static partial class ConsoleCommandProcessor
                 return true;
 
             case "weather":
-                if (WorldSyncService.ValidWeathers.Contains(arg1.ToLowerInvariant()))
+                if (WorldSyncService.WeatherOf(arg1) is { } weather)
                 {
-                    config.Weather = arg1.ToLowerInvariant();
+                    config.Weather = weather;
                     ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
                     apiHost.EmitLog("ADMIN", "cmd", $"Weather -> {config.Weather}");
                 }

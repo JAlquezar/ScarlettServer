@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Include="../../src/ScarlettServer.Core/Services/ReleaseSignature.cs" Link="ReleaseSignature.cs" />
+    <Compile Include="../../src/ScarlettServer.Core/Services/DataFile.cs" Link="DataFile.cs" />
     <Compile Include="../../src/ScarlettServer.Core/Services/Net/Snet2Ed25519.cs" Link="Snet2Ed25519.cs" />
     <Compile Include="../../src/ScarlettServer.Core/Services/Net/Snet2Field25519.cs" Link="Snet2Field25519.cs" />
     <EmbeddedResource Include="public-keys.txt" LogicalName="signing/public-keys.txt" />

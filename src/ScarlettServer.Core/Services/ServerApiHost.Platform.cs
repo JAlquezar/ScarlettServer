@@ -60,7 +60,7 @@ public sealed partial class ServerApiHost
         if (UdpRelay is not null)
         {
             // The rules with strikes stay off: their data was full of false positives. See AntiCheatRecorder.
-            UdpRelay.AntiCheat.UpdatePolicy(false, _config.AntiCheatStrikeKickThreshold);
+            UdpRelay.AntiCheat.Enabled = false;
             EmitLog("INFO", "host", $"[anticheat] mode={_config.AntiCheat}");
             UdpRelay.VoiceBlocks = VoiceBlocks;
             UdpRelay.Pvp = Pvp;

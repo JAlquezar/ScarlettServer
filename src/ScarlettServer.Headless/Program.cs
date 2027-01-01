@@ -32,6 +32,16 @@ public static class Program
             return (await ServerUpdater.CheckFromConsoleAsync(cfg.MasterServerUrl)).Code;
         }
 
+        if (opts.CheckConfigOnly)
+        {
+            string file = Path.GetFullPath(HeadlessServerHost.ResolveConfigPath(opts) ?? ServerConfigStore.DefaultPath);
+            (List<string> problems, List<string> notes) = ServerConfigCheck.OfFile(file);
+            Console.WriteLine($"CONFIG_CHECK ok={problems.Count == 0} problems={problems.Count} file={file}");
+            foreach (string problem in problems) Console.WriteLine($"[Error] {problem}");
+            foreach (string note in notes) Console.WriteLine($"[Note] {note}");
+            return problems.Count == 0 ? 0 : 1;
+        }
+
         if (opts.ValidateResourcesOnly)
         {
             string resDir = !string.IsNullOrWhiteSpace(opts.ValidateResourcesDir)
@@ -179,6 +189,7 @@ public static class Program
         Console.WriteLine("         --http-port <port> --udp-port <port> --admin-key <key>");
         Console.WriteLine("         --rcon-port <port> --rcon-password <pwd> --public-host <host>");
         Console.WriteLine("         --server-name <name> --with-bot --stress-test [N] --validate-resources [dir] --version --help");
+        Console.WriteLine("Check:   --check-config [file]   (says what is wrong in server-config.json, and answers 0 or 1; it starts and writes nothing)");
         Console.WriteLine("Updates: --check-update   (says if there is a new version; it installs nothing)");
         Console.WriteLine("Import:  --analyze <folder of a FiveM or VI-MP server> [--report <file.md>] [--language en|es]   (reads it, runs nothing)");
         Console.WriteLine("Tests:   --entity-sim [players] --seeds <n> --seconds <n> --loss <%> --latency <ms> --entities <off|vehicles|traffic|all> --scripted <n>");

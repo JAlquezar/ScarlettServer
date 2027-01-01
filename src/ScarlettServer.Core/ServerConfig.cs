@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ScarlettServer.Services;
 
 namespace ScarlettServer;
@@ -137,7 +138,6 @@ public sealed class ServerConfig
     public bool RequireApprovalForPermBans { get; set; }
     /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
     public string AntiCheat { get; set; } = AntiCheatOption.Record;
-    public int AntiCheatStrikeKickThreshold { get; set; } = 5;
 
     // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery
     public bool UseGlobalBanlist { get; set; }
@@ -150,6 +150,9 @@ public sealed class ServerConfig
     public bool AutoCheckUpdates { get; set; } = true;
     public bool OnboardingTourCompleted { get; set; }
     public int OnboardingTourVersion { get; set; }
+
+    /// <summary>What the file says and is not a setting. It stays in the file, because it is most likely one with a letter wrong. See <see cref="ServerConfigCheck"/>.</summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -230,7 +233,6 @@ public static class ServerConfigStore
                     cfg.RconBindAddress = "127.0.0.1";
                 cfg.RconPort = cfg.RconPort <= 0 ? 27021 : Math.Clamp(cfg.RconPort, 1024, 65535);
                 cfg.AntiCheat = ScarlettServer.Services.AntiCheatOption.Normalize(cfg.AntiCheat);
-                cfg.AntiCheatStrikeKickThreshold = Math.Clamp(cfg.AntiCheatStrikeKickThreshold <= 0 ? 5 : cfg.AntiCheatStrikeKickThreshold, 1, 50);
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
                 cfg.EntityAuthority = ScarlettServer.Services.EntityAuthorityOption.Normalize(cfg.EntityAuthority);
                 cfg.Cipher = ScarlettServer.Services.CipherOption.Normalize(cfg.Cipher);
@@ -247,6 +249,7 @@ public static class ServerConfigStore
                     cfg.CreatorSpawnZ = 82.26;
                     cfg.CreatorSpawnHeading = 3.14159;
                 }
+                ServerConfigCheck.ForgetRetired(cfg);
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
                 if (ServerDefaults.Upgrade(cfg, target))

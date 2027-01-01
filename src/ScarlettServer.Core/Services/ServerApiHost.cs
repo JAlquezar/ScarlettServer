@@ -180,6 +180,7 @@ public sealed partial class ServerApiHost : IDisposable
         World.Load();
         StartPlatformServices();
         TellDamagedFiles();
+        foreach (string wrong in ServerConfigCheck.UnknownKeys(config)) EmitLog("WARN", "config", $"server-config.json: {wrong}");
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";

@@ -48,6 +48,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/preset <freeroam\|rp-starter\|sandbox>` | Applies a set of world rules |
 | `/ff <on\|off>` | Damage between players |
 | `/pvp [on\|opt-in\|teams\|off]` | Who may hurt whom. Without a value it shows the state |
+| `/keepcars [on\|off]`<br>`/keepcars <minutes: 0..43200>` | How many minutes a car stays where its player left it, also when the server closes and opens. With off, they go a moment after nobody is near. Without a value it shows the state |
 | `/carsteal [on\|off]` | Holding the key to get in beside the car of another player pulls them out and takes it. Without PvP nobody can. Without a value it shows the state |
 | `/traffic <0..1.5\|off\|low\|normal>` | Amount of cars on the road |
 | `/peds <0..1.5\|off\|low\|normal>` | Amount of people on the street |
@@ -160,6 +161,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `TimeScale` | `12` | Minutes of the game in each real minute, from 0 to 60. With 1 a day takes 24 hours, with 12 two hours, with 30 it takes 48 minutes, and with 0 the time stops. |
 | `FriendlyFire` | `true` | Damage between players. See `/ff`. |
 | `Pvp` | `"on"` | Who may hurt whom: `on`, `opt-in`, `teams` or `off`. See `/pvp`. |
+| `KeepCarsMinutes` | `1440` | Minutes that a car stays where its player left it, also with the server closed, from 0 to 43200. 0 turns it off. See `/keepcars`. |
 | `CarTheft` | `true` | Taking the car of another player. See `/carsteal`. |
 | `TrafficDensity` | `1` | Amount of cars, from 0 to 1.5. See `/traffic`. |
 | `PedDensity` | `1` | Amount of people, from 0 to 1.5. See `/peds`. |
@@ -191,7 +193,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `SyncHzTraffic` | `10` | The same for the traffic, from 5 to 30. |
 | `TrafficLimit` | `90` | Cars of the traffic that each game shares, from 16 to 110. See `/trafficlimit`. |
 | `NetBatching` | `true` | Movements that leave together. See `/netbatch`. |
-| `NetSaving` | `true` | Movements in a third of the bytes, and as much as each line takes. See `/netsave`. |
+| `NetSaving` | `true` | Movements in fewer bytes, and as many as the line of each player takes. See `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` or `aes`. See `/cipher`. |
 | `WorldLog` | `true` | The log of what appears and goes away. See `/worldlog`. |
 | `AntiCheat` | `"record"` | `record` or `off`. It only writes. See `/anticheat`. |

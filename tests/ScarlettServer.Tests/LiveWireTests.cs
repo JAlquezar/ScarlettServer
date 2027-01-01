@@ -46,10 +46,21 @@ public sealed class LiveWireTests
         Assert.Equal("0270310300000002c80000008877665544332211e8030000d0070000b80b000096006aff1900", Hex(Snet2LiveWire.Encode(Event)));
         Assert.Equal("020000e00400000003000601320000004d0000004e00000002703200000000a00f00008813000070170000", Hex(Snet2LiveWire.Encode(Npc)));
         Assert.Equal("020000e0027032320000001900", Hex(Snet2LiveWire.Encode(Hit)));
-        Assert.Equal("030000e00800000001010000ff000000008001080cc8", Hex(Snet2LiveWire.Encode(Car)));
+        Assert.Equal("030000e00800000001010000ff000000008001080cc8ff0000000000000000", Hex(Snet2LiveWire.Encode(Car)));
         Assert.Equal("030000e0090000000001" + Hex(Bent), Hex(Snet2LiveWire.Encode(Assert.Single(LiveShape.Split(0xE0000003, 9, Bent)))));
         Assert.Equal("02703106000000018877665544332211e8030000d0070000b80b0000dc050000c4090000ac0d0000e80330f82823", Hex(Snet2LiveWire.Encode(Push)));
         Assert.Equal("0270310a00000000000000000000e8030000d0070000b80b000000000000000000000000000000000000000000000000000000000000000000000000000001030000e002", Hex(Snet2LiveWire.Encode(Door)));
+        Assert.Equal("030000e009000000003c0500000000000000000000ffff0000000000000000", Hex(Snet2LiveWire.Encode(new LiveVehicleAct
+        {
+            NetId = 0xE0000003, Seq = 9, Flags = LiveVehicleFlags.Cabin | LiveVehicleFlags.Searchlight | (LiveVehicleFlags)(3u << 12 | 5u << 16),
+        })));
+        const string papers = "030000e00a00000000002001000000000000000000ff7f454e342020373654";
+        var given = new LiveVehicleAct { NetId = 0xE0000003, Seq = 10, Flags = (LiveVehicleFlags)(2u << 20) | LiveVehicleFlags.GearUp, Fuel = 127, Plate = "EN4  76T" };
+        Assert.Equal(papers, Hex(Snet2LiveWire.Encode(given)));
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(papers), out LiveVehicleAct back) && back.Fuel == 127 && back.Plate == "EN4  76T" && (uint)(back.Flags & LiveVehicleFlags.Lock) >> 20 == 2);
+        // Of a game that does not know them, and a plate that no game would write.
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(papers[..^18]), out back) && back.Fuel == LiveVehicleAct.NoFuel && back.Plate == "" && back.Tank == 255);
+        Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(papers[..^2] + "3c"), out back) && back.Fuel == 127 && back.Plate == "");
     }
 
     [Fact]
@@ -93,7 +104,7 @@ public sealed class LiveWireTests
         byte[] act = Snet2LiveWire.Encode(Act), e = Snet2LiveWire.Encode(Event), car = Snet2LiveWire.Encode(Car), npc = Snet2LiveWire.Encode(Npc);
         for (int n = 0; n < act.Length; n++) Assert.False(Snet2LiveWire.TryDecode(act.AsSpan(0, n), out LivePlayerAct _));
         for (int n = 0; n < e.Length; n++) Assert.False(Snet2LiveWire.TryDecode(e.AsSpan(0, n), out LiveWorldEvent _));
-        for (int n = 0; n < car.Length; n++) Assert.False(Snet2LiveWire.TryDecode(car.AsSpan(0, n), out LiveVehicleAct _));
+        for (int n = 0; n < car.Length - 1 - LiveVehicleAct.PlateLetters; n++) Assert.False(Snet2LiveWire.TryDecode(car.AsSpan(0, n), out LiveVehicleAct _));
         for (int n = 0; n < npc.Length; n++) Assert.False(Snet2LiveWire.TryDecode(npc.AsSpan(0, n), out LiveNpcAct _));
         byte[] move = Snet2LiveWire.Encode(Push);
         for (int n = 0; n < move.Length; n++) Assert.False(Snet2LiveWire.TryDecode(move.AsSpan(0, n), out LiveObjectMove _));

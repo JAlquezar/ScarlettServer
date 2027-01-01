@@ -6,7 +6,7 @@ namespace ScarlettServer.Services.Net;
 /// </summary>
 public sealed partial class EntityRegistry
 {
-    private const string ScriptCreator = "script:";
+    private const string ScriptCreator = "script:", ParkedCreator = ScriptCreator + "*";  // no resource has that in its name
 
     /// <summary>An entity is gone, for whatever reason. It is called with the registry locked: only take note.</summary>
     public Action<uint>? Removed { get; set; }
@@ -29,15 +29,17 @@ public sealed partial class EntityRegistry
 
     /// <summary>Zero when it is not possible.</summary>
     public (uint NetId, EntityOutboundBatch Batch) CreateScripted(
-        string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double yawRadians, int bucket, long nowMs)
+        string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double yawRadians, int bucket, long nowMs, bool parked = false)
     {
         var batch = new EntityOutboundBatch();
         lock (_gate)
         {
-            string creator = ScriptCreator + resource;
+            // The parked ones come and go by themselves, so they do not take the room of what the scripts make.
+            string creator = (parked ? ParkedCreator : ScriptCreator) + resource;
+            int most = parked ? _opt.ScriptParked : _opt.ScriptEntities, mostOfOne = parked ? _opt.ScriptParked : _opt.ScriptEntitiesPerResource;
             if (_mode == EntityAuthorityMode.Off || model <= uint.MaxValue || !IsSane(x, y, z) || !double.IsFinite(yawRadians) || _entities.Count >= _opt.MaxEntities
                 || (kind == Snet2EntityKind.Ped && _mode != EntityAuthorityMode.All)
-                || _entities.Values.Count(IsScripted) >= _opt.ScriptEntities || _entities.Values.Count(e => Same(e.Creator, creator)) >= _opt.ScriptEntitiesPerResource)
+                || _entities.Values.Count(e => IsScripted(e) && e.Creator.StartsWith(ParkedCreator, StringComparison.Ordinal) == parked) >= most || _entities.Values.Count(e => Same(e.Creator, creator)) >= mostOfOne)
             {
                 _counters.Denied++;
                 return (0, batch);
@@ -45,7 +47,7 @@ public sealed partial class EntityRegistry
             var e = new Entity
             {
                 NetId = NextNetId(), Bucket = bucket, Kind = kind, ModelHash = model, CreatedMs = nowMs, IsTrailer = false,
-                Origin = Snet2EntityOrigin.Script, Creator = creator, OwnerSinceMs = nowMs, OrphanSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs,
+                Origin = Snet2EntityOrigin.Script, Creator = creator, OwnerSinceMs = nowMs, OrphanSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs, UsedMs = nowMs,
                 X = x, Y = y, Z = z, Yaw = Math.IEEERemainder(yawRadians, Math.Tau), Health = kind == Snet2EntityKind.Vehicle ? 1000 : 200,
             };
             _entities[e.NetId] = e;
@@ -70,7 +72,7 @@ public sealed partial class EntityRegistry
     {
         var batch = new EntityOutboundBatch();
         lock (_gate)
-            foreach (Entity e in _entities.Values.Where(e => Same(e.Creator, ScriptCreator + resource)).ToList())
+            foreach (Entity e in _entities.Values.Where(e => Same(e.Creator, ScriptCreator + resource) || Same(e.Creator, ParkedCreator + resource)).ToList())
                 Delete(e, Snet2EntityDespawnReason.Script, batch);
         return batch;
     }

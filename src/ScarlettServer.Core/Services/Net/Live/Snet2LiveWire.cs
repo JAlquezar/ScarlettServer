@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048 }
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768, Craft = 65536, Share = 131072, Guards = 262144 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -105,6 +105,16 @@ public readonly record struct LiveNpcHit(uint NetId, string Victim, uint Weapon,
 public enum LiveVehicleFlags : uint
 {
     None = 0, Left = 1, Right = 2, Lights = 4, HighBeam = 8, SirenAudio = 32, RoofDown = 64, Fire = 128, Wreck = 256, Alarm = 512,
+    /// <summary>The light inside, and the searchlight of a helicopter or a boat.</summary>
+    Cabin = 1024, Searchlight = 2048,
+    /// <summary>A number from 0 to 5: how the lights of its siren turn.</summary>
+    Pattern = 7 << 12,
+    /// <summary>One bit for each of the four windows that are down.</summary>
+    Rolled = 15 << 16,
+    /// <summary>The number that the game has for how its doors are shut. Up to 1 they open.</summary>
+    Lock = 15 << 20,
+    /// <summary>The wheels of an aircraft are inside.</summary>
+    GearUp = 1 << 24,
 }
 
 public sealed record LiveVehicleAct
@@ -120,6 +130,12 @@ public sealed record LiveVehicleAct
     public ushort Windows { get; init; }
     public byte Dirt { get; init; }
     public byte Tank { get; init; } = 255;
+    public const byte NoFuel = 255;
+    /// <summary>From 0 to 254, and 255 when it has no tank or its game does not say it.</summary>
+    public byte Fuel { get; init; } = NoFuel;
+    public const int PlateLetters = 8;
+    /// <summary>The eight places as the game shows them, or nothing when it is not known.</summary>
+    public string Plate { get; init; } = "";
 }
 
 /// <summary>Messages of the full synchronization. Same layout as LiveWire.h in the client; both sides share test vectors.</summary>
@@ -194,6 +210,9 @@ public static partial class Snet2LiveWire
         w.U32(m.NetId); w.U32(m.Seq); w.U32((uint)m.Flags);
         for (int i = 0; i < LiveVehicleAct.DoorCount; i++) w.U8(i < m.Doors.Length ? m.Doors[i] : (byte)0);
         w.U16(m.Windows); w.U8(m.Dirt); w.U8(m.Tank);
+        // Behind the rest: a game that does not know them does not read them.
+        w.U8(m.Fuel);
+        for (int i = 0; i < LiveVehicleAct.PlateLetters; i++) w.U8(m.Plate.Length == LiveVehicleAct.PlateLetters ? (byte)m.Plate[i] : (byte)0);
         return w.ToArray();
     }
 
@@ -282,7 +301,13 @@ public static partial class Snet2LiveWire
         var r = new Snet2EntityCodecs.Reader(b);
         bool ok = r.U32(out uint netId) & r.U32(out uint seq) & r.U32(out uint flags) & r.Bytes(LiveVehicleAct.DoorCount, out byte[] doors)
             & r.U16(out ushort windows) & r.U8(out byte dirt) & r.U8(out byte tank);
-        m = new LiveVehicleAct { NetId = netId, Seq = seq, Flags = (LiveVehicleFlags)flags, Doors = doors, Windows = windows, Dirt = dirt, Tank = tank };
+        bool more = r.U8(out byte fuel) & r.Bytes(LiveVehicleAct.PlateLetters, out byte[] plate);
+        bool written = more && plate.All(c => c is (byte)' ' or >= (byte)'A' and <= (byte)'Z' or >= (byte)'0' and <= (byte)'9');
+        m = new LiveVehicleAct
+        {
+            NetId = netId, Seq = seq, Flags = (LiveVehicleFlags)flags, Doors = doors, Windows = windows, Dirt = dirt, Tank = tank,
+            Fuel = more ? fuel : LiveVehicleAct.NoFuel, Plate = written ? System.Text.Encoding.ASCII.GetString(plate) : "",
+        };
         return ok;
     }
 

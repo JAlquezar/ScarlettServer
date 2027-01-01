@@ -248,8 +248,13 @@ public sealed partial class ServerApiHost
     /// <summary>The registry of the relay, for the scripts.</summary>
     private sealed class RelayScriptEntities(Func<ScarlettUdpRelay?> relay) : IScriptEntities
     {
-        public uint Create(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double headingDegrees, int bucket) =>
-            relay()?.CreateScriptEntity(resource, kind, model, x, y, z, headingDegrees * Math.PI / 180, bucket) ?? 0;
+        public uint Create(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double headingDegrees, int bucket, bool parked) =>
+            relay()?.CreateScriptEntity(resource, kind, model, x, y, z, headingDegrees * Math.PI / 180, bucket, parked) ?? 0;
+        public bool LetGo(uint netId) => relay()?.Entities.LetGo(netId) ?? false;
+        public void SetFuel(uint netId, double level)
+        {
+            if (double.IsFinite(level)) relay()?.AmendVehicle(netId, a => a with { Fuel = (byte)Math.Round(Math.Clamp(level, 0, 100) * 2.54) });
+        }
         public bool Delete(uint netId) => relay()?.DeleteScriptEntity(netId) ?? false;
         public void DeleteAllOf(string resource) => relay()?.DeleteScriptEntities(resource);
         public EntityView? Find(uint netId) => relay() is { } r && r.Entities.TryGet(netId, out EntityView e) ? e : null;
@@ -258,6 +263,7 @@ public sealed partial class ServerApiHost
         public void SetEntitySight(uint netId, double metres) => relay()?.Entities.SetEntitySight(netId, metres);
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => relay()?.Entities.SetOrphanMode(netId, mode);
         public EntityOrphanMode OrphanModeOf(uint netId) => relay()?.Entities.OrphanModeOf(netId) ?? EntityOrphanMode.Usual;
+        public LiveVehicleAct? StateOf(uint netId) => relay()?.VehicleStateOf(netId);
         public void SetPlayerSight(string playerId, double metres) => relay()?.Entities.SetPlayerSight(playerId, metres);
     }
 }

@@ -88,7 +88,6 @@ GetVehicleCustomPrimaryColour: the colours and the parts of the vehicles have no
 GetVehicleCustomSecondaryColour: the colours and the parts of the vehicles have no function that is verified
 GetVehicleDashboardColour: the colours and the parts of the vehicles have no function that is verified
 GetVehicleExtraColours: the colours and the parts of the vehicles have no function that is verified
-GetVehicleFuelLevel: how much fuel or oil a vehicle has is not known: it always says that it is full
 GetVehicleHandbrake: that measure of a vehicle has no function that is verified
 GetVehicleInteriorColour: the colours and the parts of the vehicles have no function that is verified
 GetVehicleLivery: the colours and the parts of the vehicles have no function that is verified
@@ -97,7 +96,7 @@ GetVehicleModKit: the colours and the parts of the vehicles have no function tha
 GetVehicleModVariation: the colours and the parts of the vehicles have no function that is verified
 GetVehicleNeonLightsColour: the colours and the parts of the vehicles have no function that is verified
 GetVehicleNumberPlateTextIndex: the colours and the parts of the vehicles have no function that is verified
-GetVehicleOilLevel: how much fuel or oil a vehicle has is not known: it always says that it is full
+GetVehicleOilLevel: how much oil a vehicle has is not known: it always says that it is full
 GetVehicleRoofLivery: the colours and the parts of the vehicles have no function that is verified
 GetVehicleSteeringAngle: that measure of a vehicle has no function that is verified
 GetVehicleTyreSmokeColor: the colours and the parts of the vehicles have no function that is verified
@@ -255,7 +254,6 @@ SetVehicleCustomPrimaryColour: the colours and the parts of the vehicles have no
 SetVehicleCustomSecondaryColour: the colours and the parts of the vehicles have no function that is verified
 SetVehicleDashboardColour: the colours and the parts of the vehicles have no function that is verified
 SetVehicleExtraColours: the colours and the parts of the vehicles have no function that is verified
-SetVehicleFuelLevel: the colours and the parts of the vehicles have no function that is verified
 SetVehicleInteriorColor: the colours and the parts of the vehicles have no function that is verified
 SetVehicleInteriorColour: the colours and the parts of the vehicles have no function that is verified
 SetVehicleMod: the colours and the parts of the vehicles have no function that is verified

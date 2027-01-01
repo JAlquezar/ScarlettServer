@@ -7,8 +7,12 @@ namespace ScarlettServer.Services.Scripting;
 public interface IScriptEntities
 {
     /// <summary>Zero when it cannot be: registry off, too many, or a place that makes no sense.</summary>
-    uint Create(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double headingDegrees, int bucket);
+    uint Create(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double headingDegrees, int bucket, bool parked = false);
     bool Delete(uint netId);
+    /// <summary>It stops being of its resource: now it is like the car of any player.</summary>
+    bool LetGo(uint netId);
+    /// <summary>From 0 to 100, of a vehicle that nobody moves.</summary>
+    void SetFuel(uint netId, double level);
     void DeleteAllOf(string resource);
     EntityView? Find(uint netId);
     IReadOnlyList<EntityView> All();
@@ -19,6 +23,8 @@ public interface IScriptEntities
     void SetPlayerSight(string playerId, double metres);
     void SetOrphanMode(uint netId, EntityOrphanMode mode);
     EntityOrphanMode OrphanModeOf(uint netId);
+    /// <summary>Its fuel, its plate and its doors, as the one who moves it says. Null when nobody has said it.</summary>
+    LiveVehicleAct? StateOf(uint netId) => null;
 }
 
 /// <summary>

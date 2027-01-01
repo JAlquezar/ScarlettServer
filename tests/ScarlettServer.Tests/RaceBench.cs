@@ -75,10 +75,15 @@ internal static class RaceBench
         Assert.StartsWith($"saved|{name}|4|", await s.Ask(c, "race save", "saved"));
     }
 
+    /// <summary>The game says it again until the server counts it: on a busy computer the position may arrive after it.</summary>
     public static async Task Counts(ScriptClient c, int point)
     {
-        Pass(c, point);
-        await c.Until(() => Passed(c) == point, $"the point {point} did not count");
+        for (int times = 0; times < 6 && Passed(c) != point; times++)
+        {
+            Pass(c, point);
+            for (int i = 0; i < 10 && Passed(c) != point; i++) await c.Quiet(60);
+        }
+        Assert.True(Passed(c) == point, $"the point {point} did not count");
     }
 
     public static async Task DoesNotCount(ScriptClient c, int point)

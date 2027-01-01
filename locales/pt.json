@@ -782,6 +782,7 @@
     "str.cmd.fullsync.radio": "quem está ao lado de um carro ouve a rádio dele, com a mesma música e no mesmo segundo",
     "str.cmd.fullsync.people": "como está o corpo dos personagens da rua que estão perto: sentados, encostados, conversando, fugindo",
     "str.cmd.fullsync.tasks": "o que os recursos mandam um personagem fazer: andar, dirigir, seguir, proteger, brigar",
+    "str.cmd.fullsync.crashcam": "a câmera do jogo não muda ao bater",
     "str.cmd.netstats": "Estado do protocolo de rede",
     "str.cmd.areahost": "Quem cuida de cada zona",
     "str.cmd.anticheat": "Antitrapaça. Sem valor, mostra o estado e a última coisa que anotou",

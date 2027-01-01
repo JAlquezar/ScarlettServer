@@ -1,5 +1,6 @@
 ScarlettActPlaced
 ScarlettAddPoliceArea
+ScarlettAddPopulationArea
 ScarlettAnswerWeb
 ScarlettAskWeb
 ScarlettAttachObject
@@ -34,6 +35,7 @@ ScarlettPlacePed
 ScarlettReadConsole
 ScarlettRemovePlaced
 ScarlettRemovePoliceArea
+ScarlettRemovePopulationArea
 ScarlettSendSocket
 ScarlettServeWeb
 ScarlettSetMaxStars

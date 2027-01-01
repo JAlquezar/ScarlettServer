@@ -36,6 +36,8 @@ AddOwnedExplosion
 AddPedStayOutVolume
 AddPedToConversation
 AddPetrolTrailDecalInfo
+AddPopMultiplierArea
+AddPopMultiplierSphere
 AddPropSetForVehicle
 AddRelationshipGroup
 AddScenarioBlockingVolume
@@ -368,6 +370,8 @@ DoesPickupObjectExist
 DoesPlayerOwnSku
 DoesPlayerOwnSkuExt
 DoesPlayerVehHaveRadio
+DoesPopMultiplierAreaExist
+DoesPopMultiplierSphereExist
 DoesScenarioGroupExistHash
 DoesScriptExist
 DoesScriptWithNameHashExist
@@ -524,6 +528,8 @@ GetClockYear
 GetClosestObjectOfType
 GetClosestPointOnLine
 GetClosestVehicle
+GetClosestVehicleNode
+GetClosestVehicleNodeWithHeading
 GetCloudTimeAsInt
 GetCollisionIntensity
 GetCollisionNormalOfLastHitForEntity
@@ -707,6 +713,10 @@ GetNearestPlayerToEntity
 GetNetworkTime
 GetNetworkTimeAccurate
 GetNextWeatherTypeHashName
+GetNthClosestVehicleNode
+GetNthClosestVehicleNodeFavourDirection
+GetNthClosestVehicleNodeId
+GetNthClosestVehicleNodeWithHeading
 GetNuiCursorPosition
 GetNumAvailableVehicleSeats
 GetNumCarsFromTrainConfig
@@ -818,6 +828,8 @@ GetPlayerToken
 GetPlayerTokens
 GetPlayerWantedLevel
 GetPlayersLastVehicle
+GetPointOnRoadSide
+GetPositionBySideOfRoad
 GetPosixTime
 GetPrevWeatherTypeHashName
 GetRainLevel
@@ -825,6 +837,7 @@ GetRandomFloatInRange
 GetRandomIntInRange
 GetRandomPedAtCoord
 GetRandomVehicleInSphere
+GetRandomVehicleNode
 GetRatioOfClosestPointOnLine
 GetRaycastResult
 GetRealWorldTime
@@ -868,6 +881,7 @@ GetStatusOfSavegameOperation
 GetStatusOfSortedListOperation
 GetStatusOfTakeHighQualityPhoto
 GetStreetNameAtCoord
+GetStreetNameFromHashKey
 GetSystemTime
 GetSystemTimeStep
 GetTaskCombatReadyToShoot
@@ -921,6 +935,7 @@ GetVehicleNameHash
 GetVehicleNeonLightsColor
 GetVehicleNeonLightsColour
 GetVehicleNodeIsGpsAllowed
+GetVehicleNodePosition
 GetVehicleNumOfBrokenLoosenParts
 GetVehicleNumOfBrokenOffParts
 GetVehicleNumberOfPassengers
@@ -1287,6 +1302,7 @@ IsPlayerWantedLevelGreater
 IsPointInAngledArea
 IsPointInVolume
 IsPointInsideColshape
+IsPointOnRoad
 IsPositionOccupied
 IsProjectileInArea
 IsProjectileTypeInArea
@@ -1646,6 +1662,7 @@ RemovePedPreferredCoverSet
 RemovePedStayOutVolume
 RemovePickUpRopeForCargobob
 RemovePickup
+RemovePopMultiplierArea
 RemovePopMultiplierSphere
 RemovePortalSettingsOverride
 RemoveRelationshipGroup

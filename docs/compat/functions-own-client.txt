@@ -12,12 +12,14 @@ ScarlettEntitiesNow
 ScarlettFindMapModel
 ScarlettFindShopItems
 ScarlettFindSound
+ScarlettFindStreetSpot
 ScarlettGameMoney
 ScarlettGameNotice
 ScarlettGetCameraOwner
 ScarlettGetDoors
 ScarlettGetHudParts
 ScarlettGetShopPrice
+ScarlettGetStreet
 ScarlettHideHud
 ScarlettMade
 ScarlettMake

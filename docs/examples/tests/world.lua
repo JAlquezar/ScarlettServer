@@ -26,6 +26,12 @@ test('Another amount in one dimension only', function()
     SetRoutingBucketPopulationEnabled(8, false)
 end)
 
+-- ES: Una plaza sin coches, y la calle de al lado como siempre
+test('A square without cars, and the street beside it as always', function()
+    local square = ScarlettAddPopulationArea(100.0, 50.0, 8.0, 60.0, 0, 0.5)  -- no traffic, half of the people
+    equal(ScarlettRemovePopulationArea(square), true)
+end)
+
 -- ES: La policía: estrellas, el máximo y las zonas sin ella
 test('The police: stars, the most that there may be, and places without it', function(player)
     SetPlayerWantedLevel(player.number, 3, false)

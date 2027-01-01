@@ -261,6 +261,7 @@ internal sealed class TestWorld : IDisposable
         public IReadOnlyList<EntityView> All() => all.GetAll();
         public void SetBucket(uint netId, int bucket) => all.SetBucket(netId, bucket);
         public void SetEmpty(int bucket, bool traffic, bool people) => all.SetEmpty(bucket, traffic, people);
+        public void SetEmptyAreas(IEnumerable<StreetArea> areas) => all.SetEmptyAreas(areas);
         public void SetEntitySight(uint netId, double metres) => all.SetEntitySight(netId, metres);
         public void SetPlayerSight(string playerId, double metres) => all.SetPlayerSight(playerId, metres);
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => all.SetOrphanMode(netId, mode);

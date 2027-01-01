@@ -57,7 +57,7 @@ GetLiveryName: the parts of the vehicles have no name that is known
 GetMaxAmmo: the parts of the weapons have no function that is verified
 GetModSlotName: the parts of the vehicles have no name that is known
 GetModTextLabel: the parts of the vehicles have no name that is known
-GetNameOfZone: the names of the streets and of the districts are not read from this game yet
+GetNameOfZone: the names of the districts are not read from this game yet
 GetNamedRendertargetRenderId: the drawings of GTA V (scaleform and textures) are not in this game
 GetNorthRadarBlip: that detail of a mark of the map has no function that is verified
 GetNumHairColors: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
@@ -84,7 +84,6 @@ GetScaleformMovieMethodReturnValueBool: the drawings of GTA V (scaleform and tex
 GetScaleformMovieMethodReturnValueInt: the drawings of GTA V (scaleform and textures) are not in this game
 GetScaleformMovieMethodReturnValueString: the drawings of GTA V (scaleform and textures) are not in this game
 GetSoundId: the sounds of GTA V are not in this game: a page (NUI) can sound
-GetStreetNameFromHashKey: the names of the streets and of the districts are not read from this game yet
 GetVehicleClassFromName: that measure of a vehicle has no function that is verified
 GetVehicleCurrentGear: that measure of a vehicle has no function that is verified
 GetVehicleCurrentRpm: that measure of a vehicle has no function that is verified

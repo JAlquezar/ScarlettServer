@@ -86,7 +86,7 @@ public sealed partial class EntityRegistry
             || (req.Kind == Snet2EntityKind.Ped && !flags.HasFlag(Snet2SpawnFlags.Seated));
         if (!p.CanSimulate || _mode < (onlyInAll ? EntityAuthorityMode.All : EntityAuthorityMode.Traffic)) return Snet2SpawnPermitResult.NotSpawner;
         if (flags.HasFlag(Snet2SpawnFlags.Pursuit)) return JudgePursuit(p, req);
-        if (IsUnwanted(p.Bucket, req.Kind, flags.HasFlag(Snet2SpawnFlags.Seated))) return Snet2SpawnPermitResult.NotSpawner;
+        if (IsUnwanted(p.Bucket, req.Kind, flags.HasFlag(Snet2SpawnFlags.Seated), req.X, req.Y, req.Z)) return Snet2SpawnPermitResult.NotSpawner;
         (int, int, int) cell = CellOf(p.Bucket, req.X, req.Y);
         if (!_cells.TryGetValue(cell, out string? holder) || !Same(holder, p.Id)) return Snet2SpawnPermitResult.NotSpawner;
 

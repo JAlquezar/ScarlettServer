@@ -20,6 +20,8 @@ public interface IScriptEntities
     void SetBucket(uint netId, int bucket);
     /// <summary>A dimension without what the games make by themselves.</summary>
     void SetEmpty(int bucket, bool traffic, bool people) { }
+    /// <summary>And all the places that are like that.</summary>
+    void SetEmptyAreas(IEnumerable<StreetArea> areas) { }
     /// <summary>From how far others see it. Zero gives back the distance of always. The one of an entity wins over the one of a player.</summary>
     void SetEntitySight(uint netId, double metres);
     void SetPlayerSight(string playerId, double metres);

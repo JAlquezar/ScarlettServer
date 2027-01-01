@@ -269,6 +269,7 @@ public sealed partial class ServerApiHost
         public IReadOnlyList<EntityView> All() => relay()?.Entities.GetAll() ?? [];
         public void SetBucket(uint netId, int bucket) => relay()?.Entities.SetBucket(netId, bucket);
         public void SetEmpty(int bucket, bool traffic, bool people) => relay()?.Entities.SetEmpty(bucket, traffic, people);
+        public void SetEmptyAreas(IEnumerable<StreetArea> areas) => relay()?.Entities.SetEmptyAreas(areas);
         public void SetEntitySight(uint netId, double metres) => relay()?.Entities.SetEntitySight(netId, metres);
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => relay()?.Entities.SetOrphanMode(netId, mode);
         public EntityOrphanMode OrphanModeOf(uint netId) => relay()?.Entities.OrphanModeOf(netId) ?? EntityOrphanMode.Usual;

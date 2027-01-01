@@ -2,7 +2,7 @@
 
 A test writes this page: do not change it by hand. Una prueba escribe esta página: no se cambia a mano.
 
-How each one is called comes from the table with which Scarlett calls the game: 2116 of 2725. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
+How each one is called comes from the table with which Scarlett calls the game: 2118 of 2744. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
 
 80 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
 
@@ -48,6 +48,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `AddPedStayOutVolume` | `(entity, whole or name = 0) -> whole` |  |
 | `AddPedToConversation` | `(whole or name = 0, entity, whole or name = 0)` |  |
 | `AddPetrolTrailDecalInfo` | `(x, y, z = 0, number = 0)` |  |
+| `AddPopMultiplierArea` |  |  |
+| `AddPopMultiplierSphere` |  |  |
 | `AddPropSetForVehicle` | `(entity, hash = 0)` |  |
 | `AddRelationshipGroup` | `(hash) -> yes/no, hash` |  |
 | `AddScenarioBlockingVolume` | `(whole or name = 0, anything = 0, whole or name = 0) -> whole` |  |
@@ -359,6 +361,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `DoesPlayerOwnSku` |  |  |
 | `DoesPlayerOwnSkuExt` |  |  |
 | `DoesPlayerVehHaveRadio` | `() -> yes/no` |  |
+| `DoesPopMultiplierAreaExist` |  |  |
+| `DoesPopMultiplierSphereExist` |  |  |
 | `DoesScenarioGroupExistHash` | `(hash = 0) -> yes/no` |  |
 | `DoesScriptExist` | `(whole or name = 0) -> yes/no` |  |
 | `DoesScriptWithNameHashExist` | `(hash = 0) -> yes/no` |  |
@@ -515,6 +519,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetClosestObjectOfType` |  |  |
 | `GetClosestPointOnLine` | `(x, y, z = 0, x, y, z = 0, x, y, z = 0, yes/no = 0) -> vector3` |  |
 | `GetClosestVehicle` | `(x, y, z, number, model = 0, whole = 71) -> entity` |  |
+| `GetClosestVehicleNode` |  |  |
+| `GetClosestVehicleNodeWithHeading` |  |  |
 | `GetCloudTimeAsInt` | `() -> hash` |  |
 | `GetCollisionIntensity` | `(entity) -> number` |  |
 | `GetCollisionNormalOfLastHitForEntity` | `(entity) -> vector3` |  |
@@ -698,6 +704,10 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetNetworkTime` | `() -> whole` |  |
 | `GetNetworkTimeAccurate` | `() -> whole` |  |
 | `GetNextWeatherTypeHashName` | `() -> hash` |  |
+| `GetNthClosestVehicleNode` |  |  |
+| `GetNthClosestVehicleNodeFavourDirection` |  |  |
+| `GetNthClosestVehicleNodeId` |  |  |
+| `GetNthClosestVehicleNodeWithHeading` |  |  |
 | `GetNuiCursorPosition` |  |  |
 | `GetNumAvailableVehicleSeats` | `(entity, yes/no = 0) -> whole` |  |
 | `GetNumCarsFromTrainConfig` | `(hash = 0) -> hash` |  |
@@ -809,6 +819,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetPlayerTokens` |  |  |
 | `GetPlayerWantedLevel` | `(player) -> whole` |  |
 | `GetPlayersLastVehicle` | `() -> entity` |  |
+| `GetPointOnRoadSide` | `(x, y, z, whole = -1) -> yes/no, vector3` |  |
+| `GetPositionBySideOfRoad` | `(x, y, z, whole = -1) -> yes/no, vector3` |  |
 | `GetPosixTime` |  |  |
 | `GetPrevWeatherTypeHashName` | `() -> hash` |  |
 | `GetRainLevel` | `() -> number` |  |
@@ -816,6 +828,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetRandomIntInRange` |  |  |
 | `GetRandomPedAtCoord` |  |  |
 | `GetRandomVehicleInSphere` |  |  |
+| `GetRandomVehicleNode` |  |  |
 | `GetRatioOfClosestPointOnLine` | `(x, y, z = 0, x, y, z = 0, x, y, z = 0, yes/no = 0) -> number` |  |
 | `GetRaycastResult` |  |  |
 | `GetRealWorldTime` | `() -> hash` |  |
@@ -859,6 +872,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetStatusOfSortedListOperation` | `() -> whole` |  |
 | `GetStatusOfTakeHighQualityPhoto` | `() -> whole` |  |
 | `GetStreetNameAtCoord` | `(x, y, z) -> hash, hash` |  |
+| `GetStreetNameFromHashKey` |  |  |
 | `GetSystemTime` | `() -> whole` |  |
 | `GetSystemTimeStep` | `() -> number` |  |
 | `GetTaskCombatReadyToShoot` | `(entity) -> yes/no` |  |
@@ -912,6 +926,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetVehicleNeonLightsColor` |  |  |
 | `GetVehicleNeonLightsColour` |  |  |
 | `GetVehicleNodeIsGpsAllowed` | `(whole or name = 0) -> yes/no` |  |
+| `GetVehicleNodePosition` |  |  |
 | `GetVehicleNumOfBrokenLoosenParts` | `(entity) -> number` |  |
 | `GetVehicleNumOfBrokenOffParts` | `(entity) -> whole` |  |
 | `GetVehicleNumberOfPassengers` | `(entity) -> whole` |  |
@@ -1278,6 +1293,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `IsPointInAngledArea` | `(entity, x, y, z = 0, x, y, z = 0, number = 0, yes/no = 0, yes/no = 0) -> yes/no` |  |
 | `IsPointInVolume` | `(whole or name = 0, x, y, z = 0) -> yes/no` |  |
 | `IsPointInsideColshape` |  |  |
+| `IsPointOnRoad` | `(x, y, z, anything) -> yes/no` |  |
 | `IsPositionOccupied` | `(x, y, z = 0, number = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0, entity = 0, yes/no = 0) -> yes/no` |  |
 | `IsProjectileInArea` | `(x, y, z = 0, x, y, z = 0, yes/no = 0) -> yes/no` |  |
 | `IsProjectileTypeInArea` | `(x, y, z = 0, x, y, z = 0, hash = 0, yes/no = 0) -> yes/no` |  |
@@ -1637,7 +1653,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `RemovePedStayOutVolume` | `(entity, whole or name = 0) -> yes/no` |  |
 | `RemovePickUpRopeForCargobob` | `(entity)` |  |
 | `RemovePickup` | `(entity)` |  |
-| `RemovePopMultiplierSphere` | `(whole or name = 0, yes/no = 0)` |  |
+| `RemovePopMultiplierArea` |  |  |
+| `RemovePopMultiplierSphere` |  |  |
 | `RemovePortalSettingsOverride` | `(whole or name = 0)` |  |
 | `RemoveRelationshipGroup` | `(hash = 0)` |  |
 | `RemoveScenarioAsset` | `(hash = 0) -> yes/no` |  |
@@ -1722,12 +1739,14 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettFindMapModel` |  |  |
 | `ScarlettFindShopItems` |  |  |
 | `ScarlettFindSound` |  |  |
+| `ScarlettFindStreetSpot` |  |  |
 | `ScarlettGameMoney` |  |  |
 | `ScarlettGameNotice` |  |  |
 | `ScarlettGetCameraOwner` |  |  |
 | `ScarlettGetDoors` |  |  |
 | `ScarlettGetHudParts` |  |  |
 | `ScarlettGetShopPrice` |  |  |
+| `ScarlettGetStreet` |  |  |
 | `ScarlettHideHud` |  |  |
 | `ScarlettMade` |  |  |
 | `ScarlettMake` |  |  |

@@ -15,8 +15,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2725 | 326 |
-| Does nothing | 350 | 13 |
+| Not seen | 2744 | 328 |
+| Does nothing | 349 | 13 |
 
 ## Every function
 
@@ -61,6 +61,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `AddPedStayOutVolume` | Not seen |  |
 | `AddPedToConversation` | Not seen |  |
 | `AddPetrolTrailDecalInfo` | Not seen |  |
+| `AddPopMultiplierArea` | Not seen |  |
+| `AddPopMultiplierSphere` | Not seen |  |
 | `AddPropSetForVehicle` | Not seen |  |
 | `AddRelationshipGroup` | Not seen |  |
 | `AddReplaceTexture` | Does nothing |  |
@@ -404,6 +406,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `DoesPlayerOwnSku` | Not seen | Not seen |
 | `DoesPlayerOwnSkuExt` | Not seen | Not seen |
 | `DoesPlayerVehHaveRadio` | Not seen |  |
+| `DoesPopMultiplierAreaExist` | Not seen |  |
+| `DoesPopMultiplierSphereExist` | Not seen |  |
 | `DoesRelationshipGroupExist` | Does nothing |  |
 | `DoesScenarioGroupExistHash` | Not seen |  |
 | `DoesScriptExist` | Not seen |  |
@@ -586,6 +590,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetClosestPed` | Does nothing |  |
 | `GetClosestPointOnLine` | Not seen |  |
 | `GetClosestVehicle` | Not seen |  |
+| `GetClosestVehicleNode` | Not seen |  |
+| `GetClosestVehicleNodeWithHeading` | Not seen |  |
 | `GetCloudTimeAsInt` | Not seen | Not seen |
 | `GetCollisionIntensity` | Not seen |  |
 | `GetCollisionNormalOfLastHitForEntity` | Not seen |  |
@@ -786,6 +792,10 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetNetworkTimeAccurate` | Not seen |  |
 | `GetNextWeatherTypeHashName` | Not seen |  |
 | `GetNorthRadarBlip` | Does nothing |  |
+| `GetNthClosestVehicleNode` | Not seen |  |
+| `GetNthClosestVehicleNodeFavourDirection` | Not seen |  |
+| `GetNthClosestVehicleNodeId` | Not seen |  |
+| `GetNthClosestVehicleNodeWithHeading` | Not seen |  |
 | `GetNuiCursorPosition` | Not seen |  |
 | `GetNumAvailableVehicleSeats` | Not seen |  |
 | `GetNumCarsFromTrainConfig` | Not seen |  |
@@ -934,6 +944,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetPlayerWantedLevel` | Not seen | Not seen |
 | `GetPlayers` |  | Not seen |
 | `GetPlayersLastVehicle` | Not seen |  |
+| `GetPointOnRoadSide` | Not seen |  |
+| `GetPositionBySideOfRoad` | Not seen |  |
 | `GetPosixTime` | Not seen |  |
 | `GetPrevWeatherTypeHashName` | Not seen |  |
 | `GetProfileSetting` | Does nothing |  |
@@ -943,6 +955,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetRandomPedAtCoord` | Not seen |  |
 | `GetRandomToken` |  | Not seen |
 | `GetRandomVehicleInSphere` | Not seen |  |
+| `GetRandomVehicleNode` | Not seen |  |
 | `GetRatioOfClosestPointOnLine` | Not seen |  |
 | `GetRaycastResult` | Not seen |  |
 | `GetRealWorldTime` | Not seen |  |
@@ -994,7 +1007,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetStatusOfSortedListOperation` | Not seen |  |
 | `GetStatusOfTakeHighQualityPhoto` | Not seen |  |
 | `GetStreetNameAtCoord` | Not seen |  |
-| `GetStreetNameFromHashKey` | Does nothing |  |
+| `GetStreetNameFromHashKey` | Not seen |  |
 | `GetSystemTime` | Not seen |  |
 | `GetSystemTimeStep` | Not seen |  |
 | `GetTaskCombatReadyToShoot` | Not seen |  |
@@ -1063,6 +1076,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetVehicleNeonLightsColor` | Not seen |  |
 | `GetVehicleNeonLightsColour` | Not seen |  |
 | `GetVehicleNodeIsGpsAllowed` | Not seen |  |
+| `GetVehicleNodePosition` | Not seen |  |
 | `GetVehicleNumOfBrokenLoosenParts` | Not seen |  |
 | `GetVehicleNumOfBrokenOffParts` | Not seen |  |
 | `GetVehicleNumberOfPassengers` | Not seen |  |
@@ -1467,6 +1481,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `IsPointInAngledArea` | Not seen |  |
 | `IsPointInVolume` | Not seen |  |
 | `IsPointInsideColshape` | Not seen | Not seen |
+| `IsPointOnRoad` | Not seen |  |
 | `IsPositionOccupied` | Not seen |  |
 | `IsPrincipalAceAllowed` |  | Not seen |
 | `IsProjectileInArea` | Not seen |  |
@@ -1874,6 +1889,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `RemovePedStayOutVolume` | Not seen |  |
 | `RemovePickUpRopeForCargobob` | Not seen |  |
 | `RemovePickup` | Not seen |  |
+| `RemovePopMultiplierArea` | Not seen |  |
 | `RemovePopMultiplierSphere` | Not seen |  |
 | `RemovePortalSettingsOverride` | Not seen |  |
 | `RemovePtfxAsset` | Does nothing |  |
@@ -1974,6 +1990,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScaleformMovieMethodAddParamTextureNameString` | Does nothing |  |
 | `ScarlettActPlaced` |  | Not seen |
 | `ScarlettAddPoliceArea` |  | Not seen |
+| `ScarlettAddPopulationArea` |  | Not seen |
 | `ScarlettAnswerPage` | Not seen |  |
 | `ScarlettAnswerWeb` |  | Not seen |
 | `ScarlettAskWeb` |  | Not seen |
@@ -2000,6 +2017,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettFindMapModel` | Not seen |  |
 | `ScarlettFindShopItems` | Not seen |  |
 | `ScarlettFindSound` | Not seen |  |
+| `ScarlettFindStreetSpot` | Not seen |  |
 | `ScarlettGameMoney` | Not seen |  |
 | `ScarlettGameNotice` | Not seen |  |
 | `ScarlettGetCameraOwner` | Not seen |  |
@@ -2009,6 +2027,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetPlaced` |  | Not seen |
 | `ScarlettGetPlayerCarrier` |  | Not seen |
 | `ScarlettGetShopPrice` | Not seen |  |
+| `ScarlettGetStreet` | Not seen |  |
 | `ScarlettGetWeather` |  | Not seen |
 | `ScarlettGiveVehicleKey` |  | Not seen |
 | `ScarlettHasVehicleKey` |  | Not seen |
@@ -2051,6 +2070,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettReadConsole` |  | Not seen |
 | `ScarlettRemovePlaced` |  | Not seen |
 | `ScarlettRemovePoliceArea` |  | Not seen |
+| `ScarlettRemovePopulationArea` |  | Not seen |
 | `ScarlettScreenCard` | Not seen |  |
 | `ScarlettScreenEffect` | Not seen |  |
 | `ScarlettScreenFilter` | Not seen |  |

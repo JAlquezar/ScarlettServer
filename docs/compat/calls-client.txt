@@ -583,6 +583,8 @@ GetPlayerSwitchState() -> whole
 GetPlayerSwitchType() -> whole
 GetPlayerWantedLevel(player) -> whole
 GetPlayersLastVehicle() -> entity
+GetPointOnRoadSide(x, y, z, whole = -1) -> yes/no, vector3
+GetPositionBySideOfRoad(x, y, z, whole = -1) -> yes/no, vector3
 GetPrevWeatherTypeHashName() -> hash
 GetRainLevel() -> number
 GetRatioOfClosestPointOnLine(x, y, z = 0, x, y, z = 0, x, y, z = 0, yes/no = 0) -> number
@@ -961,6 +963,7 @@ IsPlayerTeleportActive() -> yes/no
 IsPlayerWantedLevelGreater(player, whole or name = 0) -> yes/no
 IsPointInAngledArea(entity, x, y, z = 0, x, y, z = 0, number = 0, yes/no = 0, yes/no = 0) -> yes/no
 IsPointInVolume(whole or name = 0, x, y, z = 0) -> yes/no
+IsPointOnRoad(x, y, z, anything) -> yes/no
 IsPositionOccupied(x, y, z = 0, number = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0, entity = 0, yes/no = 0) -> yes/no
 IsProjectileInArea(x, y, z = 0, x, y, z = 0, yes/no = 0) -> yes/no
 IsProjectileTypeInArea(x, y, z = 0, x, y, z = 0, hash = 0, yes/no = 0) -> yes/no
@@ -1210,7 +1213,6 @@ RemovePedPreferredCoverSet(entity)
 RemovePedStayOutVolume(entity, whole or name = 0) -> yes/no
 RemovePickUpRopeForCargobob(entity)
 RemovePickup(entity)
-RemovePopMultiplierSphere(whole or name = 0, yes/no = 0)
 RemovePortalSettingsOverride(whole or name = 0)
 RemoveRelationshipGroup(hash = 0)
 RemoveScenarioAsset(hash = 0) -> yes/no

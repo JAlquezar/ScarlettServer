@@ -121,6 +121,24 @@ public sealed class StreetsTests
     }
 
     [Fact]
+    public void APlaceWithoutTraffic_IsOnlyThatPlace()
+    {
+        EntityRegistry r = New();
+        Wait(r, 2);
+        uint inside = Car(r, 1020), outside = Car(r, 1090);
+        uint walker = Ask(r, "A", 1030, Snet2EntityKind.Ped).NetId;
+        r.SetEmptyAreas([new StreetArea(0, 1020, 80, 0, 40, NoTraffic: true, NoPeople: false), new StreetArea(5, 1090, 80, 0, 40, true, true)]);
+        Wait(r, 1);
+        Assert.False(r.TryGet(inside, out _));
+        Assert.True(r.TryGet(outside, out _) && r.TryGet(walker, out _));
+        Assert.Equal(Snet2SpawnPermitResult.NotSpawner, Ask(r, "A", 1025).Result);
+        Assert.NotEqual(0u, Ask(r, "A", 1025, Snet2EntityKind.Ped).NetId);
+        Assert.NotEqual(0u, Ask(r, "A", 1100).NetId);
+        r.SetEmptyAreas([]);
+        Assert.NotEqual(0u, Ask(r, "A", 1025).NetId);
+    }
+
+    [Fact]
     public async Task TheResourcesSayHowEachDimensionIs_AndItIsAsBeforeWithoutThem()
     {
         var log = new List<string>();
@@ -136,7 +154,11 @@ public sealed class StreetsTests
                     print('more', ScarlettSetPopulation(0, nil, nil, nil), ScarlettSetPopulation(-1, 0.0), ScarlettSetPopulation(7, 9.0, 0.25, false))
                     SetPlayerRoutingBucket(GetPlayers()[1], 7)
                 end)
-                """), ("b", "ScarlettSetPopulation(7, 0.75)") })
+                local concert = ScarlettAddPopulationArea(vector3(100.0, 20.0, 5.0), 80.0, 0.0, 0.5)
+                local race = ScarlettAddPopulationArea(1.0, 2.0, 3.0, 10.0, 0, nil, 7)
+                print('places', concert, race, ScarlettAddPopulationArea(1.0, 2.0, 3.0, 0.0, 0), ScarlettAddPopulationArea(1.0, 2.0, 3.0, 9000.0, 0))
+                RegisterCommand('less', function() print('less', ScarlettRemovePopulationArea(concert), ScarlettRemovePopulationArea(concert)) end)
+                """), ("b", "ScarlettSetPopulation(7, 0.75) RegisterCommand('theirs', function() print('theirs', ScarlettRemovePopulationArea(2)) end)") })
             {
                 string dir = Path.Combine(host.Resources.DirectoryPath, name);
                 Directory.CreateDirectory(dir);
@@ -150,9 +172,20 @@ public sealed class StreetsTests
         string? Of(int bucket) => c.State(ScriptWorld.GlobalBag, ScriptWorld.PopulationKey + (bucket == 0 ? "" : ":" + bucket));
         static string Is(double traffic, double people, int police) => ScriptClient.Show(new MpWriter().Array(3).Number(traffic).Number(people).Int(police).ToArray());
         await c.Until(() => Of(0) == Is(0.5, -1, 1) && Of(7) == Is(0, 0, -1), "it was not told: " + Of(0) + " " + Of(7) + "\n" + All());
+        string? Areas() => c.State(ScriptWorld.GlobalBag, ScriptWorld.PopulationAreasKey);
+        static void Area(MpWriter w, int bucket, double x, double y, double z, double metres, double traffic, double people) =>
+            w.Array(7).Int(bucket).Number(x).Number(y).Number(z).Number(metres).Number(traffic).Number(people);
+        MpWriter two = new MpWriter().Array(2), one = new MpWriter().Array(1);
+        Area(two, 0, 100, 20, 5, 80, 0, 0.5);
+        foreach (MpWriter w in new[] { two, one }) Area(w, 7, 1, 2, 3, 10, 0, -1);
+        await c.Until(() => Said("places\t1\t2\tnil\tnil") && Areas() == ScriptClient.Show(two.ToArray()), "the places: " + Areas() + "\n" + All());
+        ConsoleCommandProcessor.TryExecute("/less", srv.Host, srv.Config);
+        ConsoleCommandProcessor.TryExecute("/theirs", srv.Host, srv.Config);
+        await c.Until(() => Said("less\ttrue\tfalse") && Said("theirs\tfalse") && Areas() == ScriptClient.Show(one.ToArray()), "one place less: " + Areas() + "\n" + All());
         ConsoleCommandProcessor.TryExecute("/more", srv.Host, srv.Config);
         await c.Until(() => Said("more\ttrue\tfalse\ttrue") && Of(0) == "c0" && Of(7) == Is(0.75, 0.25, 0) && c.State(ScriptWorld.PlayerBag + c.Number, ScriptWorld.BucketKey) == "07", "it did not change: " + Of(7) + "\n" + All());
         srv.Host.SetResourceRunning("a", false);
         await c.Until(() => Of(7) == Is(0.75, -1, -1), "what a resource said stays without it: " + Of(7));
+        await c.Until(() => Areas() == "c0", "its places stay without it: " + Areas());
     }
 }

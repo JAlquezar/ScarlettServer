@@ -1,5 +1,8 @@
 namespace ScarlettServer.Services.Net;
 
+/// <summary>A place of a dimension without traffic or without people.</summary>
+public readonly record struct StreetArea(int Bucket, double X, double Y, double Z, double Metres, bool NoTraffic, bool NoPeople);
+
 /// <summary>Streets without traffic or people in some dimensions, and the traffic that stopped and does not go on by itself.</summary>
 public sealed partial class EntityRegistry
 {
@@ -9,6 +12,7 @@ public sealed partial class EntityRegistry
     private const int QueueMs = 60_000, AloneMs = 120_000, LeftMs = 300_000;
 
     private readonly HashSet<int> _noTraffic = [], _noPeople = [];
+    private StreetArea[] _bare = [];
     private long _nextJamsMs;
 
     /// <summary>Removes the traffic that got stuck, only where nobody is near.</summary>
@@ -24,14 +28,27 @@ public sealed partial class EntityRegistry
         }
     }
 
+    /// <summary>The same in some places only. The ones of before no longer count.</summary>
+    public void SetEmptyAreas(IEnumerable<StreetArea> areas)
+    {
+        lock (_gate) _bare = areas.Where(a => a.NoTraffic || a.NoPeople).ToArray();
+    }
+
     /// <summary>Who travels in a car is part of the traffic.</summary>
-    private bool IsUnwanted(int bucket, Snet2EntityKind kind, bool seated) => (kind == Snet2EntityKind.Vehicle || seated ? _noTraffic : _noPeople).Contains(bucket);
+    private bool IsUnwanted(int bucket, Snet2EntityKind kind, bool seated, double x, double y, double z)
+    {
+        bool car = kind == Snet2EntityKind.Vehicle || seated;
+        if ((car ? _noTraffic : _noPeople).Contains(bucket)) return true;
+        foreach (StreetArea a in _bare)
+            if (a.Bucket == bucket && (car ? a.NoTraffic : a.NoPeople) && Distance(x, y, z, a.X, a.Y, a.Z) <= a.Metres) return true;
+        return false;
+    }
 
     private void EmptyStreets(EntityOutboundBatch batch)
     {
-        if (_noTraffic.Count == 0 && _noPeople.Count == 0) return;
-        foreach (Entity e in _entities.Values.Where(e => e.IsAmbient && !e.IsPursuit && e.Parent == 0 && e.Players.Count == 0 && !Waits(e) && IsUnwanted(e.Bucket, e.Kind, seated: false)).ToList())
-            if (_entities.ContainsKey(e.NetId)) DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch, "nobody wants it in this dimension");
+        if (_noTraffic.Count == 0 && _noPeople.Count == 0 && _bare.Length == 0) return;
+        foreach (Entity e in _entities.Values.Where(e => e.IsAmbient && !e.IsPursuit && e.Parent == 0 && e.Players.Count == 0 && !Waits(e) && IsUnwanted(e.Bucket, e.Kind, seated: false, e.X, e.Y, e.Z)).ToList())
+            if (_entities.ContainsKey(e.NetId)) DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch, "nobody wants it there");
     }
 
     private void ClearJams(long nowMs, EntityOutboundBatch batch)

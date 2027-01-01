@@ -358,3 +358,5 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
   for everybody. Who is not protected after a fight, what they pay, the zones that any resource can have and all the code are original Apache-2.0 work.
 - `/resource test`: from reading FasterMP (GPL-3.0), the idea that an author tries a resource with players that do not exist, without the game and
   without building anything. The world apart, the kit, what is read without running and all the code are our own.
+- Places with less traffic or fewer people (`ScriptWorld.Population.cs`, `EntityRegistry.Streets.cs`): from reading FasterMP (GPL-3.0), the idea that
+  a resource empties one place and not the whole dimension. The list, its limits, who refuses what appears there and the code are our own.

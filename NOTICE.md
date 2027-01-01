@@ -236,3 +236,5 @@ Whether people can enter (2027):
 - `Services/Ports`: the orders to the router follow the public documents of UPnP (UPnP Forum / OCF: Device Architecture 1.1, WANIPConnection:1 and :2).
   How FasterMP (GPL-3.0) opens its ports was read for its ideas: a lease of an hour, one for ever when the router has no other, not touching what
   the owner opened by hand, and knowing CGNAT by the outside address. The ranges are of RFC 1918, 3927, 6333 and 6598. Original Apache-2.0 work.
+- `Services/Downloads`: pieces of a file as RFC 9110 describes them (Range, If-Range). From reading FasterMP (GPL-3.0), the idea of a limit for each
+  player and another for the whole server, with the big files going on from where they were cut. The numbers are ours. Original Apache-2.0 work.

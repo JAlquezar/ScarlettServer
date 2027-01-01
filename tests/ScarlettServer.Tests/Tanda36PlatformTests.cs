@@ -83,6 +83,11 @@ public sealed class Tanda36PlatformTests
         // Air vehicle envelope allows 190 m/s
         Assert.True(ac.EvaluateMovement("p1", 2802, 0, 100, 0x202u, 0, "lazer", true, t0.AddSeconds(8)).Accepted);
         Assert.True(ac.EvaluateMovement("p1", 2990, 0, 150, 0x202u, 0, "lazer", true, t0.AddSeconds(9)).Accepted);
+        // And who goes with them, whose game does not say it. Of a car, neither.
+        Assert.True(ac.EvaluateMovement("p2", 2988, 0, 150, 0x202u, 1, "1234", nowUtc: t0.AddSeconds(9)).Accepted);
+        Assert.True(ac.EvaluateMovement("p1", 3178, 0, 150, 0x202u, 0, "1234", true, t0.AddSeconds(10)).Accepted);
+        Assert.True(ac.EvaluateMovement("p2", 3366, 0, 150, 0x202u, 1, "1234", nowUtc: t0.AddSeconds(11)).Accepted);
+        Assert.False(ac.EvaluateMovement("p1", 3560, 0, 150, 0x202u, 0, "1234", false, t0.AddSeconds(12)).Accepted);
 
         // Parked vehicle protection <=160m observer in same bucket
         var observers = new List<(string, double, double, double, int)>

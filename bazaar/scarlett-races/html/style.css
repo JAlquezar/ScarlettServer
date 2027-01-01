@@ -16,7 +16,7 @@
 .racer.me { fill: var(--accent); }
 .on .way .road { stroke: #17181d; }
 
-.laps { flex: none; font-size: 1.9vh; font-weight: 600; color: var(--quiet); }
+.laps { flex: none; font-size: calc(1.9vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 600; color: var(--quiet); }
 .view-home .row { min-height: 8.4vh; }
 .view-home .row + .row::before { left: 9.3vh; }
 .row > .held { flex: none; text-align: right; }
@@ -37,7 +37,7 @@
 .time > .big { flex: none; width: 3.4vh; font-size: 3vh; text-align: center; }
 .time > span { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 1vh; }
 .time strong { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.time small { flex: none; font-size: 1.7vh; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.time small { flex: none; font-size: calc(1.7vh * min(var(--scarlett-text, 1), 1.15)); color: var(--quiet); font-variant-numeric: tabular-nums; }
 .time .clock { flex: none; font-weight: 700; font-stretch: 85%; font-variant-numeric: tabular-nums; }
 .time.first > .big { color: var(--accent); }
 .time.own { background: var(--accent); color: var(--on-accent); }
@@ -47,7 +47,7 @@
 
 .grid { display: flex; align-items: center; justify-content: space-between; gap: 1.4vh; padding: 1.4vh 0; }
 .grid .big { font-size: 4.8vh; }
-.grid .big small { margin-left: .8vh; font-size: 2.4vh; font-weight: 600; letter-spacing: 0; color: var(--quiet); }
+.grid .big small { margin-left: .8vh; font-size: calc(2.4vh * min(var(--scarlett-text, 1), 1.15)); font-weight: 600; letter-spacing: 0; color: var(--quiet); }
 .grid .running { font-size: 4.2vh; color: var(--accent); }
 .lights { display: flex; gap: .8vh; padding: .8vh; border-radius: 2.6vh; background: #050506; }
 .lights i { width: 2.9vh; height: 2.9vh; border-radius: 50%; background: #2e1514; }
@@ -55,7 +55,7 @@
 
 /* Behind the banner, the squares of the flag. */
 .banner { margin: 0 -1.8vh 1.2vh; padding: 3vh 1.8vh 1.8vh; color: var(--on-accent); background: repeating-conic-gradient(#17181d 0 25%, #fff 0 50%) 0 0 / 2vh 2vh repeat-x, var(--accent); background-size: 2vh 2vh, auto; }
-.banner > strong { display: block; font-size: 2.4vh; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
+.banner > strong { display: block; font-size: calc(2.4vh * min(var(--scarlett-text, 1), 1.15)); line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
 .banner .grid { padding: 1.2vh 0 0; }
 .banner .time.first > .big { color: inherit; }
 .banner .press:not(.on) { background: rgb(34 26 0 / .16); }

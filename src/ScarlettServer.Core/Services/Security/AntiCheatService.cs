@@ -39,6 +39,8 @@ public sealed partial class AntiCheatService
     {
         public double X, Y, Z;
         public DateTimeOffset UpdatedUtc;
+        /// <summary>Whoever flies it says so, and it counts for the ones that go with them.</summary>
+        public bool Air;
     }
 
     private readonly object _gate = new();
@@ -133,6 +135,7 @@ public sealed partial class AntiCheatService
             {
                 dt = Math.Max(0.05, (now - vs.UpdatedUtc).TotalSeconds);
                 dist = Distance(x, y, z, vs.X, vs.Y, vs.Z);
+                isAirVehicle = seat == 0 ? isAirVehicle : isAirVehicle || vs.Air;
             }
             else
             {
@@ -154,7 +157,7 @@ public sealed partial class AntiCheatService
                 return new MovementCheckResult(true, "vehicle_board", speed, limit, false, false, st.Strikes);
             }
 
-            CommitPosition(st, x, y, z, now, inVehicle, vehNetId);
+            CommitPosition(st, x, y, z, now, inVehicle, vehNetId, isAirVehicle);
 
             // Tolerate micro-jitter bursts when total step is < 6 m on foot or < 15 m in vehicle.
             double minSuspiciousStep = inVehicle ? 15.0 : 6.0;
@@ -312,7 +315,7 @@ public sealed partial class AntiCheatService
         return Policy.MaxGroundVehicleSpeedMps;
     }
 
-    private void CommitPosition(PlayerAcState st, double x, double y, double z, DateTimeOffset now, bool inVehicle, uint vehNetId)
+    private void CommitPosition(PlayerAcState st, double x, double y, double z, DateTimeOffset now, bool inVehicle, uint vehNetId, bool? air = null)
     {
         st.HasPos = true;
         st.X = x; st.Y = y; st.Z = z;
@@ -321,7 +324,8 @@ public sealed partial class AntiCheatService
         st.LastVehicleNetId = vehNetId;
         if (inVehicle && vehNetId != 0)
         {
-            _vehicles[vehNetId] = new VehicleTimestampState { X = x, Y = y, Z = z, UpdatedUtc = now };
+            air ??= _vehicles.TryGetValue(vehNetId, out VehicleTimestampState? before) && before.Air;
+            _vehicles[vehNetId] = new VehicleTimestampState { X = x, Y = y, Z = z, UpdatedUtc = now, Air = air.Value };
             if (_vehicles.Count > 2048)
             {
                 DateTimeOffset cutoff = now.AddMinutes(-5);

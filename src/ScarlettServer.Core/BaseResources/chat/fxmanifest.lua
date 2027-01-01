@@ -4,7 +4,7 @@ scarlett_dialect 'fivem'
 
 author 'Scarlett'
 description 'The chat of every player: what was said before, the orders with their help, and how each one wants to see it'
-version '2.1.0'
+version '2.2.0'
 
 -- Without its page (/nui off, or a launcher from before) the game of each player draws the chat: this resource turns both on and off. One of
 -- your own with the same name takes its place. To have the one that the game draws:  setr scarlett_chat native

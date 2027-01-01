@@ -95,6 +95,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/areahost` | Who takes care of each area |
 | `/worldlog [on\|off]` | Writes what appears, changes hands and goes away in logs/world-*.jsonl. Without a value it shows the state and the file |
 | `/oldlaunchers [on\|off]` | Lets in the launchers that sign the join in the way of before. With off, whoever has one is asked to update it. Without a value it shows the state |
+| `/names [on\|off]`<br>`/names block <word>`<br>`/names allow <word>` | Nobody has the name of somebody who is inside: the second one gets a number behind. Without a value it shows the state |
 | `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
 | `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adds a test bot next to the player |
 | `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
@@ -153,6 +154,8 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `HubPublicKeyHex` | `""` | Key of the hub that signs them. |
 | `AllowLegacyTextProtocol` | `false` | Old clients, without encryption and without proving who they are. Only for private tests. |
 | `AllowOldLaunchers` | `true` | Lets in the launchers that sign the join in the way of before. See `/oldlaunchers`. |
+| `UniqueNames` | `true` | Two people inside never have the same name. See `/names`. |
+| `BlockedNameWords` | `[]` | Words that no name may have. See `/names`. |
 
 ### The world
 

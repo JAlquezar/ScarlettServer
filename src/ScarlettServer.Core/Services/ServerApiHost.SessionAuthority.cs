@@ -21,16 +21,27 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
                 if (kv.Value.PlayerId.Equals(rec.PlayerId, StringComparison.OrdinalIgnoreCase) && _sessions.TryRemove(kv.Key, out _))
                     _kickedTokens[kv.Key] = new(SessionEnd.Elsewhere, I18n.T("str.kick.elsewhere"), "", DateTimeOffset.UtcNow);
         }
+        string name = NameHere(rec);
         _sessions[token] = new ActiveSession
         {
             SessionToken = token,
             PlayerId = rec.PlayerId,
-            Username = rec.Username,
+            Username = name,
             Ip = ip,
-            Grant = new Snet2SessionGrant(token, rec.PlayerId, rec.Username, sessionPublicKey),
+            Grant = new Snet2SessionGrant(token, rec.PlayerId, name, sessionPublicKey),
         };
         StateChanged?.Invoke();
         return token;
+    }
+
+    /// <summary>Their name, or the one that they have while they are here: see <see cref="PlayerNames"/>.</summary>
+    private string NameHere(PlayerRecord rec)
+    {
+        IEnumerable<string> inside = _config.UniqueNames
+            ? _sessions.Values.Where(s => !s.PlayerId.Equals(rec.PlayerId, StringComparison.OrdinalIgnoreCase) && !IsExpired(s)).Select(s => s.Username) : [];
+        string name = PlayerNames.For(rec.Username, _config.BlockedNameWords, inside);
+        if (name != rec.Username) EmitLog("INFO", "join", I18n.F("str.log.other_name_fmt", rec.Username, rec.PlayerId, name));
+        return name;
     }
 
     bool ISnet2SessionAuthority.TryFindByReference(ReadOnlySpan<byte> reference32, [NotNullWhen(true)] out Snet2SessionGrant? grant)
@@ -90,8 +101,8 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
 
     private static string CleanUsername(string name)
     {
-        string clean = SanitizePipeField(new string(name.Where(c => !char.IsControl(c)).ToArray()));
-        if (clean.Length > 32) clean = clean[..32];
+        string clean = SanitizePipeField(PlayerNames.Visible(name));
+        if (clean.Length > PlayerNames.MostLetters) clean = clean[..PlayerNames.MostLetters];
         bool reserved = clean.Equals("[Server]", StringComparison.OrdinalIgnoreCase) || clean.Equals("[Admin]", StringComparison.OrdinalIgnoreCase);
         return clean.Length == 0 || reserved ? "Player" : clean;
     }

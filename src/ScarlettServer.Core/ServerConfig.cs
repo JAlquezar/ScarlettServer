@@ -156,6 +156,10 @@ public sealed class ServerConfig
     public bool AllowLegacyTextProtocol { get; set; }
     /// <summary>Lets in the launchers that sign the join in the way of before. See /oldlaunchers.</summary>
     public bool AllowOldLaunchers { get; set; } = true;
+    /// <summary>Two people inside never have the same name: the second one gets a number behind. See /names.</summary>
+    public bool UniqueNames { get; set; } = true;
+    /// <summary>Words that no name may have. Whoever brings one is called Player. See /names.</summary>
+    public List<string> BlockedNameWords { get; set; } = new();
     /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
     public string AntiCheat { get; set; } = AntiCheatOption.Record;
 
@@ -273,6 +277,7 @@ public static class ServerConfigStore
                 ServerConfigCheck.ForgetRetired(cfg);
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
+                cfg.BlockedNameWords ??= new List<string>();
                 if (ServerDefaults.Upgrade(cfg, target))
                 {
                     try { Save(cfg, target); }

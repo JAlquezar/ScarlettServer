@@ -90,6 +90,18 @@ public static partial class ConsoleCommandProcessor
                 Report($"AllowOldLaunchers -> {(config.AllowOldLaunchers ? "ON" : "OFF")}");
                 return true;
 
+            case "names":
+                bool block = arg.Equals("block", StringComparison.OrdinalIgnoreCase), allow = arg.Equals("allow", StringComparison.OrdinalIgnoreCase);
+                if (arg.Length > 0 && !(block || allow) && arg.ToLowerInvariant() is not ("on" or "off") || (block || allow) && value.Trim().Length < 2)
+                {
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /names [on|off]  or  /names <block|allow> <word>");
+                    return true;
+                }
+                if (block || allow) Change(() => config.BlockedNameWords = PlayerNames.With(config.BlockedNameWords, value, block));
+                else if (arg.Length > 0) Change(() => config.UniqueNames = IsOn(arg));
+                Report($"UniqueNames -> {(config.UniqueNames ? "ON" : "OFF")} | words that no name may have: {(config.BlockedNameWords.Count > 0 ? string.Join(", ", config.BlockedNameWords) : "none")}");
+                return true;
+
             case "worldlog":
                 if (arg.Length > 0) Change(() => config.WorldLog = IsOn(arg));
                 Report($"WorldLog -> {apiHost.WorldLog.Format()}");

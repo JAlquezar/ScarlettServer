@@ -10,6 +10,17 @@ end)
 
 TriggerServerEvent('chat:init')
 
+-- What the page does not write, when it is the one of Scarlett that draws: see mask().
+local hide = function(text) return text end
+
+-- A line for this player alone, or why theirs did not go.
+RegisterNetEvent('chat:private', function(what, name, text)
+    local all = Texts[GetPlayerLanguage()] or Texts.en
+    if not all[what] then return end
+    local args = text and { (all[what]:gsub('{0}', function() return tostring(name) end)), hide(tostring(text)) } or { 'chat', all[what] }
+    TriggerEvent('chat:addMessage', { color = { 214, 160, 255 }, args = args })
+end)
+
 -- A launcher from before draws the chat by itself, and knows nothing of what follows.
 if not ScarlettChatTake then
     RegisterNUICallback('ready', function(_, cb) cb({ on = false, never = true }) end)
@@ -37,11 +48,36 @@ local function allowed(key, value)
     return false
 end
 
+-- The words that this player does not want to read, in what others write.
+local MOST_HIDDEN = 50
+local function hiddenOf(list)
+    local all = {}
+    for _, word in ipairs(type(list) == 'table' and list or {}) do
+        if type(word) == 'string' and #word > 1 and #word <= 40 and #all < MOST_HIDDEN then all[#all + 1] = word:lower() end
+    end
+    return all
+end
+
 local function atFirst() return { style = 'transparent', time = 15, size = 'normal', show = 'auto' } end
 local settings = atFirst()
 local fine, kept = pcall(json.decode, GetResourceKvpString('settings') or '{}')
 for key in pairs(settings) do
     if fine and type(kept) == 'table' and allowed(key, kept[key]) then settings[key] = kept[key] end
+end
+settings.hidden = hiddenOf(fine and type(kept) == 'table' and kept.hidden)
+
+function hide(text)
+    for _, word in ipairs(settings.hidden) do
+        local low, at, parts = text:lower(), 1, {}
+        while true do
+            local from, to = low:find(word, at, true)
+            if not from then break end
+            parts[#parts + 1] = text:sub(at, from - 1) .. ('*'):rep(utf8.len(word) or #word)
+            at = to + 1
+        end
+        if at > 1 then text = table.concat(parts) .. text:sub(at) end
+    end
+    return text
 end
 
 -- ---------------------------------------------------------------- the lines: they stay here, because the page may start again
@@ -89,7 +125,7 @@ RegisterNetEvent('chat:addMessage', function(message)
 end)
 
 -- What the players write, and what the plugin says by itself.
-AddEventHandler('scarlett:chatLine', function(author, text) add('player', author ~= '' and author or nil, cut(text, MOST_LETTERS)) end)
+AddEventHandler('scarlett:chatLine', function(author, text) add('player', author ~= '' and author or nil, hide(cut(text, MOST_LETTERS))) end)
 
 RegisterNetEvent('chat:clear', function()
     lines = {}
@@ -224,8 +260,20 @@ RegisterCommand('chat', function(_, args)
     local key, value = (args[1] or ''):lower(), (args[2] or ''):lower()
     if key == '' then return say(tr('now', settings.style, settings.time, settings.size, settings.show)) end
     if key == 'reset' then
+        local hidden = settings.hidden
         settings = atFirst()
+        settings.hidden = hidden
         return set('style', settings.style)
+    end
+    if key == 'hide' or key == 'unhide' then
+        if value ~= '' then
+            local left = {}
+            for _, word in ipairs(settings.hidden) do if word ~= value then left[#left + 1] = word end end
+            if key == 'hide' then table.insert(left, 1, value) end
+            settings.hidden = hiddenOf(left)
+            SetResourceKvp('settings', json.encode(settings))
+        end
+        return say(#settings.hidden > 0 and tr('hidden', table.concat(settings.hidden, ', ')) or words.hidden_none)
     end
     if value == '' then
         for name in pairs(CHOICES) do if allowed(name, key) then return set(name, key) end end
@@ -233,7 +281,7 @@ RegisterCommand('chat', function(_, args)
     if key == 'time' then value = math.tointeger(tonumber(value)) end
     if allowed(key, value) then return set(key, value) end
     if key == 'time' then return say(tr('between', SHORTEST, LONGEST)) end
-    say(tr('cannot', CHOICES[key] and table.concat(CHOICES[key], ', ') or 'style, time, size, show, reset'))
+    say(tr('cannot', CHOICES[key] and table.concat(CHOICES[key], ', ') or 'style, time, size, show, hide, unhide, reset'))
 end, false)
 
 local function explain(name, help, params) TriggerEvent('chat:addSuggestion', name, words[help], params) end
@@ -241,6 +289,8 @@ explain('/chat', 'chat')
 for key, list in pairs(CHOICES) do explain('/chat ' .. key, key, { { name = key, type = 'choice', options = list } }) end
 explain('/chat time', 'time', { { name = words.seconds, type = 'number', min = SHORTEST, max = LONGEST } })
 explain('/chat reset', 'reset')
+explain('/chat hide', 'hide', { { name = words.word } })
+explain('/chat unhide', 'unhide', { { name = words.word } })
 -- The ones of the plugin.
 explain('/keys', 'keys')
 explain('/bind', 'bind', { { name = words.order }, { name = words.key, optional = true } })

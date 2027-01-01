@@ -95,6 +95,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/areahost` | Quién se ocupa de cada zona |
 | `/worldlog [on\|off]` | Escribe lo que aparece, cambia de dueño y desaparece en logs/world-*.jsonl. Sin valor, muestra el estado y el archivo |
 | `/oldlaunchers [on\|off]` | Deja entrar a los launchers que firman la entrada a la manera de antes. Con off, a quien tenga uno se le pide que lo actualice. Sin valor, muestra el estado |
+| `/names [on\|off]`<br>`/names block <palabra>`<br>`/names allow <palabra>` | Nadie tiene el nombre de otro que está dentro: al segundo se le pone un número detrás. Sin valor, muestra el estado |
 | `/anticheat [off\|record]` | Antitrampas. Sin valor, muestra el estado y lo último que anotó |
 | `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
 | `/ports [on\|off]`<br>`/ports check` | Abre los puertos en el router y dice si se puede entrar desde Internet |
@@ -153,6 +154,8 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `HubPublicKeyHex` | `""` | Clave del hub que las firma. |
 | `AllowLegacyTextProtocol` | `false` | Clientes antiguos, sin cifrar y sin demostrar quiénes son. Solo para pruebas privadas. |
 | `AllowOldLaunchers` | `true` | Deja entrar a los launchers que firman la entrada a la manera de antes. Ver `/oldlaunchers`. |
+| `UniqueNames` | `true` | Dos personas que están dentro nunca tienen el mismo nombre. Ver `/names`. |
+| `BlockedNameWords` | `[]` | Palabras que ningún nombre puede llevar. Ver `/names`. |
 
 ### El mundo
 

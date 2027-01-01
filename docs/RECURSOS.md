@@ -463,7 +463,9 @@ explain()
 
 La ayuda avisa, pero no impide nada: tu orden tiene que comprobar igual lo que recibe.
 
-Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/chat size`, `/chat time` y `/chat show`. El dueño puede volver al chat que dibuja el launcher con `setr scarlett_chat native`, y al de la página con `setr scarlett_chat page`.
+Para escribir a una sola persona, `/w Ana hola`, y `/r` contesta a la última. El registro del servidor no guarda esas líneas, y quien tiene el chat silenciado no puede escribirlas.
+
+Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/chat size`, `/chat time` y `/chat show`. `/chat hide` y una palabra la tapa en lo que escriben los demás, y `/chat unhide` la vuelve a enseñar. El dueño puede volver al chat que dibuja el launcher con `setr scarlett_chat native`, y al de la página con `setr scarlett_chat page`.
 
 Cada jugador elige también qué paneles del juego ve: `/hidehud` abre la lista, y lo que esconde sigue escondido en su PC.
 

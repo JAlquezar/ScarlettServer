@@ -18,6 +18,7 @@ public sealed class ConsoleSources
     public Func<IEnumerable<ConsoleOption>> Shifts { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> Bans { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> WebPlaces { get; init; } = () => [];
+    public Func<IEnumerable<ConsoleOption>> NameWords { get; init; } = () => [];
     /// <summary>The ones that /model add made.</summary>
     public Func<IEnumerable<ConsoleOption>> OwnModels { get; init; } = () => [];
     /// <summary>True for the ones of the bazaar that this server has.</summary>
@@ -35,6 +36,7 @@ public sealed class ConsoleSources
             .Select(r => new ConsoleOption(r.Id, Note: r.Name)),
         Approvals = () => host.Staff.GetApprovals("pending").Select(a => new ConsoleOption(a.Id, Note: $"{a.Action} {a.Target}")),
         WebPlaces = () => host.WebPlaces.Select(p => new ConsoleOption(p)),
+        NameWords = () => host.NameWords.Select(w => new ConsoleOption(w)),
         Bans = () => host.Moderation.GetActiveBans().Select(b => new ConsoleOption(b.Id, Note: $"{b.Username ?? b.PlayerId ?? b.IpAddress}: {b.Reason}")),
         OwnModels = () => Services.OwnModels.OwnModelFolder.Names(host.Resources.DirectoryPath).Select(n => new ConsoleOption(n)),
         Bazaar = installed => host.KnownBazaar.Where(r => r.Installed is not null == installed).Select(r => new ConsoleOption(r.Item.Id, Note: r.Item.Title)),

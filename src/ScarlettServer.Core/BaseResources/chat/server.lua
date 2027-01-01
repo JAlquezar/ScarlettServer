@@ -5,6 +5,58 @@ exports('addMessage', function(player, message)
 end)
 exports('addSuggestion', function(player, ...) TriggerClientEvent('chat:addSuggestion', player, ...) end)
 
+-- ---------------------------------------------------------------- a line for one person
+
+local with, lately = {}, {}  -- by player: the last one they spoke with, and when they wrote
+local MOST_LETTERS, EACH_SECOND = 180, 3
+
+-- A number, a name, or how a name begins when nobody else's begins like that.
+local function find(text)
+    local number = tonumber(text)
+    if number and GetPlayerName(number) then return math.tointeger(number) end
+    local wanted, begins = tostring(text):lower(), {}
+    if wanted == '' then return nil end
+    for _, player in ipairs(GetPlayers()) do
+        local name = GetPlayerName(player):lower()
+        if name == wanted then return math.tointeger(tonumber(player)) end
+        if name:sub(1, #wanted) == wanted then begins[#begins + 1] = math.tointeger(tonumber(player)) end
+    end
+    return #begins == 1 and begins[1] or nil
+end
+
+local function whisper(player, to, text)
+    local function no(why) TriggerClientEvent('chat:private', player, why) end
+    text = text:gsub('%c', ' '):match('^%s*(.-)%s*$')
+    if text == '' then return no('private_how') end
+    if IsPlayerChatMuted(player) then return no('private_muted') end
+    if not to or not GetPlayerName(to) then return no('private_nobody') end
+    if to == player then return no('private_self') end
+    local now = GetGameTimer()
+    local mine = lately[player]
+    if not mine or now - mine.at > 1000 then mine = { at = now, count = 0 } lately[player] = mine end
+    mine.count = mine.count + 1
+    if mine.count > EACH_SECOND then return end
+    if #text > MOST_LETTERS then text = text:sub(1, MOST_LETTERS):gsub('[\xC0-\xFF]?[\x80-\xBF]*$', '') end
+    with[player], with[to] = to, player
+    TriggerClientEvent('chat:private', player, 'private_to', GetPlayerName(to), text)
+    TriggerClientEvent('chat:private', to, 'private_from', GetPlayerName(player), text)
+end
+
+-- It is not written in the log of the server. The console has nobody who reads the answer.
+RegisterCommand('w', function(player, args)
+    if player == 0 then return print('/w is for the players. To say something to all of them: /say') end
+    local who = table.remove(args, 1)
+    whisper(player, who and find(who), table.concat(args, ' '))
+end, false)
+RegisterCommand('r', function(player, args)
+    if player ~= 0 then whisper(player, with[player], table.concat(args, ' ')) end
+end, false)
+AddEventHandler('playerDropped', function()
+    local gone = tonumber(source)
+    with[gone], lately[gone] = nil, nil
+    for player, other in pairs(with) do if other == gone then with[player] = nil end end
+end)
+
 -- What a player may write after "/", so that the chat can show it while they type.
 local explained = {}  -- by order, its forms
 local told = {}       -- by player, what they know
@@ -73,6 +125,11 @@ local function describe(name, help, params, ace)
     tellAll()
 end
 exports('describe', describe)
+
+describe('/w', { en = 'Writes to one person. Nobody else reads it', es = 'Escribe a una sola persona. Nadie más lo lee', pt = 'Escreve para uma só pessoa. Ninguém mais lê' },
+    { { name = { en = 'player', es = 'jugador', pt = 'jogador' }, type = 'player' }, { name = { en = 'message', es = 'mensaje', pt = 'mensagem' } } })
+describe('/r', { en = 'Answers the last person who wrote only to you', es = 'Contesta a la última persona que te escribió solo a ti', pt = 'Responde à última pessoa que escreveu só para você' },
+    { { name = { en = 'message', es = 'mensaje', pt = 'mensagem' } } })
 
 -- The same without asking whether this resource is on. Whoever hears chat:ready says it again: this one may start later.
 AddEventHandler('chat:describe', describe)

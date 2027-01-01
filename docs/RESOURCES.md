@@ -463,7 +463,9 @@ explain()
 
 The help warns, but it stops nothing: your order still has to check what it receives.
 
-Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `/chat size`, `/chat time` and `/chat show`. The owner can go back to the chat that the launcher draws with `setr scarlett_chat native`, and to the one of the page with `setr scarlett_chat page`.
+To write to one person, `/w Ana hello`, and `/r` answers the last one. The log of the server does not have those lines, and who has the chat silenced cannot write them.
+
+Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `/chat size`, `/chat time` and `/chat show`. `/chat hide` and a word covers it in what others write, and `/chat unhide` shows it again. The owner can go back to the chat that the launcher draws with `setr scarlett_chat native`, and to the one of the page with `setr scarlett_chat page`.
 
 Each player also chooses which panels of the game they see: `/hidehud` opens the list, and what they hide stays hidden in their PC.
 

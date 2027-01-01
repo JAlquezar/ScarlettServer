@@ -17,6 +17,8 @@ public sealed partial class ServerApiHost
 
     /// <summary>The new engine while it is on.</summary>
     public ScriptWorld? ScriptWorld => _world;
+    public IReadOnlyList<string> NameWords => _config.BlockedNameWords;
+
     public IReadOnlyList<string> WebPlaces => WebPlace.Words(_config.WebAllow);
 
     /// <summary>What the scripts would answer about that player, that group or that resource, and because of which rule.</summary>

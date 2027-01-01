@@ -145,6 +145,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Estrellas de búsqueda, de 0 a 6 | `GetPlayerWantedLevel(jugador)`, `SetPlayerWantedLevel(jugador, estrellas, false)`, `ClearPlayerWantedLevel(jugador)` | Los dos |
 | Cuántas estrellas puede haber | `ScarlettSetMaxStars(jugador, estrellas)`, `ScarlettAddPoliceArea(x, y, z, metros, estrellas)`, `ScarlettRemovePoliceArea(zona)` | Servidor |
 | Las tiendas del juego | `ScarlettCloseGameShops(jugador, true)`, `ScarlettSetShopPrice(cosa, dólares)` | Servidor |
+| Los sistemas de la historia | `ScarlettSetWorldSystem(jugador, 'ATMs', false)` | Servidor |
 | Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
@@ -161,6 +162,7 @@ En `ScarlettSetMaxStars`, el jugador -1 son todos, y sin estrellas quita lo que 
 El servidor lanza `scarlett:starsChanged` (jugador, estrellas, las de antes) y `scarlett:playerArrested` (jugador, estrellas que tenía) cuando la policía del juego lo detiene: el juego lo suelta sin estrellas, y tu recurso decide qué le cuesta. `scarlett-roleplay` le cobra una multa y lo esposa.
 `ScarlettCloseGameShops` cierra todas las tiendas del juego, y con ellas los surtidores de sus gasolineras, para un jugador o para todos (-1). Se abren otra vez con `false`, o al parar tu recurso; quien esté en la puerta tiene que irse y volver. Para cambiar un precio, míralo en la tienda y pregunta, en un script del jugador, qué cuesta eso con `ScarlettFindShopItems(45)`: los números que da son los de `ScarlettSetShopPrice('1a2b3c4d', 150)`. Sin los dólares, cuesta lo que dice el juego. Las armerías tienen además una lista propia, que no cambia.
 Cada bocado y cada trago de la comida del juego lanza `scarlett:itemConsumed`: en el servidor con el jugador, `'food'`, `'drink'` o `'alcohol'`, y el número de la cosa; en el juego, sin el jugador. Lo dice el juego de ese jugador, así que úsalo para el hambre y no para dar dinero. `scarlett-roleplay` lo cuenta para el hambre y la sed.
+En un servidor no empieza ninguna misión de la historia. Lo que la historia deja en la calle se apaga y se enciende con `ScarlettSetWorldSystem`, para un jugador o para todos (-1), y vuelve si no pones el último valor o al parar tu recurso. Los nombres son `ATMs`, `Rentals`, `Shops`, `PlayerVehicles`, `FenceContact`, `RealEstate`, `Collectibles`, `ActivityLocations`, `Basketball`, `Stunts`, `PhotoOps`, `Enterprises`, `AmbientMisc` y `EntityInteractions`: son los que usa el juego, y lo que quita cada uno todavía no se ha mirado uno por uno.
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 

@@ -67,6 +67,33 @@ public sealed class ShopScriptTests
     }
 
     [Fact]
+    public async Task TheSystemsOfTheStory_GoOffForOneOrForAll_AndComeBack()
+    {
+        await using UdpTestServer srv = Open("RegisterCommand('off', function() local p = GetPlayers()[1] print('off', ScarlettSetWorldSystem(-1, 'ATMs', false), ScarlettSetWorldSystem(p, 'PlayerVehicles', false), ScarlettSetWorldSystem(p, '1c7a8485', true), ScarlettSetWorldSystem(999, 'ATMs', false), ScarlettSetWorldSystem(-1)) end) " +
+            "RegisterCommand('back', function() print('back', ScarlettSetWorldSystem(-1, 'ATMs')) end)",
+            "RegisterCommand('on', function() print('on', ScarlettSetWorldSystem(-1, 'ATMs', true), ScarlettSetWorldSystem(-1, 'Rentals', true)) end)");
+        void Run(string line) => ConsoleCommandProcessor.TryExecute(line, srv.Host, srv.Config);
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        string mine = ScriptWorld.PlayerBag + c.Number;
+        const uint machines = 0x1C7A8485, hired = 0x2C71251F, cars = 0xC7C927AF;  // as the game has them
+        static string Table(params (uint System, bool On)[] all)
+        {
+            MpWriter w = new MpWriter().Array(all.Length * 2);
+            foreach ((uint system, bool on) in all) w.Int(system).Bool(on);
+            return ScriptClient.Show(w.ToArray());
+        }
+        Run("/off");
+        await c.Until(() => Said("off\ttrue\ttrue\ttrue\tfalse\tfalse") && c.State(ScriptWorld.GlobalBag, ScriptWorld.WorldSystemsKey) == Table((machines, false)) && c.State(mine, ScriptWorld.WorldSystemsKey) == Table((machines, true), (cars, false)), "they were not put\n" + All());
+        Run("/on");
+        await c.Until(() => Said("on\ttrue\ttrue") && c.State(ScriptWorld.GlobalBag, ScriptWorld.WorldSystemsKey) == Table((machines, false), (hired, true)), "off does not win over on");
+        Run("/back");
+        await c.Until(() => c.State(ScriptWorld.GlobalBag, ScriptWorld.WorldSystemsKey) == Table((machines, true), (hired, true)), "it was not taken away");
+        srv.Host.SetResourceRunning("a", false);
+        srv.Host.SetResourceRunning("b", false);
+        await c.Until(() => c.State(ScriptWorld.GlobalBag, ScriptWorld.WorldSystemsKey) == "c0" && c.State(mine, ScriptWorld.WorldSystemsKey) == "c0", "a rule stays without its resource");
+    }
+
+    [Fact]
     public async Task EachBiteIsTold_AndOnlyWhatMakesSense()
     {
         await using UdpTestServer srv = Open("""

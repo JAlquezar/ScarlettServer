@@ -58,6 +58,7 @@ public sealed partial class ScriptWorld
         DefineParking();
         DefinePolice();
         DefineShops();
+        DefineStory();
         DefineSeats();
         DefineSight();
     }
@@ -67,11 +68,13 @@ public sealed partial class ScriptWorld
     {
         PoliceWithout(resource);
         ShopsWithout(resource);
+        StoryWithout(resource);
     }
     private void ForgetWorldOf(int number)
     {
         ForgetStarsOf(number);
         ForgetShopsOf(number);
+        ForgetSystemsOf(number);
     }
 
     private byte[] EntitiesNow()

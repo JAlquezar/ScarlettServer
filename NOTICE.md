@@ -259,3 +259,6 @@ Cars that stay (2027):
 - 2027-01-01: conceptual review of **FasterMP** (GPL-3.0) for the shops of the game. One idea was taken: that a server closes them, sets prices and hears
   about each bite. Who may set what, the limits, and how hunger counts it are ours. `ScriptWorld.Shops.cs` is original Apache-2.0 work. No code
   or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (GPL-3.0) for the systems of the story. Taken: the idea that a server switches them by name, and the
+  names, which are data of the game. That off wins between two resources, and the limits, are ours. `ScriptWorld.Story.cs` is original Apache-2.0
+  work. No code or text of it is included.

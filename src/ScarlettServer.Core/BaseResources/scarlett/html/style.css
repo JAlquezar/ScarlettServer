@@ -69,6 +69,7 @@ kbd { display: inline-block; min-width: 2.4vh; margin-right: .8vh; padding: 0 .6
 #bars div.quiet { opacity: 0; }
 #bars i { position: relative; width: 14vh; height: .8vh; border-radius: .4vh; background: rgb(var(--night) / .7); overflow: hidden; }
 #bars i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--colour, #fff); transform-origin: left; transform: scaleX(var(--full)); transition: transform .4s; }
+#bars .line i { display: none; }
 #bars .low { color: #ffd27a; }
 #bars .low i::after { background: #ffb14a; }
 

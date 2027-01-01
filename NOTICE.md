@@ -385,3 +385,7 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - `ScriptWorld.StreetPeople.cs`, `ScriptWorld.CitySeats.cs`, and `street.lua` of `bazaar/scarlett-roleplay`: from reading FasterMP (`traffic.*`, `traffic_ops.rs`, `body_search.rs`,
   `sit_watch.rs`; GPL-3.0), the ideas that a resource asks for the cars of the street near a place, that one is held only for a while, that a body is searched once, and that a
   place of the map has one owner. The lists of steps, who arbitrates, the limits and the code are ours.
+- `bazaar/scarlett-postals`: the idea of short codes on the map that people say is the one of the servers of FiveM. From `nearest-postal` (MIT, DevBlocky) come only the names
+  of its exports, the setting `postal_file` and the format of its file, so that what is written for it works. None of its code nor of its codes is here. From reading FasterMP
+  (GPL-3.0, `map_numbers.rs`, `docs/modding`), the idea of numbers that are fewer with the map far away, and how far the map goes. How a code comes from its place, that it is only
+  where the game has streets, who says it, the way, the corner of the screen and all the code are our own.

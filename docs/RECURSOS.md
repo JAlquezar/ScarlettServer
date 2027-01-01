@@ -233,6 +233,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | La hora de todos | `ScarlettSetTime(hora, minuto, ritmo)`, `GetClockHours()` | Servidor |
 | Mapa | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Jugador |
 | Cómo es una marca | `SetBlipSprite`, `SetBlipColour`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `SetBlipAsShortRange`, `SetBlipFlashes` | Jugador |
+| Muchas placas con letras en el mapa grande | `ScarlettMapPlates(lista, opciones)` | Cliente |
+| En qué partes del mapa hay calles | `ScarlettGetStreetGrid(x, y, lado, columnas, filas)` | Cliente |
 | Destino y ruta | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Jugador |
 | Una marca en el suelo | `DrawMarker` en cada fotograma; `CreateCheckpoint` y `DeleteCheckpoint` para un punto de carrera con su luz | Jugador |
 | Pintar un coche y cambiar sus piezas | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; qué admite, `GetVehicleSlots` y `GetVehicleSlotParts` | Jugador; pintar, también el servidor |
@@ -359,7 +361,7 @@ Arranca el servidor, entra en el juego, ve a donde quieras la tienda y escribe `
 | `Scarlett.menu(player, menu)` | Abre un menú, con el aspecto de los del servidor | Los dos |
 | `Scarlett.ask(player, question, answer)` | Hace una pregunta: un número o un texto | Los dos |
 | `Scarlett.notify(player, text, tone)` | Un aviso. El tono es `'good'`, `'bad'` o nada | Los dos |
-| `Scarlett.bar(id, bar)` | Una barra que se llena y se vacía, como la del hambre | Jugador |
+| `Scarlett.bar(id, bar)` | Una barra que se llena y se vacía, como la del hambre. Con `line = true`, solo el texto, que se queda | Jugador |
 | `Scarlett.money.get`, `.take`, `.give` | El dinero del jugador: el de Scarlett, o el de ESX o QBCore si lo hay | Servidor |
 | `Scarlett.data.get`, `.set` | Lo que guardas de cada jugador | Servidor |
 | `Scarlett.item(id, item)` | Declara un objeto de la mochila | Servidor |
@@ -1038,6 +1040,53 @@ SetBlipColour(stop, 5)
 - Si un dibujo no se puede usar, el icono lleva el de siempre y la marca se queda como estaba. El registro del jugador dice por qué.
 - `@taxis/img/taxi.png` es el del recurso `taxis`.
 - `setr scarlett_pictures off` en la consola los apaga para todos, también con el servidor en marcha.
+
+## Códigos postales
+
+Todos los servidores tienen el recurso `scarlett-postals`: un código de cuatro cifras para cada trozo de ciudad de 256 metros. Las dos primeras son la columna y las dos últimas la fila, así que el vecino del este es 100 más y el del norte 1 más. Solo hay código donde el juego tiene calles cerca, y es el mismo para todos los jugadores.
+
+Tu recurso puede pedirlos. En el cliente se llaman igual, y `NearestPostal()` sin nada es el del jugador.
+
+```lua
+-- server.lua
+local near = exports['scarlett-postals']:NearestPostal(GetEntityCoords(GetPlayerPed(player)))
+if near then print(near.code, near.metres, near.x, near.y) end
+local place = exports['scarlett-postals']:FindPostal('5640')
+if place then print(place.x, place.y) end
+```
+
+- `NearestPostal(sitio)` da `{ code, x, y, metres }`, y `FindPostal(código)` da `{ code, x, y }`, el centro. Los dos dan `nil` si no hay, o si están apagados.
+- **Con tus propios códigos.** Un recurso con su archivo los cambia por los suyos, mientras esté en marcha:
+
+```lua
+-- my-codes/fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+file 'postals.json'
+postal_file 'postals.json'
+```
+
+```json
+[ { "x": 120.5, "y": -340.0, "code": "512" }, { "x": 410.0, "y": -335.0, "code": "513" } ]
+```
+
+- Un código tiene hasta 5 letras sin acento, cifras o guiones, y caben 10000. La consola dice cuántos ha leído y cuántos no valen.
+- **Un script escrito para `nearest-postal` funciona sin instalarlo.** En el cliente, `getPostal`, `getDistance` y `getNearest`; en el servidor, `getPostalServer`. El formato del archivo también es el suyo, pero el que trae ese recurso es de Los Santos: aquí no vale.
+- `setr scarlett_postals off` los apaga en todo el servidor, y `/base postals off` quita el recurso.
+
+`ScarlettMapPlates` sirve para cualquier otra cosa que tenga cientos de sitios con un nombre corto:
+
+```lua
+-- client.lua
+ScarlettMapPlates({ { 120.5, -340.0, 'A-1' }, { 410.0, -335.0, 'A-2' } }, { label = 'Plot', apart = 1024 })
+```
+
+- Se dice la lista entera, una vez. Otra lista la cambia, y sin lista se quitan.
+- Solo están en el juego mientras el mapa grande está abierto, y nunca más de 200: las más cercanas a lo que se mira. `apart` son los metros que hay como mínimo entre dos con el mapa lejos. Al acercarse es la mitad cada vez, y con `apart = 0` salen siempre todas.
+- No ocupan el sitio de los 10 dibujos del mapa, y dejan libres tres de cada cuatro marcas que le queden al juego.
+- Devuelve `false` si en este juego no puede ser, y el registro del jugador dice por qué. `setr scarlett_plates off` las apaga para todos.
+
+`ScarlettGetStreetGrid(x, y, lado, columnas, filas)` da una letra por celda, por filas desde la esquina suroeste: `1` pasa una calle para coches, `.` no pasa pero su cuadro de 512 metros tiene calles, `?` ese cuadro tiene calles y no está cargado, y `0` no las tiene. Qué es `0` se sabe de todo el mapa y es igual para todos. Hasta 16384 celdas, de 16 metros o más. `nil` mientras el juego no lo sabe.
 
 ## Fotos del juego
 

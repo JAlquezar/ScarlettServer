@@ -15,6 +15,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 | `scarlett-loadscreen` | Lo que se ve mientras se entra: el nombre del servidor, por dónde va y consejos | |
 | `scarlett-gestures` | Más de cien gestos que ven los demás: sentarse, también en los bancos de la ciudad, fumar, bailar, hacer deporte, trabajar. Y seis para dos: chocar los cinco, darse la mano, abrazarse, bailar juntos. Ya viene con el servidor | `/e` o F3 |
 | `scarlett-heists` | Tiendas que se pueden robar donde tú las pongas, con una bolsa que se cae si cae quien la lleva. En el modo Rol, registrar a los muertos. Ya viene con el servidor | `/place register` |
+| `scarlett-postals` | Códigos postales para toda la ciudad, iguales para todos: una placa con el número en el mapa grande, la ruta hasta cualquiera y el de donde estás en una esquina. También con tus propios códigos, en un archivo. Ya viene con el servidor | `/postal`, `/postal 4512`, `/postal off` |
 | `scarlett-builder` | Pones bancos, vallas, luces y otras cosas del juego en la ciudad, para todos, y las guardas en un archivo para tu recurso. Solo para administradores | `/build` |
 | `scarlett-safezones` | Sitios donde los jugadores no se hacen daño. Ya viene con el servidor, y no hace nada hasta que pones uno | `/safezone add plaza 50` |
 | `scarlett-territories` | Calles que toman las bandas (las del rol, las de QBCore o un grupo de amigos) y que pagan a quien las tiene. Ya viene con el servidor, y no hace nada hasta que pones una | `/territory add puerto 80`, `/territories` |

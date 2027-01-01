@@ -37,7 +37,7 @@ Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, 
 
 - `/job` abre tu trabajo. Sin trabajo, enseña los que se cogen libremente: mecánico y taxi.
 - `/duty` empieza y termina de trabajar. Solo trabajando se cobra la nómina y llegan los avisos. Los demás reciben una ayuda pequeña.
-- `/call police hay un robo` avisa a quien esté trabajando, con el sitio en su mapa.
+- `/call police hay un robo` avisa a quien esté trabajando, con el sitio en su mapa y su código postal. Con ese código, `/postal 5640` pone la ruta.
 - `/gang` abre tu banda.
 - `/setjob ana police 4` y `/setgang ana tide` son del dueño: con ellas pones al primer jefe. A partir de ahí, el jefe contrata, asciende, despide y lleva el fondo desde su menú.
 

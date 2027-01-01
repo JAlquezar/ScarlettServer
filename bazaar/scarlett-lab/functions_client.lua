@@ -433,6 +433,12 @@ end
 
 function run.SetBlipFlashes(test) SetBlipFlashes(near(test), true) end
 
+function run.ScarlettMapPlates(test)
+    local at = GetEntityCoords(PlayerPedId())
+    test.later(function() ScarlettMapPlates() end)
+    if not ScarlettMapPlates({ { at.x, at.y + 150, 'N' }, { at.x, at.y - 150, 'S' }, { at.x + 150, at.y, 'E' }, { at.x - 150, at.y, 'W' } }, { apart = 0 }) then error('this game cannot do it: the log says why', 0) end
+end
+
 function run.AddBlipForEntity(test)
     local who = person(test, 4.0)
     TaskWanderStandard(who, 10.0, 10)

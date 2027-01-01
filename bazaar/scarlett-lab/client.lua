@@ -215,6 +215,12 @@ function shows.thing(test)
 end
 
 -- A map of objects, as the ones that a resource carries in a file. The last line is wrong on purpose.
+function shows.postals(test)
+    local near = exports['scarlett-postals']:NearestPostal()
+    local _, squares = (ScarlettGetStreetGrid and ScarlettGetStreetGrid(-11776, -10240, 512, 45, 50) or ''):gsub('[^0]', '')
+    note(test, 'postals_info', ('%s, %d squares with streets'):format(near and near.code or 'none', squares))
+end
+
 function shows.places(test)
     if not ScarlettMapPut then return note(test, 'places_failed', 'this launcher is older than the test') end
     local side, lines = GetEntityHeading(PlayerPedId()), { 'scarlett-map 1' }

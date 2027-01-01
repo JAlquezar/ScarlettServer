@@ -261,6 +261,7 @@ end)
 
 if not server then
     -- Something that is full or empty: Scarlett.bar('fuel', { label = 'Fuel', full = 0.4 }), and nil to take it away.
+    -- Only words, that stay: Scarlett.bar('place', { label = 'Ocean Drive', line = true }).
     function Scarlett.bar(id, bar) if core() then core():bar(id, whole(bar)) end end
     return
 end

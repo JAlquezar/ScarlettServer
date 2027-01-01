@@ -233,6 +233,8 @@ In Claude Code it is one line: `claude mcp add scarlett -- C:\Scarlett\ScarlettS
 | The time of everybody | `ScarlettSetTime(hour, minute, scale)`, `GetClockHours()` | Server |
 | Map | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Player |
 | What a mark looks like | `SetBlipSprite`, `SetBlipColour`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `SetBlipAsShortRange`, `SetBlipFlashes` | Player |
+| Many plates with letters on the big map | `ScarlettMapPlates(list, options)` | Client |
+| In which parts of the map there are streets | `ScarlettGetStreetGrid(x, y, side, columns, rows)` | Client |
 | Destination and route | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Player |
 | A mark on the ground | `DrawMarker` in every frame; `CreateCheckpoint` and `DeleteCheckpoint` for a point of a race with its light | Player |
 | Painting a car and changing its parts | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; what it takes, `GetVehicleSlots` and `GetVehicleSlotParts` | Player; painting, the server too |
@@ -359,7 +361,7 @@ Start the server, join with the game, go where you want the shop and write `/pla
 | `Scarlett.menu(player, menu)` | Opens a menu that looks like the ones of the server | Both |
 | `Scarlett.ask(player, question, answer)` | Asks for one thing: a number or a text | Both |
 | `Scarlett.notify(player, text, tone)` | A notice. The tone is `'good'`, `'bad'` or nothing | Both |
-| `Scarlett.bar(id, bar)` | A bar that fills and empties, like the one of hunger | Player |
+| `Scarlett.bar(id, bar)` | A bar that fills and empties, like the one of hunger. With `line = true`, only the words, that stay | Player |
 | `Scarlett.money.get`, `.take`, `.give` | The money of the player: the one of Scarlett, or of ESX or QBCore if there is one | Server |
 | `Scarlett.data.get`, `.set` | What you keep of each player | Server |
 | `Scarlett.item(id, item)` | Declares a thing for the bag | Server |
@@ -1038,6 +1040,53 @@ SetBlipColour(stop, 5)
 - If a drawing cannot be used, the icon has the usual one and the mark stays as it was. The log of the player says why.
 - `@taxis/img/taxi.png` is the one of the resource `taxis`.
 - `setr scarlett_pictures off` in the console turns them off for everybody, also with the server on.
+
+## Postal codes
+
+Every server has the resource `scarlett-postals`: a code of four digits for each piece of the city, 256 metres wide. The first two are the column and the last two the row, so the next one to the east is 100 more and the next one to the north 1 more. There is a code only where the game has streets near, and it is the same for every player.
+
+Your resource can ask for them. In the client they have the same names, and `NearestPostal()` with nothing is the one of the player.
+
+```lua
+-- server.lua
+local near = exports['scarlett-postals']:NearestPostal(GetEntityCoords(GetPlayerPed(player)))
+if near then print(near.code, near.metres, near.x, near.y) end
+local place = exports['scarlett-postals']:FindPostal('5640')
+if place then print(place.x, place.y) end
+```
+
+- `NearestPostal(place)` gives `{ code, x, y, metres }`, and `FindPostal(code)` gives `{ code, x, y }`, its middle. Both give `nil` if there is none, or if they are off.
+- **With your own codes.** A resource with their file puts them in the place of these ones, while it is running:
+
+```lua
+-- my-codes/fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+file 'postals.json'
+postal_file 'postals.json'
+```
+
+```json
+[ { "x": 120.5, "y": -340.0, "code": "512" }, { "x": 410.0, "y": -335.0, "code": "513" } ]
+```
+
+- A code has up to 5 letters without accents, digits or dashes, and there is room for 10000. The console says how many it read and how many are not right.
+- **A script written for `nearest-postal` works without installing it.** In the client, `getPostal`, `getDistance` and `getNearest`; in the server, `getPostalServer`. The format of the file is also its own, but the one that comes with that resource is of Los Santos: it is no good here.
+- `setr scarlett_postals off` turns them off in the whole server, and `/base postals off` takes the resource away.
+
+`ScarlettMapPlates` is good for anything else that has hundreds of places with a short name:
+
+```lua
+-- client.lua
+ScarlettMapPlates({ { 120.5, -340.0, 'A-1' }, { 410.0, -335.0, 'A-2' } }, { label = 'Plot', apart = 1024 })
+```
+
+- The whole list is said, once. Another list takes its place, and without a list they go away.
+- They are in the game only while the big map is open, and never more than 200: the nearest ones to what is looked at. `apart` is how many metres there are at least between two with the map far away. Each time that it comes nearer it is half of that, and with `apart = 0` all of them are always there.
+- They do not take the place of the 10 drawings of the map, and they leave free three of each four marks that the game has left.
+- It gives `false` if it cannot be in this game, and the log of the player says why. `setr scarlett_plates off` turns them off for everybody.
+
+`ScarlettGetStreetGrid(x, y, side, columns, rows)` gives one letter for each cell, by rows from the corner of the south west: `1` a street for cars goes through it, `.` none does but its square of 512 metres has streets, `?` that square has streets and is not loaded, and `0` it has none. What is `0` is known of the whole map and is the same for everybody. Up to 16384 cells, of 16 metres or more. `nil` while the game does not know it.
 
 ## Photos of the game
 

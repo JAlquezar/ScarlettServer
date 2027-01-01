@@ -349,6 +349,18 @@ To try a jump, a fight or a bend you need nobody else:
 
 The blows of the bot hurt nobody. A recording lasts ten minutes at most, keeps neither your name nor what you write, and can be given to somebody else by copying the file. The characters of the street and the other players are not in it.
 
+## Postal codes
+
+They come turned on. Each piece of the city has a code of four digits, the same for everybody: "I am going to 5640". It is in small plates on the big map, more of them the nearer you come, and the one of where you are is in a corner of the screen.
+
+- `/postal` says where you are, `/postal 5640` puts the way there and `/postal off` takes it away.
+- `/postal hide` takes away the one of the corner, only for who writes it, and `/postal show` brings it back.
+- In Roleplay mode, the calls to the police and to the other services say the code.
+- **With your codes.** Put in `resources` a resource with a file of them: [how it is done](RESOURCES.md#postal-codes).
+- **To turn it off.** `setr scarlett_postals off` turns off all of it at once, and `setr scarlett_plates off` only the plates of the map. `/base postals off` takes the resource away.
+
+The server does not bring the codes: they come from where the game of your players has streets. Until the first one enters, `/postal` says that they are not known yet. After that they are kept.
+
 ## Backups
 
 They are `.zip` files in the folder `backups`, with everything in `data` and the settings. The server makes one each hour, and the panel makes one when you ask.

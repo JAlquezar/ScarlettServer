@@ -6,7 +6,7 @@ local ME = GetCurrentResourceName()
 local has = false  -- there is a page
 function HasPage() return has end
 local menu         -- the one that is open: { token, here, resource, data }
-local bars = {}    -- "resource/id" -> { label, full, colour }
+local bars = {}    -- "resource/id" -> { label, full, colour, line }
 
 local WORDS = {
     pick = Scarlett.text('Choose', 'Elegir'), back = Scarlett.text('Back', 'Atrás'), close = Scarlett.text('Close', 'Cerrar'), change = Scarlett.text('Change', 'Cambiar'),
@@ -133,13 +133,14 @@ AddEventHandler('scarlett:focusTaken', function(name) if name == ME then close()
 
 local function tellBars()
     local all = {}
-    for id, bar in pairs(bars) do all[#all + 1] = { id = id, label = read(bar.label), full = bar.full, colour = bar.colour } end
+    for id, bar in pairs(bars) do all[#all + 1] = { id = id, label = read(bar.label), full = bar.full, colour = bar.colour, line = bar.line } end
     table.sort(all, function(a, b) return a.id < b.id end)
     if has then SendNUIMessage({ type = 'bars', bars = all }) end
 end
 exports('bar', function(id, bar)
-    local full = type(bar) == 'table' and tonumber(bar.full)
-    bars[(GetInvokingResource() or ME) .. '/' .. tostring(id)] = full and { label = bar.label, colour = bar.colour, full = math.max(0, math.min(1, full)) } or nil
+    local line = type(bar) == 'table' and bar.line == true
+    local full = line and 1 or type(bar) == 'table' and tonumber(bar.full)
+    bars[(GetInvokingResource() or ME) .. '/' .. tostring(id)] = full and { label = bar.label, colour = bar.colour, full = math.max(0, math.min(1, full)), line = line or nil } or nil
     tellBars()
 end)
 

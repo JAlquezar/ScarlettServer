@@ -963,6 +963,8 @@
     "str.srv.mod_activities_about": "Carreras y grupos de amigos.",
     "str.srv.mod_gestures": "Gestos",
     "str.srv.mod_gestures_about": "Más de cien que ven los demás: sentarse, fumar, bailar, hacer deporte. /e o F3.",
+    "str.srv.mod_postals": "Códigos postales",
+    "str.srv.mod_postals_about": "Un número para cada parte de la ciudad, en el mapa grande y en una esquina de la pantalla. /postal 4512 pone la ruta.",
     "str.srv.mod_heists": "Robos",
     "str.srv.mod_heists_about": "Tiendas que se pueden robar, donde tú las pongas con /place register. En el modo Rol, se puede registrar a los muertos.",
     "str.srv.mod_sounds": "Sonidos",

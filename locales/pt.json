@@ -951,6 +951,8 @@
     "str.srv.mod_activities_about": "Corridas e grupos de amigos.",
     "str.srv.mod_gestures": "Gestos",
     "str.srv.mod_gestures_about": "Mais de cem que os outros veem: sentar, fumar, dançar, fazer exercício. /e ou F3.",
+    "str.srv.mod_postals": "Códigos postais",
+    "str.srv.mod_postals_about": "Um número para cada parte da cidade, no mapa grande e num canto da tela. /postal 4512 põe a rota.",
     "str.srv.mod_heists": "Assaltos",
     "str.srv.mod_heists_about": "Lojas que dá para assaltar, onde você as colocar com /place register. No modo Roleplay, dá para revistar os mortos.",
     "str.srv.mod_sounds": "Sons",

@@ -349,6 +349,18 @@ Para testar um salto, uma briga ou uma curva não é preciso mais ninguém:
 
 Os golpes do bot não machucam ninguém. Uma gravação dura no máximo dez minutos, não guarda o seu nome nem o que você escreve, e pode ser passada a outra pessoa copiando o arquivo. Os personagens da rua e os outros jogadores não aparecem nela.
 
+## Códigos postais
+
+Vêm ligados. Cada pedaço da cidade tem um código de quatro dígitos, igual para todos: "vou para o 5640". Aparece em placas pequenas no mapa grande, mais quanto mais perto você olha, e o de onde você está, num canto da tela.
+
+- `/postal` diz onde você está, `/postal 5640` põe a rota até lá e `/postal off` a tira.
+- `/postal hide` tira o do canto, só para quem escreve, e `/postal show` traz de volta.
+- No modo Roleplay, os chamados para a polícia e os outros serviços dizem o código.
+- **Com os seus códigos.** Coloque em `resources` um recurso com um arquivo deles: [como se faz](RESOURCES.md#postal-codes).
+- **Desligar.** `setr scarlett_postals off` desliga tudo na hora, e `setr scarlett_plates off` só as placas do mapa. `/base postals off` tira o recurso.
+
+O servidor não traz os códigos: eles saem de onde o jogo dos seus jogadores tem ruas. Até entrar o primeiro, `/postal` diz que ainda não são conhecidos. Depois ficam guardados.
+
 ## Backups
 
 São arquivos `.zip` na pasta `backups`, com tudo o que há em `data` e as configurações. O servidor faz um a cada hora, e o painel faz um quando você pede.

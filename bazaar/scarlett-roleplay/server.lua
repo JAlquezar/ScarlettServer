@@ -42,12 +42,22 @@ local function jobs()
     return all
 end
 
+-- The postal code of a place, if this server has them.
+local function postal(at)
+    if GetResourceState('scarlett-postals') ~= 'started' then return nil end
+    local near = exports['scarlett-postals']:NearestPostal(at)
+    return near and near.code
+end
+
 local function tell(id, name, text, at, working)
-    local list = calls[id] or {}
+    local list, code = calls[id] or {}, postal(at)
     calls[id] = list
-    table.insert(list, 1, { name = name, text = text, at = at, when = os.time() })
+    table.insert(list, 1, { name = name, text = text, at = at, code = code, when = os.time() })
     list[11] = nil
-    for _, other in ipairs(working) do notify(other, T('%s, at %d m: %s. It is in /job', '%s, a %d m: %s. Está en /job', name, math.floor(#((Scarlett.where(other) or at) - at)), text)) end
+    for _, other in ipairs(working) do
+        local far = math.floor(#((Scarlett.where(other) or at) - at))
+        notify(other, code and T('%s, postal %s, at %d m: %s. It is in /job', '%s, postal %s, a %d m: %s. Está en /job', name, code, far, text) or T('%s, at %d m: %s. It is in /job', '%s, a %d m: %s. Está en /job', name, far, text))
+    end
 end
 
 -- For other resources: who is working as police, and something that they should know, with where it is. CallPolice gives how many were told.
@@ -85,8 +95,9 @@ local function callsMenu(player, id)
     return function()
         local options, me = {}, Scarlett.where(player)
         for _, call in ipairs(calls[id] or {}) do
-            options[#options + 1] = { label = call.name, note = call.text, value = T('%d min ago', 'hace %d min', (os.time() - call.when) // 60), action = function()
-                TriggerClientEvent('scarlett-roleplay:mark', player, call.at.x, call.at.y, call.at.z, call.name)
+            local ago = (os.time() - call.when) // 60
+            options[#options + 1] = { label = call.name, note = call.text, value = call.code and T('%s, %d min ago', '%s, hace %d min', call.code, ago) or T('%d min ago', 'hace %d min', ago), action = function()
+                TriggerClientEvent('scarlett-roleplay:mark', player, call.at.x, call.at.y, call.at.z, call.name, call.code)
                 notify(player, T('It is on your map, at %d m', 'Está en tu mapa, a %d m', math.floor(#((Scarlett.where(player) or call.at) - call.at))), 'good')
                 return false
             end }

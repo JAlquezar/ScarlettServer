@@ -669,6 +669,7 @@
     "str.cmd.fullsync.papers": "Plates, locks and keys, and that the police leaves alone the vehicles that the server gives",
     "str.cmd.fullsync.craft": "Aircraft that hover, with their blades and landing gear, and boats over the water of each game",
     "str.cmd.fullsync.share": "Cars are made, painted and looked over in frames that have time for it",
+    "str.cmd.fullsync.guards": "The game looks first in places where it used to close by itself with more people near",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

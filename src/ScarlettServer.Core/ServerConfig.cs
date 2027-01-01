@@ -51,7 +51,7 @@ public sealed class ServerConfig
     public string Weather { get; set; } = "clear";
     public int GameHour { get; set; } = 12;
     public int GameMinute { get; set; }
-    public int TimeScale { get; set; } = 1;
+    public int TimeScale { get; set; } = 12;
     public string GameMode { get; set; } = "freeroam";
     public bool FriendlyFire { get; set; } = true;
     public double ScopeRadiusMeters { get; set; } = 350.0;

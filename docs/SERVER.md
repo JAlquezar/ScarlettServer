@@ -152,7 +152,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `Weather` | `"clear"` | `clear`, `clouds`, `rain`, `thunder`, `fog` or `sunset`. See `/weather`. |
 | `GameHour` | `12` | Hour of the game when the server starts, from 0 to 23. See `/time`. |
 | `GameMinute` | `0` | Its minute, from 0 to 59. |
-| `TimeScale` | `1` | Minutes of the game in each real minute, from 0 to 60. With 1 a day takes 24 hours, with 12 two hours, with 30 it takes 48 minutes, and with 0 the time stops. |
+| `TimeScale` | `12` | Minutes of the game in each real minute, from 0 to 60. With 1 a day takes 24 hours, with 12 two hours, with 30 it takes 48 minutes, and with 0 the time stops. |
 | `FriendlyFire` | `true` | Damage between players. See `/ff`. |
 | `Pvp` | `"on"` | Who may hurt whom: `on`, `opt-in`, `teams` or `off`. See `/pvp`. |
 | `CarTheft` | `true` | Taking the car of another player. See `/carsteal`. |

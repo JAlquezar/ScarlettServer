@@ -152,7 +152,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `Weather` | `"clear"` | `clear`, `clouds`, `rain`, `thunder`, `fog` o `sunset`. Ver `/weather`. |
 | `GameHour` | `12` | Hora del juego al arrancar el servidor, de 0 a 23. Ver `/time`. |
 | `GameMinute` | `0` | Su minuto, de 0 a 59. |
-| `TimeScale` | `1` | Minutos del juego en cada minuto real, de 0 a 60. Con 1 un día dura 24 horas, con 12 dos horas, con 30 dura 48 minutos, y con 0 la hora no pasa. |
+| `TimeScale` | `12` | Minutos del juego en cada minuto real, de 0 a 60. Con 1 un día dura 24 horas, con 12 dos horas, con 30 dura 48 minutos, y con 0 la hora no pasa. |
 | `FriendlyFire` | `true` | Daño entre jugadores. Ver `/ff`. |
 | `Pvp` | `"on"` | Quién puede hacer daño a quién: `on`, `opt-in`, `teams` u `off`. Ver `/pvp`. |
 | `CarTheft` | `true` | Quitarle el coche a otro jugador. Ver `/carsteal`. |

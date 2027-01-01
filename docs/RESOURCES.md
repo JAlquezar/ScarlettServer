@@ -396,6 +396,9 @@ When somebody enters, a camera comes down from the sky to them as the loading sc
 
 You do not need the game to design. The pages of the garage and of the phone have sample data for when there is no game: open [index.html](../bazaar/scarlett-garage/html/index.html) in a browser, or `index.html?phone=1`.
 
+- A page of which nothing is seen stops painting after three seconds, so that having it open costs nothing. Its clocks, its sound and its messages go on, and any message or change brings it back. `requestAnimationFrame` is not called meanwhile: do not count time with it.
+- If a page has the control and nothing of it is seen for five seconds, the player gets the keys back, and your script hears `scarlett:focusTaken`. With `SetNuiFocusKeepInput(true)` it does not happen. `setr scarlett_pages_rest off` turns both things off.
+
 ## An icon in the phone
 
 `scarlett-phone` comes inside the server since v2.12.0, turned on. `/base scarlett-phone off` turns it off. It draws the phone and the icons; what each icon does belongs to the resource that adds it.
@@ -468,7 +471,9 @@ This part is new and has not been checked in many games yet. In the console of t
 - **Make room.** In `game`, in the `config.lua` of `scarlett-phone`, the owner writes which icons of the game go away (`hide`) and which stay but do nothing (`lock`). They are `settings`, `social`, `houses`, `weather`, `news`, `snapmatic`, `gallery`, `fitness`, `bank`, `camera`, `contacts`, `taxi`, `scooter` and `messages`; any other, by its number. To have your own `config.lua`, copy the folder `base-resources/scarlett-phone` to `resources`: the copy takes its place, and from then on you update it.
 - **What the game has that gets in the way.** From v2.18.0 on, the houses, the taxi and the scooter are not there: they spend the money of the story, that the server knows nothing about. If your application does the same as one of the game, say it with `replaces` in `AddApp`: a name of the list above, a number or several. The one of the game goes away while yours is there, and comes back if your resource stops. The bank, the contacts and the messages do it.
 - **When.** A new icon appears the next time that the phone is taken out. Taking one away is immediate.
-- **Drawing.** With `picture` in `AddApp`, one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings. Drawings of your own can only be seen in the phone of `scarlett-phone`: the game does not take them in its icons yet.
+- **Drawing.** With `picture` in `AddApp`, a PNG of your resource (`picture = 'img/taxi.png'`, see [your own drawings](#your-own-drawings)) or one of those that the game has: the number that `ScarlettPhoneIcons()` gives. Without it, each name of the list of `icon` has the one of the game that goes with it, and the rest the one of the settings.
+
+The phone that a player takes out is also in the hand of that player in the games of the others, up to 40 metres away and on foot: they see the phone, and not what is on it. The resource `heldphones`, that every server has, does it, and `/base heldphones off` in the console turns it off. A script reads it in `Player(number).state.scarlettPhone`: 9 while it is looked at, 13 with its camera, 0 and 4 in a call, and `nil` without one.
 
 ### Walking with your application open
 
@@ -483,7 +488,7 @@ If you do not want to depend on `scarlett-phone`, these are the functions, all o
 
 | Function | What it does |
 |---|---|
-| `ScarlettPhoneAdd(id, name, event, picture, dot)` | An icon. The name has up to 40 bytes, without `~`, `<` or `>`. `picture` and `dot` can be missing. Returns `true`, or `false` and why. With the same `id`, it changes it |
+| `ScarlettPhoneAdd(id, name, event, picture, dot)` | An icon. The name has up to 40 bytes, without `~`, `<` or `>`. `picture` is a PNG of your resource or one of the game. `picture` and `dot` can be missing. Returns `true`, or `false` and why. With the same `id`, it changes it |
 | `ScarlettPhoneRemove(id)` | Takes it away. If your resource stops, it goes by itself |
 | `ScarlettPhoneDot(id, on)` | The dot of something new |
 | `ScarlettPhoneIcons()` | The icons of the game: `{ id, name, picture }`. Empty until the phone has been out once |
@@ -649,6 +654,211 @@ files { 'html/*' }
 | `loadscreen_cursor 'yes'` | Shows the mouse, in case there are links |
 
 Without `loadscreen_manual_shutdown`, it goes away when the player is already in the world.
+
+## A map of objects
+
+Benches, barriers, a ramp, a market: things that the game already has, where you want them. It is a file of text. It needs no script, and it travels with the resource as any other file.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+scarlett_maps { 'maps/*.map' }
+```
+
+```
+scarlett-map 1
+# A bench, a table that is turned and two things that are only seen. Then, two lights.
+object prop_am_bench_01a 105.5 -220 30.2 heading 90
+object prop_am_table_picnic_01a 108 -220 30.2 turn 0 0 45
+object prop_am_flagpole_01a 110 -218 30.2 solid no distance 250
+object 0xE35F4C932B2E9C3F 112 -218 30.2 solid no
+light 105.5 -221 33
+light 108 -221 33 color 255 120 80 range 15 power 8 distance 120
+# A piece of the city that is in the way, and a part that the game keeps hidden.
+hide 0x3505FBFE0F42198F 112.4 -221 30.6 radius 0.5
+show int_ufo_1
+```
+
+| What you write | What it does |
+|---|---|
+| `object` model x y z | One thing. The model is its name, or its number as `0x` and 16 digits |
+| `heading` degrees, or `turn` x y z | How it is turned, from -360 to 360 |
+| `solid no` | It is seen, and everybody walks through it |
+| `distance` metres | From how far it is there: 150 if you do not say it, and up to 300 |
+| `light` x y z | A light. `color` has three numbers from 0 to 255; `range` goes up to 50 metres, `power` up to 20 and `distance` up to 200 |
+| `hide` model x y z | The pieces of the city with that model that touch the place are not seen nor touched. `radius` goes from 0.1 to 25 metres: 1 if you do not say it |
+| `show` name | A part of the city that the game has and keeps out of sight |
+| `#` | The rest of the line is for you |
+
+- The server reads the map when the resource starts and says in its console which line is wrong and why. That line is left out and the others stay. A name that the game does not have is told by the first player who enters.
+- Each player only has the things that are near, up to 300, and the 32 nearest lights. They come a few in each frame, and they wait when the game has no room: `/limits` shows it.
+- `/piece` in the chat says which piece of the city is in front of you and the line that hides it: it also goes to the log of the launcher, from where it can be copied. `/piece int_ufo_1` says whether the game has a part with that name.
+- When the resource stops, the city is again as it was.
+- A file has up to 4096 objects, 1024 lights, 256 pieces hidden, 64 parts and 1 MB. Things stay still: they do not fall and nobody pushes them.
+- `setr scarlett_maps off` in the console turns all the maps off at once, and `on` brings them back. Each player has `/maps`, `/maps off` and `/maps on`.
+
+To make one without writing numbers, be an admin and use `/build prop_am_bench_01a` inside the game: the thing goes in front of you, `B` puts it and everybody sees it. `/build light 255 120 80` puts a light, `/build hide` takes the piece of the city that you look at out of sight, `/build remove` takes away the nearest one and `/build save market` writes the file for your resource. `/base builder off` removes it.
+
+A script can also put a map while it runs, for an event or for the house of one player:
+
+```lua
+-- client.lua
+local ok, why = ScarlettMapPut('stand', [[
+scarlett-map 1
+object prop_am_table_plastic_01a 105.5 -220 30.2
+light 105.5 -220 33
+]])
+if why then print(why) end
+```
+
+| Function | What it does |
+|---|---|
+| `ScarlettMapPut(name, text)` | Puts a map. With the same name, it takes the place of the one before, and what is the same in both does not move. Returns `true`, or `false` and why. If only some lines are wrong it returns `true` and which ones |
+| `ScarlettMapRemove(name)` | Takes it away. When the resource stops, they all go |
+| `ScarlettMapState()` | How many objects are there now and how many there are in all the maps, and the same for the lights |
+| `ScarlettPieceInFront(metres)` | The piece of the city that this player looks at: its model as a map writes it, its centre, its size, how far it is and how many screens its model has. `nil` if there is none |
+| `CreateModelHide(x, y, z, radius, model, false)` | Hides pieces of the city until `RemoveModelHide` with the same values, or until the resource stops |
+| `RequestIpl(name)` | Shows a part of the city, as in FiveM. `RemoveIpl` hides it and `IsIplActive` says whether it is in sight. The names of GTA V do not work here |
+
+## Sounds
+
+A bell on a door, the music of a bar, an alarm that is heard from the street. The sound is a file of your resource, and each player hears it from where it is, softer when they go away. They come out of the same speakers as the voice.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+client_script 'client.lua'
+scarlett_sounds { 'sounds/*.ogg' }
+```
+
+```lua
+-- client.lua
+local music = ScarlettPlaySound('sounds/song.ogg', { at = vector3(105.5, -220.0, 30.2), range = 25.0, volume = 0.6, loop = true })
+Wait(60000)
+ScarlettStopSound(music, 2000)
+```
+
+The files are WAV of 16 bits or Opus. An mp3 or an old `.ogg` (Vorbis) is changed with [ffmpeg](https://ffmpeg.org), and the server tells you in its console when one is not right:
+
+```
+ffmpeg -i song.mp3 -c:a libopus -b:a 96k song.ogg
+```
+
+| What you ask for | What it does |
+|---|---|
+| `at` | Where it is, as a `vector3`. Without it, it is heard the same from anywhere |
+| `entity` | It goes with that car, person or thing, and ends with it |
+| `range` | From how many metres it is no longer heard: from 1 to 300, and 30 if you do not say it |
+| `volume` | From 0 to 1 |
+| `loop` | When it ends, it begins again |
+| `from` | In which second it begins. So whoever comes later hears the same part as the others |
+| `fade` | How many milliseconds it takes to come, and to go when it is paused |
+| `paused` | `true` leaves it waiting where it is |
+
+| Function | What it does |
+|---|---|
+| `ScarlettPlaySound(file, options)` | Begins a sound, and gives its number. `@bar/sounds/song.ogg` is the one of the resource `bar`. `nil` if it is not there |
+| `ScarlettChangeSound(number, options)` | Changes what you say of a sound that is on, and the rest stays |
+| `ScarlettStopSound(number, ms)` | Ends it, slowly if you say in how many milliseconds |
+| `ScarlettSoundState(number)` | Its `state` (loading, playing or paused), `seconds`, `length`, `volume`, and whether it is `heard` from here. `nil` once it is over |
+| `ScarlettFindSound(name)` | Which resource has a sound with that name, without its folder nor its ending |
+
+- So that everybody hears it, the server sends an event to all of them and each game plays it.
+- A file has up to 8 MB and 15 minutes. Each resource may have 32 sounds on, and of all of them the 8 that are heard the most are played.
+- Each player has `/sounds`, with a number from 0 to 100, over what the resources say: 0 turns them off. `setr scarlett_sounds off` in the console turns off the ones of the whole server.
+- A script of FiveM that uses `xsound` or `interact-sound` works without installing them: the resource `sounds`, that every server has, answers in their place with the files of your resources. It looks for `bell` in `sounds/bell.ogg` or `sounds/bell.wav` of any of them. Addresses of the internet are not heard; if you need them, put the original one in `resources` and it is used instead. `/base sounds off` removes it.
+
+## Your own drawings
+
+A PNG of your resource can be the icon of your application in the phone of the game, and a mark of the map.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+client_script 'client.lua'
+scarlett_pictures { 'img/*.png' }
+```
+
+```lua
+-- client.lua
+ScarlettPhoneAdd('taxi', 'Taxi', 'my-taxi:open', 'img/taxi.png')
+local stop = AddBlipForCoord(105.5, -220.0, 30.2)
+SetBlipSprite(stop, 'img/taxi.png')
+SetBlipColour(stop, 5)
+```
+
+- **How it has to be.** Better if it is square, from 8 to 512 points each side and up to 512 KB. For an icon, 256 x 256 is plenty. The server tells you in its console when one is not right. If you save it interlaced, save it again without that.
+- **On the map only the shape counts.** What is clear is not seen and the rest has the colour of the mark, as with the icons of the game. So the background has to be clear: without that, a full square is seen.
+- **How many.** 32 different ones in the phone since the game was opened, and 10 at the same time on the map, among all the resources. The ones of the map take the place of icons that the game has and does not use, and those come back when your resource stops.
+- If a drawing cannot be used, the icon has the usual one and the mark stays as it was. The log of the player says why.
+- `@taxis/img/taxi.png` is the one of the resource `taxis`.
+- `setr scarlett_pictures off` in the console turns them off for everybody, also with the server on.
+
+## Photos of the game
+
+A resource can take a photo of what the player sees: for the camera of a phone, a report or an advert. Only the game is in it, never a page, the chat or anything else of the computer.
+
+```lua
+-- client.lua
+local number, why = ScarlettTakePhoto({ width = 1280, quality = 0.8 })
+if not number then return print(why) end
+local photo
+repeat Wait(0) photo = ScarlettPhoto(number, 'uri') until photo
+if photo.data then SendNUIMessage({ picture = photo.data }) else print(photo.why) end
+```
+
+| Function | What it does |
+|---|---|
+| `ScarlettTakePhoto(options)` | Asks for one. `width` goes from 64 to 1920 points and `quality` from 0.1 to 1. Returns its number, or `nil` and why |
+| `ScarlettPhoto(number, form)` | `nil` while it is not done. Then, once, its `data`, `width` and `height`, or `why` it could not be. With `'uri'`, `data` is ready for the `src` of an image in your page, and without it, it is the JPEG file |
+
+- Each resource may take one each second. Four that nobody picks up are the limit of the game, and one that is not picked up in 20 seconds is thrown away.
+- An event carries up to 60 KB, and a photo is bigger. To have one in the server, ask for it from there: `exports['screenshot-basic']:requestClientScreenshot(player, {}, function(err, data) end)`. The resource `photos`, that every server has, answers in the place of `screenshot-basic`, and brings it in pieces. It is always a JPEG, of 240 KB at most once it is in letters.
+- `requestScreenshotUpload` does nothing, because the game of a player does not send files to the internet. Ask for it from the server and send it from there.
+- The player has `/photos`, that says which resources took photos, and `/photos off`, that does not let any. `setr scarlett_photos off` in the console turns them off for the whole server, and `/base photos off` only the resource.
+
+## A page on an object
+
+A page can be on the screen of an object of the world: a television of a bar, the computer of a shop, a phone on a table. The functions are the ones that FiveM calls DUI, and one of Scarlett says on which object it goes.
+
+```lua
+local tv = CreateObject(model, x, y, z, false, false, false)
+local page = CreateDui('html/tv.html', 1280, 720)
+
+CreateThread(function()
+    local on, why
+    repeat Wait(200) on, why = ScarlettDuiOnObject(page, tv) until on or not DoesEntityExist(tv)
+    if not on then return print(why) end
+    SendDuiMessage(page, json.encode({ channel = 3 }))
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then DestroyDui(page) DeleteEntity(tv) end
+end)
+```
+
+| Function | What it does |
+|---|---|
+| `CreateDui(address, width, height)` | A page of 16 to 4096 points each side. `address` is a file of your resource, that goes in `files`, or an `https` address. Returns its number. Nothing is opened until it is on an object |
+| `ScarlettDuiOnObject(page, object, which)` | Puts it on the screen of an object. Returns `true`, or `false` and why. `which` is for the models that have several, from 0. The same page can be on several objects |
+| `ScarlettDuiOffObject(page, object)` | Takes it off that object, or off all of them if you do not say which |
+| `ScarlettDuiState(page)` | How it goes: on how many objects it is (`on`), whether the player is near one (`near`), and whether it is `loaded`. `drawn` goes up while the game draws it |
+| `SendDuiMessage(page, text)` | The page hears it as `message`, like the ones of `SendNUIMessage`. What you say before it is open waits for it |
+| `SetDuiUrl(page, address)` | Another address in the same page |
+| `SendDuiMouseMove(page, x, y)` | Moves its mouse, in points of the page. It is not the one of the player |
+| `SendDuiMouseDown(page, button)` | Presses `'left'`, `'right'` or `'middle'`. `SendDuiMouseUp` lets go, and `SendDuiMouseWheel(page, 120)` moves the wheel one step up |
+| `DestroyDui(page)` | Ends it. It also ends with your resource |
+
+- **The model needs a screen.** Look at a thing of the city and write `/piece`: it says whether its model has one. `GetRenderTargetHashOfEntity(object)` says it for an object that you already have, and it is 0 if there is none.
+- The page calls your script with `fetch`, like a `ui_page`, and your resource does not need one.
+- Up to 4 pages are on objects at once, among all the resources, and up to 16 objects have one. From 80 metres on, a page is not drawn.
+- The picture has up to 1022 x 766 points, and a bigger page is made smaller. It changes up to 30 times each second.
+- An object keeps its screen, black, when its page goes: delete the object too. That is why the page goes first.
+- Changing a texture of the city by its name (`AddReplaceTexture`) is not possible: `CreateRuntimeTxd` and the ones that go with it do nothing.
+- The player has `/screens`, that says which resources have pages on objects, and `/screens off`, that does not draw any. `setr scarlett_screens off` in the console turns them off for the whole server.
 
 ## Asking the web
 

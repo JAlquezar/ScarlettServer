@@ -149,6 +149,129 @@ function shows.thing(test)
     made(test, CreateObject(Config.thing, x, y, z, false, false, false), 'thing_failed')
 end
 
+-- A map of objects, as the ones that a resource carries in a file. The last line is wrong on purpose.
+function shows.places(test)
+    if not ScarlettMapPut then return note(test, 'places_failed', 'this launcher is older than the test') end
+    local side, lines = GetEntityHeading(PlayerPedId()), { 'scarlett-map 1' }
+    local function put(what, meters, right, up, rest)
+        local x, y, z = ahead(meters)
+        local a = math.rad(side)
+        lines[#lines + 1] = ('%s %.2f %.2f %.2f %s'):format(what, x + math.cos(a) * right, y + math.sin(a) * right, z - 1.0 + up, rest)
+    end
+    for i = 0, 2 do put('object prop_am_roadcone_01a', 4.0, (i - 1) * 1.5, 0.0, '') end
+    put('object prop_am_bench_01a', 6.0, -2.0, 0.0, ('heading %.1f'):format(side % 360.0))
+    put('object prop_am_crate_wood_01a', 6.0, 2.0, 0.0, 'solid no')
+    put('light', 5.0, -2.0, 2.0, 'color 255 60 40 range 8 power 8')
+    put('light', 5.0, 2.0, 2.0, 'color 60 90 255 range 8 power 8')
+    put('object there_is_no_such_thing', 5.0, 0.0, 0.0, '')
+    later(test, function() ScarlettMapRemove('lab') end)
+    local ok, why = ScarlettMapPut('lab', table.concat(lines, '\n'))
+    if not ok then return note(test, 'places_failed', why) end
+    Wait(4000)
+    note(test, 'places_info', ('%d of %d, %d of %d'):format(ScarlettMapState()))
+end
+
+-- What is in the middle of the view goes away, and comes back with the next test.
+function shows.piece(test)
+    if not ScarlettPieceInFront then return note(test, 'piece_none', 'this launcher is older than the test') end
+    Wait(8000)
+    if now ~= test then return end
+    local model, at, size = ScarlettPieceInFront(30.0)
+    if not model then return note(test, 'piece_none', '') end
+    local said = ('%s, %.1f x %.1f x %.1f'):format(model, size.x, size.y, size.z)
+    if math.max(size.x, size.y, size.z) > 40.0 then return note(test, 'piece_big', said) end
+    CreateModelHide(at.x, at.y, at.z, 0.5, tonumber(model), false)
+    later(test, function() RemoveModelHide(at.x, at.y, at.z, 0.5, tonumber(model), false) end)
+    note(test, 'piece_info', said)
+end
+
+-- A bell that goes around the player, and then far away.
+function shows.sound(test)
+    if not ScarlettPlaySound then return note(test, 'sound_failed', 'this launcher is older than the test') end
+    local me = GetEntityCoords(PlayerPedId())
+    local a = math.rad(GetEntityHeading(PlayerPedId()))
+    local function around(right, front) return vector3(me.x + math.cos(a) * right - math.sin(a) * front, me.y + math.sin(a) * right + math.cos(a) * front, me.z) end
+    local bell = ScarlettPlaySound('sounds/bell.wav', { at = around(6.0, 0.0), range = 40.0, loop = true })
+    if not bell then return note(test, 'sound_failed', '') end
+    later(test, function() ScarlettStopSound(bell, 200) end)
+    Wait(500)
+    local state = ScarlettSoundState(bell)
+    note(test, state and 'sound_info' or 'sound_failed', state and ('%s, %.1f s, %s'):format(state.state, state.length, state.heard and 'heard' or 'not heard') or '')
+    for _, place in ipairs({ { 6.0, 0.0 }, { 0.0, 6.0 }, { -6.0, 0.0 }, { 0.0, 30.0 } }) do
+        ScarlettChangeSound(bell, { at = around(place[1], place[2]) })
+        Wait(3000)
+        if now ~= test then return end
+    end
+end
+
+-- A photo of the game, in the corner of the screen. The page that shows it must not be in it.
+function shows.photo(test)
+    if not ScarlettTakePhoto then return note(test, 'photo_failed', 'this launcher is older than the test') end
+    Wait(600)
+    local number, why = ScarlettTakePhoto({ width = 960, quality = 0.8 })
+    local photo
+    while number and not photo do Wait(0) photo = ScarlettPhoto(number, 'uri') end
+    if now ~= test then return end
+    if not photo or not photo.data then return note(test, 'photo_failed', why or photo.why) end
+    SendNUIMessage({ photo = photo.data })
+    later(test, function() SendNUIMessage({ photo = false }) end)
+    note(test, 'photo_info', ('%d x %d, %d KB'):format(photo.width, photo.height, #photo.data * 3 // 4096))
+end
+
+-- A page of this resource on the screen of an object: a phone of the game, that turns in the air so that its screen is seen whatever side it has.
+function shows.board(test)
+    if not ScarlettDuiOnObject then return note(test, 'board_failed', 'this launcher is older than the test') end
+    local model = 0x27FF07A669B198F4
+    RequestModel(model)
+    for _ = 1, 100 do if HasModelLoaded(model) then break end Wait(50) end
+    local x, y, z = ahead(0.9)
+    local object = CreateObject(model, x, y, z + 0.5, false, false, false)
+    SetModelAsNoLongerNeeded(model)
+    if object == 0 then return note(test, 'board_failed', 'its model does not load') end
+    FreezeEntityPosition(object, true)
+    local page = CreateDui('html/board.html', 542, 1174)
+    later(test, function()  -- the page before its object
+        DestroyDui(page)
+        if DoesEntityExist(object) then DeleteEntity(object) end
+    end)
+    local on, why
+    for _ = 1, 100 do
+        on, why = ScarlettDuiOnObject(page, object)
+        if on or now ~= test then break end
+        Wait(50)
+    end
+    if now ~= test then return end
+    if not on then return note(test, 'board_failed', why) end
+    SendDuiMessage(page, json.encode({ words = text('board_words') }))
+    local start, told = GetGameTimer(), false
+    while now == test do
+        local ms = GetGameTimer() - start
+        SetEntityRotation(object, ms // 8000 % 2 == 0 and 0.0 or 90.0, 0.0, ms * 0.045 % 360.0, 2, true)
+        if not told and ms > 9000 then
+            told = true
+            local s = ScarlettDuiState(page)
+            note(test, 'board_info', ('near %s, page %s, drawn %d'):format(s.near, s.loaded, s.drawn))
+        end
+        Wait(0)
+    end
+end
+
+-- A drawing of this resource in an icon of the phone, and its shape in a mark of the map.
+function shows.drawing(test)
+    local x, y, z = ahead(30.0)
+    local mark = AddBlipForCoord(x, y, z)
+    SetBlipSprite(mark, 'drawings/star.png')
+    SetBlipColour(mark, 5)
+    local added = ScarlettPhoneAdd and ScarlettPhoneAdd('star', 'Star', 'scarlett-lab:star', 'drawings/star.png')
+    later(test, function()
+        RemoveBlip(mark)
+        if ScarlettPhoneAdd then ScarlettPhoneRemove('star') end
+    end)
+    Wait(1500)
+    if now ~= test then return end
+    note(test, 'drawing_info', ('mark %s, icon %s'):format(GetBlipSprite(mark), added and 'asked' or 'no'))
+end
+
 function shows.person(test)
     local x, y, z = ahead(3.0)
     made(test, CreatePed(4, GetEntityModel(PlayerPedId()), x, y, z, GetEntityHeading(PlayerPedId()) + 180.0, false, false), 'person_failed')

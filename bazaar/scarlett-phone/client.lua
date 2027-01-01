@@ -2,7 +2,8 @@
 --
 -- For the resources, all of it on the side of the player:
 --   exports['scarlett-phone']:AddApp({ id, label, icon, color, bar, picture, order, keys, event })   an icon, here and in the phone of the game
---                                                                 picture: its drawing in the one of the game. Without it, one that goes
+--                                                                 picture: its drawing in the one of the game: a PNG of your resource, as
+--                                                                 'img/taxi.png', or one of the game. Without it, one that goes
 --                                                                 with its icon. order: the lower ones go first, and without it, at the
 --                                                                 end. keys: true if your page can be used with the arrows and Enter:
 --                                                                 then the player can walk while it is open in the phone of the game.
@@ -185,7 +186,7 @@ local function hide()
 end
 
 -- The drawings of the applications of the game, for the icons of html/app.js that go with them. The rest have the one of its settings.
--- They were read in the game, build 1.0.2.1: a picture of a resource cannot be there yet.
+-- They were read in the game, build 1.0.2.1.
 local DRAWINGS = {
     car = 0xDA894B11C537CEA3, people = 0x904F71E17BE02FFC, flag = 0x45A89A7F0A26424B, chat = 0xCD6D915AFE40B53A, money = 0x16449CA7523986A1,
     group = 0xF697BDD61881D527, house = 0x60DED01BD56F4A89, sun = 0x45259314ED0862B0, news = 0x7B83E24910C3369E, camera = 0xC25D6A6B7CA1E49F,
@@ -266,6 +267,13 @@ end
 local dropShortcuts
 local function text(value) return type(value) == 'string' and #value > 0 and value end
 
+-- A PNG is of the resource that adds the icon.
+local function drawing(app, owner)
+    local own = text(app.picture)
+    if own and own:lower():match('%.png$') and own:sub(1, 1) ~= '@' then return ('@%s/%s'):format(owner, own) end
+    return app.picture or DRAWINGS[app.icon]
+end
+
 local function add(app, owner)
     if type(app) ~= 'table' or not (text(app.id) and text(app.label) and (text(app.event) or text(app.command))) then
         print(('%s: an application needs id, label and event'):format(owner))
@@ -281,7 +289,7 @@ local function add(app, owner)
     while last > 0 and apps[last].order > order do last = last - 1 end
     table.insert(apps, at and before.order == order and at or last + 1, {
         id = app.id, label = app.label, icon = text(app.icon) or 'square', color = text(app.color) or '#5B6770',
-        bar = text(app.bar) or '#20262B', picture = app.picture or DRAWINGS[app.icon], event = app.event, command = app.command, owner = owner,
+        bar = text(app.bar) or '#20262B', picture = drawing(app, owner), event = app.event, command = app.command, owner = owner,
         order = order, keys = app.keys == true, dot = before and before.dot or 0, replaces = iconsOf(app.replaces, owner),
     })
     hide()

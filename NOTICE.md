@@ -338,3 +338,13 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
   the code are original Apache-2.0 work.
 - 2027-01-01: the camera that comes down from the sky when a player enters (`screen_client.lua`) takes from **FasterMP** (GPL-3.0) the idea and the four heights
   that it saw work in the game (1000, 550, 300 and 45 metres). The times, the rules of when it does not show and all of the code are ours.
+- 2027-01-01: Maps of objects. From reading FasterMP (GPL-3.0), the idea that a resource carries a file with objects of the game that exist only near
+  the player, checked in both sides. The format, its words, the limits, the builder and `MapFile.cs` are original Apache-2.0 work. No code or text
+  of it is included.
+- 2027-01-01: Hidden pieces and parts of the city in those same files: the facts of the game are in the notice of ScarlettLauncher.
+- 2027-01-01: Sounds of the resources. `SoundFile.cs` reads the Ogg and Opus of RFC 3533, RFC 6716 and RFC 7845, and the WAV of its public description. The
+  resource `sounds` answers to the public names of the exports of xsound and of the events of interact-sound, so that the scripts that call them work. Only
+  the names are theirs: neither their code nor their pages were read or included. The bell of `scarlett-lab` was made here, with a formula.
+- 2027-01-01: Drawings of the resources. `PictureFile.cs` reads the PNG of its public specification (W3C). The facts of the game are in the notice of ScarlettLauncher.
+- 2027-01-01: The resource `photos` answers to the public names of screenshot-basic (Cfx.re), as its README describes them. The code is ours.
+- 2027-01-01: The phone in the hand of the others. From FasterMP (`docs/modding/game-phone.md`, `mods/sixm/src/phone_held.rs`, `puppets.rs`, GPL-3.0), the facts: which states of the phone are which, that the functions of the phone work on the body of another player, and that the game ends it at times. The resource `heldphones`, that shares it in the state of the player, is ours.

@@ -21,8 +21,8 @@ public static class BaseResources
     public sealed record Module(string Id, string[] Parts);
     public static IReadOnlyList<Module> Modules { get; } =
     [
-        new("chat", ["chat"]), new("admin", ["admin"]), new("menus", [Core]), new("target", ["target"]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
-        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("gestures", [Gestures]), new("heists", [Heists]), new("roleplay", [Roleplay]),
+        new("chat", ["chat"]), new("sounds", ["sounds"]), new("photos", ["photos"]), new("heldphones", ["heldphones"]), new("admin", ["admin"]), new("menus", [Core]), new("target", ["target"]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
+        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("gestures", [Gestures]), new("heists", [Heists]), new("builder", ["scarlett-builder"]), new("roleplay", [Roleplay]),
     ];
 
     /// <summary>The ones that have no place without another one.</summary>

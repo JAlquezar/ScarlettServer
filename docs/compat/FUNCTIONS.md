@@ -15,8 +15,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2748 | 356 |
-| Does nothing | 349 | 11 |
+| Not seen | 2765 | 353 |
+| Does nothing | 334 | 11 |
 
 ## Every function
 
@@ -175,7 +175,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `Citizen` | Not seen | Not seen |
 | `ClearAllBlipRoutes` | Not seen |  |
 | `ClearAllHelpMessages` | Not seen |  |
-| `ClearAllPedProps` | Does nothing |  |
+| `ClearAllPedProps` | Not seen |  |
 | `ClearAllSeatPreferenceSlots` | Not seen |  |
 | `ClearAreaOfPeds` | Not seen |  |
 | `ClearBlip` | Not seen |  |
@@ -191,7 +191,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ClearHdArea` | Not seen |  |
 | `ClearHelp` | Not seen |  |
 | `ClearInteractionFlag` | Not seen |  |
-| `ClearInterval` | Not seen | Not seen |
+| `ClearInterval` | Not seen |  |
 | `ClearItemset` | Not seen |  |
 | `ClearLastDrivenVehicle` | Not seen |  |
 | `ClearOverrideWeather` | Not seen |  |
@@ -205,7 +205,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ClearPedDesiredLocoMotionType` | Not seen |  |
 | `ClearPedEnvDirt` | Not seen |  |
 | `ClearPedLastWeaponDamage` | Not seen |  |
-| `ClearPedProp` | Does nothing |  |
+| `ClearPedProp` | Not seen |  |
 | `ClearPedSecondaryTask` | Not seen |  |
 | `ClearPedTargetActionDisableFlag` | Not seen |  |
 | `ClearPedTasks` | Not seen | Not seen |
@@ -240,7 +240,6 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `CollectableGetNumTurnedIn` | Not seen |  |
 | `CollectableGetSubcategory` | Not seen |  |
 | `ComputePedMoveBlendRatioForMaxSpeed` | Not seen |  |
-| `ConnectWebSocket` |  | Not seen |
 | `ControlLandingGear` | Not seen |  |
 | `Cos` | Not seen |  |
 | `CountPedsInCombatWithTarget` | Not seen |  |
@@ -814,10 +813,10 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetNumVehicleMods` | Not seen |  |
 | `GetNumberOfBulletsImpactedEntity` | Not seen |  |
 | `GetNumberOfFiresInRange` | Not seen |  |
-| `GetNumberOfPedDrawableVariations` | Does nothing |  |
-| `GetNumberOfPedPropDrawableVariations` | Does nothing |  |
-| `GetNumberOfPedPropTextureVariations` | Does nothing |  |
-| `GetNumberOfPedTextureVariations` | Does nothing |  |
+| `GetNumberOfPedDrawableVariations` | Not seen |  |
+| `GetNumberOfPedPropDrawableVariations` | Not seen |  |
+| `GetNumberOfPedPropTextureVariations` | Not seen |  |
+| `GetNumberOfPedTextureVariations` | Not seen |  |
 | `GetNumberOfPlayers` | Not seen |  |
 | `GetNumberOfStreamingRequests` | Not seen |  |
 | `GetNumberOfVehicleColours` | Not seen |  |
@@ -858,7 +857,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetPedDefensiveAreaPosition` | Not seen |  |
 | `GetPedDefensiveVolume` | Not seen |  |
 | `GetPedDesiredMoveBlendRatio` | Not seen |  |
-| `GetPedDrawableVariation` | Does nothing |  |
+| `GetPedDrawableVariation` | Not seen |  |
 | `GetPedDrunkness` | Not seen |  |
 | `GetPedFromIndexedItem` | Not seen |  |
 | `GetPedGrappleState` | Not seen |  |
@@ -883,10 +882,10 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetPedMaxHealth` | Not seen |  |
 | `GetPedMaxStamina` | Not seen |  |
 | `GetPedMoney` | Not seen |  |
-| `GetPedPaletteVariation` | Does nothing |  |
+| `GetPedPaletteVariation` | Not seen |  |
 | `GetPedParachuteState` | Not seen |  |
-| `GetPedPropIndex` | Does nothing |  |
-| `GetPedPropTextureIndex` | Does nothing |  |
+| `GetPedPropIndex` | Not seen |  |
+| `GetPedPropTextureIndex` | Not seen |  |
 | `GetPedQuality` | Not seen |  |
 | `GetPedRegisterProp` | Not seen |  |
 | `GetPedRelationshipGroupDefaultHash` | Not seen |  |
@@ -896,7 +895,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetPedSeeingRange` | Not seen |  |
 | `GetPedSourceOfDeath` | Not seen |  |
 | `GetPedStamina` | Not seen |  |
-| `GetPedTextureVariation` | Does nothing |  |
+| `GetPedTextureVariation` | Not seen |  |
 | `GetPedTimeOfDeath` | Not seen |  |
 | `GetPedToPlayerWeaponDamageModifier` | Not seen |  |
 | `GetPedToPlayerWeaponDamageModifierF51d` | Not seen |  |
@@ -1365,7 +1364,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `IsPedCarryingWeapon` | Not seen |  |
 | `IsPedClimbing` | Not seen |  |
 | `IsPedClimbingLadder` | Not seen |  |
-| `IsPedComponentVariationValid` | Does nothing |  |
+| `IsPedComponentVariationValid` | Not seen |  |
 | `IsPedCowering` | Not seen |  |
 | `IsPedCuffed` | Not seen |  |
 | `IsPedCurrentWeaponHolstered` | Not seen |  |
@@ -2023,6 +2022,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGameMoney` | Not seen |  |
 | `ScarlettGameNotice` | Not seen |  |
 | `ScarlettGetCameraOwner` | Not seen |  |
+| `ScarlettGetClothes` | Not seen |  |
 | `ScarlettGetDoors` | Not seen |  |
 | `ScarlettGetHudParts` | Not seen |  |
 | `ScarlettGetParkedVehicle` |  | Not seen |
@@ -2082,6 +2082,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettScreenState` | Not seen |  |
 | `ScarlettSendSocket` |  | Not seen |
 | `ScarlettServeWeb` |  | Not seen |
+| `ScarlettSetClothesNumbers` | Not seen |  |
 | `ScarlettSetGameMoney` | Not seen |  |
 | `ScarlettSetMaxStars` |  | Not seen |
 | `ScarlettSetPlayerSafe` |  | Not seen |
@@ -2363,7 +2364,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `SetIkTarget` | Not seen |  |
 | `SetInputExclusive` | Not seen |  |
 | `SetInteriorActive` | Not seen |  |
-| `SetInterval` | Not seen | Not seen |
+| `SetInterval` | Not seen |  |
 | `SetIsScriptedSpeechDisabled` | Not seen |  |
 | `SetItemInteractionState` | Not seen |  |
 | `SetLightsColorForEntity` | Not seen |  |
@@ -2474,13 +2475,13 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `SetPedCombatRange` | Not seen |  |
 | `SetPedCombatStyle` | Not seen |  |
 | `SetPedCombatStyleMod` | Not seen |  |
-| `SetPedComponentVariation` | Does nothing | Does nothing |
+| `SetPedComponentVariation` | Not seen | Does nothing |
 | `SetPedConfigFlag` | Not seen |  |
 | `SetPedCoordsKeepVehicle` | Not seen |  |
 | `SetPedCurrentWeaponVisible` | Not seen |  |
 | `SetPedDamageCleanliness` | Not seen |  |
 | `SetPedDecoration` | Does nothing |  |
-| `SetPedDefaultComponentVariation` | Does nothing |  |
+| `SetPedDefaultComponentVariation` | Not seen |  |
 | `SetPedDefensiveAreaDirection` | Not seen |  |
 | `SetPedDefensiveAreaVolume` | Not seen |  |
 | `SetPedDefensiveSphereAttachedToEntity` | Not seen |  |
@@ -2537,7 +2538,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `SetPedPersonality` | Not seen |  |
 | `SetPedPlaysHeadOnHornAnimWhenDiesInVehicle` | Not seen |  |
 | `SetPedPreloadPropData` | Does nothing |  |
-| `SetPedPropIndex` | Does nothing | Does nothing |
+| `SetPedPropIndex` | Not seen | Does nothing |
 | `SetPedRagdollBoneScale` | Not seen |  |
 | `SetPedRandomComponentVariation` | Does nothing |  |
 | `SetPedRelationshipGroupDefaultHash` | Not seen |  |

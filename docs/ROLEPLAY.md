@@ -171,7 +171,7 @@ They are written in the console of the server. The number is the one of the play
 They are made for GTA V, and GTA VI is another game. Installing more things does not fix it:
 
 - **Places.** Police stations, shops and garages are at coordinates of Los Santos, and here they fall anywhere. They are changed in the configuration of each resource.
-- **Clothes and faces.** The menus show, but the clothes of GTA V do not exist here. Your character is Jason or Lucia.
+- **Clothes and faces.** The clothes menus put on pieces of GTA VI, not the ones of GTA V: a uniform that was kept with the numbers of there looks different. [A table of your own](RESOURCES.md#clothes-by-number) fixes it. The face and the hair do not change: your character is Jason or Lucia.
 - **Animations, interiors, doors and drawings** of GTA V are not here. The resource goes on without them.
 - **Vehicles and people.** A vehicle of GTA V does not appear. A person is changed for one of this game.
 - **The snow.** This game has none. Each weather of GTA V is changed for the one of here that looks most like it.

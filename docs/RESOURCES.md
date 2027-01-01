@@ -721,6 +721,46 @@ SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put
 
 Do it in the game of whoever drives: that is how the others see it. The power goes from half to three times, and only for cars and motorcycles.
 
+## Clothes by number
+
+The clothes menus of FiveM, like `skinchanger`, `qb-clothing` or `illenium-appearance`, ask for each piece with a number. With `scarlett_dialect 'fivem'` they work as they are, with the clothes of GTA VI:
+
+```lua
+local me = PlayerPedId()
+SetPedComponentVariation(me, 4, 12, 0, 0)        -- trousers number 12
+SetPedPropIndex(me, 0, 3, 0, true)               -- hat number 3
+print(GetNumberOfPedDrawableVariations(me, 4))   -- how many trousers there are
+```
+
+- **Where the numbers come from.** The game says which pieces it has of each kind, and for which body. Each one gets a number, always in the same order while the version of the game does not change. They are not the pieces of GTA V: the trousers 12 of there do not look like the 12 of here.
+- **0 is nothing** in the components and in the glasses. In the other props, nothing is -1. Nobody is left without clothes on the torso, the legs or the feet: if you ask for 0, they keep what they had.
+- **What there is not.** The face, the hair and the arms (components 0, 2 and 3) have no pieces, and the socks, the gloves and the rings have no place in FiveM. The log of the player says it when they load, with how many pieces there are of each kind.
+- **Only your character.** On somebody else they do nothing, and the log says why. The other players see you with the new clothes, and they are kept when you leave, as with `SetPlayerOutfit`.
+- **Only once.** All that you ask for in the same frame is one change of clothes. If the game does not take it, it is tried four times and the log says so.
+
+If your server wants its own numbers, one resource says them and they are for all the others. What is not in the table stays as it was:
+
+```lua
+ScarlettSetClothesNumbers({
+    components = {
+        [4] = {
+            [1] = 0x1A2B3C4D,                            -- trousers number 1
+            [2] = { [0] = 0x2B3C4D5E, [1] = 0x3C4D5E6F } -- number 2, with two textures
+        },
+        [8] = { [15] = false }                           -- number 15 is nothing
+    },
+    props = { [0] = { [5] = { item = 0x4D5E6F70, variant = 0x5E6F7081 } } },
+    male = { components = { [11] = { [15] = 0x6F708192 } } },
+    female = { components = { [11] = { [15] = 0x708192A3 } } }
+})
+```
+
+`components` and `props` are for both bodies, and what you put inside of `male` or `female` counts more. Up to 8192 pieces fit. If something is wrong, the error says where, and nothing of that table is used. Another table takes the place of the one before, and `ScarlettSetClothesNumbers(nil)` takes it away.
+
+To know which piece is which, install `scarlett-lab` and write `/lab clothes` in the game: it says what you wear, already written as it goes in the table. With `/lab clothes pants` you see the trousers, and with `/lab clothes pants 12` you put number 12 on. In a script, `ScarlettGetClothes()` gives the categories, `ScarlettGetClothes('pants')` its pieces and `ScarlettGetClothes('worn')` what you wear.
+
+`setr scarlett_clothes off` in the console turns it off for the whole server, and `setr scarlett_clothes short` uses a short list of known pieces instead of the ones of the game. Nobody has tried it in a real game yet.
+
 ## Changing the place: parts of the map, things and fire
 
 What a client resource asks for changes the game of that player, so ask for it in the game of everybody who has to see it:

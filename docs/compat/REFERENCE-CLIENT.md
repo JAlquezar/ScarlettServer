@@ -2,11 +2,11 @@
 
 A test writes this page: do not change it by hand. Una prueba escribe esta página: no se cambia a mano.
 
-How each one is called comes from the table with which Scarlett calls the game: 2120 of 2748. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
+How each one is called comes from the table with which Scarlett calls the game: 2120 of 2765. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
 
-80 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
+85 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
 
-En español: cómo se llama cada función sale de la tabla con la que Scarlett llama al juego. Las que están en blanco llevan los mismos argumentos que en FiveM. 80 tienen un ejemplo, que se ejecuta cada vez que Scarlett cambia con un juego que no es el de verdad. Si alguien las ha visto funcionar en el de verdad está en [FUNCTIONS.md](FUNCTIONS.md).
+En español: cómo se llama cada función sale de la tabla con la que Scarlett llama al juego. Las que están en blanco llevan los mismos argumentos que en FiveM. 85 tienen un ejemplo, que se ejecuta cada vez que Scarlett cambia con un juego que no es el de verdad. Si alguien las ha visto funcionar en el de verdad está en [FUNCTIONS.md](FUNCTIONS.md).
 
 | Function | How it is called, and what it answers | Example |
 |---|---|---|
@@ -153,6 +153,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `Citizen` |  |  |
 | `ClearAllBlipRoutes` |  |  |
 | `ClearAllHelpMessages` |  |  |
+| `ClearAllPedProps` |  |  |
 | `ClearAllSeatPreferenceSlots` | `(entity)` |  |
 | `ClearAreaOfPeds` | `(x, y, z = 0, number = 0, yes/no = 0, yes/no = 0, yes/no = 0)` |  |
 | `ClearBlip` | `(whole or name = 0) -> yes/no` |  |
@@ -182,6 +183,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ClearPedDesiredLocoMotionType` | `(entity)` |  |
 | `ClearPedEnvDirt` | `(entity)` |  |
 | `ClearPedLastWeaponDamage` | `(entity)` |  |
+| `ClearPedProp` |  | `end, function() ClearPedProp(me(), 0) end)` |
 | `ClearPedSecondaryTask` | `(entity)` |  |
 | `ClearPedTargetActionDisableFlag` | `(entity, whole or name = 0)` |  |
 | `ClearPedTasks` | `(entity, yes/no = 0)` | `turns(test, 5000, function() TaskHandsUp(who, -1, me(), -1, false) end, function() ClearPedTasks(who) end)` |
@@ -722,6 +724,10 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetNumVehicleMods` |  |  |
 | `GetNumberOfBulletsImpactedEntity` | `(entity, yes/no = 0, yes/no = 0) -> whole` |  |
 | `GetNumberOfFiresInRange` | `(x, y, z = 0, number = 0) -> whole` |  |
+| `GetNumberOfPedDrawableVariations` |  | `local many, number = GetNumberOfPedDrawableVariations(me(), 4), 0` |
+| `GetNumberOfPedPropDrawableVariations` |  | `local many, number = GetNumberOfPedPropDrawableVariations(me(), 0), -1` |
+| `GetNumberOfPedPropTextureVariations` |  |  |
+| `GetNumberOfPedTextureVariations` |  |  |
 | `GetNumberOfPlayers` |  |  |
 | `GetNumberOfStreamingRequests` | `() -> hash` |  |
 | `GetNumberOfVehicleColours` | `(entity) -> whole` |  |
@@ -760,6 +766,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetPedDefensiveAreaPosition` | `(entity, yes/no = 0) -> vector3` |  |
 | `GetPedDefensiveVolume` | `(entity, yes/no = 0) -> whole` |  |
 | `GetPedDesiredMoveBlendRatio` | `(entity) -> number` |  |
+| `GetPedDrawableVariation` |  |  |
 | `GetPedDrunkness` | `(entity) -> number` |  |
 | `GetPedFromIndexedItem` | `(whole or name = 0) -> entity` |  |
 | `GetPedGrappleState` | `(entity) -> whole` |  |
@@ -782,7 +789,10 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetPedMaxHealth` | `(entity) -> whole` |  |
 | `GetPedMaxStamina` | `(entity) -> number` |  |
 | `GetPedMoney` | `(entity) -> whole` |  |
+| `GetPedPaletteVariation` |  |  |
 | `GetPedParachuteState` | `(entity) -> whole` |  |
+| `GetPedPropIndex` |  |  |
+| `GetPedPropTextureIndex` |  |  |
 | `GetPedQuality` | `(entity) -> hash` |  |
 | `GetPedRegisterProp` | `(entity, whole or name = 0, yes/no = 0) -> entity` |  |
 | `GetPedRelationshipGroupDefaultHash` | `(entity) -> hash` |  |
@@ -790,6 +800,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetPedSeeingRange` | `(entity) -> number` |  |
 | `GetPedSourceOfDeath` | `(entity) -> entity` |  |
 | `GetPedStamina` | `(entity) -> number` |  |
+| `GetPedTextureVariation` |  |  |
 | `GetPedTimeOfDeath` | `(entity) -> whole` |  |
 | `GetPedToPlayerWeaponDamageModifier` | `(entity) -> number` |  |
 | `GetPedToPlayerWeaponDamageModifierF51d` | `(entity) -> number` |  |
@@ -1183,6 +1194,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `IsPedCarryingWeapon` | `(entity, hash = 0) -> yes/no` |  |
 | `IsPedClimbing` | `(entity) -> yes/no` |  |
 | `IsPedClimbingLadder` | `(entity) -> yes/no` |  |
+| `IsPedComponentVariationValid` |  |  |
 | `IsPedCowering` | `(entity) -> yes/no` |  |
 | `IsPedCuffed` | `(entity) -> yes/no` |  |
 | `IsPedCurrentWeaponHolstered` | `(entity) -> yes/no` |  |
@@ -1743,6 +1755,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettGameMoney` |  |  |
 | `ScarlettGameNotice` |  |  |
 | `ScarlettGetCameraOwner` |  |  |
+| `ScarlettGetClothes` |  |  |
 | `ScarlettGetDoors` |  |  |
 | `ScarlettGetHudParts` |  |  |
 | `ScarlettGetShopPrice` |  |  |
@@ -1777,6 +1790,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettScreenFilter` |  |  |
 | `ScarlettScreenOff` |  |  |
 | `ScarlettScreenState` |  |  |
+| `ScarlettSetClothesNumbers` |  |  |
 | `ScarlettSetGameMoney` |  |  |
 | `ScarlettSoundState` |  |  |
 | `ScarlettStopSound` |  |  |
@@ -2096,10 +2110,12 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `SetPedCombatRange` | `(entity, whole or name = 0)` |  |
 | `SetPedCombatStyle` | `(entity, hash = 0, whole or name = 0, number = 0)` |  |
 | `SetPedCombatStyleMod` | `(entity, hash = 0, number = 0)` |  |
+| `SetPedComponentVariation` |  | `SetPedComponentVariation(me(), 4, number, 0, 0)` |
 | `SetPedConfigFlag` | `(entity, whole, yes/no)` |  |
 | `SetPedCoordsKeepVehicle` |  |  |
 | `SetPedCurrentWeaponVisible` | `(entity, yes/no, yes/no = 1, yes/no = 1)` |  |
 | `SetPedDamageCleanliness` | `(entity, whole or name = 0)` |  |
+| `SetPedDefaultComponentVariation` |  |  |
 | `SetPedDefensiveAreaDirection` | `(entity, x, y, z = 0, yes/no = 0)` |  |
 | `SetPedDefensiveAreaVolume` | `(entity, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0)` |  |
 | `SetPedDefensiveSphereAttachedToEntity` | `(entity, entity, x, y, z = 0, number = 0, yes/no = 0, yes/no = 0)` |  |
@@ -2144,6 +2160,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `SetPedPathClimbCostModifier` | `(entity, anything = 0)` |  |
 | `SetPedPersonality` | `(entity, hash = 0)` |  |
 | `SetPedPlaysHeadOnHornAnimWhenDiesInVehicle` | `(entity, anything = 0)` |  |
+| `SetPedPropIndex` |  | `SetPedPropIndex(me(), 0, number, 0, true)` |
 | `SetPedRagdollBoneScale` | `(entity, whole or name = 0, x, y, z = 0)` |  |
 | `SetPedRelationshipGroupDefaultHash` | `(entity, hash = 0)` |  |
 | `SetPedRelationshipGroupHash` | `(entity, hash)` |  |

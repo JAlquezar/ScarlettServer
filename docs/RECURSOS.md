@@ -721,6 +721,46 @@ SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put
 
 Ponlo desde el juego de quien conduce: así lo ven los demás. La potencia va de la mitad al triple, y solo en coches y motos.
 
+## La ropa por números
+
+Los menús de ropa de FiveM, como `skinchanger`, `qb-clothing` o `illenium-appearance`, piden cada prenda con un número. Con `scarlett_dialect 'fivem'` funcionan como son, con la ropa de GTA VI:
+
+```lua
+local me = PlayerPedId()
+SetPedComponentVariation(me, 4, 12, 0, 0)        -- trousers number 12
+SetPedPropIndex(me, 0, 3, 0, true)               -- hat number 3
+print(GetNumberOfPedDrawableVariations(me, 4))   -- how many trousers there are
+```
+
+- **De dónde salen los números.** El juego dice qué prendas tiene de cada clase y para qué cuerpo. Cada una lleva un número, siempre en el mismo orden mientras no cambie la versión del juego. No son las prendas de GTA V: el pantalón 12 de allí no se parece al 12 de aquí.
+- **El 0 es nada** en los componentes y en las gafas. En los demás accesorios, nada es -1. Nadie se queda sin ropa en el torso, las piernas o los pies: si pides el 0, sigue con lo que llevaba.
+- **Lo que no hay.** La cara, el pelo y los brazos (componentes 0, 2 y 3) no tienen prendas, y los calcetines, los guantes y los anillos no tienen sitio en FiveM. El registro del jugador lo dice al cargar, con cuántas prendas hay de cada clase.
+- **Solo tu personaje.** En otra persona no hacen nada, y el registro dice por qué. Los demás jugadores te ven con la ropa nueva, y se guarda al salir, como con `SetPlayerOutfit`.
+- **Una sola vez.** Todo lo que pidas en el mismo fotograma es un solo cambio de ropa. Si el juego no lo acepta, se prueba cuatro veces y el registro lo dice.
+
+Si tu servidor quiere sus propios números, los dice un recurso y valen para todos los demás. Lo que no esté en la tabla sigue como estaba:
+
+```lua
+ScarlettSetClothesNumbers({
+    components = {
+        [4] = {
+            [1] = 0x1A2B3C4D,                            -- trousers number 1
+            [2] = { [0] = 0x2B3C4D5E, [1] = 0x3C4D5E6F } -- number 2, with two textures
+        },
+        [8] = { [15] = false }                           -- number 15 is nothing
+    },
+    props = { [0] = { [5] = { item = 0x4D5E6F70, variant = 0x5E6F7081 } } },
+    male = { components = { [11] = { [15] = 0x6F708192 } } },
+    female = { components = { [11] = { [15] = 0x708192A3 } } }
+})
+```
+
+`components` y `props` valen para los dos cuerpos, y lo que pongas dentro de `male` o `female` cuenta más. Caben 8192 prendas. Si algo está mal, el error dice dónde, y no se usa nada de esa tabla. Otra tabla sustituye a la anterior, y `ScarlettSetClothesNumbers(nil)` la quita.
+
+Para saber qué es cada prenda, instala `scarlett-lab` y escribe en el juego `/lab clothes`: dice lo que llevas puesto, ya escrito como va en la tabla. Con `/lab clothes pants` ves los pantalones, y con `/lab clothes pants 12` te pones el 12. En un script, `ScarlettGetClothes()` da las categorías, `ScarlettGetClothes('pants')` sus prendas y `ScarlettGetClothes('worn')` lo que llevas.
+
+`setr scarlett_clothes off` en la consola lo apaga en todo el servidor, y `setr scarlett_clothes short` usa una lista corta de prendas conocidas en vez de las del juego. Todavía no lo ha probado nadie en una partida.
+
 ## Cambiar el sitio: piezas del mapa, objetos y fuego
 
 Lo que pide un recurso de cliente cambia el juego de ese jugador, así que pídelo en el de todos los que tengan que verlo:

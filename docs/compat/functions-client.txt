@@ -162,6 +162,7 @@ Citizen.Trace
 Citizen.Wait
 ClearAllBlipRoutes
 ClearAllHelpMessages
+ClearAllPedProps
 ClearAllSeatPreferenceSlots
 ClearAreaOfPeds
 ClearBlip
@@ -191,6 +192,7 @@ ClearPedDecorations
 ClearPedDesiredLocoMotionType
 ClearPedEnvDirt
 ClearPedLastWeaponDamage
+ClearPedProp
 ClearPedSecondaryTask
 ClearPedTargetActionDisableFlag
 ClearPedTasks
@@ -731,6 +733,10 @@ GetNumUnlockedRadioStations
 GetNumVehicleMods
 GetNumberOfBulletsImpactedEntity
 GetNumberOfFiresInRange
+GetNumberOfPedDrawableVariations
+GetNumberOfPedPropDrawableVariations
+GetNumberOfPedPropTextureVariations
+GetNumberOfPedTextureVariations
 GetNumberOfPlayers
 GetNumberOfStreamingRequests
 GetNumberOfVehicleColours
@@ -769,6 +775,7 @@ GetPedDamageCleanliness
 GetPedDefensiveAreaPosition
 GetPedDefensiveVolume
 GetPedDesiredMoveBlendRatio
+GetPedDrawableVariation
 GetPedDrunkness
 GetPedFromIndexedItem
 GetPedGrappleState
@@ -791,7 +798,10 @@ GetPedLastWeaponImpactCoord
 GetPedMaxHealth
 GetPedMaxStamina
 GetPedMoney
+GetPedPaletteVariation
 GetPedParachuteState
+GetPedPropIndex
+GetPedPropTextureIndex
 GetPedQuality
 GetPedRegisterProp
 GetPedRelationshipGroupDefaultHash
@@ -799,6 +809,7 @@ GetPedRelationshipGroupHash
 GetPedSeeingRange
 GetPedSourceOfDeath
 GetPedStamina
+GetPedTextureVariation
 GetPedTimeOfDeath
 GetPedToPlayerWeaponDamageModifier
 GetPedToPlayerWeaponDamageModifierF51d
@@ -1192,6 +1203,7 @@ IsPedCarryingSomething
 IsPedCarryingWeapon
 IsPedClimbing
 IsPedClimbingLadder
+IsPedComponentVariationValid
 IsPedCowering
 IsPedCuffed
 IsPedCurrentWeaponHolstered
@@ -2045,10 +2057,12 @@ SetPedCombatMovement
 SetPedCombatRange
 SetPedCombatStyle
 SetPedCombatStyleMod
+SetPedComponentVariation
 SetPedConfigFlag
 SetPedCoordsKeepVehicle
 SetPedCurrentWeaponVisible
 SetPedDamageCleanliness
+SetPedDefaultComponentVariation
 SetPedDefensiveAreaDirection
 SetPedDefensiveAreaVolume
 SetPedDefensiveSphereAttachedToEntity
@@ -2093,6 +2107,7 @@ SetPedOwnsAnimal
 SetPedPathClimbCostModifier
 SetPedPersonality
 SetPedPlaysHeadOnHornAnimWhenDiesInVehicle
+SetPedPropIndex
 SetPedRagdollBoneScale
 SetPedRelationshipGroupDefaultHash
 SetPedRelationshipGroupHash

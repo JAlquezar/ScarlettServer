@@ -751,6 +751,7 @@
     "str.cmd.fullsync.arms": "the weapons that each player has put away are seen on them",
     "str.cmd.fullsync.radio": "whoever is next to a car hears its station, with the same song at the same second",
     "str.cmd.fullsync.people": "how the characters of the street near somebody have their body: seated, leaning, talking, running away",
+    "str.cmd.fullsync.tasks": "what the resources tell a character to do: walk, drive, follow, protect, fight",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

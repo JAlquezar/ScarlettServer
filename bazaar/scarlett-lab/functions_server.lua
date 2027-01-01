@@ -65,6 +65,14 @@ local function car(player, later)
     return it, ped
 end
 
+local function guard(player, later, meters, side)
+    local ped, x, y, z = place(player, meters, side)
+    local it = CreatePed(4, 's_m_x_aa_securityguard_00', x, y, z, (GetEntityHeading(ped) + 180.0) % 360.0, true, true)
+    if it == 0 then return end
+    later(function() if DoesEntityExist(it) then DeleteEntity(it) end end)
+    return it
+end
+
 run['server:SetEntityCoords'] = function(player)
     local ped, x, y, z = place(player, 6.0, 0.0)
     SetEntityCoords(ped, x, y, z, false, false, false, false)
@@ -105,4 +113,27 @@ run['server:SetPedIntoVehicle'] = function(player, later)
     local it, ped = car(player, later)
     if not it then return 'car_failed' end
     SetTimeout(1500, function() if DoesEntityExist(it) and GetPlayerName(player) then SetPedIntoVehicle(ped, it, -1) end end)
+end
+
+run['server:CreatePed'] = function(player, later)
+    local it = guard(player, later, 12.0, 0.0)
+    if not it then return 'person_failed' end
+    local _, x, y, z = place(player, 2.0, 0.0)
+    TaskGoToCoordAnyMeans(it, x, y, z, 1.0, 0, false, 786603, 0.0)
+end
+
+run['server:ScarlettPedTasks'] = function(player, later)
+    local it = car(player, later)
+    if not it then return 'car_failed' end
+    local ped = guard(player, later, 8.0, 4.0)
+    if not ped then return 'person_failed' end
+    local _, x, y, z = place(player, 80.0, 4.0)
+    ScarlettPedTasks(ped, { { enter = it, seat = -1, run = true }, { drive = vector3(x, y, z), car = it, speed = 8.0 }, { leave = true }, { hands = 5000 }, { wander = true } })
+end
+
+run['server:TaskCombatPed'] = function(player, later)
+    local one, other = guard(player, later, 12.0, -3.0), guard(player, later, 12.0, 3.0)
+    if not one or not other then return 'person_failed' end
+    TaskCombatPed(one, other, 0, 16)
+    TaskCombatPed(other, one, 0, 16)
 end

@@ -71,6 +71,8 @@ public sealed record EntityRegistryOptions
     public int TransferCooldownMs { get; init; } = 2000;
     public int ImpactCooldownMs { get; init; } = 800;
     public int OwnerSilentMs { get; init; } = 4000;
+    /// <summary>A character goes to the game of who it is with from this near. Well inside of what they keep, so that it does not come and go.</summary>
+    public double CompanyMeters { get; init; } = 150;
     public int AmbientAbandonedMs { get; init; } = 10_000;
     public int PlayerOrphanMs { get; init; } = 90_000;
     /// <summary>Cars that somebody left and that wait for somebody to come back: all of them, and how many in one place. See /keepcars.</summary>
@@ -132,7 +134,11 @@ public sealed record EntityView(
     uint NetId, int Bucket, Snet2EntityKind Kind, Snet2EntityOrigin Origin, ulong ModelHash,
     string Owner, uint OwnerEpoch, uint Sequence, double X, double Y, double Z, int Health,
     uint ParentNetId, IReadOnlyDictionary<int, string> Players, IReadOnlyList<Snet2SeatOccupant> PedSeats,
-    IReadOnlyCollection<string> Scope, IReadOnlyCollection<string> Ready, bool IsTrailer, double Yaw, double Pitch, double Roll);
+    IReadOnlyCollection<string> Scope, IReadOnlyCollection<string> Ready, bool IsTrailer, double Yaw, double Pitch, double Roll)
+{
+    /// <summary>As the game that moves it says: a body may still have some health.</summary>
+    public bool Dead { get; init; }
+}
 
 /// <param name="Viewers">Who already created its copy, without the owner.</param>
 public sealed record EntityAudience(Snet2EntityKind Kind, int Bucket, double X, double Y, double Z, string Owner, uint Epoch, string[] Viewers);

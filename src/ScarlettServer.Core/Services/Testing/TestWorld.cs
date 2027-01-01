@@ -266,5 +266,6 @@ internal sealed class TestWorld : IDisposable
         public void SetPlayerSight(string playerId, double metres) => all.SetPlayerSight(playerId, metres);
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => all.SetOrphanMode(netId, mode);
         public EntityOrphanMode OrphanModeOf(uint netId) => all.OrphanModeOf(netId);
+        public void SetCompany(uint netId, string? playerId) => all.SetCompany(netId, playerId);
     }
 }

@@ -29,6 +29,8 @@ public interface IScriptEntities
     EntityOrphanMode OrphanModeOf(uint netId);
     /// <summary>Its fuel, its plate and its doors, as the one who moves it says. Null when nobody has said it.</summary>
     LiveVehicleAct? StateOf(uint netId) => null;
+    /// <summary>Which player should move it while they are near, or nobody in particular.</summary>
+    void SetCompany(uint netId, string? playerId);
 }
 
 /// <summary>
@@ -43,6 +45,7 @@ public sealed partial class ScriptWorld
     public void EntityRemoved(uint netId) => Post(() =>
     {
         Emit("entityRemoved", MpWriter.One((long)netId));
+        StopTasks(netId);
         ForgetWornBy(EntityBag + netId.ToString(CultureInfo.InvariantCulture));
         DropBag(EntityBag + netId.ToString(CultureInfo.InvariantCulture));
     });

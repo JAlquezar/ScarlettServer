@@ -2477,6 +2477,8 @@ TaskDuck
 TaskEnterVehicle
 TaskEvasiveAnim
 TaskEveryoneLeaveVehicle
+TaskFleeCoord
+TaskFleePed
 TaskFlyAway
 TaskFlyToCoord
 TaskFlyingCircle
@@ -2530,6 +2532,8 @@ TaskSharkCircleCoord
 TaskShockingEventReact
 TaskShuffleToNextVehicleSeat
 TaskSkyDive
+TaskSmartFleeCoord
+TaskSmartFleePed
 TaskStandStill
 TaskStartScenarioAtPosition
 TaskStartScenarioInPlace

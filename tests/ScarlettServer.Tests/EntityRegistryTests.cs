@@ -1002,4 +1002,44 @@ public sealed class EntityRegistryTests
         r.SetMode(EntityAuthorityMode.Off);
         Assert.Equal(0u, Make("jobs"));
     }
+
+    /// <summary>A character that goes with a player is moved by the game of that player, if they have it and are near. The rest stays as it was.</summary>
+    [Fact]
+    public void Company_TakesACharacter_OnlyWhenItIsNear_AndInheritsItFirst()
+    {
+        EntityRegistry r = New();
+        double b = 60;
+        uint sequence = 0, ped = r.CreateScripted("shop", Snet2EntityKind.Ped, 0x1_2345_6789, 0, 0, 0, 1, 0, _now).NetId;
+        List<Snet2OwnerTransfer> Go(int turns = 6)
+        {
+            var given = new List<Snet2OwnerTransfer>();
+            for (; turns > 0; turns--)
+            {
+                Place(r, "A", 20);
+                Place(r, "B", b);
+                Place(r, "C", 15);
+                if (See(r, ped).Owner is { Length: > 0 } owner) Pose(r, owner, ped, See(r, ped).OwnerEpoch, ++sequence, 0);
+                given.AddRange(Transfers(Tick(r), "B"));
+            }
+            return given;
+        }
+        Go(1);
+        Say(r, "A", ped);
+        Go(1);
+        Assert.Equal("A", See(r, ped).Owner);
+        Say(r, "C", ped);
+        r.SetCompany(ped, "B");
+        Go();
+        Assert.Equal("A", See(r, ped).Owner);  // B does not have it yet
+        b = 200;
+        Say(r, "B", ped);
+        Go();
+        Assert.Equal("A", See(r, ped).Owner);  // and now it is too far away
+        b = 60;
+        Assert.Equal(Snet2OwnerTransferReason.Script, Assert.Single(Go()).Reason);
+        Assert.Equal("B", See(r, ped).Owner);
+        r.SetCompany(ped, "A");
+        r.RemovePeer("B", _now);
+        Assert.Equal("A", See(r, ped).Owner);  // although C is nearer
+    }
 }

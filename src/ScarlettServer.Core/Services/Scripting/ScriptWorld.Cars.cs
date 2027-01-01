@@ -112,7 +112,7 @@ public sealed partial class ScriptWorld
     }
 
     /// <summary>What a game may not write, although it moves that vehicle.</summary>
-    private bool OnlyServer(string bag, string key) => key is LockKey or MaxStarsKey or ShopsClosedKey or WorldSystemsKey or DoorRulesKey or BucketKey or WornKey or TiedKey || (key == PlateKey && _platesOfServer.Contains(bag));
+    private bool OnlyServer(string bag, string key) => key is LockKey or MaxStarsKey or ShopsClosedKey or WorldSystemsKey or DoorRulesKey or BucketKey or WornKey or TiedKey or TasksKey or TaskStepKey or TaskFoeKey or ArmedKey || (key == PlateKey && _platesOfServer.Contains(bag));
 
     private static string BagOf(EntityView e) => EntityBag + e.NetId.ToString(CultureInfo.InvariantCulture);
 }

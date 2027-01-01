@@ -138,6 +138,7 @@ public sealed partial class ScriptWorld
                 if (message.Name == ArrestedEvent) { Arrested(m); return; }
                 if (message.Name == ConsumedEvent) { Consumed(m, message.Data); return; }
                 if (message.Name == DoorMovedEvent) { DoorMoved(m, message.Data); return; }
+                if (message.Name == TaskSaidEvent) { TaskSaid(m, message.Data); return; }
                 if (!IsList(message.Data)) return;
                 Deliver(message.Name, message.Data, m.Number, net: true);
                 break;

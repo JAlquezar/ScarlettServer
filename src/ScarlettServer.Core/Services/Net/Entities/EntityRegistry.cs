@@ -56,6 +56,7 @@ public sealed partial class EntityRegistry
         /// <summary>Whose game already got rid of it. Handing it back would only make it change hands for ever.</summary>
         public readonly HashSet<string> GivenUpBy = new(StringComparer.OrdinalIgnoreCase);
         public EntityOrphanMode Orphan;
+        public string Company = "";
         public bool IsAmbient => Origin == Snet2EntityOrigin.Ambient;
         public bool HasDriver => Players.ContainsKey(0);
     }
@@ -213,7 +214,8 @@ public sealed partial class EntityRegistry
 
     private static EntityView ViewOf(Entity e) => new(
         e.NetId, e.Bucket, e.Kind, e.Origin, e.ModelHash, e.Owner, e.Epoch, e.Sequence, e.X, e.Y, e.Z, e.Health, e.Parent,
-        new Dictionary<int, string>(e.Players), PedSeatList(e), e.Scope.ToArray(), e.Ready.ToArray(), e.IsTrailer, e.Yaw, e.Pitch, e.Roll);
+        new Dictionary<int, string>(e.Players), PedSeatList(e), e.Scope.ToArray(), e.Ready.ToArray(), e.IsTrailer, e.Yaw, e.Pitch, e.Roll)
+    { Dead = e.Health <= 0 || (e.StateFlags & DeadFlag) != 0 };
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

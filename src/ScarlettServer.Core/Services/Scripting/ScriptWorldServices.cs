@@ -22,6 +22,8 @@ public sealed partial record ScriptWorldServices
     public Func<string, (ParsedResourceManifest Manifest, string Directory)?> FindResource { get; init; } = _ => null;
     public Func<IReadOnlyList<string>> ResourceNames { get; init; } = () => [];
     public IScriptEntities? Entities { get; init; }
+    /// <summary>The games do what the characters are told. While they do not, the time of each task does not go on.</summary>
+    public Func<bool> TasksOn { get; init; } = () => true;
     public Database.DatabaseService? Database { get; init; }
     /// <summary>The owner lets the resources use the web, in both directions. See /web.</summary>
     public Func<bool> Web { get; init; } = () => true;

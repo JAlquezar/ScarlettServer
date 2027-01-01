@@ -21,9 +21,15 @@ internal sealed class ScriptClient(UdpTestServer server, Snet2UdpClient udp, boo
     public Snet2UdpClient Udp => udp;
     public int Number => Hellos[^1].Player;
 
-    public static async Task<ScriptClient> EnterAsync(UdpTestServer server, string id, string name, bool answers = true, double x = 0)
+    /// <param name="game">Its entities, if it has any: what the server says of them from the first moment.</param>
+    public static async Task<ScriptClient> EnterAsync(UdpTestServer server, string id, string name, bool answers = true, double x = 0, EntityClient? game = null)
     {
         var c = new ScriptClient(server, await server.EnterAsync(id, name, x), answers);
+        if (game is not null)
+        {
+            c.Other = t => game.OnMessage(t, Environment.TickCount64);
+            c.Extra = () => game.Step(Environment.TickCount64);
+        }
         if (answers) await c.Until(() => c.Got.Any(m => m.Kind == ScriptMessageKind.Begin), "the channel did not open");
         return c;
     }

@@ -1,0 +1,13 @@
+{
+  "Your escort has died. In %d seconds you can call another one": "Seu segurança morreu. Em %d segundos você pode chamar outro",
+  "Calls somebody who goes with you and protects you, or sends them away": "Chama alguém que vai com você e te protege, ou dispensa",
+  "what": "o quê",
+  "Nothing, stay or come": "Nada, stay (parado) ou come (vem)",
+  "You have no escort: /escort": "Você não tem segurança: /escort",
+  "Your escort waits here": "Seu segurança espera aqui",
+  "Your escort comes with you": "Seu segurança vai com você",
+  "Your escort goes away": "Seu segurança vai embora",
+  "Another one comes in %d seconds": "Outro chega em %d segundos",
+  "Your escort is here. /escort stay, /escort come, and /escort sends them away": "Aqui está seu segurança. /escort stay, /escort come, e /escort dispensa",
+  "Nobody can come now": "Ninguém pode vir agora"
+}

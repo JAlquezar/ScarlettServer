@@ -16,6 +16,7 @@ ScarlettDialect
 ScarlettDoor
 ScarlettEntitiesNow
 ScarlettGetParkedVehicle
+ScarlettGetPedTask
 ScarlettGetPlaced
 ScarlettGetPlayerCarrier
 ScarlettGetWeather
@@ -30,6 +31,7 @@ ScarlettLockVehicle
 ScarlettMovePlaced
 ScarlettOpenSocket
 ScarlettParkVehicle
+ScarlettPedTasks
 ScarlettPlaceObject
 ScarlettPlacePed
 ScarlettReadConsole

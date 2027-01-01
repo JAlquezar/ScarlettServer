@@ -20,7 +20,7 @@ public sealed class OfficialLabTests
     }
 
     /// <summary>Ana and Bea may, and the report is in English in any computer.</summary>
-    private static OfficialScript Open() => new("scarlett-lab", prepare: host => File.WriteAllText(Path.Combine(host.BaseDirectory, "server.cfg"),
+    private static OfficialScript Open(string entities = "vehicles") => new("scarlett-lab", c => c.EntityAuthority = entities, prepare: host => File.WriteAllText(Path.Combine(host.BaseDirectory, "server.cfg"),
         "setr scarlett_language en\nadd_ace identifier.a command.lab allow\nadd_ace identifier.b command.lab allow\n"));
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class OfficialLabTests
     [Fact]
     public async Task TheFunctionsOfTheServer_AreDone_AndUndone()
     {
-        await using OfficialScript s = Open();
+        await using OfficialScript s = Open("all");
         ScriptClient a = await s.EnterAsync("a", "Ana", 5);
         int Orders(string name) => a.Got.Count(m => m.Kind == ScriptMessageKind.Event && m.Name == ScriptWorld.OrderEvent && OfficialScript.Words(m.Data).StartsWith(name, StringComparison.Ordinal));
         await Say(a, "lab functions server", "server:SetEntityCoords");
@@ -196,6 +196,11 @@ public sealed class OfficialLabTests
         await Say(a, "lab no", "server:SetVehicleDoorsLocked");
         await Say(a, "lab yes", "server:SetPedIntoVehicle");
         Assert.Single(s.Server.Relay.Entities.GetAll());
+        await Say(a, "lab yes", "server:CreatePed");
+        await Say(a, "lab yes", "server:ScarlettPedTasks");
+        Assert.Equal(2, s.Server.Relay.Entities.GetAll().Count);  // the guard, and the car that they go to
+        await Say(a, "lab yes", "server:TaskCombatPed");
+        Assert.Equal(2, s.Server.Relay.Entities.GetAll().Count);
         await s.Ask(a, "lab yes", "saved");  // that was the last one
         Assert.Empty(s.Server.Relay.Entities.GetAll());
         Assert.Equal("fails", Of(s, "server", "SetVehicleCustomPrimaryColour").GetProperty("result").GetString());

@@ -482,6 +482,38 @@ public sealed class EntityRegistryTests
         Assert.Equal("A", See(r, net).Owner);
     }
 
+    /// <summary>A race has a world of its own: the traffic of the street must not stay standing on the track.</summary>
+    [Fact]
+    public void WhoeverGoesToAnotherWorld_StopsHavingWhatWasInTheOne()
+    {
+        (EntityRegistry r, uint net) = CarOfA();
+        uint own = Spawn(r, "B", 12, origin: Snet2EntityOrigin.Ambient, request: 2).NetId;
+        Place(r, "B", 10, bucket: 7);
+        EntityOutboundBatch b = Tick(r);
+        Assert.Equal([net, own], Despawned(b, "B").Order());
+        Assert.Empty(Despawned(Tick(r), "B"));
+        Place(r, "B", 10);
+        Assert.Equal(1, Count(Tick(r), "B", Snet2Tag.EntityCreate));
+    }
+
+    [Fact]
+    public void WhoeverGoesWithTheirCar_KeepsIt_AndTheOnesThatGoTooDoNotSeeItGo()
+    {
+        (EntityRegistry r, uint net) = CarOfA();
+        uint epoch = See(r, net).OwnerEpoch;
+        r.SetBucket(net, 7);
+        r.MovePeer("A", 7);
+        r.MovePeer("B", 7);
+        EntityOutboundBatch b = Tick(r);
+        Place(r, "A", 0, seat: 0, veh: net, bucket: 7);
+        Place(r, "B", 10, bucket: 7);
+        EntityOutboundBatch later = Tick(r);
+        Assert.Equal(("A", epoch), (See(r, net).Owner, See(r, net).OwnerEpoch));
+        Assert.Empty(Despawned(b, "A").Concat(Despawned(b, "B")).Concat(Despawned(later, "A")).Concat(Despawned(later, "B")));
+        Assert.Equal(0, Count(b, "B", Snet2Tag.EntityCreate) + Count(later, "B", Snet2Tag.EntityCreate));
+        Assert.False(r.MovePeer("nobody", 7));
+    }
+
     [Fact]
     public void CopyThatCannotBeCreated_StopsBeingSentForAWhile()
     {

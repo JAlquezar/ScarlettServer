@@ -2,6 +2,9 @@ using ScarlettServer.Services.State;
 
 namespace ScarlettServer.Services.Scripting;
 
+/// <summary>What the kit of /resource test asks for.</summary>
+public delegate byte[] TestCall(ref MpReader args);
+
 /// <summary>What the scripts need from the rest of the server. The defaults make a world on its own, for tests.</summary>
 public sealed partial record ScriptWorldServices
 {
@@ -22,6 +25,8 @@ public sealed partial record ScriptWorldServices
     public Database.DatabaseService? Database { get; init; }
     /// <summary>The owner lets the resources use the web, in both directions. See /web.</summary>
     public Func<bool> Web { get; init; } = () => true;
+    /// <summary>Only who asks from outside, where it is not the same.</summary>
+    public Func<bool>? WebIn { get; init; }
     /// <summary>The places inside the network of the owner that the resources may ask, and the port where this server answers.</summary>
     public Func<string> WebAllow { get; init; } = () => "";
     public Func<int> WebPort { get; init; } = () => 0;
@@ -79,4 +84,6 @@ public sealed partial record ScriptWorldServices
     public Func<WorldWish, bool> ChangeWorld { get; init; } = _ => false;
     public Func<WorldWish> World { get; init; } = () => new();
     public ResourceVmLimits Limits { get; init; } = new();
+    /// <summary>Only in the world of /resource test.</summary>
+    public TestCall? Tester { get; init; }
 }

@@ -1,5 +1,5 @@
 -- Scarlett Lab (Apache-2.0). Puts in front of the player what has to be looked at, and takes it away afterwards.
-local now  -- the test that is on: { id, tidy = { function, ... } }
+local now  -- the test that is on: { id, tidy = { function, ... } }, and for a function also on(), later(undo) and wait(ms)
 
 local function text(key, ...)
     local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
@@ -138,6 +138,12 @@ end)
 
 RegisterCommand('lab-key', function() if now and now.id == 'key' then note(now, 'key_came') end end, false)
 RegisterKeyMapping('lab-key', 'Scarlett Lab', 'keyboard', 'F7')
+
+-- There are many functions: answering each one in the chat is slow.
+for _, key in ipairs({ { 'yes', 'PAGEDOWN' }, { 'no', 'PAGEUP' } }) do
+    RegisterCommand('lab-' .. key[1], function() if now then ExecuteCommand('lab ' .. key[1]) end end, false)
+    RegisterKeyMapping('lab-' .. key[1], ('%s: %s'):format(text('title'), text(key[1])), 'keyboard', key[2])
+end
 
 local function made(test, entity, failed)
     if entity == 0 then return note(test, failed) end
@@ -388,11 +394,24 @@ RegisterNetEvent('scarlett-lab:show', function(at, of, id)
     if not id then return end
     local test = { id = id, tidy = {} }
     now = test
-    say(text('test', at, of, text(id)))
-    say(text('answer'))
-    if not shows[id] then return end
+    local look = LookOf[id]
+    local spanish = (Config.language == 'auto' and GetPlayerLanguage() or Config.language) == 'es'
+    say(text('test', at, of, look and ('%s. %s'):format(table.concat(look.functions, ', '), spanish and look.es or look.en) or text(id)))
+    say(text(look and 'answer_keys' or 'answer'))
+    local run = shows[id]
+    if look and look.side == 'client' then
+        run = LookRun[look.functions[1]]
+        function test.on() return now == test end
+        function test.later(undo) later(test, undo) end
+        function test.wait(ms)
+            local till = GetGameTimer() + ms
+            while now == test and GetGameTimer() < till do Wait(50) end
+            return now == test
+        end
+    end
+    if not run then return end
     CreateThread(function()
-        local ok, why = pcall(shows[id], test)
+        local ok, why = pcall(run, test)
         if not ok then note(test, 'failed', tostring(why):sub(1, 200)) end
     end)
 end)

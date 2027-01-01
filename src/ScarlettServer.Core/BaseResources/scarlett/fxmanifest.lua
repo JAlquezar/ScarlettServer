@@ -13,4 +13,4 @@ shared_script 'lib.lua'
 server_scripts { 'framework.lua', 'server.lua', 'money.lua', 'bag.lua', 'places.lua' }
 client_scripts { 'client.lua', 'money_client.lua', 'places_client.lua', 'screen_client.lua' }
 ui_page 'html/index.html'
-files { 'lib.lua', 'html/index.html', 'html/style.css', 'html/app.js', 'html/kit.woff2' }
+files { 'lib.lua', 'zones.lua', 'zones_client.lua', 'html/index.html', 'html/style.css', 'html/app.js', 'html/kit.woff2' }

@@ -7,7 +7,7 @@ namespace ScarlettServer.Services.Import;
 /// <summary>What the scripts of each side can call here, and why some functions of FiveM and VI-MP are not there. A test keeps the lists right.</summary>
 public static class OfferedFunctions
 {
-    private static readonly Lazy<HashSet<string>> ServerNames = new(() => Names("compat/functions-server.txt")), ClientNames = new(() => Names("compat/functions-client.txt"));
+    private static readonly Lazy<HashSet<string>> ServerNames = new(() => All("server")), ClientNames = new(() => All("client"));
     private static readonly Lazy<Dictionary<(bool Client, string Name), (string Es, string En)>> Reasons = new(ReadReasons);
 
     private static readonly Lazy<Dictionary<string, string>> ServerIdle = new(() => WithWhy("compat/functions-idle-server.txt")), ClientIdle = new(() => WithWhy("compat/functions-idle-client.txt"));
@@ -41,6 +41,9 @@ public static class OfferedFunctions
     }
 
     private static HashSet<string> Names(string file) => [.. Read(file).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
+
+    /// <summary>The ones of FiveM, and the ones that only Scarlett has.</summary>
+    private static HashSet<string> All(string side) => [.. Names($"compat/functions-{side}.txt"), .. Names($"compat/functions-own-{side}.txt")];
 
     private static Dictionary<(bool, string), (string, string)> ReadReasons()
     {

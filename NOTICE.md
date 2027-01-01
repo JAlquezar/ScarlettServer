@@ -348,3 +348,13 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - 2027-01-01: Drawings of the resources. `PictureFile.cs` reads the PNG of its public specification (W3C). The facts of the game are in the notice of ScarlettLauncher.
 - 2027-01-01: The resource `photos` answers to the public names of screenshot-basic (Cfx.re), as its README describes them. The code is ours.
 - 2027-01-01: The phone in the hand of the others. From FasterMP (`docs/modding/game-phone.md`, `mods/sixm/src/phone_held.rs`, `puppets.rs`, GPL-3.0), the facts: which states of the phone are which, that the functions of the phone work on the body of another player, and that the game ends it at times. The resource `heldphones`, that shares it in the state of the player, is ours.
+- `bazaar/scarlett-races` 2.0: from reading FasterMP (GPL-3.0), the ideas of a world for each race, a place for each racer at the start, going back to the
+  last point, and ghosts in both ways that become solid only when they are apart. How the places are made, with the way of whoever recorded the track,
+  the rules of the server, the page and all the code are original Apache-2.0 work.
+- `/lab functions` and `docs/compat/FUNCTIONS.md`: from reading FasterMP (GPL-3.0), the idea of saying of each function whether somebody has seen it
+  in the game. The list, the walk through it and the table are our own.
+- `bazaar/scarlett-safezones`, `scarlett-territories`, `scarlett-events` and `scarlett-daily`: from reading FasterMP (GPL-3.0), the ideas of a safe zone
+  around the owner, a minute without rivals to take a territory, an event each so many minutes that takes turns, and three things a day that are the same
+  for everybody. Who is not protected after a fight, what they pay, the zones that any resource can have and all the code are original Apache-2.0 work.
+- `/resource test`: from reading FasterMP (GPL-3.0), the idea that an author tries a resource with players that do not exist, without the game and
+  without building anything. The world apart, the kit, what is read without running and all the code are our own.

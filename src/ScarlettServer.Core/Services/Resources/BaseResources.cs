@@ -14,6 +14,8 @@ public static class BaseResources
     private const string Phone = "scarlett-phone";
     /// <summary>The menus, the money, the bag and the places, that others use.</summary>
     private const string Core = "scarlett", City = "scarlett-city", Gestures = "scarlett-gestures", Heists = "scarlett-heists";
+    /// <summary>They do nothing until the owner puts a place for them.</summary>
+    private static readonly string[] Zones = ["scarlett-safezones", "scarlett-territories", "scarlett-events"];
     /// <summary>It is not turned on or off by itself: it is there when the mode of the server is roleplay.</summary>
     public const string Roleplay = "scarlett-roleplay", RoleplayMode = "roleplay";
 
@@ -22,12 +24,12 @@ public static class BaseResources
     public static IReadOnlyList<Module> Modules { get; } =
     [
         new("chat", ["chat"]), new("sounds", ["sounds"]), new("photos", ["photos"]), new("heldphones", ["heldphones"]), new("admin", ["admin"]), new("menus", [Core]), new("target", ["target"]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
-        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("gestures", [Gestures]), new("heists", [Heists]), new("builder", ["scarlett-builder"]), new("roleplay", [Roleplay]),
+        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("zones", Zones), new("gestures", [Gestures]), new("heists", [Heists]), new("builder", ["scarlett-builder"]), new("roleplay", [Roleplay]),
     ];
 
     /// <summary>The ones that have no place without another one.</summary>
     private static readonly Dictionary<string, string> Needs = new(StringComparer.OrdinalIgnoreCase)
-        { ["scarlett-bank"] = Phone, ["scarlett-contacts"] = Phone, [City] = Core, [Gestures] = Core, [Heists] = Core, [Roleplay] = Core };
+        { ["scarlett-bank"] = Phone, ["scarlett-contacts"] = Phone, [City] = Core, [Gestures] = Core, [Heists] = Core, [Roleplay] = Core, [Zones[0]] = Core, [Zones[1]] = Core, [Zones[2]] = Core };
 
     /// <summary>The ones of the bazaar that every server has. The loading screen gives way to the one of the owner: see ScriptWorld.ChooseLoadScreen.</summary>
     private static readonly string[] FromBazaar = [.. Modules.SelectMany(m => m.Parts).Where(p => p.StartsWith("scarlett-", StringComparison.Ordinal)), "scarlett-loadscreen"];

@@ -18,6 +18,17 @@ public sealed partial class EntityRegistry
         }
     }
 
+    /// <summary>At once, and not with their next movement: a car that goes with its driver would be without an owner for a moment.</summary>
+    public bool MovePeer(string playerId, int bucket)
+    {
+        lock (_gate)
+        {
+            if (!_peers.TryGetValue(playerId, out Peer? p)) return false;
+            if (p.Bucket != bucket) MoveTo(p, bucket);
+            return true;
+        }
+    }
+
     public void SetEntitySight(uint netId, double meters) { lock (_gate) if (_entities.TryGetValue(netId, out Entity? e)) e.SeenFrom = Sight(meters); }
     public void SetPlayerSight(string playerId, double meters) { lock (_gate) if (_peers.TryGetValue(playerId, out Peer? p)) p.SeesTo = Sight(meters); }
     /// <summary>With null they go back to seeing only what is around them.</summary>

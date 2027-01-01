@@ -1,6 +1,8 @@
 using System.IO;
+using System.Text.Json.Nodes;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Bazaar;
+using ScarlettServer.Services.Resources;
 using ScarlettServer.Services.Scripting;
 using Xunit;
 
@@ -33,7 +35,7 @@ public sealed class OfficialResourcesTests : IDisposable
     [Fact]
     public void All_CanBePacked_AndOpenedAsAnyOther()
     {
-        Assert.Equal(["scarlett-bank", "scarlett-builder", "scarlett-city", "scarlett-contacts", "scarlett-garage", "scarlett-gestures", "scarlett-groups", "scarlett-heists", "scarlett-lab", "scarlett-loadscreen", "scarlett-phone", "scarlett-races", "scarlett-roleplay"], OfficialResources.Names.Order());
+        Assert.Equal(["scarlett-bank", "scarlett-builder", "scarlett-city", "scarlett-contacts", "scarlett-daily", "scarlett-events", "scarlett-garage", "scarlett-gestures", "scarlett-groups", "scarlett-heists", "scarlett-lab", "scarlett-loadscreen", "scarlett-phone", "scarlett-races", "scarlett-roleplay", "scarlett-safezones", "scarlett-territories"], OfficialResources.Names.Order());
         foreach (string id in OfficialResources.Names)
         {
             string zip = Path.Combine(_dir, id + ".zip"), folder = Path.Combine(_dir, "open", id);
@@ -42,6 +44,17 @@ public sealed class OfficialResourcesTests : IDisposable
             Assert.Equal(item.Version, ManifestParser.LoadFromFolder(folder)!.Version);
             string source = Path.Combine(OfficialScript.Repo, "bazaar", id);
             Assert.Equal(BazaarLedger.FilesOf(source).OrderBy(f => f.Key), BazaarLedger.FilesOf(folder).OrderBy(f => f.Key));
+        }
+    }
+
+    /// <summary>The window of the server says what each one is before it is turned off.</summary>
+    [Fact]
+    public void EachModule_HasItsNameInBothLanguages()
+    {
+        foreach (string language in new[] { "en", "es" })
+        {
+            JsonObject words = JsonNode.Parse(File.ReadAllText(Path.Combine(OfficialScript.Repo, "locales", language + ".json")))!["strings"]!.AsObject();
+            foreach (BaseResources.Module m in BaseResources.Modules) Assert.True(words.ContainsKey("str.srv.mod_" + m.Id) && words.ContainsKey($"str.srv.mod_{m.Id}_about"), m.Id + " " + language);
         }
     }
 

@@ -71,10 +71,10 @@ public sealed partial class ScarlettUdpRelay
 
         foreach (var kv in _peers)
         {
-            if (!string.Equals(kv.Value.PlayerId, cleanId, StringComparison.OrdinalIgnoreCase) || kv.Value.BucketId == bucketId) continue;
-            TakeAway(kv.Value, kv.Value.BucketId, both: true);
-            kv.Value.BucketId = bucketId;
+            if (string.Equals(kv.Value.PlayerId, cleanId, StringComparison.OrdinalIgnoreCase)) kv.Value.BucketId = bucketId;
         }
+        _entities.MovePeer(cleanId, bucketId);
+        _moved[cleanId] = Environment.TickCount64;
 
         if (_snet2 is not null && _udp is not null)
         {
@@ -325,6 +325,7 @@ public sealed partial class ScarlettUdpRelay
             {
                 PumpEntities();
                 PumpLive();
+                PumpPartings(Environment.TickCount64);
                 PumpLooks(Environment.TickCount64);
                 _snet2?.PumpMaintenance(new UdpSnet2Sink(udp, this), Environment.TickCount64);
             }

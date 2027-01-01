@@ -139,7 +139,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
             ForgetScriptPeer(gone);
             ForgetLivePeer(gone.PlayerId);
         }
-        _peers.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();
+        _peers.Clear(); _baseBuckets.Clear(); _areaHost.Reset(); ResetAmbientTelemetry(); ShutdownSnet2(); _pacer.Clear();
     }
 
     private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken ct)

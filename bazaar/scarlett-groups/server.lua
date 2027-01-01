@@ -5,6 +5,7 @@ local invitations = {}   -- player -> { group, ends }
 local lastWords = {}     -- player -> when they talked
 local teams = {}         -- team -> group
 local ruleBefore
+local last = 0
 
 -- With ESX or QBCore the phone knows the name of the character of each one. Without it, or without them, it is the one of the player.
 local function nameOf(player)
@@ -141,7 +142,8 @@ function orders.accept(player)
     if not invitation or invitation.ends < GetGameTimer() or not nameOf(invitation.by) or (group and invitation.group and group ~= invitation.group)
         or (group and group.leader ~= invitation.by) or (invitation.group and not group) then return tell(player, 'no_invitation') end
     if not group then
-        group = { leader = invitation.by, members = { invitation.by } }
+        last = last + 1
+        group = { id = ('%d-%d'):format(os.time(), last), leader = invitation.by, members = { invitation.by } }
         groupOf[invitation.by] = group
         invitations[invitation.by] = nil
         giveTeam(group)
@@ -218,7 +220,7 @@ end)
 
 exports('GetGroup', function(player)
     local group = groupOf[tonumber(player)]
-    return group and { leader = group.leader, members = { table.unpack(group.members) } } or nil
+    return group and { id = group.id, leader = group.leader, members = { table.unpack(group.members) } } or nil
 end)
 
 -- Once each second, where the others are. Nobody else hears of it.

@@ -115,6 +115,41 @@ Escribe una de estas en la consola del servidor. Crea la carpeta, arranca el rec
 El nombre lleva de 2 a 40 letras minúsculas, números, `-` o `_`. Nunca escribe encima de una carpeta que ya esté.
 Abre el `html/index.html` de `page` o de `phone` en un navegador para verlo con datos de muestra, sin el juego. `?lang=es` cambia el idioma.
 
+## Probar tu recurso sin el juego
+
+`/resource test my-shop` prueba un recurso en el servidor, aparte: con jugadores que no existen, con una copia de sus archivos y sin tocar lo que hay guardado. Los jugadores que estén dentro no notan nada. En unos segundos dice:
+
+- las funciones que tu recurso llama y no existen, o que no hacen nada, con el archivo y la línea;
+- los archivos que faltan y el Lua mal escrito, también el del lado del jugador;
+- los errores al arrancar, al entrar un jugador, al salir y al parar;
+- si pasan tus pruebas.
+
+Las pruebas son archivos Lua que nombras en el manifiesto con `scarlett_test 'tests/*.lua'`. Las plantillas `empty` y `page` ya traen una. Cada prueba empieza con un jugador dentro:
+
+```lua
+test('the shop takes the money', function(player)
+    player:says('/shop bread')
+    equal(player:hears('my-shop:bought'), 'bread')
+end)
+```
+
+| Para | Escribe |
+|---|---|
+| Que alguien escriba una orden | `player:says('/shop bread')` |
+| Que su juego envíe un evento | `player:emits('my-shop:buy', 'bread')` |
+| Esperar lo que le llega, o comprobar que no le llega | `player:hears(event)`, `player:hearsNothing(event)` |
+| Lo que su juego contesta a `TriggerClientCallback`, y lo que recibe cuando pregunta él | `player:answers('name', function(...) return 1 end)`, `player:asks('name', ...)` |
+| Ponerlo en un sitio, o en un coche | `player:goes(x, y, z)`, `player:sits(vehicle)` |
+| Que entre otro, también con un rol | `join('Leo')`, `join('Eva', 'admin')` |
+| Que se vaya | `player:leaves()` |
+| Que pase una hora | `skip(3600000)` |
+| Abrir una página de tu recurso (`SetHttpHandler`) | `local status, body = visit('my-shop/list')` |
+| Comparar | `equal(got, want)` |
+
+Dentro de una prueba también puedes llamar a cualquier función del servidor. El número de un jugador es `player.number`. Hay ejemplos de todas en [REFERENCE-SERVER.md](compat/REFERENCE-SERVER.md).
+
+Lo que no hace: el lado del jugador se lee y no se ejecuta, porque necesita el juego. Y las peticiones a internet no salen. Para usarlo en tu repositorio, sin abrir un servidor: `ScarlettServer.Headless --test-resource my-shop`. Termina con 0 si no hay nada mal, y con 1 si lo hay.
+
 ## Quién hace qué
 
 | | Servidor | Jugador |
@@ -161,6 +196,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Las calles de una dimensión | `ScarlettSetPopulation(dimensión, tráfico, gente, policía)` | Servidor |
 | Que nadie vea a un jugador | `ScarlettHidePlayer(jugador, true)`, `ScarlettIsPlayerHidden(jugador)` | Servidor |
 | Quién mató a quién | `AddEventHandler('scarlett:playerKilled', function(victima, asesino) end)`. Sin el segundo si no fue un jugador | Servidor |
+| Que nadie haga daño a un jugador, ni él a los demás | `ScarlettSetPlayerSafe(jugador, true)`, `ScarlettIsPlayerSafe(jugador)` | Servidor |
 | El clima de todos | `ScarlettSetWeather('rain', segundos)`, `ScarlettGetWeather()` | Servidor |
 | La hora de todos | `ScarlettSetTime(hora, minuto, ritmo)`, `GetClockHours()` | Servidor |
 | Mapa | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Jugador |
@@ -193,6 +229,7 @@ El servidor lanza `scarlett:starsChanged` (jugador, estrellas, las de antes) y `
 Cada bocado y cada trago de la comida del juego lanza `scarlett:itemConsumed`: en el servidor con el jugador, `'food'`, `'drink'` o `'alcohol'`, y el número de la cosa; en el juego, sin el jugador. Lo dice el juego de ese jugador, así que úsalo para el hambre y no para dar dinero. `scarlett-roleplay` lo cuenta para el hambre y la sed.
 En un servidor no empieza ninguna misión de la historia. Lo que la historia deja en la calle se apaga y se enciende con `ScarlettSetWorldSystem`, para un jugador o para todos (-1), y vuelve si no pones el último valor o al parar tu recurso. Los nombres son `ATMs`, `Rentals`, `Shops`, `PlayerVehicles`, `FenceContact`, `RealEstate`, `Collectibles`, `ActivityLocations`, `Basketball`, `Stunts`, `PhotoOps`, `Enterprises`, `AmbientMisc` y `EntityInteractions`: son los que usa el juego, y lo que quita cada uno todavía no se ha mirado uno por uno.
 `ScarlettSetPopulation` dice cuánto tráfico y cuánta gente hay en una dimensión, de 0 a 1,5, y si hay policía. Con `nil` es lo que diga el servidor, y con los tres en `nil`, o al parar tu recurso, queda como antes. Para un interior o una carrera, lleva al jugador a una dimensión suya con `SetPlayerRoutingBucket(jugador, 5)` y déjala vacía con `ScarlettSetPopulation(5, 0, 0, false)`: la calle de los demás sigue igual de llena. Sin policía tampoco hay estrellas. `SetRoutingBucketPopulationEnabled(5, false)`, de FiveM, quita el tráfico y la gente.
+`ScarlettSetPlayerSafe` protege a un jugador de los demás jugadores hasta que digas `false`, se vaya o se pare tu recurso. Quien acaba de herir a alguien no queda protegido hasta que pasa un minuto. No protege de la policía, de la gente de la calle ni de una caída.
 `ScarlettSetWeather` cambia el clima de todos, poco a poco en los segundos que digas (10 si no dices nada, 0 de golpe). Con `'cycle'` cambia solo, y sin nombre, o al parar tu recurso, vuelve el del dueño. `ScarlettGetWeather` da dos valores: el clima que hay o que está llegando, y si cambia solo. Cada cambio se avisa al servidor con `scarlett:weatherChanged` (ahora, antes). El ritmo de `ScarlettSetTime` es cuántos minutos del juego hay en uno real, de 0 a 60. Para un solo jugador usa las funciones de FiveM en los scripts del jugador: mientras uno de ellos dice el clima (`SetWeatherTypeNowPersist`) o la hora (`NetworkOverrideClockTime`), lo que diga el servidor espera.
 `ScarlettLockDoors` cierra con llave las puertas de los edificios que hay alrededor de un sitio, para todos (-1) o para un jugador. Lo que digas de un jugador cuenta más: cierra una comisaría para todos y ábrela para cada agente con `false`. Sin el último valor, o al parar tu recurso, quedan como las tenía el juego. La puerta que abre un jugador está abierta para los demás, y cuando alguien rompe una el servidor recibe `scarlett:doorForced` con (jugador, x, y, z). En los scripts del jugador, `ScarlettGetDoors(metros)` da las puertas de alrededor con su `id`, `x`, `y`, `z`, `distance`, `locked` y `open`. `AddDoorToSystem`, `DoorSystemSetDoorState` y las demás funciones de puertas de FiveM actúan sobre la puerta de este juego que esté a menos de 1,5 metros del sitio que des, así que hay que cambiar los sitios de un recurso hecho para GTA V.
 `DrawMarker` con un círculo (tipo 1) o una flecha (2, 20, 21 y 22) es un objeto del juego, con su luz y tapado por las paredes, si su color se parece a rojo, azul, verde, amarillo o blanco y no se mueve. Los demás se dibujan encima de la imagen, como antes. Con `setr scarlett_markers drawn` en `server.cfg`, todos.
@@ -208,7 +245,7 @@ En un servidor no empieza ninguna misión de la historia. Lo que la historia dej
 `ScarlettPlayClip(persona, diccionario, clip, opciones)` hace un clip de este juego. Las opciones son `{ ms = 4000, flags = 49, speed = 1.0, only = 'upper' }`, y devuelve `false` si el diccionario no está cargado. Para un gesto de la lista del menú, `exports['scarlett-gestures']:play('sit')`, y `:stop()` para pararlo.
 Cambiar con las funciones `SetServer…` el tiempo, la hora o la calle de todos, y usar `ScarlettSetTime`, necesita el permiso del dueño, en `server.cfg`: `add_ace resource.mi-tormenta command.weather allow`, y lo mismo con `time`, `traffic`, `peds` y `cops`. Dura hasta que se cierra el servidor; los ajustes del dueño no se tocan. `ScarlettSetWeather` y `ScarlettSetPopulation` no lo necesitan: son prestados, y al parar tu recurso vuelve lo que tenía el dueño.
 La base de datos se escribe en MySQL. Si el dueño no tiene un MySQL, el servidor la guarda en un archivo suyo y traduce: cambiar una columna, las funciones de fechas, textos y JSON, `SHOW` y `DESCRIBE` también funcionan. Lo que deja fuera, porque ese archivo no puede: un `FOREIGN KEY` o un `CHECK` añadido a una tabla que ya existe, y el sitio de una columna (`FIRST`, `AFTER`).
-Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
+Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez. Cómo se usa cada una, con un ejemplo que se prueba, está en [REFERENCE-SERVER.md](compat/REFERENCE-SERVER.md); las del jugador, con lo que llevan y lo que contestan, en [REFERENCE-CLIENT.md](compat/REFERENCE-CLIENT.md). Qué se ha visto funcionar de verdad en el juego, función por función, está en [FUNCTIONS.md](compat/FUNCTIONS.md). Para ayudar a llenarla, instala `scarlett-lab` y escribe `/lab functions` en el juego.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
 ## La lista de jugadores
@@ -309,6 +346,19 @@ Un recurso que usa `ox_target`, `qtarget` o `qb-target` no necesita ninguno: sus
 ```
 
 `Scarlett.t('shop.title')` vale en cualquier sitio donde va un texto, `Scarlett.t('apples', 3)` elige entre `one` y `other`, y un texto puede ir dentro de otro: `Scarlett.t('found', Scarlett.t('apples', 3))`.
+
+**Zonas que pone el dueño.** Con `server_scripts { '@scarlett/zones.lua', 'server.lua' }` y `client_script '@scarlett/zones_client.lua'`, tu recurso tiene una orden para poner círculos en el mapa y sabe quién está dentro de cada uno:
+
+```lua
+-- server.lua. In the game, Scarlett.zones('park') is enough
+local parks = Scarlett.zones('park', {
+    help = Scarlett.text('The parks', 'Los parques'),
+    enter = function(player, zone) Scarlett.notify(player, zone.name) end,
+    leave = function(player, zone) end,
+})
+```
+
+El dueño va al sitio y escribe `/park add centro 60`; también hay `/park remove centro` y `/park list`. Se guardan solas. `parks.of(player)` es la zona de un jugador, `parks.inside(zone)` quién está en ella, `parks.all` todas, y `parks.save()` guarda lo que hayas escrito en una. Con `look = function(zone) return nombre, color end` decides cómo se ve en el mapa.
 
 - Los menús viven en el servidor. Lo que llega del juego es solo "la opción 2 del menú que te acabo de enseñar", así que nadie puede elegir algo que no tiene delante.
 - Vuelve a comprobar en `action` lo que pudo cambiar con el menú abierto. En un sitio del mapa ya se comprueba que el jugador siga allí.

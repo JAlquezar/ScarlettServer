@@ -50,6 +50,9 @@ public static class ImportReport
         return lines.Count == 0 ? "-" : string.Join(" ", lines);
     }
 
+    /// <summary>One note on its own, as it goes in a line of the console.</summary>
+    public static string Tell(ImportNote n) => I18n.F(n.Key, [.. n.Args.Select((a, i) => IsFunction(n) && i == 1 && a.Length == 0 ? I18n.T("str.import.nobody") : a)]).TrimEnd();
+
     private static bool IsFunction(ImportNote n) => n.Key is "str.import.function" or "str.import.functionAsked" or "str.import.functionIdle";
     private static string Say(ImportNote n) => n.Args.Length == 0 ? I18n.T(n.Key) : I18n.F(n.Key, [.. n.Args.Select(Code)]);
 

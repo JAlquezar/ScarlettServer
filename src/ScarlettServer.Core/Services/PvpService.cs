@@ -21,6 +21,7 @@ public sealed class PvpService(Func<long>? clock = null)
         public bool? Passive;
         public long ActiveAt, LockedUntil;
         public int Team;
+        public volatile bool Safe;
     }
 
     private readonly Func<long> _now = clock ?? (() => Environment.TickCount64);
@@ -53,6 +54,15 @@ public sealed class PvpService(Func<long>? clock = null)
         return f.Passive ?? Rule == PvpRule.OptIn;
     }
 
+    /// <summary>In a place without fights, as a resource says. Nobody hurts from there, and nobody runs there from a fight of their own.</summary>
+    public void SetSafe(string id, bool safe) { if (safe || _fighters.ContainsKey(id)) Of(id).Safe = safe; }
+    public bool IsSafe(string id) => _fighters.TryGetValue(id, out Fighter? f) && f.Safe;
+    private bool Sheltered(string id)
+    {
+        if (!_fighters.TryGetValue(id, out Fighter? f) || !f.Safe) return false;
+        lock (f) return f.LockedUntil <= _now();
+    }
+
     public int TeamOf(string id) => _fighters.TryGetValue(id, out Fighter? f) ? f.Team : 0;
     public void SetTeam(string id, int team) { if (team is >= 0 and <= TeamCount) Of(id).Team = team; }
     public void SetPassive(string id, bool passive) { Fighter f = Of(id); lock (f) (f.Passive, f.ActiveAt) = (passive, 0); }
@@ -60,7 +70,7 @@ public sealed class PvpService(Func<long>? clock = null)
     /// <summary>From the thread of the relay, with each hit.</summary>
     public bool MayHurt(string attacker, string victim)
     {
-        if (Rule == PvpRule.Off || IsPassive(attacker) || IsPassive(victim)) return false;
+        if (Rule == PvpRule.Off || IsPassive(attacker) || IsPassive(victim) || IsSafe(attacker) || Sheltered(victim)) return false;
         int team = Rule == PvpRule.Teams ? TeamOf(attacker) : 0;
         return team == 0 || team != TeamOf(victim);
     }

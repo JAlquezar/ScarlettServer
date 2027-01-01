@@ -60,13 +60,17 @@ public sealed class CompatFunctionsTests
         await Say("[script:list] started");
         List<string> lines;
         lock (_log) lines = _log.Where(l => l.Contains("] list\t")).Select(l => l[(l.IndexOf("list\t", StringComparison.Ordinal) + 5)..]).ToList();
-        string text = string.Join('\n', lines.SelectMany(l => l.Split(' ')).Concat(srv.Host.ScriptWorld!.FunctionNames)
-            .Where(n => !n.StartsWith("Scarlett", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal)) + "\n";
+        string[] all = [.. lines.SelectMany(l => l.Split(' ')).Concat(srv.Host.ScriptWorld!.FunctionNames).Distinct().Order(StringComparer.Ordinal)];
+        static bool Own(string name) => name.StartsWith("Scarlett", StringComparison.Ordinal);  // no resource of others calls them
+        string text = string.Join('\n', all.Where(n => !Own(n))) + "\n", own = string.Join('\n', all.Where(Own)) + "\n";
         string repo = AppContext.BaseDirectory;
         while (!Directory.Exists(Path.Combine(repo, "docs", "compat"))) repo = Path.GetDirectoryName(repo)!;
         string file = Path.Combine(repo, "docs", "compat", "functions-server.txt");
         if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(file, text);
         Assert.Equal((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), text);
+        string ownFile = Path.Combine(repo, "docs", "compat", "functions-own-server.txt");
+        if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(ownFile, own);
+        Assert.Equal((await File.ReadAllTextAsync(ownFile)).ReplaceLineEndings("\n"), own);
         // The ones that answer and do nothing go apart: they are not offered.
         string idle = string.Join('\n', ScriptWorld.IdleNames.OrderBy(i => i.Name, StringComparer.Ordinal).Select(i => $"{i.Name}: {i.Why}")) + "\n", idleFile = Path.Combine(repo, "docs", "compat", "functions-idle-server.txt");
         if (Environment.GetEnvironmentVariable("SCARLETT_WRITE_LISTS") == "1") await File.WriteAllTextAsync(idleFile, idle);

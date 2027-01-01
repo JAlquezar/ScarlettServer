@@ -128,6 +128,14 @@ public sealed partial class ScriptWorld
         Define("GetPlayerCall", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.CallOf(m.Id) : 0)));
         Define("IsPlayerPassive", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.Pvp.IsPassive(m.Id)));
         Define("SetPlayerPassive", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); bool on = a.ReadTruth(); if (m is not null) _s.Pvp.SetPassive(m.Id, on); return Nothing; });
+        Define("ScarlettSetPlayerSafe", (ResourceVm vm, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            bool safe = a.ReadTruth();
+            if (m is not null) KeepSafe(vm.Name, m, safe);
+            return MpWriter.One(m is not null);
+        });
+        Define("ScarlettIsPlayerSafe", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.Pvp.IsSafe(m.Id)));
         Define("GetPlayerPvpTeam", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.Pvp.TeamOf(m.Id) : 0)));
         Define("SetPlayerPvpTeam", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); long team = a.ReadInt(); if (m is not null) _s.Pvp.SetTeam(m.Id, (int)Math.Clamp(team, 0, PvpService.TeamCount)); return Nothing; });
         // An order of the console of this server. The resources that come with it may give them; the others need permission.
@@ -136,6 +144,22 @@ public sealed partial class ScriptWorld
             string line = a.ReadString().TrimStart('/');
             return MpWriter.One(MayOrder(vm, line.Split(' ', 2)[0], "RunServerCommand") && _s.RunConsole(line));
         });
+    }
+
+    /// <summary>(resource, player): while one of them wants it, that player is safe.</summary>
+    private readonly HashSet<(string Resource, string Id)> _safe = [];
+
+    private void KeepSafe(string resource, Member m, bool safe)
+    {
+        if (safe && !ReferenceEquals(m, _leaving)) _safe.Add((resource, m.Id)); else _safe.Remove((resource, m.Id));
+        _s.Pvp.SetSafe(m.Id, _safe.Any(s => s.Id == m.Id));
+    }
+
+    private void SafeWithout(string resource)
+    {
+        string[] theirs = [.. _safe.Where(s => s.Resource == resource).Select(s => s.Id)];
+        _safe.RemoveWhere(s => s.Resource == resource);
+        foreach (string id in theirs) _s.Pvp.SetSafe(id, _safe.Any(s => s.Id == id));
     }
 
     private bool MayOrder(ResourceVm vm, string name, string how)

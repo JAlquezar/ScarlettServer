@@ -68,6 +68,7 @@ public sealed partial class ScarlettUdpRelay
         Recorder.Forget(gone.PlayerId);
         _worldSync?.RemoveEntity(gone.PlayerId);
         if (string.IsNullOrWhiteSpace(gone.PlayerId)) return;
+        _baseBuckets.TryRemove(gone.PlayerId, out _);  // the script that took them there no longer knows them when they come back
         ForgetEntityPeer(gone.PlayerId);
         ForgetScriptPeer(gone);
         ForgetLivePeer(gone.PlayerId);

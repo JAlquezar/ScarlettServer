@@ -402,6 +402,19 @@ public sealed class BaseResourcesTests
         pvp.Order("a", "passive on");
         Assert.False(pvp.MayHurt("a", "b"));
 
+        // A safe place: nobody hurts from there, and nobody escapes there from a fight of their own.
+        pvp = new PvpService(() => now);
+        pvp.SetSafe("b", true);
+        Assert.False(pvp.MayHurt("a", "b"));
+        Assert.False(pvp.MayHurt("b", "a"));
+        pvp.Hurt("b");
+        Assert.True(pvp.MayHurt("a", "b"));
+        Assert.False(pvp.MayHurt("b", "a"));
+        now += (long)PvpService.AfterHurting.TotalMilliseconds;
+        Assert.False(pvp.MayHurt("a", "b"));
+        pvp.SetSafe("b", false);
+        Assert.True(pvp.MayHurt("a", "b"));
+
         pvp = new PvpService(() => now) { Rule = PvpRule.OptIn };
         Assert.False(pvp.MayHurt("a", "b"));
         pvp.SetPassive("a", false);

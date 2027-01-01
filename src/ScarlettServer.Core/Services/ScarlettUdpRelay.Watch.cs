@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text;
 
 namespace ScarlettServer.Services;
 
@@ -31,33 +30,15 @@ public sealed partial class ScarlettUdpRelay
     public void Hide(string playerId, bool hidden)
     {
         if (!hidden) { _hidden.TryRemove(playerId, out _); return; }
-        if (FindPeerByPlayerId(playerId) is { } peer && _hidden.TryAdd(playerId, true)) TakeAway(peer, peer.BucketId);
+        if (FindPeerByPlayerId(playerId) is not { } peer || !_hidden.TryAdd(playerId, true) || _udp is not { } udp) return;
+        foreach (PeerEntry other in _peers.Values)
+            if (other.BucketId == peer.BucketId && !ReferenceEquals(other, peer) && other.PlayerId.Length != 0) Part(udp, other, peer);
     }
 
     public bool IsHidden(string playerId) => _hidden.ContainsKey(playerId);
 
     /// <summary>Where the rest finds it.</summary>
     private int SeenIn(PeerEntry peer) => IsHidden(peer.PlayerId) ? Nowhere : peer.BucketId;
-
-    /// <summary>The ones of that part of the world stop seeing this player at once. Before, its copy stood there until their game gave it up.</summary>
-    private void TakeAway(PeerEntry gone, int bucket, bool both = false)
-    {
-        if (_udp is not { } udp) return;
-        byte[] left = Encoding.UTF8.GetBytes(FormatPeerLeft(gone.PlayerId));
-        foreach (PeerEntry other in _peers.Values)
-        {
-            if (other.BucketId != bucket || ReferenceEquals(other, gone) || other.PlayerId.Length == 0) continue;
-            Part(other, gone.PlayerId, left);
-            if (both) Part(gone, other.PlayerId, Encoding.UTF8.GetBytes(FormatPeerLeft(other.PlayerId)));
-        }
-
-        void Part(PeerEntry who, string from, byte[] text)
-        {
-            _ = DeliverPeerDatagramAsync(udp, who, text, CancellationToken.None, reliable: true);
-            _looks.Unlearn(who.PlayerId, from);  // when they meet again it has to be dressed again
-            _dents.Unlearn(who.PlayerId, from);
-        }
-    }
 
     /// <summary>A resource is going to move this player: for a while, where they appear is not suspicious.</summary>
     public void AllowJumps(string playerId, int ms)

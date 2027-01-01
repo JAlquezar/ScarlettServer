@@ -117,7 +117,11 @@ public sealed partial class ScriptWorld
         });
         Define("GetEntityRoutingBucket", (ResourceVm _, ref MpReader a) => { MpReader again = a; return MpWriter.One((long)(OfPed(again.ReadInt())?.Bucket ?? EntityAt(ref a)?.Bucket ?? 0)); });
         Define("NetworkGetEntityOwner", (ResourceVm _, ref MpReader a) =>
-            MpWriter.One(EntityAt(ref a) is { Owner.Length: > 0 } e && _members.TryGetValue(e.Owner, out Member? m) ? m.Number : -1L));
+        {
+            MpReader again = a;
+            if (again.ReadInt() is >= PlayerPeds and var id) return MpWriter.One(Numbered(id - PlayerPeds)?.Number ?? -1L);  // each one moves their own body
+            return MpWriter.One(EntityAt(ref a) is { Owner.Length: > 0 } e && _members.TryGetValue(e.Owner, out Member? m) ? m.Number : -1L);
+        });
         Define("NetworkGetNetworkIdFromEntity", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.NetId ?? 0)));
         Define("NetworkGetEntityFromNetworkId", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(EntityAt(ref a)?.NetId ?? 0)));
         Define("GetVehiclePedIsIn", (ResourceVm _, ref MpReader a) =>

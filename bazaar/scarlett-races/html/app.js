@@ -57,14 +57,16 @@ const line = ({ place, name, sub, side, mine = false, part: done }) => {
   return one;
 };
 
-const banner = s => s.race && make('div', 'banner',
-  make('strong', '', s.race.open ? say('opens', s.race.by) : say('runs')),
-  make('p', '', `${capital(s.race.track)}, ${lapsOf(s.race.laps)}`),
-  s.race.open && make('div', 'grid', lights(s.race.starts, s.wait), make('b', 'big', `${s.race.starts} s`)),
+/** One for each race that there is now, with mine first. */
+const banners = s => [...s.races].sort((a, b) => Number(b.mine ?? 0) - Number(a.mine ?? 0)).map(r => make('div', 'banner',
+  make('strong', '', r.open ? say('opens', r.by) : say('runs')),
+  make('p', '', `${capital(r.track)}, ${lapsOf(r.laps)}`),
+  r.open && make('div', 'grid', lights(r.starts, s.wait), make('b', 'big', `${r.starts} s`)),
   buttons(
-    s.race.open && !s.race.racers.some(r => r.player === s.me) && press(say('join'), () => { go('race'); order('join'); }, { main: true, key: 'join', icon: 'flag' }),
-    press(say('racers'), () => go('race'), { key: 'race', icon: 'people' }),
-  ));
+    r.open && !inRace(s) && press(say('join'), () => { go('race', { race: r.id }); order('join', { track: r.track }); }, { main: true, key: 'join ' + r.id, icon: 'flag' }),
+    press(say('racers'), () => go('race', { race: r.id }), { key: 'race ' + r.id, icon: 'people' }),
+  )));
+const inRace = s => s.races.some(r => r.mine);
 const lapsOf = n => `${n} ${say(n === 1 ? 'one_lap' : 'lap').toLowerCase()}`;
 
 views.home = s => ({
@@ -72,7 +74,7 @@ views.home = s => ({
   action: s.may && !s.recording ? press(say('record'), () => { forget('name'); go('record'); }, { key: 'record', icon: 'plus' }) : null,
   body: [
     s.recording && row({ title: capital(s.recording.name), sub: `${say('recording')}, ${km(s.recording.km)} km`, icon: make('i', 'light'), side: glyph('next'), press: () => go('record'), key: 'recording' }),
-    banner(s),
+    banners(s),
     tracks.map(t => row({
       title: capital(t.name), sub: `${km(t.km)} km, ${say(t.loop ? 'circuit' : 'sprint').toLowerCase()}`, icon: wayOf(t.shape, { loop: t.loop }),
       side: t.record && make('span', 'held', make('b', '', t.record.time), make('small', '', t.record.name)), press: () => { laps = 1; go('track', { track: t.name }); }, key: 'track ' + t.name,
@@ -90,13 +92,13 @@ views.track = (s, about) => {
       wayOf(t.shape, { loop: t.loop, wide: true }),
       stats([say('length'), `${km(t.km)} km`], [say('kind'), say(t.loop ? 'circuit' : 'sprint')], t.author && [say('author'), t.author]),
       t.loop && stepper(s.laps),
-      s.race && make('p', 'note under', say('busy')),
+      inRace(s) && make('p', 'note under', say('busy')),
       part(say('best'), t.loop ? lapsOf(laps) : ''),
       best?.length ? best.map((one, i) => line({ place: i + 1, name: one.name, mine: one.mine, sub: one.gap, side: one.time })) : best && note(say('no_best')),
-      !s.race && make('p', 'note under', say('start_help', s.wait)),
+      !inRace(s) && make('p', 'note under', say('start_help', s.wait)),
       s.may && row({ title: say('delete'), icon: 'trash', press: () => order('delete', { track: t.name }), sure: say('delete_sure'), key: 'delete', bad: true }),
     ],
-    foot: [buttons(press(say('start'), () => order('start', { track: t.name, laps }), { main: true, off: Boolean(s.race), key: 'start', icon: 'flag', first: true }))],
+    foot: [buttons(press(say('start'), () => order('start', { track: t.name, laps }), { main: true, off: inRace(s), key: 'start', icon: 'flag', first: true }))],
   };
 };
 
@@ -112,7 +114,10 @@ views.race = s => {
         : make('div', 'grid', make('p', 'big', me ? `${me.place ?? r.racers.indexOf(me) + 1}` : String(r.racers.length), make('small', '', me ? `/ ${r.racers.length}` : say('racers').toLowerCase())), r.clock !== undefined && make('b', 'big running', '')),
       ...r.racers.map((x, i) => line({ place: x.place ?? i + 1, name: x.name, mine: x.player === s.me, sub: r.open ? say('ready') : x.place && !x.time ? say('finished') : '', side: r.open ? '' : x.time ?? say('racing', x.passed, r.total), part: r.open || x.place ? undefined : x.passed / r.total })),
     ],
-    foot: [me && !me.place ? buttons(press(say('leave'), () => order('leave'), { sure: say('leave_sure'), key: 'leave', icon: 'out' })) : r.open && !me && buttons(press(say('join'), () => order('join'), { main: true, key: 'join', icon: 'flag' }))],
+    foot: [me ? buttons(
+      !r.open && !me.place && press(say('go_back'), () => order('back'), { main: true, key: 'back', icon: 'flag' }),
+      press(say('leave'), () => order('leave'), { sure: say('leave_sure'), key: 'leave', icon: 'out' }),
+    ) : r.open && !inRace(s) && buttons(press(say('join'), () => order('join', { track: r.track }), { main: true, key: 'join', icon: 'flag' }))],
   };
 };
 
@@ -140,13 +145,13 @@ const tick = () => { const face = at('body').querySelector('.running'); if (face
 setInterval(tick, 100);
 
 // What is on the screen is what is asked for: the tracks when the page opens and after each order, the times of the one that is seen, and what moves.
-const wanted = (all = false) => ({ all, track: here()?.view === 'track' ? here().about.track : undefined, laps });
+const wanted = (all = false) => ({ all, track: here()?.view === 'track' ? here().about.track : undefined, race: here()?.view === 'race' ? here().about.race : undefined, laps });
 moved = () => { if (app.state) quietly('look', wanted()); };
 begin = () => { tracks = []; laps = 1; go('home'); quietly('look', { all: true }); };
 setInterval(() => { if (!at('app').hidden && app.state && !app.waiting && !document.hidden) quietly('look', wanted()); }, 2000);
 told.state = (draws => m => {
   if (m.state.tracks) tracks = m.state.tracks;
-  const view = here()?.view, gone = (view === 'race' && !m.state.race) || (view === 'track' && !trackOf(here().about.track));
+  const view = here()?.view, gone = (view === 'race' && !(here().about.race ? m.state.races.some(r => r.id === here().about.race) : m.state.race)) || (view === 'track' && !trackOf(here().about.track));
   if (gone) trail = trail.slice(0, 1);
   heard = performance.now();
   draws(m);

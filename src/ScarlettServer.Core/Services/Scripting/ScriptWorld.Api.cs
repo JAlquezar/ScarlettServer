@@ -34,6 +34,7 @@ public sealed partial class ScriptWorld
         DefineWeb();
         DefineConsole();
         DefineExtras();
+        if (_s.Tester is { } tester) Define("ScarlettTest", (ResourceVm _, ref MpReader a) => tester(ref a));
         Define("CancelEvent", (ResourceVm _, ref MpReader _) =>
         {
             if (_cancelled.Count > 0) { _cancelled.Pop(); _cancelled.Push(true); }
@@ -129,7 +130,8 @@ public sealed partial class ScriptWorld
         {
             Member? m = PlayerAt(ref a);
             long bucket = a.ReadInt();
-            if (m is not null && bucket is >= 0 and <= int.MaxValue) _s.SetBucket(m.Id, (int)bucket);
+            // Whoever is leaving would find themselves there the next time that they enter.
+            if (m is not null && !ReferenceEquals(m, _leaving) && bucket is >= 0 and <= int.MaxValue) _s.SetBucket(m.Id, (int)bucket);
             return Nothing;
         });
     }

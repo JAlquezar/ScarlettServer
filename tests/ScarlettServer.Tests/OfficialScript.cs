@@ -66,10 +66,13 @@ internal sealed class OfficialScript : IAsyncDisposable
         return await Hear(c, key, before);
     }
 
+    /// <summary>A race counts for four seconds before it starts: what is waited for has to fit with room to spare.</summary>
+    private const int SlowMs = 10_000;
+
     public async Task<string> Hear(ScriptClient c, string key, int since = 0)
     {
         IEnumerable<string> Told() => c.Got.Skip(since).Where(m => m.Kind == ScriptMessageKind.Event && (m.Name == _id + ":tell" || m.Name == _id + ":page:tell")).Select(m => Words(m.Data));
-        try { await c.Until(() => Told().Any(t => t.Split('|')[0] == key), $"'{key}' was not said"); }
+        try { await c.Until(() => Told().Any(t => t.Split('|')[0] == key), $"'{key}' was not said", SlowMs); }
         catch (Exception ex) when (ex is not OperationCanceledException) { Assert.Fail($"'{key}' was not said, but: {string.Join(" / ", Told())}\n{string.Join("\n", Complaints)}"); }
         return Told().Last(t => t.Split('|')[0] == key);
     }
@@ -91,6 +94,15 @@ internal sealed class OfficialScript : IAsyncDisposable
         int before = c.Got.Count;
         Order(c, name, about, mark);
         return await Event(c, "page:state", before);
+    }
+
+    /// <summary>
+    /// A game says all the time what it is in. These ones only while the test waits for them, so an order could arrive before the first time.
+    /// </summary>
+    public async Task Seated(params (ScriptClient Client, string Id, Driver Car)[] people)
+    {
+        foreach ((ScriptClient client, string id, Driver car) in people)
+            await client.Until(() => Server.Relay.FindPlayer(id)?.VehicleNetId == car.Car, $"the server does not see {id} in the car");
     }
 
     /// <summary>The player drives a car, that goes where the test says. It tells its position as often as a game does.</summary>
@@ -133,7 +145,7 @@ internal sealed class OfficialScript : IAsyncDisposable
         return Whole(Last()!.Data);
     }
 
-    private static string Whole(byte[] data)
+    public static string Whole(byte[] data)
     {
         var reader = new MpReader(data);
         return Whole(ref reader);

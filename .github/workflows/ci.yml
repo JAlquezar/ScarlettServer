@@ -75,7 +75,7 @@ jobs:
 
       - name: Test the documents
         if: needs.what-changed.outputs.code != 'true'
-        run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo --filter "FullyQualifiedName~GuideTests|FullyQualifiedName~ServerDocsTests|FullyQualifiedName~CompatFunctionsTests|FullyQualifiedName~PrivacyPageTests"
+        run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo --filter "FullyQualifiedName~GuideTests|FullyQualifiedName~ServerDocsTests|FullyQualifiedName~CompatFunctionsTests|FullyQualifiedName~PrivacyPageTests|FullyQualifiedName~FunctionStatusTests|FullyQualifiedName~ReferenceTests"
 
   build-headless-linux:
     needs: what-changed

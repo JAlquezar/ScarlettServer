@@ -63,6 +63,7 @@ Os comandos dos recursos são escritos no mesmo lugar, e também as permissões 
 |---|---|
 | `/resource [reload]`<br>`/resource start <recurso>`<br>`/resource restart <recurso>`<br>`/resource stop <recurso>`<br>`/resource test <recurso>`<br>`/resource usage`<br>`/resource new <empty\|page\|phone> <nome> [js]` | Recarrega, inicia ou para recursos |
 | `/bazaar [find] [texto]`<br>`/bazaar info <recurso do bazar>`<br>`/bazaar install <recurso do bazar>`<br>`/bazaar update <recurso do bazar>`<br>`/bazaar remove <recurso do bazar>`<br>`/bazaar trust` | Recursos revisados do hub: são instalados aqui e os jogadores os recebem ao entrar |
+| `/model [list]`<br>`/model add <arquivo.glb>`<br>`/model remove <modelo>` | Transforma uma cena do Blender em um modelo que os scripts e os mapas podem usar |
 | `/base [on\|off]`<br>`/base <recurso> <on\|off\|copy>` | Os recursos que vêm com o servidor, como o banco de dados ou o chat. Com 'off' ele funciona sem eles |
 | `/import <pasta>` | Lê a pasta de um servidor de FiveM ou VI-MP e diz o que funcionaria aqui. Não executa nada |
 | `/clientscripts [on\|off]` | Executa os recursos no motor novo, também no jogo de cada jogador. Sem valor, mostra o estado |
@@ -311,6 +312,7 @@ O launcher de cada jogador precisa continuar aberto enquanto ele joga em um serv
 | `--validate-resources [folder]`, `--conflicts [folder]` |  | Confere os recursos, e responde 0 ou 1. |
 | `--check-update` |  | Diz se há uma versão nova. Não instala nada. |
 | `--stress-test [players]` |  | Teste da rede na memória. Não mede o que o seu PC aguenta. |
+| `--mcp` |  | Para um assistente como o Claude: o console, o registro, os testes e os guias, pela entrada e a saída do programa. Está em [RESOURCES.md](RESOURCES.md#with-an-assistant). |
 | `--version`, `--help` |  | A versão, e esta lista. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | O painel as usa consigo mesmo: ligar já, mostrar o tour e se atualizar. |
 

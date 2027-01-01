@@ -23,6 +23,9 @@ public static class OfferedFunctions
     public static string? WhyIdle(bool client, string name) =>
         !(client ? ClientIdle : ServerIdle).Value.TryGetValue(name, out string? why) ? null : InOtherLanguage?.TryGetValue(why, out string? said) == true ? said : Sentence(why);
 
+    /// <summary>The names of all of those.</summary>
+    public static IReadOnlyCollection<string> Idle(bool client) => (client ? ClientIdle : ServerIdle).Value.Keys;
+
     private static IReadOnlyDictionary<string, string>? InOtherLanguage => I18n.CurrentCode switch { "es" => IdleInSpanish.Value, "pt" => IdleInPortuguese.Value, _ => null };
 
     private static string Sentence(string text) => char.ToUpperInvariant(text[0]) + text[1..] + ".";

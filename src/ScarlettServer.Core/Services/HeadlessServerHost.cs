@@ -31,6 +31,9 @@ public sealed class HeadlessLaunchOptions
     public bool AutoUpdate { get; init; }
     public bool ForceTour { get; init; }
 
+    /// <summary>It talks with an assistant by its input and its output, and the console is a list of tools.</summary>
+    public bool Mcp { get; init; }
+
     /// <summary>The panel opens with the server already started, as it was before updating.</summary>
     public bool StartServer { get; init; }
 }
@@ -102,7 +105,7 @@ public sealed class HeadlessServerHost : IDisposable
         string? serverName = Environment.GetEnvironmentVariable("SCARLETT_SERVER_NAME");
         string? visibility = Environment.GetEnvironmentVariable("SCARLETT_VISIBILITY");
         bool withBot = false, stress = false, showVer = false, showHelp = false, validateRes = false;
-        bool checkConfig = false, checkUpdate = false, autoUpdate = false, forceTour = false, startServer = false;
+        bool checkConfig = false, checkUpdate = false, autoUpdate = false, forceTour = false, startServer = false, mcp = false;
         string? validateDir = null;
         int stressClients = 60, waitPid = 0;
 
@@ -121,6 +124,7 @@ public sealed class HeadlessServerHost : IDisposable
             else if (a.Equals("--auto-update", StringComparison.OrdinalIgnoreCase)) autoUpdate = true;
             else if (a.Equals("--tour", StringComparison.OrdinalIgnoreCase)) forceTour = true;
             else if (a.Equals("--start-server", StringComparison.OrdinalIgnoreCase)) startServer = true;
+            else if (a.Equals("--mcp", StringComparison.OrdinalIgnoreCase)) mcp = true;
             else if (a.Equals("--config", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) configPath = args[++i];
             else if (a.Equals("--profile", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) profile = args[++i];
             else if (a.Equals("--preset", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) preset = args[++i];
@@ -173,6 +177,7 @@ public sealed class HeadlessServerHost : IDisposable
             AutoUpdate = autoUpdate,
             ForceTour = forceTour,
             StartServer = startServer,
+            Mcp = mcp,
         };
     }
 

@@ -312,6 +312,7 @@ The launcher of each player has to stay open while they play in a server that th
 | `--validate-resources [folder]`, `--conflicts [folder]` |  | Goes over the resources, and answers 0 or 1. |
 | `--check-update` |  | Says whether there is a new version. It installs nothing. |
 | `--stress-test [players]` |  | Test of the network in memory. It does not measure what your PC can take. |
+| `--mcp` |  | For an assistant like Claude: the console, the log, the tests and the guides, by the input and the output of the program. See [RESOURCES.md](RESOURCES.md#with-an-assistant). |
 | `--version`, `--help` |  | The version, and this list. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | The panel uses them with itself: start at once, show the tour, and update. |
 

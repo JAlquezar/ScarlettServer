@@ -62,6 +62,8 @@ public static class Program
             return rep.HandshakesOk == rep.ClientCount && rep.RubberBandViolations == 0 ? 0 : 1;
         }
 
+        if (opts.Mcp) return await Services.Mcp.DevServer.RunAsync(opts, start: opts.StartServer);
+
         if (opts.WaitPid > 0)
         {
             try
@@ -198,6 +200,7 @@ public static class Program
         Console.WriteLine("Updates: --check-update   (says if there is a new version; it installs nothing)");
         Console.WriteLine("Import:  --analyze <folder of a FiveM or VI-MP server> [--report <file.md>] [--language en|es]   (reads it, runs nothing)");
         Console.WriteLine("Authors: --test-resource <folder of a resource> [--language en|es]   (the same as /resource test, and answers 0 or 1)");
+        Console.WriteLine("Assistants: --mcp [--start-server] [--profile <name>]   (the Model Context Protocol, for Claude and others: the console, the log and the guides)");
         Console.WriteLine("Tests:   --entity-sim [players] --seeds <n> --seconds <n> --loss <%> --latency <ms> --entities <off|vehicles|traffic|all> --scripted <n>");
         Console.WriteLine("         --load-test [clients] --seconds <n> --entities <...>   (real UDP against a server in another process)");
     }

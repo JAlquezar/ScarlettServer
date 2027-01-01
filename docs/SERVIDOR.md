@@ -312,6 +312,7 @@ El launcher de cada jugador tiene que seguir abierto mientras juega en un servid
 | `--validate-resources [folder]`, `--conflicts [folder]` |  | Repasa los recursos, y responde 0 o 1. |
 | `--check-update` |  | Dice si hay una versión nueva. No instala nada. |
 | `--stress-test [players]` |  | Prueba de la red en memoria. No mide lo que aguanta tu PC. |
+| `--mcp` |  | Para un asistente como Claude: la consola, el registro, las pruebas y las guías, por la entrada y la salida del programa. Está en [RECURSOS.md](RECURSOS.md#con-un-asistente). |
 | `--version`, `--help` |  | La versión, y esta lista. |
 | `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | Las usa el panel consigo mismo: arrancar ya, enseñar el recorrido y actualizarse. |
 

@@ -2,7 +2,7 @@
 
 A test writes this page: do not change it by hand. Una prueba escribe esta página: no se cambia a mano.
 
-How each one is called comes from the table with which Scarlett calls the game: 2118 of 2744. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
+How each one is called comes from the table with which Scarlett calls the game: 2120 of 2748. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
 
 80 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
 
@@ -2528,6 +2528,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `TaskEnterVehicle` | `(entity, entity, whole = -1, whole = -1, number = 2, whole = 1)` | `turns(test, 10000, function() TaskEnterVehicle(who, it, -1, -1, 1.0, 1) end, function() TaskLeaveVehicle(who, it, 0) end)` |
 | `TaskEvasiveAnim` | `(entity, entity, whole or name = 0)` |  |
 | `TaskEveryoneLeaveVehicle` | `(entity, yes/no = 0)` |  |
+| `TaskFleeCoord` | `(entity, x, y, z, whole = 0)` |  |
+| `TaskFleePed` | `(entity, entity, whole = 0)` |  |
 | `TaskFlyAway` | `(entity, entity)` |  |
 | `TaskFlyToCoord` | `(entity, number = 0, x, y, z = 0, yes/no = 0, yes/no = 0)` |  |
 | `TaskFlyingCircle` | `(entity, number = 0, x, y, z = 0, number = 0, number = 0)` |  |
@@ -2581,6 +2583,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `TaskShockingEventReact` | `(entity, whole or name = 0, anything = 0)` |  |
 | `TaskShuffleToNextVehicleSeat` | `(entity, entity)` |  |
 | `TaskSkyDive` | `(entity, anything = 0)` |  |
+| `TaskSmartFleeCoord` |  |  |
+| `TaskSmartFleePed` |  |  |
 | `TaskStandStill` | `(entity, whole)` |  |
 | `TaskStartScenarioAtPosition` | `(entity, hash = 0, x, y, z = 0, heading = 0, whole or name = 0, yes/no = 0, yes/no = 0, whole or name = 0, number = 0, yes/no = 0)` |  |
 | `TaskStartScenarioInPlace` |  |  |

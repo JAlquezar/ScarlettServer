@@ -21,6 +21,8 @@
     <!-- What the scripts can call, for /import. The one of the client is written by ScarlettLauncher. -->
     <EmbeddedResource Include="..\..\docs\compat\functions-*.txt" LogicalName="compat/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\tools\compat\reasons.json" LogicalName="compat/reasons.json" />
+    <!-- What an assistant looks in, without the internet: the option mcp. -->
+    <EmbeddedResource Include="..\..\docs\RESOURCES.md;..\..\docs\SERVER.md;..\..\docs\ROLEPLAY.md;..\..\docs\compat\REFERENCE-*.md" LogicalName="guides/%(Filename)%(Extension)" />
     <!-- Where ESX and QBCore are, for the bazaar. See FrameworkSets. -->
     <EmbeddedResource Include="..\..\tools\compat\frameworks.json" LogicalName="compat/frameworks.json" />
     <!-- Who signs the new versions. See ReleaseSignature. -->

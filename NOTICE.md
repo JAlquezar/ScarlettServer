@@ -366,3 +366,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - 2027-01-01: characters with tasks from the server (`ScarlettPedTasks`). From reading FasterMP (GPL-3.0), which tasks a resource wants to give, and that
   the game that drives the vehicle should move the character too. From reading FiveM (OneSync), that the task of a character is part of its state, and how
   `GetPedScriptTaskCommand` and `GetPedScriptTaskStage` answer. The chain of steps, who goes on with it, what is checked and all the code are our own.
+- `--mcp` (`Services/Mcp`): from reading FasterMP (GPL-3.0), the idea that an assistant starts the server of an author and writes in
+  its console. Ours is the same program and not a script of Python beside it, and it also has the guides, the functions, the templates and the tests.
+  The protocol is written from the public specification of the Model Context Protocol, versions 2026-07-28 and 2025-11-25.

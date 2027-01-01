@@ -150,6 +150,23 @@ Inside a test you can also call any function of the server. The number of a play
 
 What it does not do: the side of the player is read and does not run, because it needs the game. And nothing is asked to the internet. To use it in your repository, without opening a server: `ScarlettServer.Headless --test-resource my-shop`. It ends with 0 if nothing is wrong, and with 1 if something is.
 
+## With an assistant
+
+`ScarlettServer.exe --mcp` lets an assistant like Claude work with your server: it starts and closes it, writes in its console, reads what it says, makes a resource from a template, tests it, and looks in these guides and in the list of functions. It speaks the Model Context Protocol, and nothing more has to be installed. In Linux it is `ScarlettServer.Headless --mcp`. In the settings of your assistant:
+
+```json
+{ "mcpServers": { "scarlett": {
+    "command": "C:\\Scarlett\\ScarlettServer.exe",
+    "args": ["--mcp", "--profile", "tests"]
+} } }
+```
+
+In Claude Code it is one line: `claude mcp add scarlett -- C:\Scarlett\ScarlettServer.exe --mcp --profile tests`.
+
+- `--profile tests` gives it a server of its own, with its folder in `profiles/tests`. Use one like this, and not the one where your players are: whoever uses the assistant has the whole console.
+- With `--start-server` the server starts at once. Without it, the assistant starts it when it needs it. It closes with the assistant.
+- It opens no door to the network. The keys of your settings are hidden in what it reads.
+
 ## Who does what
 
 | | Server | Player |

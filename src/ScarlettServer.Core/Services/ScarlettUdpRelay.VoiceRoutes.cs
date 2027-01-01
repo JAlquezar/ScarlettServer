@@ -57,5 +57,6 @@ public sealed partial class ScarlettUdpRelay
         _voiceRoutes.TryRemove(playerId, out _);
         _numbers.TryRemove(playerId, out _);
         _watching.TryRemove(playerId, out _);
+        ForgetVoice(playerId);
     }
 }

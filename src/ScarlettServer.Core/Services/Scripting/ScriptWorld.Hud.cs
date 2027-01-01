@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using ScarlettServer.Services.Net;
 
@@ -35,6 +36,17 @@ public sealed partial class ScriptWorld
         if (now == _hud) return;
         _hud = now;
         SetConvar(HudConvar, now, replicated: true);
+    }
+
+    /// <summary>The channel of the radio of whoever was not put in one. From any thread. With the voice of another resource there is none: it brings its own.</summary>
+    public int UsualRadio() => _usualRadio;
+
+    private const string RadioSetting = "voice_radio";
+    private volatile int _usualRadio = 1;
+    private void ChooseRadio()
+    {
+        bool other = Voices.Skip(1).Any(v => Find(v) is { } r && !r.Vm.Name.Equals("voice", StringComparison.OrdinalIgnoreCase));
+        _usualRadio = other ? 0 : _convars.TryGetValue(RadioSetting, out var v) && int.TryParse(v.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? Math.Clamp(n, 0, VoiceRadio.MostChannel) : 1;
     }
 
     private bool IsNative(string part)
@@ -101,6 +113,19 @@ public sealed partial class ScriptWorld
                 if (m is not null) EmitNet("chat:addMessage", m.Number, ChatLine(null, _s.Pvp.Order(m.Id, line)));
                 return Nothing;
             });
+        // The radio and the calls: who hears whom is decided here, and not in the game of each one.
+        Define("SetPlayerRadio", (ResourceVm _, ref MpReader a) =>
+        {
+            Member? m = PlayerAt(ref a);
+            long talks = a.ReadInt();
+            var hears = new List<int>();
+            if (!a.End && !a.NextIsNil) for (int left = a.ReadArrayHeader(); left > 0; left--) hears.Add((int)Math.Clamp(a.ReadInt(), 0, int.MaxValue));
+            if (m is not null) _s.SetRadio(m.Id, (int)Math.Clamp(talks, 0, VoiceRadio.MostChannel), [.. hears]);
+            return MpWriter.One(m is not null);
+        });
+        Define("GetPlayerRadio", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.RadioOf(m.Id) : 0)));
+        Define("SetPlayerCall", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); long call = a.ReadInt(); if (m is not null) _s.SetCall(m.Id, (int)Math.Clamp(call, 0, int.MaxValue)); return MpWriter.One(m is not null); });
+        Define("GetPlayerCall", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.CallOf(m.Id) : 0)));
         Define("IsPlayerPassive", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.Pvp.IsPassive(m.Id)));
         Define("SetPlayerPassive", (ResourceVm _, ref MpReader a) => { Member? m = PlayerAt(ref a); bool on = a.ReadTruth(); if (m is not null) _s.Pvp.SetPassive(m.Id, on); return Nothing; });
         Define("GetPlayerPvpTeam", (ResourceVm _, ref MpReader a) => MpWriter.One((long)(PlayerAt(ref a) is { } m ? _s.Pvp.TeamOf(m.Id) : 0)));

@@ -46,6 +46,12 @@ public sealed record ScriptWorldServices
     public PvpService Pvp { get; init; } = new();
     public Action<string, bool> MuteVoice { get; init; } = (_, _) => { };
     public Func<string, bool> IsVoiceMuted { get; init; } = _ => false;
+    /// <summary>(player, channel to speak, channels that they hear besides).</summary>
+    public Action<string, int, int[]> SetRadio { get; init; } = (_, _, _) => { };
+    public Func<string, int> RadioOf { get; init; } = _ => 0;
+    /// <summary>(player, number of the call, or 0).</summary>
+    public Action<string, int> SetCall { get; init; } = (_, _) => { };
+    public Func<string, int> CallOf { get; init; } = _ => 0;
     /// <summary>(player, reason). For ten minutes, as in FiveM.</summary>
     public Action<string, string> TempBan { get; init; } = (_, _) => { };
     public Func<string, (long Cash, long Bank)?> MoneyOf { get; init; } = _ => null;
@@ -270,6 +276,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         _runningCount = _running.Count;
         Dialects = _running.GroupBy(r => r.Vm.Dialect).OrderBy(g => g.Key).Select(g => $"{ResourceDialect.NameOf(g.Key)}: {string.Join(", ", g.Select(r => r.Vm.Name))}").ToList();
         ChooseHud();
+        ChooseRadio();
     }
 
     private (ParsedResourceManifest Manifest, string Directory)? OtherResource(string name) => Find(name) is { } r ? (r.Manifest, r.Directory) : _s.FindResource(name);

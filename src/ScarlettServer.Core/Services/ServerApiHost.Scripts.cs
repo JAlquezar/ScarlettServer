@@ -43,7 +43,7 @@ public sealed partial class ServerApiHost
             {
                 _world = null;
                 UdpRelay?.SetScripts(null);
-                if (UdpRelay is not null) UdpRelay.Entities.Removed = null;
+                if (UdpRelay is not null) (UdpRelay.Entities.Removed, UdpRelay.UsualRadio) = (null, () => 1);
                 old.Dispose();
                 if (_resourcesOpen) StartOldEngine();
                 EmitLog("INFO", "scripts", "Client scripts off: resources run only in the server, in the previous engine.");
@@ -53,6 +53,7 @@ public sealed partial class ServerApiHost
             if (_world is { } now && UdpRelay is { } relay)
             {
                 relay.Entities.Removed = now.EntityRemoved;
+                relay.UsualRadio = now.UsualRadio;
                 relay.SetScripts(now);
             }
         }
@@ -101,6 +102,10 @@ public sealed partial class ServerApiHost
             Pvp = Pvp,
             MuteVoice = (id, on) => { if (on) UdpRelay?.MuteVoice(id); else UdpRelay?.UnmuteVoice(id); },
             IsVoiceMuted = id => UdpRelay?.IsVoiceMuted(id) ?? false,
+            SetRadio = (id, talks, hears) => UdpRelay?.SetRadio(id, talks, hears),
+            RadioOf = id => UdpRelay?.RadioOf(id).Talks ?? 0,
+            SetCall = (id, call) => UdpRelay?.SetCall(id, call),
+            CallOf = id => UdpRelay?.CallOf(id) ?? 0,
             TempBan = (id, reason) => BanPlayer(id, UdpRelay?.FindPlayer(id)?.Name, null, reason, TimeSpan.FromMinutes(10), includeIp: false, actor: "script"),
             MoneyOf = id => Players.GetById(id) is { } rec ? (rec.Stats.Money, rec.Stats.Bank) : null,
             MoveMoney = (id, amount, resource, why) =>

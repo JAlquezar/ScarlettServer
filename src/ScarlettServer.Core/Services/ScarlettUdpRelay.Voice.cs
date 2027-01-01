@@ -92,24 +92,11 @@ public sealed partial class ScarlettUdpRelay
         if (parts.Length < 4 || string.IsNullOrWhiteSpace(parts[3]))
             return;
 
-        int channel = int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int ch) ? ch : 0;
-        double range = (_worldSync?.VoiceProximityMeters ?? 35.0) + 12.0;
-        double rangeSq = range * range;
-
-        foreach (var kv in _peers)
+        VoiceWay said = parts[2] == "1" ? VoiceWay.Radio : VoiceWay.Near;
+        foreach (PeerEntry target in _peers.Values)
         {
-            if (kv.Key == sender.Key)
-                continue;
-
-            PeerEntry target = kv.Value;
-            if (target.BucketId != sender.BucketId)
-                continue;
-            if (VoiceBlocks is not null && VoiceBlocks.IsBlocked(target.PlayerId, senderId))
-                continue;
-            if (channel == 0 && IsFar(sender, target, rangeSq) && !HasLine(senderId, target.PlayerId))
-                continue;
-
-            await DeliverPeerDatagramAsync(udp, target, buffer, ct);
+            if (target.Key == sender.Key || HowItComes(sender, target, said, VoiceReach.Normal) is not { } how) continue;
+            if (HasRoom(target.PlayerId, senderId, how.Metres, Environment.TickCount64)) await DeliverPeerDatagramAsync(udp, target, buffer, ct);
         }
     }
 
@@ -138,27 +125,15 @@ public sealed partial class ScarlettUdpRelay
         if (!ConsumeWindowQuota(ref sender.VoiceWindowStartUtc, ref sender.VoicePacketsInWindow, now, 60))
             return Task.CompletedTask;
 
-        vf = vf with { SenderId = senderId };
-        byte[] enc = Snet2NodeCodecs.EncodeVoiceFrame(vf);
-        var tlvs = new[] { new Snet2Tlv((byte)Snet2Tag.VoiceOpusFrame, enc) };
-
-        double range = (_worldSync?.VoiceProximityMeters ?? 35.0) + 12.0;
-        double rangeSq = range * range;
-
+        (VoiceWay said, VoiceReach reach) = VoiceManners.Said(vf.Channel);
+        var made = new Dictionary<byte, Snet2Tlv[]>(3);  // the same packet, for each way that it comes
         foreach (Snet2ServerSession target in _snet2.GetAllSessions())
         {
-            if (string.Equals(target.PlayerId, senderId, StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (target.BucketId != sender.BucketId)
-                continue;
-            if (VoiceBlocks is not null && VoiceBlocks.IsBlocked(target.PlayerId, senderId))
-                continue;
-
-            if (vf.Channel == 0 && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) && IsFar(sender, tp, rangeSq) && !HasLine(senderId, target.PlayerId))
-            {
-                continue;
-            }
-
+            if (string.Equals(target.PlayerId, senderId, StringComparison.OrdinalIgnoreCase) || !_peers.TryGetValue(target.PeerKey, out PeerEntry? peer)) continue;
+            if (HowItComes(sender, peer, said, reach) is not { } how || !HasRoom(target.PlayerId, senderId, how.Metres, nowMs)) continue;
+            byte channel = target.NegotiatedCaps.HasFlag(Snet2Caps.VoiceManners) ? VoiceManners.Byte(how.Way, reach) : VoiceManners.ForOldClient(how.Way);
+            if (!made.TryGetValue(channel, out Snet2Tlv[]? tlvs))
+                made[channel] = tlvs = [new Snet2Tlv((byte)Snet2Tag.VoiceOpusFrame, Snet2NodeCodecs.EncodeVoiceFrame(vf with { SenderId = senderId, Channel = channel }))];
             _snet2.SendToSession(target, sink, tlvs, nowMs, critical: false);
         }
 

@@ -111,6 +111,7 @@ GetNumResourceMetadata
 GetNumResources
 GetPedArmour
 GetPedInVehicleSeat
+GetPlayerCall
 GetPlayerEP
 GetPlayerEndpoint
 GetPlayerFromIndex
@@ -125,6 +126,7 @@ GetPlayerName
 GetPlayerPed
 GetPlayerPing
 GetPlayerPvpTeam
+GetPlayerRadio
 GetPlayerRoutingBucket
 GetPlayerTimeOnline
 GetPlayerToken
@@ -217,10 +219,12 @@ SetMapName
 SetPedAmmo
 SetPedArmour
 SetPedIntoVehicle
+SetPlayerCall
 SetPlayerChatMuted
 SetPlayerCullingRadius
 SetPlayerPassive
 SetPlayerPvpTeam
+SetPlayerRadio
 SetPlayerRoutingBucket
 SetResourceKvp
 SetResourceKvpFloat

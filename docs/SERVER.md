@@ -329,7 +329,7 @@ Each player speaks with V and uses the radio with B, the keys of their launcher.
 - F9 goes from a whisper to a normal voice and to a shout. A normal voice reaches `VoiceProximityMeters` metres, or the ones of `setr voice_range 20` in `server.cfg`. A whisper is a quarter and a shout the double.
 - `/radio 25` changes the channel, from 1 to 899, and `/radio off` turns it off. Who is not in a channel does not receive what is said there. Everybody starts in 1; with `set voice_radio 0` in `server.cfg`, in none.
 - `/volume ana 50` turns one person down, only for who writes it. It is remembered.
-- `/mic` chooses the microphone and `/clean off` stops taking its noise away. `/pad` says which PlayStation or Switch gamepad is being read, and `/pad off` leaves it only for the game. These three work in any server.
+- `/mic` chooses the microphone and `/clean off` stops taking its noise away. `/pad` says which PlayStation or Switch gamepad is being read, and `/pad off` leaves it only for the game. `/wheel` does the same with a steering wheel: `/wheel off` turns it off and `/wheel force 30` changes how strong it pushes. These four work in any server.
 
 Each player also decides how the names over the heads are: `/names off`, `/names 40` (metres) or `/names walls off`, which shows them through walls again. It stays from one day to the next.
 

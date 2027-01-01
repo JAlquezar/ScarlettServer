@@ -25,7 +25,7 @@ public static partial class ResourceTest
 {
     /// <summary>In the manifest: scarlett_test 'tests/*.lua'.</summary>
     public const string Setting = "scarlett_test";
-    private const string Own = "resource-test";
+    private const string Own = TestWorld.KitName;
     private static readonly string[] NotCopied = ["stream", "node_modules", ".git"];
 
     [GeneratedRegex(@"^(@?[\w\-./]+?\.(?:lua|js):\d+: )(\1)?", RegexOptions.CultureInvariant)] private static partial Regex Twice();
@@ -97,7 +97,8 @@ public static partial class ResourceTest
     }
 
     private static void Add(List<string> to, string line) { if (!to.Contains(line)) to.Add(line); }
-    private static string Tidy(string text) => Twice().Replace(text, m => m.Groups[1].Value.TrimStart('@'));
+    /// <summary>The file, the line and what happened. How it got there is in the log of a server.</summary>
+    private static string Tidy(string text) => Twice().Replace(text.Split('\n', 2)[0].TrimEnd(), m => m.Groups[1].Value.TrimStart('@'));
 
     /// <summary>A resource and all that it needs, the needed ones first. Copies: some write in their own folder.</summary>
     private static void Copy(string id, Func<string, (ParsedResourceManifest Manifest, string Directory)?> find, string folder,
@@ -178,7 +179,10 @@ public static partial class ResourceTest
         using (Stream from = Assembly.GetExecutingAssembly().GetManifestResourceStream("testing/kit.lua")!)
         using (FileStream to = File.Create(Path.Combine(at, "kit.lua"))) from.CopyTo(to);
         File.WriteAllText(Path.Combine(at, "run.lua"), "ScarlettRunTests()");
-        var kit = new ParsedResourceManifest { Id = Own, Name = Own, FromVimp = m.FromVimp, ServerScripts = ["kit.lua", .. tests.Select(t => $"@{m.Id}/{t}"), "run.lua"] };
+        // What the resource takes from others is there for its tests too: @scarlett/lib.lua, @oxmysql/lib/MySQL.lua.
+        IEnumerable<string> libraries = m.SharedScripts.Concat(m.ServerScripts).Where(s => s.StartsWith('@') && s.EndsWith(".lua", StringComparison.OrdinalIgnoreCase));
+        var kit = new ParsedResourceManifest { Id = Own, Name = Own, FromVimp = m.FromVimp, ServerScripts = ["kit.lua", .. libraries, .. tests.Select(t => $"@{m.Id}/{t}"), "run.lua"] };
+        kit.Metadata.Add("tries", m.Id);
         foreach (string key in new[] { ResourceDialect.Setting, "game" }) foreach (string value in m.Metadata.All(key)) kit.Metadata.Add(key, value);
         return (kit, at);
     }

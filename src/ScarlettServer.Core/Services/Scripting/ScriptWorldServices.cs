@@ -25,6 +25,8 @@ public sealed partial record ScriptWorldServices
     public Database.DatabaseService? Database { get; init; }
     /// <summary>The owner lets the resources use the web, in both directions. See /web.</summary>
     public Func<bool> Web { get; init; } = () => true;
+    /// <summary>Only who asks from outside, where it is not the same.</summary>
+    public Func<bool>? WebIn { get; init; }
     /// <summary>The places inside the network of the owner that the resources may ask, and the port where this server answers.</summary>
     public Func<string> WebAllow { get; init; } = () => "";
     public Func<int> WebPort { get; init; } = () => 0;

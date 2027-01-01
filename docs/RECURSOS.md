@@ -138,13 +138,15 @@ end)
 | Que alguien escriba una orden | `player:says('/shop bread')` |
 | Que su juego envíe un evento | `player:emits('my-shop:buy', 'bread')` |
 | Esperar lo que le llega, o comprobar que no le llega | `player:hears(event)`, `player:hearsNothing(event)` |
+| Lo que su juego contesta a `TriggerClientCallback`, y lo que recibe cuando pregunta él | `player:answers('name', function(...) return 1 end)`, `player:asks('name', ...)` |
 | Ponerlo en un sitio, o en un coche | `player:goes(x, y, z)`, `player:sits(vehicle)` |
 | Que entre otro, también con un rol | `join('Leo')`, `join('Eva', 'admin')` |
 | Que se vaya | `player:leaves()` |
 | Que pase una hora | `skip(3600000)` |
+| Abrir una página de tu recurso (`SetHttpHandler`) | `local status, body = visit('my-shop/list')` |
 | Comparar | `equal(got, want)` |
 
-Dentro de una prueba también puedes llamar a cualquier función del servidor. El número de un jugador es `player.number`.
+Dentro de una prueba también puedes llamar a cualquier función del servidor. El número de un jugador es `player.number`. Hay ejemplos de todas en [REFERENCE-SERVER.md](compat/REFERENCE-SERVER.md).
 
 Lo que no hace: el lado del jugador se lee y no se ejecuta, porque necesita el juego. Y las peticiones a internet no salen. Para usarlo en tu repositorio, sin abrir un servidor: `ScarlettServer.Headless --test-resource my-shop`. Termina con 0 si no hay nada mal, y con 1 si lo hay.
 
@@ -222,7 +224,7 @@ En un servidor no empieza ninguna misión de la historia. Lo que la historia dej
 `ScarlettPlayClip(persona, diccionario, clip, opciones)` hace un clip de este juego. Las opciones son `{ ms = 4000, flags = 49, speed = 1.0, only = 'upper' }`, y devuelve `false` si el diccionario no está cargado. Para un gesto de la lista del menú, `exports['scarlett-gestures']:play('sit')`, y `:stop()` para pararlo.
 Cambiar con las funciones `SetServer…` el tiempo, la hora o la calle de todos, y usar `ScarlettSetTime`, necesita el permiso del dueño, en `server.cfg`: `add_ace resource.mi-tormenta command.weather allow`, y lo mismo con `time`, `traffic`, `peds` y `cops`. Dura hasta que se cierra el servidor; los ajustes del dueño no se tocan. `ScarlettSetWeather` y `ScarlettSetPopulation` no lo necesitan: son prestados, y al parar tu recurso vuelve lo que tenía el dueño.
 La base de datos se escribe en MySQL. Si el dueño no tiene un MySQL, el servidor la guarda en un archivo suyo y traduce: cambiar una columna, las funciones de fechas, textos y JSON, `SHOW` y `DESCRIBE` también funcionan. Lo que deja fuera, porque ese archivo no puede: un `FOREIGN KEY` o un `CHECK` añadido a una tabla que ya existe, y el sitio de una columna (`FIRST`, `AFTER`).
-Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez. Qué se ha visto funcionar de verdad en el juego, función por función, está en [FUNCTIONS.md](compat/FUNCTIONS.md). Para ayudar a llenarla, instala `scarlett-lab` y escribe `/lab functions` en el juego.
+Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez. Cómo se usa cada una, con un ejemplo que se prueba, está en [REFERENCE-SERVER.md](compat/REFERENCE-SERVER.md); las del jugador, con lo que llevan y lo que contestan, en [REFERENCE-CLIENT.md](compat/REFERENCE-CLIENT.md). Qué se ha visto funcionar de verdad en el juego, función por función, está en [FUNCTIONS.md](compat/FUNCTIONS.md). Para ayudar a llenarla, instala `scarlett-lab` y escribe `/lab functions` en el juego.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
 ## La lista de jugadores

@@ -164,7 +164,7 @@ public sealed partial class ScriptWorld
         long number = 0;
         Task<WebAnswer?>? waiting = await Ask(() =>
         {
-            if (!_s.Web() || Find(resource) is not { } r || !_serving.Contains(r.Vm.Instance)) return null;
+            if (!(_s.WebIn ?? _s.Web)() || Find(resource) is not { } r || !_serving.Contains(r.Vm.Instance)) return null;
             if (_questions.Values.Count(q => q.Owner == r.Vm.Instance) >= MaxAnswering) return Task.FromResult<WebAnswer?>(new WebAnswer(503, [], []));
             var done = new TaskCompletionSource<WebAnswer?>(TaskCreationOptions.RunContinuationsAsynchronously);
             _questions[number = ++_lastQuestion] = (r.Vm.Instance, done);

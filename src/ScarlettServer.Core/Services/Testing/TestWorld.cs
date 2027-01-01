@@ -12,7 +12,11 @@ namespace ScarlettServer.Services.Testing;
 /// </summary>
 internal sealed class TestWorld : IDisposable
 {
+    /// <summary>The resource that runs the tests.</summary>
+    public const string KitName = "resource-test";
     private const int StartingMoney = 5000;
+    private long _lastVisit;
+    private readonly Dictionary<long, WebAnswer?> _visits = [];
 
     private sealed class Guest
     {
@@ -23,6 +27,10 @@ internal sealed class TestWorld : IDisposable
         public RelayPlayer? At { get; set; }
         public long Cash { get; set; } = StartingMoney;
         public long Bank { get; set; }
+        public bool ChatMuted { get; set; }
+        public bool VoiceMuted { get; set; }
+        public int Radio { get; set; }
+        public int Call { get; set; }
         public List<ScriptMessage> Heard { get; } = [];
     }
 
@@ -33,6 +41,8 @@ internal sealed class TestWorld : IDisposable
     private readonly Func<string, (ParsedResourceManifest Manifest, string Directory)?> _find;
     private readonly List<(string Level, string Source, string Text)> _said = [];
     private readonly TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private WorldWish _sky = new(12, 0, "clear", 1, 1, true);
+    private bool _cycling;
     private long _beganAt = Environment.TickCount64;
 
     public TestWorld(string folder, IReadOnlyCollection<string> resources, Func<string, (ParsedResourceManifest Manifest, string Directory)?> find)
@@ -41,16 +51,33 @@ internal sealed class TestWorld : IDisposable
         _storage = new StructuredStorageService(Path.Combine(folder, "data"));
         _database = new Database.DatabaseService(Path.Combine(folder, "data", "resources.db"), _ => null, (level, text) => Say(level, "database", text));
         _ = _entities.SetMode(EntityAuthorityMode.All);
+        var ace = new AcePermissionService(Path.Combine(folder, "data", "ace.json"));
+        ace.AddAce($"resource.{KitName}", "command", allow: true, persist: false);
         World = new ScriptWorld(new ScriptWorldServices
         {
-            Log = Say, Ace = new AcePermissionService(Path.Combine(folder, "data", "ace.json")), Kvp = new KvpStoreService(_storage), Database = _database,
+            Log = Say, Ace = ace, Kvp = new KvpStoreService(_storage), Database = _database,
             Entities = new Things(_entities), Send = Hear, Tester = Call,
             FindPlayer = id => Of(id)?.At, RoleOf = id => Of(id)?.Role ?? "",
             FindResource = find, ResourceNames = () => [.. resources], ControlResource = Control,
             SetBucket = (id, bucket) => { if (Of(id) is { At: { } at } g) Move(g, at with { Bucket = bucket }); },
             Drop = (id, _) => Leave(id),
             TempBan = (id, _) => Leave(id),
-            Web = () => false,  // a test must not buy, publish or ban anything outside
+            Web = () => false, WebIn = () => true,  // a test must not buy, publish or ban anything outside
+            MayOrder = id => id == KitName || Resources.BaseResources.Names.Contains(id, StringComparer.OrdinalIgnoreCase),
+            RunConsole = line => { Say("INFO", "console", "/" + line); return true; },
+            MuteChat = (id, on) => { if (Of(id) is { } g) g.ChatMuted = on; }, ChatMuted = id => Of(id)?.ChatMuted ?? false,
+            MuteVoice = (id, on) => { if (Of(id) is { } g) g.VoiceMuted = on; }, IsVoiceMuted = id => Of(id)?.VoiceMuted ?? false,
+            SetRadio = (id, talks, _) => { if (Of(id) is { } g) g.Radio = talks; }, RadioOf = id => Of(id)?.Radio ?? 0,
+            SetCall = (id, call) => { if (Of(id) is { } g) g.Call = call; }, CallOf = id => Of(id)?.Call ?? 0,
+            Clock = () => (_sky.Hour!.Value, _sky.Minute!.Value, 0), SetClock = (hour, minute, _) => _sky = _sky with { Hour = hour, Minute = minute },
+            Weather = () => (_sky.Weather!, _cycling),
+            LendWeather = (name, _) => { _cycling = name == "cycle"; if (name is null) _sky = _sky with { Weather = "clear" }; else if (!_cycling) _sky = _sky with { Weather = name }; },
+            World = () => _sky,
+            ChangeWorld = w =>
+            {
+                _sky = new WorldWish(w.Hour ?? _sky.Hour, w.Minute ?? _sky.Minute, w.Weather ?? _sky.Weather, w.Traffic ?? _sky.Traffic, w.Peds ?? _sky.Peds, w.Cops ?? _sky.Cops);
+                return true;
+            },
             MoneyOf = id => Of(id) is { } g ? (g.Cash, g.Bank) : null,
             MoveMoney = (id, amount, _, _) => Pay(id, amount, 0),
             BankMoney = (id, amount, _, _) => Pay(id, -amount, amount),
@@ -80,7 +107,8 @@ internal sealed class TestWorld : IDisposable
 
     private void Say(string level, string source, string text) { lock (_said) _said.Add((level, source, text)); }
     private Guest? Of(string id) => _guests.GetValueOrDefault(id);
-    private Guest ByNumber(long number) => _guests.Values.FirstOrDefault(g => g.At is not null && World.NumberOf(g.Id) == number) ?? throw new ScriptCallException("that player has left");
+    private Guest? Numbered(long number) => _guests.Values.FirstOrDefault(g => g.At is not null && World.NumberOf(g.Id) == number);
+    private Guest ByNumber(long number) => Numbered(number) ?? throw new ScriptCallException("that player has left");
 
     private bool Hear(string id, byte[] message)
     {
@@ -122,6 +150,12 @@ internal sealed class TestWorld : IDisposable
         World.Post(() => g.Verdict = said);
     }
 
+    private async Task VisitAsync(long number, string resource, WebQuestion question)
+    {
+        WebAnswer? page = await World.AskResourceAsync(resource, question).ConfigureAwait(false);
+        World.Post(() => _visits[number] = page);
+    }
+
     /// <summary>What kit.lua asks for.</summary>
     private byte[] Call(ref MpReader a)
     {
@@ -151,7 +185,7 @@ internal sealed class TestWorld : IDisposable
                 World.ChannelOpened(g.Id);
                 return MpWriter.One((long)number);
             }
-            case "leaves": Leave(ByNumber(a.ReadInt()).Id); break;
+            case "leaves": if (Numbered(a.ReadInt()) is { } gone) Leave(gone.Id); break;  // a script may have put them out
             case "says": World.MessageArrived(ByNumber(a.ReadInt()).Id, new ScriptMessage(ScriptMessageKind.ClientCommand, Text: a.ReadString())); break;
             case "emits":
             {
@@ -176,6 +210,15 @@ internal sealed class TestWorld : IDisposable
                 for (int i = 0; i < count; i++) w.Raw(came.ReadRaw());
                 return w.ToArray();
             }
+            case "visit":
+            {
+                long number = ++_lastVisit;
+                _ = VisitAsync(number, a.ReadString(), new WebQuestion("127.0.0.1", a.ReadString(), a.ReadString(), [], a.ReadBytes().ToArray()));
+                return MpWriter.One(number);
+            }
+            case "visited":
+                if (!_visits.Remove(a.ReadInt(), out WebAnswer? page)) return MpWriter.One(false);
+                return new MpWriter().Array(2).Int(page?.Status ?? 404).TextBytes(page?.Body ?? []).ToArray();
             case "goes":
             {
                 Guest g = ByNumber(a.ReadInt());

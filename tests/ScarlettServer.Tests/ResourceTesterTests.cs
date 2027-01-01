@@ -131,7 +131,7 @@ public sealed class ResourceTesterTests : IDisposable
     {
         Make("bank", "server_script 'bank.lua'", ("bank.lua", "exports('rate', function() return 7 end)"));
         string at = Make("loans", "dependency 'bank'\nshared_script '@scarlett/lib.lua'\nserver_script 'server.lua'\nscarlett_test 'test.lua'",
-            ("server.lua", "SetResourceKvp('a', 'b')\nSaveResourceFile(GetCurrentResourceName(), 'note.txt', 'x', -1)\nRegisterCommand('rate', function(source) TriggerClientEvent('loans:rate', source, exports.bank:rate(), ScarlettIsPlayerSafe(source)) end, false)"),
+            ("server.lua", "assert(Scarlett.t('without.texts').en == 'without.texts')\nSetResourceKvp('a', 'b')\nSaveResourceFile(GetCurrentResourceName(), 'note.txt', 'x', -1)\nRegisterCommand('rate', function(source) TriggerClientEvent('loans:rate', source, exports.bank:rate(), ScarlettIsPlayerSafe(source)) end, false)"),
             ("test.lua", "test('the rate', function(player) player:says('rate') equal({ player:hears('loans:rate') }, { 7, false }) equal(LoadResourceFile('loans', 'note.txt'), 'x') end)"));
         ResourceTestReport r = await ResourceTest.RunFolderAsync(at);
         Assert.True(r.Ok && r.Cases.Count == 1, Text(r));

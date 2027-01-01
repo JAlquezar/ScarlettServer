@@ -59,7 +59,7 @@ end
 function Scarlett.t(key, ...)
     if not files then
         files = {}
-        for _, name in ipairs(server and ListResourceFiles(me, 'locales') or { 'en.json', GetPlayerLanguage() .. '.json' }) do
+        for _, name in ipairs(server and (ListResourceFiles(me, 'locales') or {}) or { 'en.json', GetPlayerLanguage() .. '.json' }) do
             local language = name:match('^([%w_-]+)%.json$')
             if language and not files[language] then open(language) end
         end

@@ -1,6 +1,8 @@
 -- The kit of /resource test (Apache-2.0). It goes before the tests of a resource, and none of this is in a server.
 local tests, here = {}, {}
 local host = ScarlettTest
+-- The ones that may ask and answer: the resource that is being tried, and the tests themselves.
+local asking = { (GetResourceMetadata(GetCurrentResourceName(), 'tries', 0)), GetCurrentResourceName() }
 local Player = {}
 Player.__index = Player
 
@@ -90,6 +92,54 @@ local function shown(value) return type(value) == 'table' and json.encode(value)
 --- Two values, or two tables with the same inside.
 function equal(got, want, what)
     if not same(got, want) then error(('%s%s was expected, and it is %s'):format(what and what .. ': ' or '', shown(want), shown(got)), 2) end
+end
+
+local ASK, REPLY, asked = '__scarlett_ask:', '__scarlett_reply:', 0
+
+--- What their game answers when the server asks with TriggerClientCallback.
+function Player:answers(name, answer)
+    if self.can then self.can[name] = answer return end
+    self.can = { [name] = answer }
+    CreateThread(function()
+        while true do
+            for _, resource in ipairs(asking) do
+                local ok, came = pcall(function() return table.pack(host('heard', self.number, ASK .. resource)) end)
+                if not ok then return end  -- they left
+                if came[1] then
+                    local reply = self.can[came[2]]
+                    if reply then host('emits', self.number, REPLY .. resource, came[3], 'ok', reply(table.unpack(came, 4, came.n)))
+                    else host('emits', self.number, REPLY .. resource, came[3], 'not_found') end
+                end
+            end
+            Wait(10)
+        end
+    end)
+end
+
+--- What their game gets from TriggerServerCallbackAwait: what the server answers, or nil and why not.
+function Player:asks(name, ...)
+    asked = asked + 1
+    for _, resource in ipairs(asking) do host('emits', self.number, ASK .. resource, name, asked, ...) end
+    local till, why = GetGameTimer() + 2000, 'timeout'
+    repeat
+        Wait(10)
+        for _, resource in ipairs(asking) do
+            local came = table.pack(host('heard', self.number, REPLY .. resource))
+            if came[1] and came[2] == asked then
+                if came[3] == 'ok' then return table.unpack(came, 4, came.n) end
+                why = came[3]
+            end
+        end
+    until GetGameTimer() > till or why == 'handler_error'
+    return nil, why
+end
+
+--- Somebody asks for http://<server>:<port>/my-shop/list. Returns the number and the text of the answer: 404 when the resource does not answer.
+function visit(address, method, body)
+    local resource, path = address:match('^/?([^/]+)(.*)$')
+    local number, status, text = host('visit', resource, method or 'GET', path == '' and '/' or path, body or ''), nil, nil
+    repeat Wait(10) status, text = host('visited', number) until status
+    return status, text
 end
 
 -- After every file of the tests has been read.

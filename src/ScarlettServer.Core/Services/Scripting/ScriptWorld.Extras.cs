@@ -27,6 +27,16 @@ public sealed partial class ScriptWorld
         Define("GetModelKey", (ResourceVm _, ref MpReader a) => MpWriter.One(unchecked((long)ModelAt(ref a))));
         Define("GetGameBuildNumber", (ResourceVm _, ref MpReader _) => MpWriter.One(1021L));
         Define("GetVimpServerTime", (ResourceVm _, ref MpReader _) => MpWriter.One(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        // In FiveM these are only of the game. A script that runs in both sides finds them here too, with the clock of the server.
+        Define("GetCloudTimeAsInt", (ResourceVm _, ref MpReader _) => MpWriter.One(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        Define("GetClockHours", (ResourceVm _, ref MpReader _) => MpWriter.One((long)_s.Clock().Hour));
+        Define("GetClockMinutes", (ResourceVm _, ref MpReader _) => MpWriter.One((long)_s.Clock().Minute));
+        Define("GetClockSeconds", (ResourceVm _, ref MpReader _) => MpWriter.One((long)_s.Clock().Second));
+        Define("GetLocalTime", (ResourceVm _, ref MpReader _) =>
+        {
+            DateTime now = DateTime.Now;
+            return new MpWriter().Array(6).Int(now.Year).Int(now.Month).Int(now.Day).Int(now.Hour).Int(now.Minute).Int(now.Second).ToArray();
+        });
         // What the server says that it is, as in FiveM: settings that everybody reads.
         foreach ((string name, string setting) in new[] { ("SetMapName", "mapname"), ("SetGameType", "gametype") })
             Define(name, (ResourceVm _, ref MpReader a) => { SetConvar(setting, a.ReadString(), replicated: true); return Nothing; });

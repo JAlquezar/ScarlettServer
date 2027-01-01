@@ -10,8 +10,8 @@ public sealed record ConsoleCommand(string Name, params ConsoleArg[][] Forms)
     public bool TerminalOnly { get; init; }
     public string HelpKey => "str.cmd." + Name;
 
-    public IEnumerable<string> Usages(ConsoleSources sources) =>
-        Forms.Select(f => string.Join(' ', f.Select(a => a.Label(sources)).Prepend("/" + Name)));
+    public IEnumerable<string> Usages(ConsoleSources sources, Func<string, string>? texts = null) =>
+        Forms.Select(f => string.Join(' ', f.Select(a => a.Label(sources, texts)).Prepend("/" + Name)));
 }
 
 /// <summary>
@@ -48,7 +48,10 @@ public static class ConsoleCatalog
             [Literal("clear", "str.cmd.bot.clear")]),
         new("players", None),
         new("kick", [Player(), Rest("reason").Maybe()]),
-        new("ban", [Player(), Rest("reason").Maybe()]),
+        new("ban", [Player(), From("bantime", _ => [new ConsoleOption("2h"), new ConsoleOption("1d"), new ConsoleOption("7d"), new ConsoleOption("30d"), new ConsoleOption("perm")]).Maybe(), Rest("reason").Maybe()]),
+        new("unban", [From("ban", s => s.Bans())]),
+        new("bans", None),
+        new("test_ace", [Player(), Word("ace")]),
         new("warn", [Player(), Rest("reason").Maybe()]),
         new("mute", [Player()]),
         new("unmute", [Player()]),
@@ -98,7 +101,7 @@ public static class ConsoleCatalog
             [Choice("dialect", Explained("dialect", "fivem", "gta6", "auto")).Maybe()],
             [From("resource", s => s.Resources(true)), Choice("dialect", Explained("dialect", "fivem", "gta6", "auto"))]),
         new("base", [OnOff().Maybe()], [From("baseresource", _ => [.. Resources.BaseResources.Modules.Select(m => m.Id).Union(Resources.BaseResources.Names).Select(n => new ConsoleOption(n))]), Choice("onoff", Explained("base", "on", "off", "copy"))]),
-        new("web", [OnOff().Maybe()]),
+        new("web", [OnOff().Maybe()], [Literal("allow", "str.cmd.web.allow"), Word("webplace")], [Literal("forget", "str.cmd.web.forget"), From("webplace", s => s.WebPlaces())]),
         new("import", [Word("serverfolder")]),
         new("db", [OnOff().Maybe()], [Literal("import", "str.cmd.db.import"), Word("sqlfile")], [Literal("tables", "str.cmd.db.tables"), OnOff().Maybe()]),
         new("frameworks", [OnOff().Maybe()]),

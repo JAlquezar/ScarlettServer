@@ -59,7 +59,7 @@ public sealed class DefaultsTests : IDisposable
             foreach (string order in new[] { "/entities all", "/fullsync on", "/clientscripts on", "/netbatch on", "/livemenus on", "/anticheat record" }) Assert.Contains(order, said);
         }
         Assert.Null(ServerDefaults.TakeNotice(Settings));
-        Assert.Contains("\"DefaultsVersion\": 2", File.ReadAllText(Settings));  // written at once, not at the next change
+        Assert.Contains("\"DefaultsVersion\": 3", File.ReadAllText(Settings));  // written at once, not at the next change
 
         // From here on, it is what the owner says.
         (c.EntityAuthority, c.AntiCheat, c.FullSync, c.ClientScripts, c.NetBatching, c.LiveMenus) = ("off", "off", false, false, false, false);
@@ -79,6 +79,25 @@ public sealed class DefaultsTests : IDisposable
         Assert.Equal((true, "race", false, "-chat"), (c.ModeChosen, c.GameMode, c.FullSync, c.BaseResources));
         Assert.Null(ServerDefaults.TakeNotice(Settings));
         Assert.True(ServerConfigStore.Load(Settings).ModeChosen);
+    }
+
+    /// <summary>The 1 of before was nobody's wish, and the clock went as it goes with 12. From here on, 1 is a day of 24 hours.</summary>
+    [Theory]
+    [InlineData("{ \"DefaultsVersion\": 2, \"TimeScale\": 1 }", 12)]
+    [InlineData("{ \"DefaultsVersion\": 2, \"TimeScale\": 30 }", 30)]
+    [InlineData("{ \"DefaultsVersion\": 2, \"TimeScale\": 0 }", 0)]
+    [InlineData("{ \"TimeScale\": 1 }", 12)]
+    [InlineData("{ \"DefaultsVersion\": 3, \"TimeScale\": 1 }", 1)]
+    [InlineData("{ }", 12)]
+    public void TheDay_TakesAsLongAsItDid_AndWhatTheOwnerWritesLaterStays(string file, int scale)
+    {
+        Assert.Equal(12, new ServerConfig().TimeScale);
+        File.WriteAllText(Settings, file);
+        ServerConfig c = ServerConfigStore.Load(Settings);
+        Assert.Equal(scale, c.TimeScale);
+        c.TimeScale = 1;
+        ServerConfigStore.Save(c, Settings);
+        for (int start = 0; start < 2; start++) Assert.Equal(1, ServerConfigStore.Load(Settings).TimeScale);
     }
 
     [Theory]

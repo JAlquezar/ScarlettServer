@@ -2,6 +2,22 @@
 local T = Scarlett.text
 local STARS = { { value = 0, label = '0' }, { value = 1, label = '1' }, { value = 2, label = '2' }, { value = 3, label = '3' }, { value = 4, label = '4' }, { value = 5, label = '5' } }
 
+-- As /ban takes them, and as they are read.
+local TIMES = { { '30m', T('30 minutes', '30 minutos') }, { '2h', T('2 hours', '2 horas') }, { '1d', T('1 day', '1 día') }, { '7d', T('7 days', '7 días') }, { '30d', T('30 days', '30 días') } }
+
+local function away(player, who)
+    return function()
+        if not GetPlayerName(who) then return nil end
+        local options = {}
+        for i, time in ipairs(TIMES) do
+            options[i] = { label = time[2], danger = true, ask = { type = 'text', note = T('What for', 'Por qué') }, action = function(_, why)
+                if GetPlayerName(who) then Act(player, 'ban', who, time[1] .. ' ' .. why) end
+            end }
+        end
+        return { title = T('Take out for a time', 'Echar por un tiempo'), note = Scarlett.name(who), options = options }
+    end
+end
+
 local function one(player, who)
     local function can(order, label, more)
         if not May(player, order) then return false end
@@ -33,7 +49,8 @@ local function one(player, who)
             not self and can('mute', IsPlayerChatMuted(who) and T('Let them write', 'Dejar que escriba') or T('Mute', 'Silenciar'), { action = does(IsPlayerChatMuted(who) and 'unmute' or 'mute', who) }),
             not self and can('warn', T('Warn', 'Avisar'), { ask = { type = 'text', note = T('What for', 'Por qué') }, action = asks('warn', who) }),
             not self and can('kick', T('Take out of the server', 'Echar del servidor'), { danger = true, ask = { type = 'text', note = T('What for', 'Por qué') }, action = asks('kick', who) }),
-            not self and can('ban', T('Take out for good', 'Echar para siempre'), { danger = true, ask = { type = 'text', note = T('What for', 'Por qué') }, action = asks('ban', who) }),
+            not self and can('ban', T('Take out for a time', 'Echar por un tiempo'), { danger = true, menu = away(player, who) }),
+            not self and can('ban', T('Take out for good', 'Echar para siempre'), { danger = true, ask = { type = 'text', note = T('What for', 'Por qué') }, action = function(_, why) if GetPlayerName(who) then Act(player, 'ban', who, 'perm ' .. why) end end }),
         } }
     end
 end

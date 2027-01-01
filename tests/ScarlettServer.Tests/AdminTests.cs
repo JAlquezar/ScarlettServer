@@ -115,6 +115,7 @@ public sealed class AdminTests
         Assert.Equal(("ana", "for cheating"), s.Server.Host.Moderation.GetActiveBans().Select(b => (b.PlayerId, b.Reason)).Single());
         Assert.False(s.Server.Host.IsPlayerOnline("ana"));
         await Assert.ThrowsAnyAsync<Exception>(() => s.Server.JoinAsync("ana", "Belen"));
+        Assert.Null(s.Server.Host.Moderation.GetActiveBans().Single().ExpiresUtc);
         // Also who is not here, by the id. And nobody by a name that is not known.
         s.Do("/kick eve");
         s.Do("/ban eve");
@@ -220,6 +221,9 @@ public sealed class AdminTests
         Assert.Equal("pistol", (await Queues(s, "ana", "give_item"))["itemId"]);
         await boss.Picks("Give money", "Ana", w => w.Int(300));
         Assert.Equal((5300L, 15_000L), s.Money("ana"));
+        await boss.Picks("Take out for a time", "Take out for a time");
+        Assert.Equal(["30 minutes", "2 hours", "1 day", "7 days", "30 days"], boss.Labels);
+        await boss.Back("Ana");
         await boss.Picks("Warn", "Ana", w => w.Text("too loud; /ban"));
         await s.Say("Boss: /warn Ana too loud; /ban");
 
@@ -247,6 +251,46 @@ public sealed class AdminTests
         ana.Type("admin");
         await s.Quiet();
         Assert.False(ana.IsOpen);
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
+    public async Task ABan_MayBeForATime_WrittenOrInTheMenu()
+    {
+        await using CoreBench s = new("admin scarlett");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true);
+        await s.EnterAsync("ana", "Ana", 50);
+        await s.EnterAsync("eve", "Eve", 60);
+        await s.EnterAsync("zoe", "Zoe", 70);
+        async Task<BanRecord> Banned(string id)
+        {
+            BanRecord? ban = null;
+            Assert.True(await s.Until(() => (ban = s.Server.Host.Moderation.FindActiveBan(id, null)) is not null && !s.Server.Host.IsPlayerOnline(id)), $"{id} is still here\n{string.Join("\n", s.Log.TakeLast(8))}");
+            return ban!;
+        }
+        static double Hours(BanRecord ban) => (ban.ExpiresUtc!.Value - ban.CreatedUtc).TotalHours;
+
+        boss.Type("ban ana 7d for cheating");
+        BanRecord written = await Banned("ana");
+        Assert.Equal("for cheating", written.Reason);
+        Assert.Equal(168, Hours(written), 2);
+
+        await boss.Opens("admin", "Administration");
+        await boss.Picks("Players", "Players");
+        await boss.Picks("Eve", "Eve");
+        await boss.Picks("Take out for a time", "Take out for a time");
+        boss.Pick("2 hours", w => w.Text("too loud"));
+        BanRecord chosen = await Banned("eve");
+        Assert.Equal("too loud", chosen.Reason);
+        Assert.Equal(2, Hours(chosen), 2);
+
+        // For good is for good, whatever the reason begins with.
+        await boss.Opens("admin", "Administration");
+        await boss.Picks("Players", "Players");
+        await boss.Picks("Zoe", "Zoe");
+        boss.Pick("Take out for good", w => w.Text("2h of insults"));
+        BanRecord forGood = await Banned("zoe");
+        Assert.Equal(("2h of insults", null), (forGood.Reason, forGood.ExpiresUtc));
         Assert.Empty(s.Complaints);
     }
 

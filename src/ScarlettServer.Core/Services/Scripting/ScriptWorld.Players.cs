@@ -202,9 +202,11 @@ public sealed partial class ScriptWorld
     /// <summary>The number that the scripts give it, or zero when it is not in.</summary>
     public int NumberOf(string playerId) => _members.TryGetValue(playerId, out Member? m) ? m.Number : 0;
 
-    /// <summary>Everything that a rule may name to speak of this player.</summary>
-    private bool May(Member m, string ace) => _s.Ace.IsAllowed(
-        [$"player.{m.Number}", $"identifier.{m.Id}", .. IdentifiersOf(m).Select(i => "identifier." + i), $"group.{_s.RoleOf(m.Id)}"], ace);
+    private bool May(Member m, string ace) => _s.Ace.IsAllowed(PrincipalsOf(m.Number, m.Id, _s.FindPlayer(m.Id)?.Address ?? m.Ip, _s.RoleOf(m.Id)), ace);
+
+    /// <summary>Everything that a rule may name to speak of a player. Without a number, one who is not in.</summary>
+    public static IEnumerable<string> PrincipalsOf(int number, string id, string? address, string role) =>
+        [.. number > 0 ? [$"player.{number}"] : Array.Empty<string>(), $"identifier.{id}", .. IdentifiersOf(id, address).Select(i => "identifier." + i), $"group.{role}"];
 
     // ---------------------------------------------------------------- state bags
 

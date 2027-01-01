@@ -22,9 +22,9 @@ public sealed class BazaarLedger(string file)
     {
         if (!File.Exists(file)) return new(StringComparer.OrdinalIgnoreCase);
         try { return new(JsonSerializer.Deserialize<Dictionary<string, InstalledResource>>(File.ReadAllText(file), Options) ?? [], StringComparer.OrdinalIgnoreCase); }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            File.Move(file, file + ".broken", overwrite: true);  // the resources go on: only their updates are lost
+            DataFile.Damaged(file, DataFile.Where(ex));  // the resources go on: only their updates are lost
             return new(StringComparer.OrdinalIgnoreCase);
         }
     }

@@ -147,20 +147,19 @@ public partial class MainWindow
         TxtEditPosZ.Text = live.Z.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
-    private void OnWorldPresetNoon(object sender, RoutedEventArgs e) => ApplyWorldPreset("clear", 12, 0, 1);
-    private void OnWorldPresetSunset(object sender, RoutedEventArgs e) => ApplyWorldPreset("sunset", 19, 30, 1);
-    private void OnWorldPresetMidnight(object sender, RoutedEventArgs e) => ApplyWorldPreset("clouds", 0, 0, 1);
-    private void OnWorldPresetStorm(object sender, RoutedEventArgs e) => ApplyWorldPreset("thunder", 16, 0, 1);
+    private void OnWorldPresetNoon(object sender, RoutedEventArgs e) => ApplyWorldPreset("clear", 12, 0);
+    private void OnWorldPresetSunset(object sender, RoutedEventArgs e) => ApplyWorldPreset("sunset", 19, 30);
+    private void OnWorldPresetMidnight(object sender, RoutedEventArgs e) => ApplyWorldPreset("clouds", 0, 0);
+    private void OnWorldPresetStorm(object sender, RoutedEventArgs e) => ApplyWorldPreset("thunder", 16, 0);
 
-    private void ApplyWorldPreset(string weather, int hour, int minute, int timeScale)
+    private void ApplyWorldPreset(string weather, int hour, int minute)
     {
         _config.Weather = weather;
         _config.GameHour = hour;
         _config.GameMinute = minute;
-        _config.TimeScale = timeScale;
         ServerConfigStore.Save(_config, _configPath);
         _apiHost.UpdateConfig(_config);
-        _apiHost.WorldSync.SetEnvironment(weather, hour, minute, timeScale);
+        _apiHost.WorldSync.SetEnvironment(weather, hour, minute, _config.TimeScale);
         PopulateSyncFields();
         AppendLog($"[world-sync] Preset -> {weather} {hour:00}:{minute:00}");
     }

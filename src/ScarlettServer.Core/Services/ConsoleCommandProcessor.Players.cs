@@ -1,6 +1,6 @@
 namespace ScarlettServer.Services;
 
-/// <summary>What the panel does to a player with its buttons, written: /god, /heal, /fix, /car, /give, /nopolice, /wanted and /ban.</summary>
+/// <summary>What the panel does to a player with its buttons, written: /god, /heal, /fix, /car, /give, /nopolice, /wanted, /ban and /unban.</summary>
 public static partial class ConsoleCommandProcessor
 {
     /// <summary>For a script: an order about a player is given at once, and it knows whether it was. Nothing if it is another order.</summary>
@@ -19,10 +19,29 @@ public static partial class ConsoleCommandProcessor
         (string Id, string Name)? found = FindOnline(apiHost, who) is { } here ? (here.PlayerId, here.Username) : apiHost.Players.GetById(who) is { } known ? (known.PlayerId, known.Username) : null;
         if (found is not { } target)
         {
-            apiHost.EmitLog("WARN", "cmd", who.Length == 0 ? "Usage: /ban <player> [reason]" : $"Player '{who}' is not online. One who has gone is banned by the id, that the panel shows.");
+            apiHost.EmitLog("WARN", "cmd", who.Length == 0 ? "Usage: /ban <player> [30m|2h|7d|perm] [reason]" : $"Player '{who}' is not online. One who has gone is banned by the id, that the panel shows.");
             return;
         }
-        apiHost.BanPlayer(target.Id, target.Name, null, string.IsNullOrWhiteSpace(reason) ? "Banned from the server console." : reason, null, includeIp: false, actor: "Console");
+        string[] words = reason.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        TimeSpan? time = ModerationService.TryParseTime(words.FirstOrDefault(), out TimeSpan asked) ? asked : null;
+        if (time is not null || words.FirstOrDefault() == "perm") reason = words.ElementAtOrDefault(1) ?? "";
+        apiHost.BanPlayer(target.Id, target.Name, null, string.IsNullOrWhiteSpace(reason) ? "Banned from the server console." : reason, time, includeIp: false, actor: "Console");
+    }
+
+    private static void Unban(string who, ServerApiHost apiHost)
+    {
+        if (who.Length == 0) { apiHost.EmitLog("WARN", "cmd", "Usage: /unban <ban, player or address>. /bans shows them."); return; }
+        (IReadOnlyList<BanRecord> lifted, bool several) = apiHost.Unban(who, "Console");
+        if (lifted.Count == 0) apiHost.EmitLog("WARN", "cmd", several ? $"Several bans have the name '{who}'. Use the number that /bans shows." : $"There is no ban of '{who}'. /bans shows them.");
+    }
+
+    private static void TestAce(string who, string ace, ServerApiHost apiHost)
+    {
+        ace = ace.Trim().ToLowerInvariant();
+        if (who.Length == 0 || ace.Length == 0 || ace.Contains(' ')) { apiHost.EmitLog("WARN", "cmd", "Usage: /test_ace <player, group.mod or resource.name> <permission, such as command.kick>"); return; }
+        (string Id, string Name)? player = FindOnline(apiHost, who) is { } here ? (here.PlayerId, here.Username) : apiHost.Players.GetById(who) is { } known ? (known.PlayerId, known.Username) : null;
+        if (player is null && !who.Contains('.')) { apiHost.EmitLog("WARN", "cmd", $"Player '{who}' is not online. One who has gone is asked about by the id, that the panel shows."); return; }
+        apiHost.EmitLog("ADMIN", "cmd", apiHost.ExplainPermission(player?.Name ?? who, player?.Id, ace));
     }
 
     private static bool OrderPlayer(string cmd, string who, string rest, ServerApiHost apiHost)

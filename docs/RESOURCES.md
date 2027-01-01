@@ -141,8 +141,11 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
+| The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |
 | Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
+| The date and the time outside the game | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Both, each one its own clock |
+| The time in the game | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Both |
 | Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
 
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
@@ -297,6 +300,9 @@ Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `
 - Every `RegisterNUICallback` calls `cb`, even with nothing to say.
 - Write with `textContent`, not with `innerHTML`: the name of a player may have anything in it.
 - A page reads the files of its resource, and only calls its resource.
+- A page may ask the internet for things. Say whom in the manifest: `page_hosts { 'cdn.example.com', '*.example.org' }`. What is not there works all the same, and it is written once in the `scarlett_net.log` of the player.
+- A page does not reach the home network of the player or their PC, even by name. The exception is your server when it is there, and only on the port of its web. To ask a server that is not on the same PC, the browser demands `https`. While you write your page with the server on your PC, `ui_page 'http://localhost:5173'` works too.
+- Calls between browsers (WebRTC) only go out through a TURN server over TCP.
 - With a controller: the left stick moves the pointer and A clicks. The directional pad is the arrow keys, and after it A is Enter. The right stick is the wheel and B is Escape. View and Menu, held for a second, take the control back from any page. Your page gets keys and clicks like any others: if it works with the keyboard, it works like this. To write, the player needs a keyboard.
 - A player may have the pages off (`/nui off` does it for everybody). `page.lua` of the garage waits three seconds for its page to say that it is there. If it does not, it gives the keyboard back and uses the chat.
 
@@ -514,6 +520,23 @@ files { 'html/*' }
 | `loadscreen_cursor 'yes'` | Shows the mouse, in case there are links |
 
 Without `loadscreen_manual_shutdown`, it goes away when the player is already in the world.
+
+## Asking the web
+
+`PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` asks any site of the internet, and `SetHttpHandler` answers at `http://<server>:<port>/<your resource>/`. When something goes wrong, `status` is 0 or the error, and `problem` says what.
+
+A resource can also ask **its own server**, with `http://localhost:<port of the server>/<resource>/`. Nothing has to be changed for that.
+
+Any other program of your computer or of your network, such as a bot, a panel or a NAS, is closed until the owner of the server opens it. The console says it the first time, with the order to write:
+
+```
+/web allow localhost:3000
+/web allow 192.168.1.20
+/web allow 192.168.1.0/24
+/web forget localhost:3000
+```
+
+It takes a name, an address or a range, with a port or without it. `/web` shows the ones that are open, and `/web allow *` opens everything. They are kept in `WebAllow`, in `server-config.json`. The database of the server has nothing to do with this: a MySQL at home needs no permission.
 
 ## Before you share it
 

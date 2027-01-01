@@ -1,5 +1,4 @@
-using System.IO;
-using System.Text.Json;
+using System.Globalization;
 
 namespace ScarlettServer.Services;
 
@@ -15,6 +14,9 @@ public sealed class BanRecord
     public DateTimeOffset? ExpiresUtc { get; set; }
 
     public bool IsExpired => ExpiresUtc.HasValue && ExpiresUtc.Value <= DateTimeOffset.UtcNow;
+
+    /// <summary>What the player reads, when they are taken out and each time that they try to come in.</summary>
+    public string ForThePlayer() => $"Baneado: {Reason} {(ExpiresUtc.HasValue ? $"(hasta {ExpiresUtc:g} UTC)" : "(permanente)")}";
 }
 
 /// <summary>
@@ -22,12 +24,6 @@ public sealed class BanRecord
 /// </summary>
 public sealed class ModerationService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private string _filePath;
     private List<BanRecord> _bans = new();
@@ -140,6 +136,48 @@ public sealed class ModerationService
         }
     }
 
+    /// <summary>
+    /// By the number of the ban, the id of the player or the address. By the name only if it is of one alone: the names are chosen by
+    /// the players, so with several it takes none away and says so.
+    /// </summary>
+    public (IReadOnlyList<BanRecord> Lifted, bool Several) Lift(string who)
+    {
+        who = who.Trim();
+        if (who.Length == 0) return ([], false);
+        bool Is(string? value) => value?.Equals(who, StringComparison.OrdinalIgnoreCase) == true;
+        lock (_gate)
+        {
+            PruneExpiredUnlocked();
+            List<BanRecord> found = _bans.FindAll(b => Is(b.Id));
+            if (found.Count == 0) found = _bans.FindAll(b => Is(b.PlayerId) || Is(b.IpAddress));
+            if (found.Count == 0)
+            {
+                found = _bans.FindAll(b => Is(b.Username));
+                if (found.DistinctBy(b => b.PlayerId ?? b.Id, StringComparer.OrdinalIgnoreCase).Count() > 1) return ([], true);
+            }
+            if (found.Count == 0) return ([], false);
+            _bans.RemoveAll(found.Contains);
+            SaveUnlocked();
+            return (found, false);
+        }
+    }
+
+    /// <summary>30m, 2h, 7d or 4w.</summary>
+    public static bool TryParseTime(string? text, out TimeSpan time)
+    {
+        time = default;
+        if (text is not { Length: >= 2 and <= 5 } || !int.TryParse(text[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out int many) || many == 0) return false;
+        time = char.ToLowerInvariant(text[^1]) switch
+        {
+            'm' => TimeSpan.FromMinutes(many),
+            'h' => TimeSpan.FromHours(many),
+            'd' => TimeSpan.FromDays(many),
+            'w' => TimeSpan.FromDays(7 * many),
+            _ => default,
+        };
+        return time > TimeSpan.Zero;
+    }
+
     private void PruneExpiredUnlocked()
     {
         int removed = _bans.RemoveAll(b => b.IsExpired);
@@ -149,25 +187,8 @@ public sealed class ModerationService
     private void LoadUnlocked()
     {
         _bans.Clear();
-        try
-        {
-            if (!File.Exists(_filePath)) return;
-            List<BanRecord>? list = JsonSerializer.Deserialize<List<BanRecord>>(File.ReadAllText(_filePath), JsonOptions);
-            if (list is not null)
-                _bans.AddRange(list.Where(b => !b.IsExpired));
-        }
-        catch
-        {
-            // Ignore corrupt ban list.
-        }
+        _bans.AddRange((DataFile.Read<List<BanRecord>>(_filePath) ?? []).OfType<BanRecord>().Where(b => !b.IsExpired));
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_bans, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, _bans);
 }

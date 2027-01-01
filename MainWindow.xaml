@@ -878,6 +878,10 @@
                                 <ComboBoxItem Content="{DynamicResource str.srv.wx_thunder}" Tag="thunder"/>
                                 <ComboBoxItem Content="{DynamicResource str.srv.wx_fog}" Tag="fog"/>
                                 <ComboBoxItem Content="{DynamicResource str.srv.wx_sunset}" Tag="sunset"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_sunny}" Tag="sunny"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_overcast}" Tag="overcast"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_drizzle}" Tag="drizzle"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_hurricane}" Tag="hurricane"/>
                               </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="2">

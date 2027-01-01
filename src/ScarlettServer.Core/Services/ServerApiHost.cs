@@ -39,7 +39,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.20.0",
+    string ServerVersion = "2.21.0",
     int ProtocolVersion = ServerApiHost.CurrentProtocolVersion,
     bool RequireRulesAcceptance = false);
 
@@ -85,7 +85,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.20.0";
+    public const string CurrentServerVersion = "2.21.0";
     public const int CurrentProtocolVersion = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -179,6 +179,8 @@ public sealed partial class ServerApiHost : IDisposable
         Access.Load();
         World.Load();
         StartPlatformServices();
+        TellDamagedFiles();
+        foreach (string wrong in ServerConfigCheck.UnknownKeys(config)) EmitLog("WARN", "config", $"server-config.json: {wrong}");
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";
@@ -314,28 +316,6 @@ public sealed partial class ServerApiHost : IDisposable
 
             try { await Task.Delay(TimeSpan.FromSeconds(30), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
-        }
-    }
-
-    private async Task AutoBackupLoopAsync(CancellationToken ct)
-    {
-        while (!ct.IsCancellationRequested)
-        {
-            int mins = Math.Clamp(_config.AutoBackupIntervalMinutes, 5, 1440);
-            try { await Task.Delay(TimeSpan.FromMinutes(mins), ct); }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
-
-            if (_config.AutoBackupEnabled)
-            {
-                try
-                {
-                    ServerBackupEntry bk = ServerBackupService.CreateBackup(
-                        BaseDirectory, ConfigFilePath, "Auto-backup programado", _config.BackupRetentionCount);
-                    EmitLog("INFO", "backup", $"Backup automático creado: {bk.FileName}");
-                    StateChanged?.Invoke();
-                }
-                catch (Exception ex) { EmitLog("WARN", "backup", $"Auto-backup error: {ex.Message}"); }
-            }
         }
     }
 

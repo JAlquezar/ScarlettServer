@@ -20,10 +20,10 @@ jobs:
     runs-on: ${{ github.event_name != 'pull_request' && vars.WINDOWS_RUNNER || 'windows-latest' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '8.0.x'
 
@@ -81,6 +81,15 @@ jobs:
           "ZIP_PATH=$zipPath" >> $env:GITHUB_ENV
           "SUMS_PATH=dist/SHA256SUMS.txt" >> $env:GITHUB_ENV
 
+      - name: Sign the release
+        env:
+          SCARLETT_SIGNING_KEY: ${{ secrets.SCARLETT_SIGNING_KEY }}
+        shell: pwsh
+        run: |
+          # Without the secret it only warns, until tools/signing/public-keys.txt has a key: then it stops here.
+          dotnet run --project tools/signing -c Release -- sign ScarlettServer "$env:TAG" dist/SIGNED.json "$env:ZIP_PATH"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -91,6 +100,8 @@ jobs:
           if ((Test-Path "RELEASE_NOTES.md") -and ((Get-Content "RELEASE_NOTES.md" -TotalCount 1) -match "$([regex]::Escape($env:TAG))$")) {
             $notes = @("--notes-file", "RELEASE_NOTES.md")
           }
-          gh release create "$env:TAG" "$env:ZIP_PATH" "$env:SUMS_PATH" `
+          $files = @("$env:ZIP_PATH", "$env:SUMS_PATH")
+          if (Test-Path "dist/SIGNED.json") { $files += "dist/SIGNED.json" }
+          gh release create "$env:TAG" @files `
             --title "Scarlett Server Host $env:TAG" `
             @notes

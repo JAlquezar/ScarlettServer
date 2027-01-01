@@ -64,9 +64,9 @@ public static partial class ConsoleCommandProcessor
                 return true;
 
             case "weather":
-                if (WorldSyncService.ValidWeathers.Contains(arg1.ToLowerInvariant()))
+                if (WorldSyncService.WeatherOf(arg1) is { } weather)
                 {
-                    config.Weather = arg1.ToLowerInvariant();
+                    config.Weather = weather;
                     ApplyAndBroadcastWorld(apiHost, config, configPath, onUiRefresh);
                     apiHost.EmitLog("ADMIN", "cmd", $"Weather -> {config.Weather}");
                 }
@@ -198,6 +198,22 @@ public static partial class ConsoleCommandProcessor
             case "ban":
                 Ban(arg1, arg2, apiHost);
                 onUiRefresh?.Invoke();
+                return true;
+
+            case "unban":
+                Unban($"{arg1} {arg2}".Trim(), apiHost);
+                onUiRefresh?.Invoke();
+                return true;
+
+            case "bans":
+                IReadOnlyList<BanRecord> bans = apiHost.Moderation.GetActiveBans();
+                apiHost.EmitLog("ADMIN", "cmd", $"Bans -> {bans.Count}");
+                foreach (BanRecord b in bans)
+                    apiHost.EmitLog("ADMIN", "cmd", $"  {b.Id}  {b.Username ?? "-"}  ({b.PlayerId ?? b.IpAddress})  {(b.ExpiresUtc is { } end ? $"until {end:yyyy-MM-dd HH:mm} UTC" : "for good")}  {b.Reason}");
+                return true;
+
+            case "test_ace":
+                TestAce(arg1, arg2, apiHost);
                 return true;
 
             case "creator":

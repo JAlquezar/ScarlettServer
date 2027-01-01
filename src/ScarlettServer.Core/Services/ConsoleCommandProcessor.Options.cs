@@ -116,9 +116,14 @@ public static partial class ConsoleCommandProcessor
                 foreach (string line in apiHost.FormatBaseResources()) Report(line);
                 return true;
 
+            case "web" when arg.ToLowerInvariant() is "allow" or "forget":
+                if (WebPlace.Read(value) is not { } place) { apiHost.EmitLog("WARN", "cmd", $"Usage: /web {arg} <name, address or range, with a port or without it>, such as nas.lan:8080 or 192.168.1.0/24"); return true; }
+                Change(() => config.WebAllow = Resources.StoppedResources.With(config.WebAllow, place.Text, arg.Equals("allow", StringComparison.OrdinalIgnoreCase)));
+                goto case "web";
+
             case "web":
-                if (arg.Length > 0) Change(() => config.ResourceWeb = IsOn(arg));
-                Report($"Web -> {(config.ResourceWeb ? "ON" : "OFF")}");
+                if (arg.ToLowerInvariant() is not ("" or "allow" or "forget")) Change(() => config.ResourceWeb = IsOn(arg));
+                Report($"Web -> {(config.ResourceWeb ? "ON" : "OFF")}. Inside this network the resources may ask: {(config.WebAllow.Length == 0 ? "only this server" : config.WebAllow)}");
                 return true;
 
             case "import":

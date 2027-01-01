@@ -14,6 +14,7 @@ namespace ScarlettServer.Tests;
 /// The database of the resources. The queries are the usual ones of the resources of FiveM. They run on SQLite always, and also on a real
 /// MySQL or MariaDB when SCARLETT_TEST_MYSQL has the address of an empty one: both have to answer the same.
 /// </summary>
+[Collection("the MySQL of the tests")]
 public sealed class DatabaseTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"scarlett-db-{Guid.NewGuid():N}");

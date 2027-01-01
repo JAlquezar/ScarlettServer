@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -22,12 +21,6 @@ public sealed class WhitelistRequestRecord
 /// </summary>
 public sealed class WhitelistRequestService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _filePath;
     private List<WhitelistRequestRecord> _requests = new();
@@ -127,24 +120,11 @@ public sealed class WhitelistRequestService
         lock (_gate)
         {
             _requests.Clear();
-            if (!File.Exists(_filePath)) return;
-            try
-            {
-                var loaded = JsonSerializer.Deserialize<List<WhitelistRequestRecord>>(File.ReadAllText(_filePath), JsonOptions);
-                if (loaded is not null) _requests.AddRange(loaded);
-            }
-            catch { /* keep empty on corrupt file */ }
+            _requests.AddRange((DataFile.Read<List<WhitelistRequestRecord>>(_filePath) ?? []).OfType<WhitelistRequestRecord>());
         }
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_requests, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, _requests);
 
     private static WhitelistRequestRecord Clone(WhitelistRequestRecord r) => new()
     {

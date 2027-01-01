@@ -164,7 +164,7 @@ order('announce', { console = true, help = T('Says something to everybody', 'Dic
 end)
 
 for name, help in pairs({
-    kick = T('Takes a player out of the server', 'Echa a un jugador del servidor'), ban = T('Takes a player out, and they cannot come back', 'Echa a un jugador, y no puede volver'),
+    kick = T('Takes a player out of the server', 'Echa a un jugador del servidor'), ban = T('Takes a player out, and they cannot come back. With 30m, 2h or 7d before the reason, only for that time', 'Echa a un jugador, y no puede volver. Con 30m, 2h o 7d antes del motivo, solo durante ese tiempo'),
     warn = T('Gives a player a warning', 'Da un aviso a un jugador'), mute = T('Nobody reads what that player writes', 'Nadie lee lo que escribe ese jugador'),
     unmute = T('That player can write again', 'Ese jugador puede volver a escribir'),
 }) do

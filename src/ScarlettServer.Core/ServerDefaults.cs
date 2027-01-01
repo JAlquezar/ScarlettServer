@@ -10,8 +10,9 @@ namespace ScarlettServer;
 /// </summary>
 public static class ServerDefaults
 {
-    /// <summary>1: synchronization, traffic, resources and record on by default (Server v2.5.30). 2: free or roleplay is asked, only to the new ones.</summary>
-    public const int Version = 2;
+    /// <summary>1: synchronization, traffic, resources and record on by default (Server v2.5.30). 2: free or roleplay is asked, only to the new ones.
+    /// 3: a day takes two hours. It always had, because with the 1 of before the clock went twelve times faster than it said.</summary>
+    public const int Version = 3;
 
     private static readonly ConcurrentDictionary<string, string> Notices = new(StringComparer.OrdinalIgnoreCase);
 
@@ -20,6 +21,7 @@ public static class ServerDefaults
     {
         if (config.DefaultsVersion >= Version) return false;
         config.ModeChosen = true;
+        if (config.TimeScale == 1) config.TimeScale = new ServerConfig().TimeScale;
         var now = new List<string>();
         if (config.DefaultsVersion >= 1) { config.DefaultsVersion = Version; return true; }
         Turn(config.EntityAuthority != EntityAuthorityOption.All, "/entities all", () => config.EntityAuthority = EntityAuthorityOption.All);

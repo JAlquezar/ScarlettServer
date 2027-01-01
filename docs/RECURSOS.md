@@ -141,8 +141,11 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Coches que ven todos | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Servidor |
 | Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
+| La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |
 | Tiempo | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Los dos |
+| La fecha y la hora de fuera del juego | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Los dos, cada uno con su reloj |
+| La hora del juego | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Los dos |
 | Otros recursos | `exports`, `GetResourceState`, `GetInvokingResource` | Los dos |
 
 `TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.
@@ -297,6 +300,9 @@ Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/cha
 - Cada `RegisterNUICallback` llama a `cb`, aunque no tenga nada que decir.
 - Escribe con `textContent`, no con `innerHTML`: el nombre de un jugador puede llevar cualquier cosa.
 - Una página lee los archivos de su recurso y solo llama a su recurso.
+- Una página puede pedir cosas a internet. Di a quién en el manifiesto: `page_hosts { 'cdn.example.com', '*.example.org' }`. Lo que no esté ahí funciona igual, y queda escrito una vez en el `scarlett_net.log` del jugador.
+- Una página no llega a la red de casa del jugador ni a su PC, aunque los nombre. La excepción es tu servidor cuando está ahí, y solo en el puerto de su web. Para pedir algo a un servidor que no está en el mismo PC, el navegador exige `https`. Mientras escribes tu página con el servidor en tu PC, vale también `ui_page 'http://localhost:5173'`.
+- Las llamadas entre navegadores (WebRTC) solo salen por un servidor TURN con TCP.
 - Con mando: la palanca izquierda mueve el puntero y A hace clic. La cruceta son las flechas, y después de usarla A es Intro. La palanca derecha es la rueda y B es Escape. View y Menu, mantenidos un segundo, quitan el control a cualquier página. A tu página le llegan teclas y clics como los demás: si funciona con el teclado, funciona así. Para escribir hace falta un teclado.
 - Un jugador puede no tener páginas (`/nui off` las apaga para todos). `page.lua` del garaje espera tres segundos a que su página diga que está. Si no lo dice, devuelve el teclado y usa el chat.
 
@@ -514,6 +520,23 @@ files { 'html/*' }
 | `loadscreen_cursor 'yes'` | Enseña el ratón, por si hay enlaces |
 
 Sin `loadscreen_manual_shutdown`, se va cuando el jugador ya está en el mundo.
+
+## Preguntar a la web
+
+`PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` pregunta a cualquier sitio de internet, y `SetHttpHandler` responde en `http://<servidor>:<puerto>/<tu recurso>/`. Si algo va mal, `status` es 0 o el error, y `problem` dice qué ha pasado.
+
+Un recurso también puede preguntar a **su propio servidor**, con `http://localhost:<puerto del servidor>/<recurso>/`. Para eso no hay que cambiar nada.
+
+Cualquier otro programa de tu ordenador o de tu red, como un bot, un panel o un NAS, está cerrado hasta que el dueño del servidor lo abre. La consola lo dice la primera vez, con la orden que hay que escribir:
+
+```
+/web allow localhost:3000
+/web allow 192.168.1.20
+/web allow 192.168.1.0/24
+/web forget localhost:3000
+```
+
+Vale un nombre, una dirección o un rango, con puerto o sin él. `/web` enseña los que están abiertos, y `/web allow *` lo abre todo. Se guardan en `WebAllow`, en `server-config.json`. La base de datos del servidor no tiene que ver con esto: un MySQL en casa no necesita permiso.
 
 ## Antes de compartirlo
 

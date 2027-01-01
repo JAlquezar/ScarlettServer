@@ -1,19 +1,41 @@
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Net.Http;
 
 namespace ScarlettServer.Services;
 
 public static partial class ServerUpdater
 {
+    /// <summary>What the signature says of the package, or null while this version has no key to ask for one.</summary>
+    private static async Task<SignedFile?> RequireSignatureAsync(HostReleaseInfo release, HttpClient http, IReadOnlyList<byte[]> keys, CancellationToken ct)
+    {
+        if (keys.Count == 0) return null;
+        string? signed = null;
+        string url = $"{RepoUrl}/releases/download/{Uri.EscapeDataString(release.Tag)}/{ReleaseSignature.FileName}";
+        using (HttpResponseMessage res = await http.GetAsync(url, ct))
+        {
+            if (res.StatusCode != HttpStatusCode.NotFound)
+                signed = await res.EnsureSuccessStatusCode().Content.ReadAsStringAsync(ct);
+        }
+
+        return ReleaseSignature.Check(signed, keys, RepoName, release.Tag, CurrentTag, release.AssetName, out SignedFile? file) switch
+        {
+            SignatureVerdict.Good => file,
+            SignatureVerdict.Missing => throw new InvalidDataException(I18n.T("str.srv.update_why_unsigned")),
+            _ => throw new InvalidDataException(I18n.T("str.srv.update_why_bad_signature")),
+        };
+    }
+
     private static async Task DownloadFileAsync(
+        HttpClient http,
         string url,
         string destinationPath,
         long knownTotalBytes,
         IProgress<double>? progress,
         CancellationToken ct)
     {
-        using HttpResponseMessage res = await DownloadHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        using HttpResponseMessage res = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
         res.EnsureSuccessStatusCode();
 
         long total = res.Content.Headers.ContentLength ?? knownTotalBytes;

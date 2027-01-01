@@ -368,7 +368,7 @@ public partial class MainWindow
             string banId = ban.Id;
             btn.Click += (_, _) =>
             {
-                _apiHost.Moderation.Unban(banId);
+                _apiHost.Unban(banId);
                 RefreshBansList();
                 RefreshUiState();
             };

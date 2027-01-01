@@ -1,7 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -15,12 +14,6 @@ public sealed record RulesAcceptanceRecord(
 /// </summary>
 public sealed class RulesGateService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _filePath;
     private Dictionary<string, RulesAcceptanceRecord> _records = new(StringComparer.OrdinalIgnoreCase);
@@ -72,30 +65,13 @@ public sealed class RulesGateService
         lock (_gate)
         {
             _records.Clear();
-            try
+            foreach (RulesAcceptanceRecord r in (DataFile.Read<List<RulesAcceptanceRecord>>(_filePath) ?? []).OfType<RulesAcceptanceRecord>())
             {
-                if (!File.Exists(_filePath)) return;
-                var list = JsonSerializer.Deserialize<List<RulesAcceptanceRecord>>(File.ReadAllText(_filePath), JsonOptions);
-                if (list is null) return;
-                foreach (var r in list)
-                {
-                    if (!string.IsNullOrWhiteSpace(r.PlayerId))
-                        _records[r.PlayerId] = r;
-                }
-            }
-            catch
-            {
-                // Start clean if file is corrupt.
+                if (!string.IsNullOrWhiteSpace(r.PlayerId))
+                    _records[r.PlayerId] = r;
             }
         }
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_records.Values.ToList(), JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, _records.Values.ToList());
 }

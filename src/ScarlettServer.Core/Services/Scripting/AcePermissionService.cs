@@ -1,11 +1,13 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services.Scripting;
 
 public sealed record AceRule(string Principal, string AceObject, bool Allow);
 
 public sealed record PrincipalLink(string Child, string Parent);
+
+/// <summary>Whether they may, the rule that says so, and how they come to it: what they are, the group of that, and so on.</summary>
+public sealed record AceDecision(bool Allowed, AceRule? Rule, IReadOnlyList<string> Through);
 
 internal sealed class AceStoreFile
 {
@@ -19,12 +21,6 @@ internal sealed class AceStoreFile
 /// </summary>
 public sealed class AcePermissionService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _filePath;
     private readonly List<AceRule> _rules = new();
@@ -96,38 +92,29 @@ public sealed class AcePermissionService
     public bool IsAllowed(string principal, string aceObject) => IsAllowed([principal], aceObject);
 
     /// <summary>For somebody who is several things at once: the rules of all of them are looked at together, so a deny on one counts.</summary>
-    public bool IsAllowed(IEnumerable<string> principals, string aceObject)
+    public bool IsAllowed(IEnumerable<string> principals, string aceObject) => Explain(principals, aceObject).Allowed;
+
+    /// <summary>The rule that says most exactly what is asked decides, and between two that say it as exactly, the one that denies.</summary>
+    public AceDecision Explain(IEnumerable<string> principals, string aceObject)
     {
         string target = Normalize(aceObject);
-        if (string.IsNullOrEmpty(target)) return false;
+        if (string.IsNullOrEmpty(target)) return new(false, null, []);
 
         lock (_gate)
         {
-            var chain = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string one in principals) chain.UnionWith(ExpandPrincipalsUnlocked(Normalize(one)));
-            bool anyAllow = false;
-            int bestAllowSpec = -1;
-            int bestDenySpec = -1;
-
+            Dictionary<string, string?> from = ExpandPrincipalsUnlocked(principals);
+            AceRule? decides = null;
+            int best = -1;
             foreach (AceRule r in _rules)
             {
-                if (!chain.Contains(r.Principal)) continue;
+                if (!from.ContainsKey(r.Principal)) continue;
                 int spec = MatchSpecificity(r.AceObject, target);
-                if (spec < 0) continue;
-
-                if (r.Allow)
-                {
-                    anyAllow = true;
-                    if (spec > bestAllowSpec) bestAllowSpec = spec;
-                }
-                else
-                {
-                    if (spec > bestDenySpec) bestDenySpec = spec;
-                }
+                if (spec < 0 || spec < best || (spec == best && (r.Allow || decides is { Allow: false }))) continue;
+                (decides, best) = (r, spec);
             }
-
-            if (!anyAllow) return false;
-            return bestAllowSpec > bestDenySpec;
+            var through = new List<string>();
+            for (string? at = decides?.Principal; at is not null; at = from[at]) through.Insert(0, at);
+            return new(decides is { Allow: true }, decides, through);
         }
     }
 
@@ -146,22 +133,9 @@ public sealed class AcePermissionService
         {
             _rules.Clear();
             _principals.Clear();
-            if (!File.Exists(_filePath))
-            {
-                SeedDefaultsUnlocked();
-                return;
-            }
-            try
-            {
-                AceStoreFile? loaded = JsonSerializer.Deserialize<AceStoreFile>(File.ReadAllText(_filePath), JsonOptions);
-                if (loaded is null) { SeedDefaultsUnlocked(); return; }
-                _rules.AddRange(loaded.Rules);
-                _principals.AddRange(loaded.Principals);
-            }
-            catch
-            {
-                SeedDefaultsUnlocked();
-            }
+            if (DataFile.Read<AceStoreFile>(_filePath) is not { } loaded) { SeedDefaultsUnlocked(); return; }
+            _rules.AddRange((loaded.Rules ?? []).OfType<AceRule>());
+            _principals.AddRange((loaded.Principals ?? []).OfType<PrincipalLink>());
         }
     }
 
@@ -178,27 +152,24 @@ public sealed class AcePermissionService
         _principals.Add(new PrincipalLink("group.mod", "builtin.everyone"));
     }
 
-    private HashSet<string> ExpandPrincipalsUnlocked(string start)
+    /// <summary>All that they are, each with the one that it comes from.</summary>
+    private Dictionary<string, string?> ExpandPrincipalsUnlocked(IEnumerable<string> start)
     {
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var from = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         var queue = new Queue<string>();
-        if (!string.IsNullOrEmpty(start))
-        {
-            visited.Add(start);
-            queue.Enqueue(start);
-        }
-        if (visited.Add("builtin.everyone")) queue.Enqueue("builtin.everyone");
+        foreach (string one in start.Select(Normalize).Append("builtin.everyone"))
+            if (one.Length > 0 && from.TryAdd(one, null)) queue.Enqueue(one);
 
         while (queue.Count > 0)
         {
             string cur = queue.Dequeue();
             foreach (PrincipalLink link in _principals)
             {
-                if (link.Child.Equals(cur, StringComparison.OrdinalIgnoreCase) && visited.Add(link.Parent))
+                if (link.Child.Equals(cur, StringComparison.OrdinalIgnoreCase) && from.TryAdd(link.Parent, cur))
                     queue.Enqueue(link.Parent);
             }
         }
-        return visited;
+        return from;
     }
 
     private static int MatchSpecificity(string pattern, string target)
@@ -222,14 +193,7 @@ public sealed class AcePermissionService
         return -1;
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(new AceStoreFile { Rules = _rules, Principals = _principals }, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, new AceStoreFile { Rules = _rules, Principals = _principals });
 
     private static string Normalize(string? raw) => (raw ?? string.Empty).Trim().ToLowerInvariant();
 }

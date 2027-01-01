@@ -155,6 +155,7 @@ public sealed partial class ScarlettUdpRelay
         victim.LastAttackerName = sender.DisplayName;
         victim.LastHitUtc = DateTimeOffset.UtcNow;
         Pvp?.Hurt(sender.PlayerId);
+        _pacer.Fight(sender.PlayerId, victim.PlayerId);
         string weapon = parts[2].Trim();
         await DeliverPeerDatagramAsync(udp, victim, Encoding.UTF8.GetBytes($"HIT:{sender.PlayerId}|{victim.PlayerId}|{weapon}|{damage}"), ct);
         Line?.Invoke($"[hit] {sender.PlayerId} -> {victim.PlayerId} ({damage}, {weapon})");

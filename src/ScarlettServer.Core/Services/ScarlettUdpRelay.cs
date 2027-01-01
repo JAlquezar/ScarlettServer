@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using ScarlettServer.Services.Net;
 
 namespace ScarlettServer.Services;
 
@@ -36,6 +37,11 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public int BucketId { get; set; }
         public bool IsSnet2 { get; set; }
         public uint CachedExtrasSessionId { get; set; }
+        /// <summary>What the short movements leave out, and the last movement that said something new.</summary>
+        public LivePlayerCard Card { get; set; }
+        public byte[] CardBytes { get; set; } = [];
+        public Snet2MovementNode? LastMove { get; set; }
+        public LinkReport Link { get; set; }
         public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
         public ConcurrentDictionary<string, DateTimeOffset> LastFarSyncSent { get; } = new(StringComparer.Ordinal);
         public DateTimeOffset HitWindowStartUtc = DateTimeOffset.UtcNow;

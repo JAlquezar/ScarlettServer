@@ -547,6 +547,7 @@
     "str.cmd.cipher.chacha": "El de siempre, que tienen todos los clientes",
     "str.cmd.cipher.aes": "AES-GCM del sistema, con los clientes que lo tengan",
     "str.cmd.netbatch": "Agrupa los movimientos por turnos, primero los cercanos. Sin valor, muestra el estado",
+    "str.cmd.netsave": "Envía los movimientos en un tercio de los bytes, y tanto como aguante la línea de cada jugador. Sin valor, muestra el estado",
     "str.cmd.synchz": "Cuántas veces por segundo cuenta cada juego cómo va. Más es más fluido y gasta más red; nunca pasa de los FPS de cada jugador. Sin valor, muestra el estado",
     "str.cmd.synchz.low": "A pie 20, coches 10, tráfico 5: para conexiones malas",
     "str.cmd.synchz.normal": "A pie 40, coches 20, tráfico 10",

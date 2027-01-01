@@ -81,6 +81,7 @@ public static class ConsoleCatalog
         new("netcut", [Number("seconds", 1, ScarlettUdpRelay.MaxNetCutSeconds).Maybe()]),
         new("cipher", [Choice("cipher", Explained("cipher", "chacha", "aes")).Maybe()]),
         new("netbatch", [OnOff().Maybe()]),
+        new("netsave", [OnOff().Maybe()]),
         new("synchz",
             [Choice("synchz", Explained("synchz", "low", "normal", "high", "max")).Maybe()],
             [Choice("synchzpart", Explained("synchz", "foot", "cars", "traffic")), Number("hz", SyncRates.Least, SyncRates.Most)]),

@@ -14,13 +14,13 @@ public static class Snet2NodeCodecs
     {
         byte[] pid = Encoding.UTF8.GetBytes(n.PlayerId);
         int pidLen = Math.Min(64, pid.Length);
-        bool hasTail = !string.IsNullOrEmpty(n.DisplayName) || n.WantedLevel != 0 || n.HasRot3 || n.HasAimTarget;
+        bool hasTail = !string.IsNullOrEmpty(n.DisplayName) || n.WantedLevel != 0 || n.HasRot3 || n.HasAimTarget || n.StampMs != 0;
         byte[] nameBytes = hasTail && !string.IsNullOrEmpty(n.DisplayName)
             ? Encoding.UTF8.GetBytes(n.DisplayName)
             : Array.Empty<byte>();
         int nameLen = Math.Min(32, nameBytes.Length);
         int tailLen = hasTail
-            ? (4 + nameLen + (n.HasRot3 ? 6 : 0) + (n.HasAimTarget ? 12 : 0))
+            ? (4 + nameLen + (n.HasRot3 ? 6 : 0) + (n.HasAimTarget ? 12 : 0) + (n.StampMs != 0 ? 4 : 0))
             : 0;
         byte[] b = new byte[1 + pidLen + 4 + 12 + 2 + 6 + 5 + 2 + 4 + 8 + 8 + 4 + 4 + 4 + 4 + 2 + 2 + 4 + 4 + tailLen];
         int p = 0;
@@ -52,7 +52,7 @@ public static class Snet2NodeCodecs
             b[p++] = (byte)nameLen;
             if (nameLen > 0) { nameBytes.AsSpan(0, nameLen).CopyTo(b.AsSpan(p)); p += nameLen; }
             b[p++] = (byte)Math.Clamp(n.WantedLevel, (byte)0, (byte)5);
-            byte extFlags = (byte)((n.HasRot3 ? 1 : 0) | (n.HasAimTarget ? 2 : 0));
+            byte extFlags = (byte)((n.HasRot3 ? 1 : 0) | (n.HasAimTarget ? 2 : 0) | (n.StampMs != 0 ? 4 : 0));
             b[p++] = extFlags;
             if (n.HasRot3)
             {
@@ -64,8 +64,9 @@ public static class Snet2NodeCodecs
             {
                 BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(p, 4), QuantMm(n.AimX)); p += 4;
                 BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(p, 4), QuantMm(n.AimY)); p += 4;
-                BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(p, 4), QuantMm(n.AimZ));
+                BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(p, 4), QuantMm(n.AimZ)); p += 4;
             }
+            if (n.StampMs != 0) BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(p, 4), n.StampMs);
         }
         return b;
     }
@@ -76,7 +77,7 @@ public static class Snet2NodeCodecs
         if (b.Length < 1) return false;
         int p = 0;
         int pidLen = b[p++];
-        if (b.Length < 1 + pidLen + 70) return false;
+        if (b.Length < 1 + pidLen + 75) return false;
         string pid = Encoding.UTF8.GetString(b.Slice(p, pidLen)); p += pidLen;
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(b.Slice(p, 4)); p += 4;
         double x = BinaryPrimitives.ReadInt32LittleEndian(b.Slice(p, 4)) / 1000.0; p += 4;
@@ -108,6 +109,7 @@ public static class Snet2NodeCodecs
         byte wanted = 0;
         bool hasRot3 = false, hasAim = false;
         float rotPitch = 0f, rotRoll = 0f, rotYaw = 0f, aimX = 0f, aimY = 0f, aimZ = 0f;
+        uint stamp = 0;
         if (p + 4 <= b.Length && b[p] == 0xA1)
         {
             int nl = b[p + 1];
@@ -129,9 +131,10 @@ public static class Snet2NodeCodecs
                 {
                     aimX = BinaryPrimitives.ReadInt32LittleEndian(b.Slice(p, 4)) / 1000f; p += 4;
                     aimY = BinaryPrimitives.ReadInt32LittleEndian(b.Slice(p, 4)) / 1000f; p += 4;
-                    aimZ = BinaryPrimitives.ReadInt32LittleEndian(b.Slice(p, 4)) / 1000f;
+                    aimZ = BinaryPrimitives.ReadInt32LittleEndian(b.Slice(p, 4)) / 1000f; p += 4;
                     hasAim = true;
                 }
+                if ((ext & 4) != 0 && p + 4 <= b.Length) stamp = BinaryPrimitives.ReadUInt32LittleEndian(b.Slice(p, 4));
             }
         }
 
@@ -140,7 +143,7 @@ public static class Snet2NodeCodecs
             seat, vehNetId, vehModel, pedModel, wpn, hp, arm, cflags,
             steer, fwd, vflags, bucketId,
             displayName, wanted, hasRot3, rotPitch, rotRoll, rotYaw,
-            hasAim, aimX, aimY, aimZ);
+            hasAim, aimX, aimY, aimZ, stamp);
         return true;
     }
 
@@ -319,7 +322,7 @@ public static class Snet2NodeCodecs
     private static short QuantCdeg(float deg) =>
         float.IsFinite(deg) ? (short)Math.Clamp(MathF.Round(deg * 100f), -32767f, 32767f) : (short)0;
 
-    private static ushort QuantHeading(double rad)
+    internal static ushort QuantHeading(double rad)
     {
         if (!double.IsFinite(rad)) return 0;
         double twoPi = Math.PI * 2.0;

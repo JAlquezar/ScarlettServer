@@ -154,6 +154,7 @@ public static class ServerLogExporter
             src.LiveMenus,
             src.Cipher,
             src.NetBatching,
+            src.NetSaving,
             src.WorldLog,
             src.SyncHzFoot,
             src.SyncHzCars,

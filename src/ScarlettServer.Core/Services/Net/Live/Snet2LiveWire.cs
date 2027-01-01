@@ -8,7 +8,9 @@ public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Ridi
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
 
 /// <summary>The short number of a player. What a later version adds goes behind, and the earlier ones do not look at it.</summary>
-public readonly record struct LivePlayerCard(ushort Slot, string Player);
+/// <param name="Revision">Zero when it only says whose the number is. The rest is what the short movements leave out.</param>
+/// <param name="VehModel">Of the last vehicle.</param>
+public readonly record struct LivePlayerCard(ushort Slot, string Player, byte Revision = 0, string Name = "", ulong PedModel = 0, ulong VehModel = 0);
 
 /// <summary>What the body of a player does. Only one at a time.</summary>
 public enum LiveMove : byte { Normal, Jump, Climb, Ladder, Fall, Ragdoll, Swim, Dive, FreeFall, Parachute, Cover }
@@ -118,12 +120,13 @@ public static partial class Snet2LiveWire
 {
     public const byte Version = 3;
 
-    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture or (byte)Snet2Tag.PlayerCard;
+    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture;
 
     public static byte[] Encode(LivePlayerCard m)
     {
         var w = new Snet2EntityCodecs.Writer();
         w.U16(m.Slot); w.PeerId(m.Player);
+        if (m.Revision != 0) { w.U8(m.Revision); w.PeerId(m.Name); w.U64(m.PedModel); w.U64(m.VehModel); }
         return w.ToArray();
     }
 
@@ -257,7 +260,10 @@ public static partial class Snet2LiveWire
         var r = new Snet2EntityCodecs.Reader(b);
         bool ok = r.U16(out ushort slot) & r.PeerId(out string player);
         m = new LivePlayerCard(slot, player);
-        return ok && slot != 0 && player.Length > 0;
+        if (!ok || slot == 0 || player.Length == 0) return false;
+        if (r.U8(out byte revision) & r.PeerId(out string name) & r.U64(out ulong ped) & r.U64(out ulong vehicle))
+            m = new LivePlayerCard(slot, player, revision, name, ped, vehicle);
+        return true;
     }
 
     public static bool TryDecode(ReadOnlySpan<byte> b, out LiveVehicleAct m)

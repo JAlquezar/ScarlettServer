@@ -145,7 +145,7 @@ public sealed class LiveRelayTests
         await using var srv = new UdpTestServer(c => { c.FullSync = true; c.EntityAuthority = "all"; });
         var me = new Person("me", await srv.EnterAsync("me", "Me"));
         var near = new Person("near", await srv.EnterAsync("near", "Near", 5)) { X = 5 };
-        var old = new Person("old", await srv.EnterAsync("old", "Old", 6, caps: Snet2Caps.AllImplemented & ~Snet2Caps.Posture)) { X = 6 };
+        var old = new Person("old", await srv.EnterAsync("old", "Old", 6, caps: Snet2Caps.AllImplemented & ~(Snet2Caps.Posture | Snet2Caps.ShortMotion))) { X = 6 };
         await Task.WhenAll(me.Until(() => me.Offer is { On: true }), near.Until(() => near.Offer is { On: true }), old.Until(() => old.Offer is { On: true }));
         Assert.True(ConsoleCommandProcessor.TryExecute("/bot double 6", srv.Host, srv.Config));
         string bot = srv.Host.Bot.GetActiveBots().Single().BotId;

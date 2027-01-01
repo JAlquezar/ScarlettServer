@@ -39,6 +39,9 @@ public sealed class Snet2UdpClient : IDisposable
     public Snet2Caps NegotiatedCaps { get { lock (_gate) return _session.NegotiatedCaps; } }
     public long LastReceivedMs => Interlocked.Read(ref _lastReceivedMs);
     public ChannelReader<Snet2Tlv> Inbox => _inbox.Reader;
+    private readonly Snet2CardBook _cards = new();
+    private long _shortMovements;
+    public long ShortMovements => Interlocked.Read(ref _shortMovements);
 
     public async Task<bool> ConnectAsync(TimeSpan timeout, CancellationToken ct = default)
     {
@@ -98,6 +101,24 @@ public sealed class Snet2UdpClient : IDisposable
         await _udp.SendAsync(packet, ct);
     }
 
+    /// <summary>A short movement leaves here as if it had come whole: whoever reads does not know how it travelled. Null while its card has not arrived.</summary>
+    private Snet2Tlv? Whole(Snet2Tlv tlv)
+    {
+        switch ((Snet2Tag)tlv.Tag)
+        {
+            case Snet2Tag.PlayerCard when Snet2LiveWire.TryDecode(tlv.Payload, out LivePlayerCard card):
+                _cards.Learn(card);
+                return tlv;
+            case Snet2Tag.NodeMovement when Snet2NodeCodecs.TryDecodeMovement(tlv.Payload, out Snet2MovementNode mv):
+                _cards.Saw(mv);
+                return tlv;
+            case Snet2Tag.NodeMotion:
+                Interlocked.Increment(ref _shortMovements);
+                return _cards.Read(tlv.Payload) is { } n ? new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(n)) : null;
+            default: return tlv;
+        }
+    }
+
     private async Task ReceiveLoopAsync(CancellationToken ct)
     {
         var replies = new List<byte[]>();
@@ -112,7 +133,7 @@ public sealed class Snet2UdpClient : IDisposable
                 lock (_gate) delivered = _session.OnDatagram(rx.Buffer, Environment.TickCount64, replies);
                 Interlocked.Exchange(ref _lastReceivedMs, Environment.TickCount64);
                 foreach (byte[] reply in replies) await _udp.SendAsync(reply, ct);
-                foreach (Snet2Tlv tlv in delivered) _inbox.Writer.TryWrite(tlv);
+                foreach (Snet2Tlv tlv in delivered) if (Whole(tlv) is { } whole) _inbox.Writer.TryWrite(whole);
             }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }

@@ -70,6 +70,8 @@ public sealed class ServerConfig
     public string Cipher { get; set; } = "chacha";
     /// <summary>Movements leave together a few times each second, near first, instead of one datagram each. See /netbatch.</summary>
     public bool NetBatching { get; set; } = true;
+    /// <summary>Short movements, silence of whoever stands still and as much as each line takes. Only with the turns. See /netsave.</summary>
+    public bool NetSaving { get; set; } = true;
     /// <summary>Writes what appears, changes hands and goes away in logs/world-*.jsonl, to compare it with what each game wrote. See /worldlog.</summary>
     public bool WorldLog { get; set; } = true;
     /// <summary>Times per second that each game tells how its player, the cars and the traffic go. See /synchz.</summary>

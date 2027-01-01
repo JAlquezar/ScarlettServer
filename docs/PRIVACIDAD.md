@@ -11,7 +11,9 @@ No hay estadísticas de uso. Lo que hacen tus jugadores se queda en tu servidor,
 | A quién | Para qué | Qué | Cómo se apaga |
 |---|---|---|---|
 | `github.com` y sus direcciones (`api.github.com`, `raw.githubusercontent.com`), y el hub de Scarlett (`scarlett-api.jalquezar.com`) | Buscar versiones nuevas al abrir y cada 30 minutos | El nombre y la versión del programa | "Actualizar al abrir y buscar versiones nuevas cada 30 minutos" |
-| El hub de Scarlett | Salir en la lista pública. Solo si el servidor es **público**: viene como privado | Nombre, descripción, dirección, puertos, normas, enlaces, mods obligatorios, y cuántos jugadores hay y ha habido. Nunca quiénes son. La lista es pública, y la dirección también | Visibilidad: "Privado (IP + contraseña)" |
+| El hub de Scarlett | Salir en la lista pública. Solo si el servidor es **público**: viene como privado | Nombre, descripción, dirección, puertos, normas, enlaces, mods obligatorios, versión, la mitad pública de su clave, y cuántos jugadores hay y ha habido. Nunca quiénes son. La lista es pública, y la dirección también | Visibilidad: "Privado (IP + contraseña)" |
+| El hub de Scarlett | Probar desde fuera si se puede entrar. Con un servidor público en cada aviso, y siempre que lo pidas con `/ports check` | La dirección y los dos puertos del servidor, y su identificador | Igual que la fila de arriba, y no pedirlo |
+| Tu router | Pedirle que deje pasar los dos puertos del servidor, y retirarlo al cerrar el servidor | Los puertos, la dirección de este PC en tu red y el identificador del servidor | `/ports off`, u `OpenPorts` a `false` en `server-config.json` |
 | Discord | Avisos en tu canal. Solo si escribes la dirección de un webhook | El nombre de quien entra. En avisos, expulsiones y vetos, el jugador, el motivo y quién lo hizo | Quita la dirección, o las dos casillas que tiene al lado |
 | Quien pregunte en tu red local | Que los launchers de tu casa encuentren el servidor | Lo mismo que en la lista pública | `EnableLanDiscovery` a `false` en `server-config.json` |
 

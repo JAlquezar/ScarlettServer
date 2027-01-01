@@ -237,3 +237,12 @@ The care of a server (2027):
 - The copy of a database in use follows the public documentation of SQLite (Online Backup API, `PRAGMA quick_check`), and which orders end a
   transaction, the one of MySQL (statements that cause an implicit commit). `SqliteCopy.cs` and `SqlImport.cs` are original Apache-2.0 work.
 - `WebGate.cs`: the reserved ranges are the ones that IANA publishes (RFC 6890 and the registries of IPv4 and IPv6). Original Apache-2.0 work.
+
+Whether people can enter (2027):
+- `Services/Ports`: the orders to the router follow the public documents of UPnP (UPnP Forum / OCF: Device Architecture 1.1, WANIPConnection:1 and :2).
+  How FasterMP (GPL-3.0) opens its ports was read for its ideas: a lease of an hour, one for ever when the router has no other, not touching what
+  the owner opened by hand, and knowing CGNAT by the outside address. The ranges are of RFC 1918, 3927, 6333 and 6598. Original Apache-2.0 work.
+- `Services/Downloads`: pieces of a file as RFC 9110 describes them (Range, If-Range). From reading FasterMP (GPL-3.0), the idea of a limit for each
+  player and another for the whole server, with the big files going on from where they were cut. The numbers are ours. Original Apache-2.0 work.
+- One key for each server: from comparing with FasterMP (GPL-3.0), the idea that the directory gives the key by which the game knows the server, and that
+  who joins signs for which server it is. The text that is signed and the way to go on with the versions from before are ours. Original Apache-2.0 work.

@@ -71,7 +71,7 @@ public sealed class DamagedFilesTests : IDisposable
     [InlineData("voice_blocks.json")]
     [InlineData("whitelist_requests.json")]
     [InlineData("ace.json")]
-    [InlineData("server_identity.json")]
+    [InlineData("server_identity.key")]
     public void EveryList_IsKept_AndSaidWhenTheServerStarts(string name)
     {
         string data = Directory.CreateDirectory(At("data")).FullName;

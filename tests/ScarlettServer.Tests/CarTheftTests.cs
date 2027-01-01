@@ -73,6 +73,30 @@ public sealed class CarTheftTests
     }
 
     [Fact]
+    public void WhileTheThiefGetsIn_TheCarIsNotGivenToWhoeverAsks()
+    {
+        Steal("B");
+        At("A", 2);
+        _now += 2500;
+        foreach (Snet2OwnerClaimReason why in new[] { Snet2OwnerClaimReason.DriverSeat, Snet2OwnerClaimReason.Interaction })
+        {
+            EntityOutboundBatch b = _r.HandleClaim("C", new Snet2OwnerClaimReq { NetId = Car, RequestId = 2, Reason = why }, _now);
+            Assert.Equal((Snet2OwnerTransferReason.Denied, "B"), (Told(b, "C")!.Reason, See().Owner));
+            _now += 1100;
+        }
+    }
+
+    [Fact]
+    public void AThiefWhoLeavesTheServer_DoesNotKeepTheWheel()
+    {
+        Steal("B");
+        At("A", 2);
+        _r.RemovePeer("B", _now);
+        At("C", 1, 0);
+        Assert.Equal(("C", "C"), (See().Players[0], See().Owner));
+    }
+
+    [Fact]
     public void ItCanBeTakenBack_ButNotAtOnce()
     {
         Steal("B");

@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Ports;
 
 namespace ScarlettServer;
 
@@ -34,8 +35,10 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_config.RelayExePath))
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
 
+        HubIntegrationService.BringKey(AppContext.BaseDirectory, ServerConfigStore.DataDirectory(_configPath));
         _apiHost = new ServerApiHost(_configPath);
         _apiHost.AttachUdpRelay(_udpRelay);
+        _apiHost.Ports.Ways = NetworkWay.OfThisComputer;
         _apiHost.UpdateConfig(_config);  // the same object, so what one changes the other does not lose
 
         InitializeComponent();
@@ -334,7 +337,7 @@ public partial class MainWindow : Window
             if (_config.TransportMode == "external-relay" && !string.IsNullOrWhiteSpace(_config.RelayExePath) && File.Exists(_config.RelayExePath))
                 _externalRelay.Start(_config.RelayExePath, _config.RelayPort);
             else
-                _udpRelay.Start(_config.RelayPort, _apiHost.WorldSync);
+                _udpRelay.Start(_config.RelayPort, _apiHost.WorldSync, _apiHost.BaseDirectory);
 
             RefreshUiState();
         }
@@ -354,6 +357,7 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (WaitsForTheRouter(e)) return;
         I18n.LanguageChanged -= OnLanguageChanged;
         _toastTimer.Stop();
         _statsTimer.Stop();

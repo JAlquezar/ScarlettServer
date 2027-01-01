@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Ports;
 using ScarlettServer.Services.Resources;
 
 namespace ScarlettServer.Headless;
@@ -89,6 +90,7 @@ public static class Program
         {
             ConsoleLineEditor? editor = CreateEditor(host);
             Action<string> print = editor is null ? Console.WriteLine : editor.Print;
+            host.ApiHost.Ports.Ways = NetworkWay.OfThisComputer;
             host.Start(opts.WithBot, print);
             I18n.Apply(host.Config.Language);
             print($"[headless] ScarlettServer v{ServerApiHost.CurrentServerVersion} ready on {host.ApiHost.BoundPrefix} ({host.Config.Visibility}, {host.Config.TransportMode}, storage={host.ApiHost.Storage.BackendName})");
@@ -103,6 +105,7 @@ public static class Program
             stopSignal.Wait();
             closing.Cancel();
             Console.WriteLine("[headless] Shutting down cleanly...");
+            await host.ApiHost.Ports.CloseAsync();
             return 0;
         }
         catch (Exception ex)

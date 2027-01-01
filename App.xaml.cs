@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Ports;
 
 namespace ScarlettServer;
 
@@ -88,13 +89,18 @@ public partial class App : Application
         Console.CancelKeyPress += (_, args) =>
         {
             args.Cancel = true;
-            Dispatcher.BeginInvoke(new Action(() => Shutdown()));
+            Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                if (_headlessHost is { } host) await host.ApiHost.Ports.CloseAsync();
+                Shutdown();
+            }));
         };
 
         try
         {
             _headlessHost = new HeadlessServerHost(opts);
             I18n.Apply(_headlessHost.Config.Language);
+            _headlessHost.ApiHost.Ports.Ways = NetworkWay.OfThisComputer;
             _headlessHost.Start(opts.WithBot, Console.WriteLine);
             Console.WriteLine($"[headless] ScarlettServer {ServerUpdater.CurrentTag} ready on {_headlessHost.ApiHost.BoundPrefix} ({_headlessHost.Config.Visibility}, {_headlessHost.Config.TransportMode})");
             _ = _headlessHost.WatchUpdatesAsync(Console.WriteLine, _closing.Token);

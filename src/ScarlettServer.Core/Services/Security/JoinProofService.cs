@@ -26,13 +26,16 @@ public sealed class JoinProofService
     }
 
     /// <summary>Text the identity key signs. The launcher builds the same one.</summary>
-    public static byte[] BuildMessage(string playerId, string identityKeyHex, string sessionKeyHex, string challenge) =>
-        Encoding.UTF8.GetBytes(
-            $"scarlett-join-v1\n{playerId}\n{identityKeyHex.ToLowerInvariant()}\n{sessionKeyHex.ToLowerInvariant()}\n{challenge}");
+    /// <param name="serverKeyHex">The server that the player joins. Empty for the text of the launchers from before.</param>
+    public static byte[] BuildMessage(string playerId, string identityKeyHex, string sessionKeyHex, string challenge, string? serverKeyHex = null)
+    {
+        string who = $"{playerId}\n{identityKeyHex.ToLowerInvariant()}\n{sessionKeyHex.ToLowerInvariant()}\n{challenge}";
+        return Encoding.UTF8.GetBytes(string.IsNullOrEmpty(serverKeyHex) ? $"scarlett-join-v1\n{who}" : $"scarlett-join-v2\n{who}\n{serverKeyHex.ToLowerInvariant()}");
+    }
 
     public JoinProofResult Verify(
         string playerId, string? identityKeyHex, string? sessionKeyHex, string? challenge, string? signatureHex,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc, string? serverKeyHex = null)
     {
         if (string.IsNullOrWhiteSpace(sessionKeyHex) || string.IsNullOrWhiteSpace(challenge) || string.IsNullOrWhiteSpace(signatureHex))
             return JoinProofResult.Missing;
@@ -41,7 +44,7 @@ public sealed class JoinProofService
             return JoinProofResult.Invalid;
         if (nowUtc - issued > ChallengeLifetime || issued - nowUtc > TimeSpan.FromSeconds(5))
             return JoinProofResult.Expired;
-        if (!Snet2Ed25519.Verify(identityKey, BuildMessage(playerId, identityKeyHex!, sessionKeyHex, challenge), signature))
+        if (!Snet2Ed25519.Verify(identityKey, BuildMessage(playerId, identityKeyHex!, sessionKeyHex, challenge, serverKeyHex), signature))
             return JoinProofResult.Invalid;
 
         foreach (var kv in _used)

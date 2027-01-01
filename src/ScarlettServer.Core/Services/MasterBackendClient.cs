@@ -13,7 +13,13 @@ public sealed record BackendPortProbeResult(
     int InfoPort,
     int RelayPort,
     string ServerName,
-    string Message);
+    string Message,
+    bool? UdpReachable = null,
+    string? SeenAs = null,
+    string? Note = null);
+
+/// <summary>A server asks the hub to try its ports. Signed, because the hub only tries the UDP of whoever proves which server it is.</summary>
+public sealed record PortCheckAsk(string Host, int InfoPort, int RelayPort, string Id = "", string UdpProbeKeyHex = "", string PublicKeyHex = "", long TimestampUtc = 0, string SignatureHex = "");
 
 /// <summary>
 /// Auto-discovers the central ScarlettBackend Hub (configured URL, local backend.json, or GitHub fallback),
@@ -25,7 +31,9 @@ public static class MasterBackendClient
         "https://raw.githubusercontent.com/JAlquezar/ScarlettLauncher/main/catalog/backend.json";
     public const string DefaultMasterBackendUrl = "https://scarlett-api.jalquezar.com";
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(4.5) };
+    private static readonly HttpClient Http = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(4.5) };
+    /// <summary>Trying the ports takes the hub some seconds.</summary>
+    private static readonly HttpClient CheckHttp = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     private static string _cachedDiscoveredUrl = "";
@@ -74,27 +82,20 @@ public static class MasterBackendClient
         return DefaultMasterBackendUrl;
     }
 
-    public static async Task<BackendPortProbeResult> CheckPortsViaBackendAsync(
-        string backendUrl,
-        string? publicHost,
-        int infoPort,
-        int relayPort,
-        CancellationToken ct)
+    public static async Task<BackendPortProbeResult> CheckPortsViaBackendAsync(string backendUrl, PortCheckAsk ask, CancellationToken ct)
     {
         string baseUrl = (backendUrl ?? "").Trim().TrimEnd('/');
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            return new BackendPortProbeResult(false, false, 0, publicHost ?? "", infoPort, relayPort, "",
+            return new BackendPortProbeResult(false, false, 0, ask.Host, ask.InfoPort, ask.RelayPort, "",
                 "No Master Backend URL configured.");
         }
 
-        using var res = await Http.PostAsJsonAsync(
-            $"{baseUrl}/api/v1/tools/check-ports",
-            new { host = (publicHost ?? "").Trim(), infoPort, relayPort },
-            ct);
+        using var res = await CheckHttp.PostAsJsonAsync($"{baseUrl}/api/v1/tools/check-ports", ask, ct);
         string body = await res.Content.ReadAsStringAsync(ct);
+        res.EnsureSuccessStatusCode();
         BackendPortProbeResult? parsed = JsonSerializer.Deserialize<BackendPortProbeResult>(body, JsonOptions);
-        return parsed ?? new BackendPortProbeResult(false, false, 0, publicHost ?? "", infoPort, relayPort, "", $"HTTP {(int)res.StatusCode}");
+        return parsed ?? new BackendPortProbeResult(false, false, 0, ask.Host, ask.InfoPort, ask.RelayPort, "", $"HTTP {(int)res.StatusCode}");
     }
 
     public static async Task<IReadOnlyList<ServerModEntry>> FetchBackendModsCatalogAsync(string backendUrl, CancellationToken ct)

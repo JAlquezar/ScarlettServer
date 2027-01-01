@@ -91,8 +91,11 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/netstats` | Estado del protocolo de red |
 | `/areahost` | Quién se ocupa de cada zona |
 | `/worldlog [on\|off]` | Escribe lo que aparece, cambia de dueño y desaparece en logs/world-*.jsonl. Sin valor, muestra el estado y el archivo |
+| `/oldlaunchers [on\|off]` | Deja entrar a los launchers que firman la entrada a la manera de antes. Con off, a quien tenga uno se le pide que lo actualice. Sin valor, muestra el estado |
 | `/anticheat [off\|record]` | Antitrampas. Sin valor, muestra el estado y lo último que anotó |
 | `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
+| `/ports [on\|off]`<br>`/ports check` | Abre los puertos en el router y dice si se puede entrar desde Internet |
+| `/downloads [on\|off]`<br>`/downloads <Mbps entre todos: 1..10000> [Mbps cada uno: 1..10000]` | A qué velocidad descargan los jugadores los recursos, en megabits por segundo: entre todos, y cada uno. Con gente jugando es menos. Sin valor enseña el estado |
 | `/netcut [segundos: 1..120]` | Simula un corte de red durante unos segundos |
 
 ### El propio servidor
@@ -143,6 +146,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `RequireHubVerifiedIdentity` | `false` | Solo quien tiene una identidad firmada por el hub. Necesita `HubPublicKeyHex`. |
 | `HubPublicKeyHex` | `""` | Clave del hub que las firma. |
 | `AllowLegacyTextProtocol` | `false` | Clientes antiguos, sin cifrar y sin demostrar quiénes son. Solo para pruebas privadas. |
+| `AllowOldLaunchers` | `true` | Deja entrar a los launchers que firman la entrada a la manera de antes. Ver `/oldlaunchers`. |
 
 ### El mundo
 
@@ -232,6 +236,10 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `PublicHost` | `""` | Dirección que se da a los jugadores. Vacía, la que cada uno escribió para llegar. |
 | `InfoPort` | `27020` | Puerto TCP de la web del servidor, de 1 a 65535. |
 | `RelayPort` | `27019` | Puerto UDP del juego, de 1 a 65535. |
+| `OpenPorts` | `true` | Pide al router que deje pasar esos dos puertos (UPnP), y lo retira al cerrar el servidor. Ver `/ports`. |
+| `DownloadTotalMbps` | `200` | Megabits por segundo para las descargas de todos los jugadores juntos, de 0 a 10000. `0` es sin límite. Ver `/downloads`. |
+| `DownloadClientMbps` | `80` | Lo mismo para cada jugador, de 0 a 10000. `0` es sin límite. |
+| `DownloadPlayingPercent` | `25` | Cuánto queda de los dos mientras alguien juega, de 5 a 100. Las descargas y la partida comparten la línea. |
 | `TransportMode` | `"native-udp"` | `native-udp`, el de Scarlett, o `external-relay`, otro programa. |
 | `RelayExePath` | `""` | Ese programa. |
 | `EnableLanDiscovery` | `true` | Los launchers de la misma red lo encuentran solos. |
@@ -292,6 +300,7 @@ Son archivos `.zip` en la carpeta `backups`, con todo lo que hay en `data` y los
 - Las bases de datos se copian enteras aunque los recursos estén escribiendo, y la copia se comprueba. Si una está dañada, la consola lo dice con un ERROR y no se borran las copias antiguas.
 - Para restaurar una, pulsa "Restaurar" en la página Seguridad del panel. Se puede hacer con el servidor abierto, y antes se guarda cómo estaba todo. Una base de datos que esté dañada dentro de la copia no se restaura: se queda la de ahora.
 - Una base de datos MySQL tuya no va en ellas: tiene sus propios programas para eso.
+- `data/server_identity.key` es la clave por la que el launcher y el juego de cada jugador conocen tu servidor. Si lo cambias de PC o lo instalas de nuevo, llévate la carpeta `data` o restaura una copia: sin ese archivo es otro servidor para ellos, y el launcher pregunta a cada jugador antes de entrar. No le des ese archivo a nadie.
 
 Una lista que no se puede leer, como `bans.json`, se guarda a su lado con `.bad` al final, y la consola lo dice. Para recuperarla, cierra el servidor, corrige ese archivo y devuélvele su nombre.
 

@@ -91,8 +91,11 @@ The orders of the resources are written in the same place, and so are the permis
 | `/netstats` | State of the network protocol |
 | `/areahost` | Who takes care of each area |
 | `/worldlog [on\|off]` | Writes what appears, changes hands and goes away in logs/world-*.jsonl. Without a value it shows the state and the file |
+| `/oldlaunchers [on\|off]` | Lets in the launchers that sign the join in the way of before. With off, whoever has one is asked to update it. Without a value it shows the state |
 | `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
 | `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adds a test bot next to the player |
+| `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
+| `/downloads [on\|off]`<br>`/downloads <Mbps in all: 1..10000> [Mbps each: 1..10000]` | How fast the players download the resources, in megabits each second: in all, and each one. While people play it is less. Without a value it shows the state |
 | `/netcut [seconds: 1..120]` | Simulates that the network goes down for some seconds |
 
 ### The server itself
@@ -143,6 +146,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `RequireHubVerifiedIdentity` | `false` | Only who has an identity signed by the hub. It needs `HubPublicKeyHex`. |
 | `HubPublicKeyHex` | `""` | Key of the hub that signs them. |
 | `AllowLegacyTextProtocol` | `false` | Old clients, without encryption and without proving who they are. Only for private tests. |
+| `AllowOldLaunchers` | `true` | Lets in the launchers that sign the join in the way of before. See `/oldlaunchers`. |
 
 ### The world
 
@@ -232,6 +236,10 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `PublicHost` | `""` | Address that is given to the players. Empty, the one that each one wrote to arrive. |
 | `InfoPort` | `27020` | TCP port of the web of the server, from 1 to 65535. |
 | `RelayPort` | `27019` | UDP port of the game, from 1 to 65535. |
+| `OpenPorts` | `true` | Asks the router to let those two ports in (UPnP), and takes it back when the server closes. See `/ports`. |
+| `DownloadTotalMbps` | `200` | Megabits each second for the downloads of all the players together, from 0 to 10000. `0` is no limit. See `/downloads`. |
+| `DownloadClientMbps` | `80` | The same for each player, from 0 to 10000. `0` is no limit. |
+| `DownloadPlayingPercent` | `25` | How much of both is left while somebody plays, from 5 to 100. The downloads and the game share the line. |
 | `TransportMode` | `"native-udp"` | `native-udp`, the one of Scarlett, or `external-relay`, another program. |
 | `RelayExePath` | `""` | That program. |
 | `EnableLanDiscovery` | `true` | The launchers of the same network find it alone. |
@@ -292,6 +300,7 @@ They are `.zip` files in the folder `backups`, with everything in `data` and the
 - The databases are copied whole although the resources are writing, and the copy is checked. If one is damaged, the console says so with an ERROR and the old backups are not deleted.
 - To restore one, press "Restore" in the Security page of the panel. It can be done with the server open, and before that it keeps how everything was. A database that is damaged inside the backup is not restored: the one of now stays.
 - A MySQL database of your own is not in them: it has its own programs for that.
+- `data/server_identity.key` is the key by which the launcher and the game of each player know your server. If you move the server to another PC or install it again, bring the folder `data` or restore a backup: without that file it is another server for them, and the launcher asks each player before joining. Do not give that file to anybody.
 
 A list that cannot be read, as `bans.json`, is kept beside it with `.bad` at the end, and the console says it. To get it back, close the server, correct that file and give it its name again.
 

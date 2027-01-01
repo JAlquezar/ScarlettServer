@@ -31,6 +31,10 @@ namespace
 {
 constexpr size_t kStack = 256 << 10, kLeastStack = 96 << 10;
 constexpr size_t kMaxTimers = 4096;
+constexpr size_t kLittle = 64 << 10;         // a piece of memory of up to this size is not refused halfway
+thread_local int g_reading = 0;              // the engine reads a script, or makes the code of it
+constexpr uint64_t kSweepMs = 10000;
+constexpr const char* kFullText = "the script used all the memory that it may have and was cut";
 constexpr double kWhole = 9007199254740992.0;  // from here on a number of JavaScript skips some
 
 size_t SizeOf(const void* p)
@@ -229,11 +233,18 @@ private:
 
     bool May(size_t more)
     {
-        if (stats_.memory_bytes + more > setup_.max_memory_bytes) return false;
+        const uint64_t all = stats_.memory_bytes + more, most = setup_.max_memory_bytes;
+        // While it reads a script it gets all that it asks for, which is as much as the script is long. Between one word and the next it asks
+        // whether to go on, and there it does know how to stop.
+        if (g_reading > 0) return all <= 4 * most + Spare();
+        // The engine does not take it well when it is left without the little that it needs to go on, or to say that there is no more. That it
+        // still gets, from a part that is kept for this, and the stretch is cut the next time that it asks.
+        if (all > most && (more > kLittle || all > most + Spare())) return false;
         // Few instructions can copy a lot of memory, and nobody looks at the clock meanwhile.
-        if (more > 65536 && clock_.depth > 0 && (clock_.killing || clock_.Late())) { clock_.Cut(); return false; }
+        if (more > kLittle && clock_.depth > 0 && (clock_.killing || clock_.Late())) { clock_.Cut(); return false; }
         return true;
     }
+    uint64_t Spare() const { return (std::min)((std::max)(setup_.max_memory_bytes / 4, uint64_t(1) << 20), uint64_t(32) << 20); }
     void* Took(void* p)
     {
         stats_.memory_bytes += SizeOf(p);
@@ -262,7 +273,9 @@ private:
 
     int Interrupted()
     {
-        if (clock_.depth == 0 || (!clock_.killing && !clock_.Late())) return 0;
+        if (clock_.depth == 0) return 0;
+        if (stats_.memory_bytes > setup_.max_memory_bytes) { full_ = true; return 1; }
+        if (!clock_.killing && !clock_.Late()) return 0;
         clock_.Cut();
         return 1;
     }
@@ -271,7 +284,9 @@ private:
     {
         const size_t left = StackLeft();
         if (left < kLeastStack) return false;
-        if (outer) { missing_.clear(); JS_UpdateStackTop(rt_); JS_SetMaxStackSize(rt_, (std::min)(kStack, left / 2)); }
+        if (outer) { missing_.clear(); full_ = false; JS_UpdateStackTop(rt_); JS_SetMaxStackSize(rt_, (std::min)(kStack, left / 2)); }
+        // What was cut for its memory may have left things that only point to each other. Not each time: when it is all in use this does not help.
+        if (outer && ctx_ && stats_.memory_bytes > setup_.max_memory_bytes && now_ >= sweep_) { sweep_ = now_ + kSweepMs; JS_RunGC(rt_); }
         return true;
     }
     static int32_t NoRoom(char* err, uint32_t cap) { WriteErr(err, cap, "too many calls, one inside another"); return -3; }
@@ -290,6 +305,7 @@ private:
     std::string Describe(JSValueConst e)
     {
         std::string text = clock_.killing ? kCutText : TextOf(e);
+        if (full_ && !clock_.killing && text == "InternalError: interrupted") text = kFullText;
         // The engine does not say what was called. It is almost always the last name that nobody knew.
         if (!clock_.killing && !missing_.empty() && text == "TypeError: not a function") text += " (there is no '" + missing_ + "' here)";
         if (!JS_IsError(e)) return text;
@@ -910,11 +926,16 @@ private:
     std::vector<std::pair<uint32_t, uint32_t>> unused_;
     std::vector<std::pair<JSValue, JSValue>> refused_;                  // promises that failed and that nobody looks after
     std::string missing_;
+    bool full_ = false;   // this stretch was cut for its memory
+    uint64_t sweep_ = 0;  // until when the memory is not looked through again
     ScarlettResourceStats stats_{};
 };
 } // namespace
 
-/// The build adds a call to this one inside the engine, where a search in a long text compares the letters: there nobody looks at the clock.
+/// The build adds these two inside the engine. This one tells when it starts to read a script, and when it ends.
+extern "C" void scarlett_js_reading(int more) { g_reading += more; }
+
+/// The other is where a search in a long text compares the letters: there nobody looks at the clock.
 /// Not zero when this stretch has had its time.
 extern "C" int scarlett_js_spend(size_t steps)
 {

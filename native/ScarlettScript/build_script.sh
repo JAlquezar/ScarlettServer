@@ -55,15 +55,24 @@ for f in dtoa.c libregexp.c libunicode.c; do
   cc $QJS_FLAGS -c "$QJS_DIR/$f" -o "$OBJ/${f%.c}.o"
 done
 # QuickJS asks whether to go on every so many steps, but not inside the functions that walk through a list that only says that it is long,
-# nor while it looks for a text inside another (scarlett_js_spend, in resource_js.cpp). The same changes as in build_script.ps1.
-sed -e 's|^#define JS_INTERRUPT_COUNTER_INIT 10000$|#define JS_INTERRUPT_COUNTER_INIT 200\nint scarlett_js_spend(size_t steps);|' \
+# nor while it looks for a text inside another (scarlett_js_spend, in resource_js.cpp). And where it was left without memory it went on with
+# work that was half done, and while it reads a script it writes past the end of what it did not get: it says when it does, and gets it
+# (scarlett_js_reading), and between one word and the next it asks whether to go on. The same changes as in build_script.ps1.
+sed -e 's|^#define JS_INTERRUPT_COUNTER_INIT 10000$|#define JS_INTERRUPT_COUNTER_INIT 200\nint scarlett_js_spend(size_t steps);\nvoid scarlett_js_reading(int more);|' \
     -e '/^static int JS_TryGetPropertyInt64(.*pval)$/,/^$/ s|^    int present;$|&\n    if (js_poll_interrupts(ctx)) { *pval = JS_EXCEPTION; return -1; }|' \
     -e '/^JSValue JS_GetPropertyInt64(/,/^$/ s|^    JSValue val;$|&\n    if (js_poll_interrupts(ctx)) return JS_EXCEPTION;|' \
     -e '/^int JS_SetPropertyInt64(/,/^$/ s|^    int res;$|&\n    if (js_poll_interrupts(ctx)) { JS_FreeValue(ctx, val); return -1; }|' \
     -e 's|^    if (psc->exception)$|    if (!psc->exception \&\& js_poll_interrupts(ctx))\n        goto exception;\n&|' \
     -e '/^static int string_cmp(/,/^}/ s|^    int i, c1, c2;$|&\n    if (scarlett_js_spend((size_t)len)) return 1;|' \
+    -e 's|^        sh_alloc = js_realloc(ctx, get_alloc_from_shape(sh),$|        sh_alloc = js_realloc_rt(ctx->rt, get_alloc_from_shape(sh),|' \
+    -e '/^            \/\* insert again in the GC list \*\/$/,/^$/ s|^            list_add_tail(&sh->header.link, &ctx->rt->gc_obj_list);$|&\n            JS_ThrowOutOfMemory(ctx);|' \
+    -e '/^static __exception int next_token(JSParseState \*s)$/,/^$/ s|^    JSAtom atom;$|&\n    if (js_poll_interrupts(s->ctx)) return -1;|' \
+    -e 's#^    err = js_parse_program(s);$#    scarlett_js_reading(1);\n&\n    scarlett_js_reading(-1);#' \
+    -e 's#^    fun_obj = js_create_function(ctx, fd);$#    scarlett_js_reading(1);\n&\n    scarlett_js_reading(-1);#' \
+    -e 's|^    /\* recompute scope linkage \*/$|    if (dbuf_error(\&fd->byte_code)) { JS_ThrowOutOfMemory(ctx); goto fail; }\n&|' \
+    -e 's|^    free_bytecode_atoms(ctx->rt, fd->byte_code.buf, fd->byte_code.size,$|    if (!dbuf_error(\&fd->byte_code))\n&|' \
     "$QJS_DIR/quickjs.c" > "$OBJ/quickjs_bounded.c"
-[ "$(($(wc -l < "$OBJ/quickjs_bounded.c") - $(wc -l < "$QJS_DIR/quickjs.c")))" = 7 ] || { echo "quickjs.c is not the expected one" >&2; exit 1; }
+[ "$(($(wc -l < "$OBJ/quickjs_bounded.c") - $(wc -l < "$QJS_DIR/quickjs.c")))" = 16 ] && [ "$(grep -c 'js_realloc_rt(ctx->rt, get_alloc_from_shape' "$OBJ/quickjs_bounded.c")" = 1 ] || { echo "quickjs.c is not the expected one" >&2; exit 1; }
 cc $QJS_FLAGS -I"$QJS_DIR" -c "$OBJ/quickjs_bounded.c" -o "$OBJ/quickjs.o"
 
 for f in cfxlua_vm.cpp quickjs_vm.cpp resource_js.cpp resource_vm.cpp scarlett_script.cpp; do

@@ -63,7 +63,8 @@ Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
   - **QuickJS-ng** (`quickjs-ng/quickjs`, tag `v0.18.0`, **MIT License**): lightweight
     ES2023 JavaScript runtime running under `JS_SetMemoryLimit`, stack cap, and interrupt
     watchdogs. Since v2.16.1 `build_script` compiles a copy of its `quickjs.c` with a few lines
-    more, that only ask more often whether the time of a script is over. The original stays as it came.
+    more, that only ask more often whether the time of a script is over. Since v2.28.1 a few more stop the work in time when there is
+    no memory left. The original stays as it came.
   - All C# manifest/config parsers (`ManifestParser`, `ServerCfgParser`), ACE engine
     (`AcePermissionService`), sliding token-bucket `EventRateLimiter`, RFC MessagePack
     codec (`MessagePackCodec` / `scarlett_msgpack.h`), dependency graph / conflict

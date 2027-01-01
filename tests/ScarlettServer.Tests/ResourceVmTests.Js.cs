@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using ScarlettServer.Services.Scripting;
 using Xunit;
 
@@ -219,15 +220,70 @@ public sealed partial class ResourceVmTests
     [InlineData("'x'.repeat(5e8)")]
     [InlineData("const m = new Map(); for (let i = 0; ; i++) m.set(i, { i });")]
     [InlineData("new ArrayBuffer(3e8)")]
-    public void Js_Memory_HasALimit_AndTheMachineSurvives(string code)
+    [InlineData("for (;;) { const a = {}, b = { a }; a.b = b; globalThis.last = [globalThis.last, a]; }")]
+    [InlineData("let last; for (;;) last = { last };")]
+    [InlineData("for (let n = 0; ; n++) globalThis.list = { n, next: globalThis.list, back: () => n };", false)]
+    public void Js_Memory_HasALimit_AndTheMachineSurvives(string code, bool after = true)
     {
         using var bench = new Bench();
         ResourceVm vm = bench.Add("big", limits: new ResourceVmLimits(MemoryBytes: 16 << 20, SliceMs: 2000, LoadMs: 4000));
         Assert.False(bench.Run(vm, $"(() => {{ {code} }})()", out string error, "test.js"));
         Assert.NotEmpty(error);
         Assert.True(vm.Stats().PeakMemoryBytes <= 33 << 20, vm.Stats().PeakMemoryBytes.ToString());
-        Assert.True(bench.Run(vm, "console.log('alive')", out error, "again.js"), error);
+        bool alive = bench.Run(vm, "globalThis.last = null; console.log('alive')", out error, "again.js");
+        if (!after) return;  // all of it is still in use
+        Assert.True(alive, error);
         Assert.Equal("alive", bench.Said);
+    }
+
+    /// <summary>The memory ends at any point of the work of the engine, also while it reads the script, and the process goes on.</summary>
+    [Theory]
+    [InlineData("const a = 'a'.repeat(4e6), b = 'a'.repeat(2e6) + 'b'; a.replaceAll(b, 'c'); a.lastIndexOf(b); a.includes(b); a.split(b);")]
+    [InlineData("const o = {}; for (let i = 0; i < 2e4; i++) o[i * 97] = 1;")]
+    [InlineData("class A { #p = 1; constructor(x) { this.x = x; } get v() { return this.#p + this.x; } *it() { for (let i = 0; i < 3; i++) yield i; } } class B extends A { constructor() { super(5); this.list = [...super.it()]; } toString() { return `B ${this.v} ${this.list.map((q, i) => q * i).join('|')}`; } } const { a = 1, b: { c, ...rest } = { c: 2, d: 3 } } = {}; label: for (let i = 0; i < 9; i++) { for (let j = 0; j < 9; j++) { switch (j % 4) { case 0: break; case 1: continue label; default: break label; } } } String(new B());")]
+    [InlineData("const fs = []; for (let i = 0; i < 40; i++) fs.push(new Function('q', 'return q?.a?.b ?? (q && q.c) + ' + i)); eval('var z = 1; let y = () => z + fs.length; y()'); JSON.parse(JSON.stringify({ fs: fs.map(String), t: 'x y z'.split(' ') }));")]
+    public void Js_Memory_MayEndAnywhere(string code)
+    {
+        // Each of the two machines has the limit for itself: what the one of JavaScript takes when it starts is where to begin.
+        ulong lua, js;
+        using (var bench = new Bench()) { ResourceVm vm = bench.Add("size"); lua = vm.Stats().MemoryBytes; bench.Run(vm, "1", out _, "test.js"); js = vm.Stats().MemoryBytes - lua; }
+        int ended = 0, cut = 0;
+        for (ulong more = 0; more < 96 << 10; more += 509)
+        {
+            using var bench = new Bench();
+            ResourceVm vm = bench.Add("full", limits: new ResourceVmLimits(MemoryBytes: js + more, SliceMs: 1000, LoadMs: 1000));
+            if (bench.Run(vm, code, out string error, "test.js")) ended++;
+            else { Assert.NotEmpty(error); cut++; }
+        }
+        Assert.True(cut > 0, $"{ended} ended, {lua} and {js} bytes");
+    }
+
+    /// <summary>The same with a long script, whose memory or whose time ends while it is read.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Js_ALongScript_IsCutWhileItIsRead(bool memory)
+    {
+        var text = new StringBuilder("const big = {");
+        for (int i = 0; i < 6000; i++) text.Append($"k{i}: [{i}, 'v{i}', {{ a{i}: x => x + {i} }}],");
+        text.Append("}; let n = 0; switch (n) {");
+        for (int i = 0; i < 3000; i++) text.Append($"case {i}: n += {i}; break;");
+        text.Append("} class Z {");
+        for (int i = 0; i < 300; i++) text.Append($"m{i}() {{ return this.#p{i}; }} #p{i} = {i};");
+        string code = text.Append("}; console.log('done', new Z().m3());").ToString();
+        int ended = 0, cut = 0;
+        ulong most = 0;
+        for (uint i = 1; i <= 50; i++)
+        {
+            using var bench = new Bench();
+            var limits = memory ? new ResourceVmLimits(MemoryBytes: 1_000_000 + i * 250_000UL, SliceMs: 2000, LoadMs: 4000) : new ResourceVmLimits(SliceMs: 2000, LoadMs: i);
+            ResourceVm vm = bench.Add("long", limits: limits);
+            if (bench.Run(vm, code, out string error, "test.js")) { ended++; Assert.Contains("done 3", bench.Log); }
+            else { cut++; Assert.NotEmpty(error); Assert.DoesNotContain("done 3", bench.Log); }
+            if (memory) most = Math.Max(most, vm.Stats().PeakMemoryBytes * 100 / limits.MemoryBytes);
+        }
+        Assert.True(cut > 0, $"{ended} ended");
+        Assert.True(most < 400, $"{most} % of the limit");
     }
 
     [Theory]

@@ -5,11 +5,9 @@ BeginScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are no
 BeginTakeHighQualityPhoto: the phone and the photos of GTA V are not in this game
 BeginTextCommandBusyspinnerOn: the panels of the screen of this game have no function that is verified
 BeginTextCommandScaleformString: the drawings of GTA V (scaleform and textures) are not in this game
-BeginTextCommandSetBlipName: the colour, the name and the group of a mark of the map have no function that is verified
 BlockWeaponWheelThisFrame: the panels of the screen of this game have no function that is verified
 CallScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are not in this game
 CellCamActivate: the phone and the photos of GTA V are not in this game
-ClearAllBlipRoutes: the colour, the name and the group of a mark of the map have no function that is verified
 ClearAllPedProps: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 ClearPedProp: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 ClearVehicleCustomPrimaryColour: the colours and the parts of the vehicles have no function that is verified
@@ -24,7 +22,6 @@ DisplayAmmoThisFrame: the panels of the screen of this game have no function tha
 DisplayHud: the panels of the screen of this game have no function that is verified
 DisplayOnscreenKeyboard: the game has no box to write in: a page (NUI) can have one
 DisplayRadar: the panels of the screen of this game have no function that is verified
-DoesBlipHaveGpsRoute: the colour, the name and the group of a mark of the map have no function that is verified
 DoesExtraExist: the colours and the parts of the vehicles have no function that is verified
 DoesRelationshipGroupExist: the police, the traffic and the scenes of GTA V are not the ones of this game
 DoorSystemFindExistingDoor: the doors of the buildings have no function that is verified
@@ -42,11 +39,9 @@ EndScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are not 
 EndScaleformMovieMethodReturnValue: the drawings of GTA V (scaleform and textures) are not in this game
 EndTextCommandBusyspinnerOn: the panels of the screen of this game have no function that is verified
 EndTextCommandScaleformString: the drawings of GTA V (scaleform and textures) are not in this game
-EndTextCommandSetBlipName: the colour, the name and the group of a mark of the map have no function that is verified
 FreeMemoryForHighQualityPhoto: the phone and the photos of GTA V are not in this game
 GetAllVehicleModels: the game has not said which name each vehicle has
 GetAnimDuration: the animations of GTA V are not in this game
-GetBlipSprite: the colour, the name and the group of a mark of the map have no function that is verified
 GetCamActiveViewModeContext: nobody has verified this function in this game
 GetCamViewModeForContext: nobody has verified this function in this game
 GetClosestPed: nobody has verified this function in this game
@@ -57,7 +52,7 @@ GetIsVehiclePrimaryColourCustom: the colours and the parts of the vehicles have 
 GetIsVehicleSecondaryColourCustom: the colours and the parts of the vehicles have no function that is verified
 GetMaxAmmo: taking a weapon away, and its parts, have no function that is verified
 GetNameOfZone: the names of the streets and of the districts are not read from this game yet
-GetNorthRadarBlip: the colour, the name and the group of a mark of the map have no function that is verified
+GetNorthRadarBlip: that detail of a mark of the map has no function that is verified
 GetNumHairColors: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetNumHeadOverlayValues: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetNumVehicleMods: the colours and the parts of the vehicles have no function that is verified
@@ -115,7 +110,7 @@ HasScaleformMovieLoaded: the drawings of GTA V (scaleform and textures) are not 
 HasStreamedTextureDictLoaded: the drawings of GTA V (scaleform and textures) are not in this game
 HideHudAndRadarThisFrame: the panels of the screen of this game have no function that is verified
 HideHudComponentThisFrame: the panels of the screen of this game have no function that is verified
-HideNumberOnBlip: the colour, the name and the group of a mark of the map have no function that is verified
+HideNumberOnBlip: that detail of a mark of the map has no function that is verified
 HudWeaponWheelIgnoreSelection: the panels of the screen of this game have no function that is verified
 IsDoorRegisteredWithSystem: the doors of the buildings have no function that is verified
 IsPedInAnyHeli: that measure of a vehicle has no function that is verified
@@ -139,7 +134,6 @@ PlayPedAmbientSpeechNative: the animations of GTA V are not in this game
 PlaySoundFromEntity: the sounds of GTA V are not in this game: a page (NUI) can sound
 PlaySoundFrontend: the sounds of GTA V are not in this game: a page (NUI) can sound
 PopScaleformMovieFunctionVoid: the drawings of GTA V (scaleform and textures) are not in this game
-PulseBlip: the colour, the name and the group of a mark of the map have no function that is verified
 PushScaleformMovieFunction: the drawings of GTA V (scaleform and textures) are not in this game
 PushScaleformMovieFunctionParameterBool: the drawings of GTA V (scaleform and textures) are not in this game
 PushScaleformMovieFunctionParameterFloat: the drawings of GTA V (scaleform and textures) are not in this game
@@ -171,17 +165,11 @@ SetArtificialLightsState: the rain by itself, the wind and the lights of the cit
 SetArtificialLightsStateAffectsVehicles: the rain by itself, the wind and the lights of the city have no function that is verified
 SetAudioFlag: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetBigmapActive: the panels of the screen of this game have no function that is verified
-SetBlipAlpha: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipAsShortRange: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipCategory: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipColour: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipDisplay: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipFlashes: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipHighDetail: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipRotation: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipRoute: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipRouteColour: the colour, the name and the group of a mark of the map have no function that is verified
-SetBlipSecondaryColour: the colour, the name and the group of a mark of the map have no function that is verified
+SetBlipCategory: that detail of a mark of the map has no function that is verified
+SetBlipHighDetail: that detail of a mark of the map has no function that is verified
+SetBlipRotation: that detail of a mark of the map has no function that is verified
+SetBlipRouteColour: that detail of a mark of the map has no function that is verified
+SetBlipSecondaryColour: that detail of a mark of the map has no function that is verified
 SetCanAttackFriendly: who can hurt whom is decided by the server: /pvp
 SetCanPedEquipWeapon: taking a weapon away, and its parts, have no function that is verified
 SetCreateRandomCopsNotOnScenarios: the police, the traffic and the scenes of GTA V are not the ones of this game
@@ -211,7 +199,6 @@ SetMpGamerTagName: the names over the heads are the ones of Scarlett
 SetMpGamerTagVisibility: the names over the heads are the ones of Scarlett
 SetNetworkIdCanMigrate: nobody has verified this function in this game
 SetNetworkIdExistsOnAllMachines: nobody has verified this function in this game
-SetNewWaypoint: the colour, the name and the group of a mark of the map have no function that is verified
 SetPedAoBlobRendering: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedComponentVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedDecoration: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
@@ -273,9 +260,9 @@ SetVehicleXenonLightsCustomColor: the colours and the parts of the vehicles have
 SetWeaponObjectTintIndex: taking a weapon away, and its parts, have no function that is verified
 SetWeaponsNoAutoswap: taking a weapon away, and its parts, have no function that is verified
 SetWind: the rain by itself, the wind and the lights of the city have no function that is verified
-ShowHeadingIndicatorOnBlip: the colour, the name and the group of a mark of the map have no function that is verified
+ShowHeadingIndicatorOnBlip: that detail of a mark of the map has no function that is verified
 ShowHudComponentThisFrame: the panels of the screen of this game have no function that is verified
-ShowNumberOnBlip: the colour, the name and the group of a mark of the map have no function that is verified
+ShowNumberOnBlip: that detail of a mark of the map has no function that is verified
 StartAudioScene: the sounds of GTA V are not in this game: a page (NUI) can sound
 StartNetworkedParticleFxNonLoopedAtCoord: the particles and the effects of the screen of GTA V are not in this game
 StartParticleFxLoopedAtCoord: the particles and the effects of the screen of GTA V are not in this game

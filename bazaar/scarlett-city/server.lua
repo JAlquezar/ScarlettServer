@@ -52,12 +52,12 @@ local function shop(id, about)
         end
     end
 end
-for id, about in pairs(Config.shops or {}) do Scarlett.place(id, { label = about.label, colour = about.colour, use = shop(id, about) }) end
+for id, about in pairs(Config.shops or {}) do Scarlett.place(id, { label = about.label, colour = about.colour, icon = about.icon, use = shop(id, about) }) end
 
 -- ---------------------------------------------------------------- the cash machine
 
 if Config.atm then
-    Scarlett.place('atm', { label = Config.atm.label, colour = Config.atm.colour, use = function(player)
+    Scarlett.place('atm', { label = Config.atm.label, colour = Config.atm.colour, icon = Config.atm.icon, use = function(player)
         local function moves(what, done, no)
             return function(_, amount)
                 if exports.scarlett[what](exports.scarlett, player, amount, 'cash machine') then return notify(player, T(done.en, done.es, Scarlett.cash(amount)), 'good') end
@@ -79,7 +79,7 @@ end
 
 for kind, view in pairs({ dealer = 'shop', garage = 'cars' }) do
     if Config[kind] then
-        Scarlett.place(kind, { label = Config[kind].label, colour = Config[kind].colour, reach = 5.0, use = function(player)
+        Scarlett.place(kind, { label = Config[kind].label, colour = Config[kind].colour, icon = Config[kind].icon, reach = 5.0, use = function(player)
             if GetResourceState('scarlett-garage') ~= 'started' then return notify(player, T('It is closed: scarlett-garage is off', 'Está cerrado: scarlett-garage está apagado'), 'bad') end
             if not pcall(function() exports['scarlett-garage']:Open(player, view) end) then notify(player, T('Your scarlett-garage is an old one: update it', 'Tu scarlett-garage es antiguo: actualízalo'), 'bad') end
         end })
@@ -141,7 +141,7 @@ local function rack(player, kind, whose)
 end
 
 if Config.clothes and Clothes then
-    Scarlett.place('clothes', { label = Config.clothes.label, colour = Config.clothes.colour, use = function(player)
+    Scarlett.place('clothes', { label = Config.clothes.label, colour = Config.clothes.colour, icon = Config.clothes.icon, use = function(player)
         local options = {}
         for whose, label in ipairs({ T('For him', 'Para él'), T('For her', 'Para ella') }) do
             options[whose] = { label = label, menu = function()

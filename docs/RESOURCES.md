@@ -142,7 +142,9 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Lock a car with keys | `ScarlettLockVehicle(car, true)`, `ScarlettGiveVehicleKey(car, player)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Server |
 | Parked cars that only exist while somebody is near | `ScarlettParkVehicle(model, x, y, z, heading, options)`, `ScarlettUnparkVehicle(place)`, `ScarlettGetParkedVehicle(place)` | Server |
 | Fuel, from 0 to 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Both |
-| Map | `AddBlipForCoord`, `RemoveBlip` | Player |
+| Map | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Player |
+| What a mark looks like | `SetBlipSprite`, `SetBlipColour`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `SetBlipAsShortRange`, `SetBlipFlashes` | Player |
+| Destination and route | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |
@@ -219,7 +221,7 @@ Start the server, join with the game, go where you want the shop and write `/pla
 | `Scarlett.data.get`, `.set` | What you keep of each player | Server |
 | `Scarlett.item(id, item)` | Declares a thing for the bag | Server |
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | What each one carries | Server |
-| `Scarlett.place(kind, place)` | Declares a kind of place, that the owner puts with `/place` | Server |
+| `Scarlett.place(kind, place)` | Declares a kind of place, that the owner puts with `/place`. Its `colour` (red, green and blue) and its `icon` (the number of an icon of the map of GTA V) say how it looks on the map | Server |
 | `Scarlett.command(name, about, act)` | An order that the chat explains, and that arrives already checked | Server |
 | `Scarlett.hold(player, on)` | Keeps a player still and with their hands tied, or lets them go | Server |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Who is near, and who is who | Server |

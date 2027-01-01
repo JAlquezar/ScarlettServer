@@ -14,7 +14,11 @@ RegisterNetEvent('scarlett:playerblips', function(places)
         if player ~= me and not here[player] and place[5] == bucket then
             seen[player] = true
             if marks[player] then SetBlipCoords(marks[player], place[2], place[3], place[4])
-            else marks[player] = AddBlipForCoord(place[2], place[3], place[4]) end
+            else
+                marks[player] = AddBlipForCoord(place[2], place[3], place[4])
+                SetBlipColour(marks[player], 3)
+                SetBlipNameToPlayerName(marks[player], player)
+            end
         end
     end
     for player in pairs(marks) do if not seen[player] then forget(player) end end

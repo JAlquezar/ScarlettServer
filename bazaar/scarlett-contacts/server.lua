@@ -111,7 +111,7 @@ function orders.mark(player, about)
     local with, me = numberIn(player, about.number)
     local message = with and Store.find(me, with, about.i)
     if not message or not message.p then return end
-    TriggerClientEvent('scarlett-contacts:mark', player, message.p[1], message.p[2], message.p[3])
+    TriggerClientEvent('scarlett-contacts:mark', player, message.p[1], message.p[2], message.p[3], Store.nameIn(Store.book(me), with) or with)
     tell(player, 'marked', true)
 end
 

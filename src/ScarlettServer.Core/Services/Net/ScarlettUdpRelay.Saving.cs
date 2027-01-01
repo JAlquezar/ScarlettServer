@@ -32,7 +32,7 @@ public sealed partial class ScarlettUdpRelay
     {
         if (!_saving)
         {
-            _pacer.OfferMovement(mv.PlayerId, sender.BucketId, mv.X, mv.Y, mv.Z, mv.Sequence, encoded);
+            _pacer.OfferMovement(mv.PlayerId, SeenIn(sender), mv.X, mv.Y, mv.Z, mv.Sequence, encoded);
             return;
         }
         LivePlayerCard card = new(_slots.Of(sender.PlayerId), sender.PlayerId, sender.Card.Revision, sender.DisplayName, mv.PedModel, mv.VehModel != 0 ? mv.VehModel : sender.Card.VehModel);
@@ -44,11 +44,16 @@ public sealed partial class ScarlettUdpRelay
         bool still = sender.LastMove is { } last && Snet2Motion.IsStill(last, mv);
         if (!still) sender.LastMove = mv;
         byte[] brief = Snet2Motion.Encode(mv, sender.Card.Slot, sender.Card.Revision);
-        _pacer.OfferMovement(mv.PlayerId, sender.BucketId, mv.X, mv.Y, mv.Z, mv.Sequence, encoded, new ShortMove(brief, sender.Card.Revision, sender.CardBytes), still);
+        _pacer.OfferMovement(mv.PlayerId, SeenIn(sender), mv.X, mv.Y, mv.Z, mv.Sequence, encoded, new ShortMove(brief, sender.Card.Revision, sender.CardBytes), still);
     }
 
     private void HearLink(PeerEntry peer, LinkReport report, long nowMs)
     {
+        if (_snet2?.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? session) == true && session is not null)
+        {
+            session.Lane0.NoteLoss(report.LossPermille, nowMs);
+            session.Lane1.NoteLoss(report.LossPermille, nowMs);
+        }
         if (!_saving || !_batching) return;
         LinkBudget budget = _budgets.GetOrAdd(peer.PlayerId, _ => new LinkBudget(_pacer.BytesPerSecond));
         _pacer.SetBudget(peer.PlayerId, budget.Hear(report, _pacer.TakeWaited(peer.PlayerId), nowMs));

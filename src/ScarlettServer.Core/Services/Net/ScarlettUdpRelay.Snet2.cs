@@ -71,8 +71,9 @@ public sealed partial class ScarlettUdpRelay
 
         foreach (var kv in _peers)
         {
-            if (string.Equals(kv.Value.PlayerId, cleanId, StringComparison.OrdinalIgnoreCase))
-                kv.Value.BucketId = bucketId;
+            if (!string.Equals(kv.Value.PlayerId, cleanId, StringComparison.OrdinalIgnoreCase) || kv.Value.BucketId == bucketId) continue;
+            TakeAway(kv.Value, kv.Value.BucketId, both: true);
+            kv.Value.BucketId = bucketId;
         }
 
         if (_snet2 is not null && _udp is not null)
@@ -176,7 +177,8 @@ public sealed partial class ScarlettUdpRelay
         UdpClient udp, UdpSnet2Sink sink, PeerEntry sender, Snet2MovementNode mv, long nowMs, CancellationToken ct)
     {
         if (!IsSanePosition(mv.X, mv.Y, mv.Z)) return;
-        mv = mv with { PlayerId = sender.PlayerId, DisplayName = sender.DisplayName, BucketId = sender.BucketId };
+        int seenIn = SeenIn(sender);
+        mv = mv with { PlayerId = sender.PlayerId, DisplayName = sender.DisplayName, BucketId = seenIn };
         sender.X = mv.X; sender.Y = mv.Y; sender.Z = mv.Z; sender.Heading = mv.HeadingRad;
         sender.Armour = mv.Armour; sender.WeaponHash = mv.WeaponHash;
         sender.HasPos = true;
@@ -211,7 +213,7 @@ public sealed partial class ScarlettUdpRelay
             foreach (Snet2ServerSession target in _snet2.GetAllSessions())
             {
                 if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (target.BucketId != sender.BucketId) continue;
+                if (target.BucketId != seenIn) continue;
                 if (scope > 0 && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) && IsFar(sender, tp, scope * scope))
                 {
                     if (tp.LastFarSyncSent.TryGetValue(sender.Key, out DateTimeOffset last) && (now - last).TotalSeconds < 2.0) continue;
@@ -225,7 +227,7 @@ public sealed partial class ScarlettUdpRelay
         byte[] textBytes = Encoding.UTF8.GetBytes(BuildLegacySyncFromMovement(mv));
         foreach (var kv in _peers)
         {
-            if (kv.Key == sender.Key || kv.Value.IsSnet2 || kv.Value.BucketId != sender.BucketId) continue;
+            if (kv.Key == sender.Key || kv.Value.IsSnet2 || kv.Value.BucketId != seenIn) continue;
             await SendPacketSafeAsync(udp, kv.Value.EndPoint, textBytes, ct);
         }
     }

@@ -115,6 +115,19 @@ public sealed partial class ScriptWorld
         foreach ((string, int Number) key in _maxStars.Keys.Where(k => k.Number == number).ToArray()) _maxStars.Remove(key);
     }
 
+    /// <summary>scarlett:playerKilled, with the other player or nil. From the relay, in its thread.</summary>
+    public void PlayerDied(string playerId, string? killerId)
+    {
+        if (!_members.TryGetValue(playerId, out Member? m)) return;
+        Member? by = killerId is not null && _members.TryGetValue(killerId, out Member? k) ? k : null;
+        Post(() =>
+        {
+            if (!IsHere(m)) return;
+            MpWriter args = new MpWriter().Array(2).Int(m.Number);
+            Emit("scarlett:playerKilled", (by is not null && IsHere(by) ? args.Int(by.Number) : args.Text(null)).ToArray());
+        });
+    }
+
     /// <summary>The stars of a player are others. From the relay, in its thread.</summary>
     public void StarsSeen(string playerId, int stars)
     {

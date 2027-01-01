@@ -9,7 +9,7 @@ CreateThread(function()
             if on then
                 for _, player in ipairs(GetPlayers()) do
                     local at = GetEntityCoords(GetPlayerPed(player))
-                    places[#places + 1] = { tonumber(player), at.x, at.y, at.z, GetPlayerRoutingBucket(player) }
+                    if not ScarlettIsPlayerHidden(player) then places[#places + 1] = { tonumber(player), at.x, at.y, at.z, GetPlayerRoutingBucket(player) } end
                 end
             end
             TriggerClientEvent('scarlett:playerblips', -1, places)

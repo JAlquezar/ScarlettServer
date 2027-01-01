@@ -294,6 +294,48 @@ public sealed class UdpMessageAuthorityTests
         Assert.True(guard.TrackedAddresses <= UdpTrafficGuard.MaxTrackedAddresses);
     }
 
+    /// <summary>A copy stood there half a minute after its player went to another part of the world.</summary>
+    [Fact]
+    public async Task WhoeverGoesToAnotherWorld_IsTakenAwayAtOnce_ForBoth()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient ana = await srv.EnterAsync("ana", "Ana", 5), bea = await srv.EnterAsync("bea", "Bea", 9), far = await srv.EnterAsync("far", "Far", 12);
+        srv.Host.UdpRelay!.SetPlayerRoutingBucket("far", 3);
+        await Task.WhenAll(Collect(ana, 300), Collect(bea, 300), Collect(far, 300));
+        srv.Host.UdpRelay.SetPlayerRoutingBucket("ana", 4);
+        List<string>[] got = await Task.WhenAll(CollectText(ana), CollectText(bea), CollectText(far));
+        Assert.Contains("PEERLEFT:bea", got[0]);
+        Assert.Contains("PEERLEFT:ana", got[1]);
+        Assert.DoesNotContain(got[0].Concat(got[2]), t => t is "PEERLEFT:far" or "PEERLEFT:ana");
+        srv.Host.UdpRelay.SetPlayerRoutingBucket("ana", 4);  // it is already there
+        Assert.DoesNotContain(await CollectText(bea), t => t.StartsWith("PEERLEFT:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task WhoeverIsHidden_SeesTheRest_AndIsNotThereForAnybody()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient boss = await srv.EnterAsync("boss", "Boss", 5), ana = await srv.EnterAsync("ana", "Ana", 9);
+        await ana.SendAsync(Node(Movement("ana", 9)));
+        await boss.SendAsync(Node(Movement("boss", 5)));
+        await Task.WhenAll(Collect(boss, 300), Collect(ana, 300));
+        srv.Host.UdpRelay!.Hide("boss", true);
+        Assert.Contains("PEERLEFT:boss", await CollectText(ana));
+        async Task<(bool Sees, bool Seen)> Look(double at)
+        {
+            await boss.SendAsync(Node(Movement("boss", at) with { Sequence = (uint)(at * 10) }));
+            await ana.SendAsync(Node(Movement("ana", at) with { Sequence = (uint)(at * 10) }));
+            await boss.SendTextAsync("HIT:boss|ana|0x1|40");
+            List<Snet2Tlv>[] got = await Task.WhenAll(Collect(boss, 500), Collect(ana, 500));
+            bool From(List<Snet2Tlv> all, string id) => all.Any(t => t.Tag == (byte)Snet2Tag.NodeMovement && Snet2NodeCodecs.TryDecodeMovement(t.Payload, out Snet2MovementNode m) && m.PlayerId == id);
+            Assert.DoesNotContain(got[0], t => t.Tag == (byte)Snet2Tag.LegacyTextTunnel && Encoding.UTF8.GetString(t.Payload) == "PEERLEFT:ana");
+            return (From(got[0], "ana"), From(got[1], "boss") || got[1].Any(t => t.Tag == (byte)Snet2Tag.LegacyTextTunnel && Encoding.UTF8.GetString(t.Payload).StartsWith("HIT:boss", StringComparison.Ordinal)));
+        }
+        Assert.Equal((true, false), await Look(20));
+        srv.Host.UdpRelay.Hide("boss", false);
+        Assert.Equal((true, true), await Look(40));
+    }
+
     private static Snet2MovementNode Movement(string id, double x) => new(
         id, 1, x, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 1, 0, 200, 0, 0, 0, 0, 0);
     private static Snet2Tlv Node(Snet2MovementNode m) => new((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(m));

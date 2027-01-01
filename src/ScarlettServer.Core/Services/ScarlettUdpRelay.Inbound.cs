@@ -127,8 +127,9 @@ public sealed partial class ScarlettUdpRelay
 
         string killer = peer.LastAttackerName;
         peer.LastAttackerName = "";
-        if (killer.Length == 0 || DateTimeOffset.UtcNow - peer.LastHitUtc > KillCreditWindow || _worldSync is null)
-            return;
+        bool known = killer.Length > 0 && DateTimeOffset.UtcNow - peer.LastHitUtc <= KillCreditWindow;
+        _scripts?.PlayerDied(peer.PlayerId, known ? peer.LastAttackerId : null);
+        if (!known || _worldSync is null) return;
         if (!_worldSync.RecordKill(killer, peer.DisplayName)) return;
         Line?.Invoke($"[event] kill {killer} {peer.DisplayName}");
         BroadcastRaw($"EVENT:kill|{killer}|{peer.DisplayName}");
@@ -145,14 +146,14 @@ public sealed partial class ScarlettUdpRelay
         int rawDmg = int.Parse(parts[3], CultureInfo.InvariantCulture);
 
         PeerEntry? victim = FindPeerByPlayerId(parts[1]);
-        if (victim is null || ReferenceEquals(victim, sender) || victim.BucketId != sender.BucketId)
+        if (victim is null || IsHidden(sender.PlayerId) || ReferenceEquals(victim, sender) || victim.BucketId != sender.BucketId)
             return;
         if (Pvp?.MayHurt(sender.PlayerId, victim.PlayerId) == false) return;
         int damage = Math.Clamp(rawDmg, 1, 200);
         if (!ValidateHitWithLagCompensation(sender, victim, sender.PlayerId, victim.PlayerId, damage))
             return;
 
-        victim.LastAttackerName = sender.DisplayName;
+        (victim.LastAttackerName, victim.LastAttackerId) = (sender.DisplayName, sender.PlayerId);
         victim.LastHitUtc = DateTimeOffset.UtcNow;
         Pvp?.Hurt(sender.PlayerId);
         _pacer.Fight(sender.PlayerId, victim.PlayerId);

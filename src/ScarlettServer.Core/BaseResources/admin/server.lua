@@ -254,12 +254,60 @@ end
 order('fly', { help = T('You fly where you look, through everything. Again, and you come down', 'Vuelas hacia donde miras y lo atraviesas todo. Otra vez, y bajas') }, function(player) fly(player, not flying[player]) end)
 function IsFlying(player) return flying[player] ~= nil end
 
+-- ---------------------------------------------------------------- watching: they go with that player, and nobody sees them nor hears them near
+
+local watching = {}  -- player -> { who, from, bucket }
+
+local function unwatch(player)
+    local was = watching[player]
+    if not was then return end
+    watching[player] = nil
+    VimpSpectate(player, nil)
+    SetPlayerRoutingBucket(player, was.bucket)
+    VimpAllowTeleport(player, 15000)
+    TriggerClientEvent('admin:spectate', player, false, was.from)
+    SetTimeout(1500, function() if not watching[player] then ScarlettHidePlayer(player, false) end end)  -- when they are back where they were
+end
+
+local function watch(player, who)
+    local was = watching[player]
+    if flying[player] then fly(player, false) end
+    local mine = { who = who, from = was and was.from or Scarlett.where(player), bucket = was and was.bucket or GetPlayerRoutingBucket(player) }
+    watching[player] = mine
+    ScarlettHidePlayer(player, true)
+    VimpSpectate(player, who)
+    notify(player, T('You are watching %s. They do not know. /spectate to come back', 'Estás mirando a %s. No lo sabe. /spectate para volver', GetPlayerName(who)))
+    CreateThread(function()
+        while watching[player] == mine do
+            if not GetPlayerName(who) then notify(player, T('That player has left', 'Ese jugador se ha ido')) return unwatch(player) end
+            if not May(player, 'spectate') then return unwatch(player) end
+            local bucket = GetPlayerRoutingBucket(who)
+            if GetPlayerRoutingBucket(player) ~= bucket then SetPlayerRoutingBucket(player, bucket) end
+            VimpAllowTeleport(player, 15000)
+            TriggerClientEvent('admin:spectate', player, who, Scarlett.where(who))
+            Wait(1000)
+        end
+    end)
+end
+
+order('spectate', { help = T('You go with a player, and nobody sees you. Without a name, you come back', 'Vas con un jugador y nadie te ve. Sin nombre, vuelves'), args = { { name = WHO.name, help = WHO.help, type = 'player', optional = true } } }, function(player, who)
+    if not who or who == player then
+        if not watching[player] then return notify(player, T('Write who you want to watch: /spectate name', 'Escribe a quién quieres mirar: /spectate nombre'), 'bad') end
+        return unwatch(player)
+    end
+    if not watching[player] and GetVehiclePedIsIn(GetPlayerPed(player), false) ~= 0 then return notify(player, T('Get out of the vehicle first', 'Baja antes del vehículo'), 'bad') end
+    if not Scarlett.where(who) then return notify(player, T('It is not known yet where that player is', 'Todavía no se sabe dónde está ese jugador'), 'bad') end
+    watch(player, who)
+end)
+function Watched(player) return watching[player] ~= nil and watching[player].who end
+
 AddEventHandler('playerDropped', function()
     local player = tonumber(source)
-    gods[player], flying[player], frozen[player], calm[player], before[player] = nil, nil, nil, nil, nil
+    gods[player], flying[player], frozen[player], calm[player], before[player], watching[player] = nil, nil, nil, nil, nil, nil
 end)
 AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     for player in pairs(gods) do RunServerCommand(('god %s off'):format(license(player))) end
+    for player, was in pairs(watching) do SetPlayerRoutingBucket(player, was.bucket) VimpSpectate(player, nil) end
     for player in pairs(calm) do RunServerCommand(('nopolice %s off'):format(license(player))) end
 end)

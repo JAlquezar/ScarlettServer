@@ -48,6 +48,28 @@ public sealed class BaseResourcesTests
         return lines;
     }
 
+    /// <summary>The server tells the scripts who killed whom, and the one who died is shown who did it. Nobody has to report it.</summary>
+    [Fact]
+    public async Task WhoeverIsKilled_IsShownWhoDidIt()
+    {
+        await using UdpTestServer srv = Open(("own/fxmanifest.lua", "fx_version 'cerulean'\ngame 'common'\nserver_script 's.lua'"),
+            ("own/s.lua", "AddEventHandler('scarlett:playerKilled', function(victim, killer) print('died', victim, killer) end)"));
+        ScriptClient a = await ScriptClient.EnterAsync(srv, "a", "Ana"), b = await ScriptClient.EnterAsync(srv, "b", "Bea");
+        await b.Until(() => b.Of(ScriptMessageKind.ResourceStart).Any(m => m.Name == "killcam"), "killcam does not reach the player");
+        async Task Live(int health) { await b.Udp.SendTextAsync(Sync("b", 5, health: health)); await b.Quiet(150); }
+        await Live(200);
+        await Live(0);
+        await Say($"died\t{b.Number}\tnil");
+        Assert.DoesNotContain(b.Of(ScriptMessageKind.Event), m => m.Name == "killcam:show");
+        await Live(200);
+        await a.Udp.SendTextAsync("HIT:a|b|0x1|200");
+        await a.Quiet(150);
+        await Live(0);
+        await Say($"died\t{b.Number}\t{a.Number}");
+        await b.Until(() => b.Of(ScriptMessageKind.Event).Any(m => m.Name == "killcam:show"), "is not shown who did it");
+        Assert.DoesNotContain(a.Of(ScriptMessageKind.Event), m => m.Name == "killcam:show");
+    }
+
     /// <summary>The phone needs nothing: any server has it, it reaches the player whole, and one order turns it off.</summary>
     [Fact]
     public async Task ThePhone_IsInEveryServer()

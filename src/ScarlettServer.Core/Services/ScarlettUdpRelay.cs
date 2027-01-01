@@ -20,6 +20,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public bool IsAlive { get; set; }
         public long DiedAtMs { get; set; }
         public string LastAttackerName { get; set; } = "";
+        public string LastAttackerId { get; set; } = "";
         public DateTimeOffset LastHitUtc { get; set; }
         public string SessionToken { get; set; } = "";
         public string PlayerId { get; set; } = "";

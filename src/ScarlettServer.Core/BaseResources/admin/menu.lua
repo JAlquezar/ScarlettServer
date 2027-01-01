@@ -37,6 +37,7 @@ local function one(player, who)
             not self and at and mine and T('. At %d m', '. A %d m', math.floor(#(at - mine))) or ''), options = {
             not self and can('tp', T('Go there', 'Ir hasta allí'), { action = does('tp', who) }),
             not self and can('bring', T('Bring here', 'Traer aquí'), { action = does('bring', who) }),
+            not self and can('spectate', T('Watch without being seen', 'Mirar sin que te vea'), { value = Watched(player) == who and T('Yes', 'Sí') or 'No', action = function() if GetPlayerName(who) then Act(player, 'spectate', Watched(player) ~= who and who or nil) end return false end }),
             can('heal', T('Heal', 'Curar'), { action = does('heal', who) }),
             can('god', T('Nothing hurts them', 'Nada le hace daño'), { value = IsGod(who) and T('Yes', 'Sí') or 'No', action = does('god', who) }),
             can('nopolice', T('The police does not look for them', 'La policía no le busca'), { value = IsCalm(who) and T('Yes', 'Sí') or 'No', action = does('nopolice', who) }),
@@ -98,6 +99,7 @@ local function open(player)
         return { title = T('Administration', 'Administración'), options = {
             { label = T('Players', 'Jugadores'), value = #GetPlayers(), menu = everybody(player) },
             { label = T('Myself', 'Yo'), menu = one(player, player) },
+            Watched(player) and { label = T('Stop watching', 'Dejar de mirar'), action = function() Act(player, 'spectate') return false end },
             May(player, 'tpm') and { label = T('Go to the mark on the map', 'Ir a la marca del mapa'), action = function() Act(player, 'tpm') return false end },
             May(player, 'back') and { label = T('Go back to where I was', 'Volver a donde estaba'), action = function() Act(player, 'back') return false end },
             May(player, 'fly') and { label = T('Fly', 'Volar'), value = IsFlying(player) and T('Yes', 'Sí') or 'No', note = T('W A S D where you look, Space and Ctrl for up and down, Shift faster. /fly to come down', 'W A S D hacia donde miras, Espacio y Ctrl para subir y bajar, Mayús más rápido. /fly para bajar'), action = function() Act(player, 'fly') return false end },

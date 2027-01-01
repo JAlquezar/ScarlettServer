@@ -188,6 +188,32 @@ public sealed class AdminTests
     }
 
     [Fact]
+    public async Task Watching_NobodySeesThem_AndTheyComeBackWhereTheyWere()
+    {
+        await using CoreBench s = new("admin");
+        CoreBench.Person boss = await s.EnterAsync("boss", "Boss", 10, admin: true), ana = await s.EnterAsync("ana", "Ana", 50);
+        System.Text.Json.Nodes.JsonArray? Last() => boss.Events("admin:spectate").LastOrDefault();
+        ana.Type("spectate Boss");
+        boss.Type("spectate");  // nobody is being watched yet
+        boss.Type("spectate Ana");
+        Assert.True(await s.Until(() => Last() is { Count: > 1 } told && told[0]?.ToString() == ana.Client.Number.ToString()), "does not watch");
+        Assert.True(s.Server.Host.UdpRelay!.IsHidden("boss"));
+        Assert.Empty(ana.Events("admin:spectate"));
+        // Wherever she goes: also to another part of the world.
+        s.Server.Host.UdpRelay.SetPlayerRoutingBucket("ana", 7);
+        Assert.True(await s.Until(() => s.Server.Host.UdpRelay.FindPlayer("boss")?.Bucket == 7, 5000), "stays in the other world");
+        boss.Type("spectate");
+        Assert.True(await s.Until(() => Last()?[0]?.ToString().ToLowerInvariant() == "false"), "goes on watching");
+        Assert.True(await s.Until(() => !s.Server.Host.UdpRelay.IsHidden("boss") && s.Server.Host.UdpRelay.FindPlayer("boss")?.Bucket == 0, 5000), "nobody sees them again");
+        // Without the permission it ends by itself, and with the resource too.
+        boss.Type("spectate Ana");
+        Assert.True(await s.Until(() => s.Server.Host.UdpRelay.IsHidden("boss")), "does not watch again");
+        s.Do("/base admin off");
+        Assert.True(await s.Until(() => !s.Server.Host.UdpRelay.IsHidden("boss") && s.Server.Host.UdpRelay.FindPlayer("boss")?.Bucket == 0, 5000), "hidden for ever");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
     public async Task TheMenu_DoesTheSame_AndAsksAgainWhetherTheyMay()
     {
         await using CoreBench s = new("admin scarlett");

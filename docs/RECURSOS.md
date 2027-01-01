@@ -155,6 +155,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Los sistemas de la historia | `ScarlettSetWorldSystem(jugador, 'ATMs', false)` | Servidor |
 | Las puertas de los edificios | `ScarlettLockDoors(jugador, x, y, z, metros, true)` | Servidor |
 | Las calles de una dimensión | `ScarlettSetPopulation(dimensión, tráfico, gente, policía)` | Servidor |
+| Que nadie vea a un jugador | `ScarlettHidePlayer(jugador, true)`, `ScarlettIsPlayerHidden(jugador)` | Servidor |
+| Quién mató a quién | `AddEventHandler('scarlett:playerKilled', function(victima, asesino) end)`. Sin el segundo si no fue un jugador | Servidor |
 | El clima de todos | `ScarlettSetWeather('rain', segundos)`, `ScarlettGetWeather()` | Servidor |
 | La hora de todos | `ScarlettSetTime(hora, minuto, ritmo)`, `GetClockHours()` | Servidor |
 | Mapa | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Jugador |

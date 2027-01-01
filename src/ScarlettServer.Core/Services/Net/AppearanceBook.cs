@@ -37,6 +37,12 @@ public sealed class AppearanceBook(long againMs = 60_000)
         }
     }
 
+    /// <summary>That game has taken away the copy of the other one, with its clothes.</summary>
+    public void Unlearn(string receiver, string of)
+    {
+        lock (_gate) if (_told.TryGetValue(receiver, out Dictionary<string, (int, long)>? told)) told.Remove(of);
+    }
+
     /// <summary>What `receiver` still does not know of the ones it can see.</summary>
     public List<byte[]> Missing(string receiver, IEnumerable<string> seen, long nowMs)
     {

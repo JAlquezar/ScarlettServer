@@ -56,6 +56,8 @@ public sealed partial class ScarlettUdpRelay
             TrackLivePeer(peer);
             return;
         }
+        // What it does with its body is of somebody who is not there. The vehicles and the people that its game moves are of everybody.
+        if ((Snet2Tag)tlv.Tag is Snet2Tag.PlayerAct or Snet2Tag.Posture or Snet2Tag.WorldEvent or Snet2Tag.NpcHit && IsHidden(peer.PlayerId)) return;
         RunLive(now => hub.Handle(peer.PlayerId, tlv, now));
     }
 

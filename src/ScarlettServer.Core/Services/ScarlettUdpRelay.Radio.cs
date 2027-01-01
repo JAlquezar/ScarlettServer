@@ -40,7 +40,7 @@ public sealed partial class ScarlettUdpRelay
         if (said == VoiceWay.Radio && RadioOf(sender.PlayerId).Talks is > 0 and var channel && RadioOf(target.PlayerId).Has(channel)) return (VoiceWay.Radio, -1);
         int call = CallOf(sender.PlayerId);
         if (call > 0 && CallOf(target.PlayerId) == call) return (VoiceWay.Call, -2);
-        if (target.BucketId != sender.BucketId) return null;
+        if (target.BucketId != sender.BucketId || IsHidden(sender.PlayerId)) return null;
         if (said == VoiceWay.Near && HasLine(sender.PlayerId, target.PlayerId)) return (VoiceWay.Near, -1);
         // A bit further than it is heard, because both move. Whoever speaks by the radio is also heard by the people who are beside.
         double metres = VoiceManners.Metres(step, _worldSync?.VoiceProximityMeters ?? 35.0);

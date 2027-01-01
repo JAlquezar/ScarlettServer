@@ -109,7 +109,7 @@ internal sealed class OfficialScript : IAsyncDisposable
     public sealed class Driver
     {
         private uint _sequence = 1000;
-        public double X, Y;
+        public double X, Y, Z;
         public uint Car;
 
         public Driver(OfficialScript s, ScriptClient c, string id, double x = 0, double y = 0)
@@ -117,7 +117,7 @@ internal sealed class OfficialScript : IAsyncDisposable
             (X, Y) = (x, y);
             Car = s.Server.Relay.CreateScriptEntity("test", Snet2EntityKind.Vehicle, 0x1234567890ABCDEF, x, y, 0, 0, 0);
             Assert.NotEqual(0u, Car);
-            c.Extra = () => [(UdpTestServer.Movement(id, ++_sequence, X, Y, car: Car), false)];
+            c.Extra = () => [(UdpTestServer.Movement(id, ++_sequence, X, Y, car: Car, z: Z), false)];
         }
     }
 

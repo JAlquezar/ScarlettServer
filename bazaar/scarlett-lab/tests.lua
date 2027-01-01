@@ -30,5 +30,8 @@ Tests = {
     { id = 'gesture', functions = { 'TaskStartScenarioInPlaceHash', 'ScarlettPlayClip' } },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },
+    { id = 'flight', needs = 'scarlett-races', functions = { 'GetVehicleType', 'SetVehicleForwardSpeed', 'GetScreenCoordFromWorldCoord' } },
+    { id = 'sprint', needs = 'scarlett-races', functions = { 'IsWaypointActive', 'GetWaypointCoords' } },
+    { id = 'host', needs = 'scarlett-races' },
     { id = 'group', needs = 'scarlett-groups', two = true },
 }

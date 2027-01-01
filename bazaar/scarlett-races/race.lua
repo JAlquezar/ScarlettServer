@@ -2,9 +2,7 @@
 local races, raceOf = {}, {}  -- id -> race, and player -> the one where they are
 local last = 0
 local READY, RUNNING = 'ready', 'running'
-local CHECK_REACH = 40.0  -- what the server gives for the way of a position until here
-local FASTEST = 110.0     -- meters per second. Nothing on wheels does more
-local ROW, SIDE = 4.5, 3.5  -- meters between one place of the start and the next one, that is at the other side
+local EARLY = 25.0  -- meters from their place. Whoever is farther when it begins has not waited
 
 local orders, tell, placeOf, at, clock = Races.orders, Races.tell, Races.placeOf, Races.at, Races.clock
 
@@ -61,16 +59,25 @@ local function show(race)
     end
 end
 
-local function join(race, player)
-    if not World.carOf(player) then return tell(player, 'in_car') end
+-- Why they cannot race there with what they drive, or nothing.
+local function cannot(race, player)
+    if not World.carOf(player) then return 'in_car' end
+    return Races.rides(player) ~= race.kind and 'needs_' .. race.kind or nil
+end
+
+-- walking: who is spoken to by somebody on foot has until the start to bring a vehicle.
+local function join(race, player, walking)
+    local no = cannot(race, player)
+    if no and not (walking and no == 'in_car') then return tell(player, no) end
     if count(race) >= (Config.most_racers or 16) then return tell(player, 'full') end
     race.came = race.came + 1
     race.racers[player] = { passed = 0, when = 0, name = GetPlayerName(player), order = race.came }
     raceOf[player] = race
-    TriggerClientEvent('scarlett-races:track', player, race.points, race.laps, race.total)
+    TriggerClientEvent('scarlett-races:track', player, race.points, race.laps, race.total, { kind = race.kind, gate = race.way.gate })
     tellRacers(race, 'joined', GetPlayerName(player), count(race))
     local away = #(placeOf(player) - at(race.points[1]))
-    if away > CHECK_REACH then tell(player, 'far', math.floor(away)) end
+    if away > race.way.near then tell(player, 'far', math.floor(away)) end
+    if no then tell(player, 'bring') end
     return true
 end
 
@@ -91,41 +98,73 @@ local function facing(way) return (math.deg(math.atan(-way.x, way.y)) + 360.0) %
 -- The first one to join is at the front. One at each side of the way, each one a little behind the one before.
 -- A track from before 2.0 does not know its first meters, and everybody starts from where they are.
 local function places(race, n)
-    local trail, list = race.trail, {}
-    if Config.grid == false or type(trail) ~= 'table' or #trail < 3 then return list end
+    local trail, list, row, side = race.trail, {}, race.way.row, race.way.side
+    if Config.grid == false or not row or type(trail) ~= 'table' or #trail < 3 then return list end
     local long = 0
     for i = 2, #trail do long = long + #(at(trail[i]) - at(trail[i - 1])) end
     for i = 1, n do
-        local meters = math.min(long, (n - 1) * ROW) - (i - 1) * ROW
+        local meters = math.min(long, (n - 1) * row) - (i - 1) * row
         if meters < 0 then break end
         local spot, way = along(trail, meters)
         local flat = math.max(0.01, #vector2(way.x, way.y))
-        if i % 2 == 0 then spot = spot + vector3(-way.y / flat * SIDE, way.x / flat * SIDE, 0.0) end
+        if i % 2 == 0 then spot = spot + vector3(-way.y / flat * side, way.x / flat * side, 0.0) end
         list[i] = { spot.x, spot.y, spot.z, facing(way) }
     end
     return list
 end
 
+-- In the air nobody is moved, stopped or held: a plane that stands still falls, and two that are put in a row crash. Each one goes on flying where
+-- they are, as ghosts for the others, and the start is a point that they pass after the "go".
 local function line(race)
     local list, ids = standings(race), {}
     local spots = places(race, #list)
     for i, one in ipairs(list) do ids[i] = one.player end
     World.open(race)
     for i, one in ipairs(list) do
-        one.racer.car, one.racer.spot = World.carOf(one.player), spots[i]
+        local here, car = placeOf(one.player), World.carOf(one.player)
+        one.racer.car, one.racer.spot = car, spots[i]
+        one.racer.from = { here.x, here.y, here.z, car and GetEntityHeading(car) or 0.0 }
         World.enter(race, one.racer)
-        if spots[i] then VimpAllowTeleport(one.player, 8000) end
+        if spots[i] then Rules.send(one.player, one.racer, spots[i], 8000) end
         TriggerClientEvent('scarlett-races:grid', one.player, spots[i], ids)
     end
+end
+
+-- There, with the car as new.
+local function put(player, racer, spot)
+    Rules.send(player, racer, spot, 5000)
+    TriggerClientEvent('scarlett-races:back', player, spot, NetworkGetNetworkIdFromEntity(racer.car))
+end
+
+local function begin(race)
+    race.began = GetGameTimer()
+    for player, racer in pairs(race.racers) do
+        racer.when = race.began
+        Rules.begin(player, racer, race.began)
+        local place = racer.spot or racer.from
+        if not race.way.gate and racer.car and #(placeOf(player) - at(place)) > EARLY and DoesEntityExist(racer.car) then
+            racer.lost = true
+            put(player, racer, place)
+        end
+    end
+    tellRacers(race, 'go')
+    show(race)
+end
+
+-- Their points do not count again until they go back to the last one.
+local function look(race, player, racer, now)
+    Rules.drives(player, racer, now)
+    local was = racer.lost
+    if not Rules.look(player, racer, race.way, now) and not was then tell(player, 'jumped') end
 end
 
 local function run(race, wait)
     Wait(wait * 1000)
     if races[race.id] ~= race then return end
     for player in pairs(race.racers) do
-        local away = #(placeOf(player) - at(race.points[1]))
-        if away > CHECK_REACH then tell(player, 'far', math.floor(away)) takeOut(race, player)
-        elseif not World.carOf(player) then tell(player, 'in_car') takeOut(race, player) end
+        local away, no = #(placeOf(player) - at(race.points[1])), cannot(race, player)
+        if away > race.way.near then tell(player, 'far', math.floor(away)) takeOut(race, player)
+        elseif no then tell(player, no) takeOut(race, player) end
     end
     if next(race.racers) == nil then
         races[race.id] = nil
@@ -136,13 +175,12 @@ local function run(race, wait)
     for player in pairs(race.racers) do TriggerClientEvent('scarlett-races:count', player, 3) end
     Wait(3000)
     if races[race.id] ~= race then return end
-    race.began = GetGameTimer()
-    for _, one in pairs(race.racers) do one.when = race.began end
-    tellRacers(race, 'go')
-    show(race)
+    begin(race)
     while races[race.id] == race do
-        Wait(1000)
-        if GetGameTimer() - race.began > 3600000 or (race.ends and GetGameTimer() > race.ends) then finish(race, 'over') end
+        Wait(200)
+        local now = GetGameTimer()
+        for player, racer in pairs(race.racers) do if not racer.place then look(race, player, racer, now) end end
+        if now - race.began > 3600000 or (race.ends and now > race.ends) then finish(race, 'over') end
     end
 end
 
@@ -150,52 +188,65 @@ local function open(name, track, laps, by, wait)
     laps = track.loop and Races.lapsOf(laps) or 1
     repeat last = last % 1000 + 1 until not races[last]
     -- After the start: the other points, and in a circuit the start again to close the lap.
-    local around = track.loop and #track.points or #track.points - 1
-    local race = { id = last, track = name, points = track.points, trail = track.trail, laps = laps, total = around * laps, racers = {}, state = READY, places = 0, came = 0,
-                   by = by, starts = GetGameTimer() + wait * 1000 }
+    -- And before them the start, where it is passed on the move.
+    local around, kind = track.loop and #track.points or #track.points - 1, Races.kindOf(track)
+    local race = { id = last, track = name, kind = kind, way = Ways[kind], points = track.points, trail = track.trail, laps = laps, total = around * laps + (Ways[kind].gate and 1 or 0),
+                   racers = {}, state = READY, places = 0, came = 0, by = by, starts = GetGameTimer() + wait * 1000 }
     races[race.id] = race
     return race
 end
 
-local function begin(race, wait)
+local function call(race, wait)
     tell(-1, 'open', race.by, race.track, race.laps, wait)
+    if race.kind ~= 'road' then tell(-1, 'by_' .. race.kind) end
     CreateThread(function() run(race, wait) end)
 end
 
-function orders.start(player, name, laps)
+local function start(player, name, laps, walking)
     local track = Races.load(name)
     if not track then return tell(player, 'no_track', name:sub(1, 24)) end
+    if Ways[Races.kindOf(track)].off then return tell(player, 'kind_off') end
     for _, race in ipairs(sorted(READY)) do if race.track == name then return tell(player, 'busy') end end
-    if raceOf[player] then return tell(player, 'already') end
+    if raceOf[player] or Races.sprinting(player) then return tell(player, 'already') end
     if #sorted() >= (Config.most_races or 8) then return tell(player, 'too_many') end
     local race = open(name, track, laps, GetPlayerName(player), Config.wait)
-    if not join(race, player) then races[race.id] = nil return end
-    begin(race, Config.wait)
+    if not join(race, player, walking) then races[race.id] = nil return end
+    call(race, Config.wait)
 end
+function orders.start(player, name, laps) start(player, name, laps) end
 
 -- For other resources: a race that nobody has to start. by: who the chat says. Where it starts, or nothing if it cannot be.
 exports('OpenRace', function(name, laps, wait, by)
     name, wait = tostring(name or ''), math.max(5, math.min(900, math.tointeger(tonumber(wait)) or Config.wait))
     local track = Races.load(name)
-    if not track or #sorted() >= (Config.most_races or 8) then return nil end
+    if not track or Ways[Races.kindOf(track)].off or #sorted() >= (Config.most_races or 8) then return nil end
     for _, race in ipairs(sorted(READY)) do if race.track == name then return nil end end
     local race = open(name, track, laps, tostring(by or name), wait)
-    begin(race, wait)
+    call(race, wait)
     return { track = name, laps = race.laps, x = race.points[1][1], y = race.points[1][2], z = race.points[1][3] }
 end)
-exports('GetTracks', function() return Races.names() end)
+-- kind: only the ones by 'road', on the 'water' or in the 'air'.
+exports('GetTracks', function(kind)
+    local list = {}
+    for _, name in ipairs(Races.names()) do
+        local of = Races.kindOf(Races.load(name))
+        if not Ways[of].off and (kind == nil or kind == of) then list[#list + 1] = name end
+    end
+    return list
+end)
 
 -- With several, the one of that track, and without saying it, the one that starts nearest.
-function orders.join(player, name)
-    if raceOf[player] then return tell(player, 'already') end
+local function enter(player, name, walking)
+    if raceOf[player] or Races.sprinting(player) then return tell(player, 'already') end
     local here, found, nearest = placeOf(player), nil, math.huge
     for _, race in ipairs(sorted(READY)) do
         local away = #(here - at(race.points[1]))
         if name ~= '' and race.track == name then found, nearest = race, -1 elseif name == '' and away < nearest then found, nearest = race, away end
     end
     if not found then return tell(player, 'no_race') end
-    join(found, player)
+    join(found, player, walking)
 end
+function orders.join(player, name) enter(player, name) end
 
 local function leave(player)
     local race = raceOf[player]
@@ -212,8 +263,8 @@ function orders.leave(player) if not leave(player) then return tell(player, 'not
 
 -- ---------------------------------------------------------------- on the way
 
--- Which point comes after so many: the first is the start, that nobody has to pass.
-local function pointAfter(race, passed) return race.points[passed % #race.points + 1] end
+-- Which point comes after so many: the first is the start, that nobody has to pass, except where it is a gate.
+local function pointAfter(race, passed) return race.points[(passed - (race.way.gate and 1 or 0)) % #race.points + 1] end
 
 -- To the last point that they passed, looking at the next one, with the car as new. The clock goes on.
 function orders.back(player)
@@ -224,19 +275,18 @@ function orders.back(player)
     if now - (racer.back or -10000) < 4000 then return tell(player, 'later') end
     if not racer.car or not DoesEntityExist(racer.car) then return tell(player, 'no_car') end
     racer.back = now
-    local spot = racer.passed == 0 and racer.spot
+    local spot = racer.passed == 0 and (racer.spot or race.way.gate and racer.from)
     if not spot then
         local from, to = at(pointAfter(race, racer.passed)), at(pointAfter(race, racer.passed + 1))
         spot = { from.x, from.y, from.z, facing(to - from) }
     end
-    VimpAllowTeleport(player, 5000)
-    TriggerClientEvent('scarlett-races:back', player, spot, NetworkGetNetworkIdFromEntity(racer.car))
+    put(player, racer, spot)
 end
 
 local function arrive(race, player, racer, now)
     race.places = race.places + 1
     racer.place, racer.when = race.places, now
-    local time = now - race.began
+    local time = now - (racer.began or race.began)
     tellRacers(race, 'finished', racer.name, racer.place, clock(time))
     TriggerClientEvent('scarlett-races:arrived', player, racer.place, clock(time))
     if Races.keepTime(race, player, time) then tell(-1, 'best', racer.name, clock(time)) end
@@ -252,21 +302,27 @@ local function arrive(race, player, racer, now)
     finish(race, 'over')
 end
 
--- The game of the player says that they passed a point. It counts if it is the one that comes, if they are there, and if there was time to get there.
+-- The game of the player says that they passed a point. It counts if it is the one that comes, if they are there in the vehicle with which they started,
+-- and if they have come on their own.
 RegisterNetEvent('scarlett-races:passed', function(passed)
     local player = tonumber(source)
     local race = raceOf[player]
     local racer = race and race.began and race.racers[player]
     if not racer or racer.place or type(passed) ~= 'number' or passed ~= racer.passed + 1 then return end
-    local point, now = at(pointAfter(race, passed)), GetGameTimer()
-    local from = at(pointAfter(race, passed - 1))
-    if #(placeOf(player) - point) > CHECK_REACH or (now - racer.when) / 1000 * FASTEST < #(point - from) - 2 * CHECK_REACH then return end
+    local now = GetGameTimer()
+    look(race, player, racer, now)
+    if racer.lost or #(placeOf(player) - at(pointAfter(race, passed))) > race.way.reach + race.way.over then return end
+    if not Rules.drives(player, racer, now) then
+        if now - (racer.told or -10000) > 5000 then racer.told = now tell(player, 'own_car') end
+        return
+    end
     racer.passed, racer.when = passed, now
+    if race.way.gate and passed == 1 then racer.began = now end  -- the time of each one begins when they pass the start
     if passed >= race.total then return arrive(race, player, racer, now) end
     show(race)
 end)
 
-Races.standings, Races.all = standings, sorted
+Races.standings, Races.all, Races.start, Races.enter = standings, sorted, start, enter
 Races.of = function(player) return raceOf[player] end
 Races.get = function(id) return races[id] end
 

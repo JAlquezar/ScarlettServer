@@ -2,6 +2,16 @@
 
 Thank you for helping. For a small fix, open a pull request. For something big, open an issue first, so that nobody works for nothing.
 
+## Where help is most useful
+
+Most of what is new has passed its tests without anybody seeing it in the game yet. For these you do not need to write code:
+
+- **Play and tell.** Join a server with a friend and try what the last [release notes](RELEASE_NOTES.md) say that nobody has played. Tell us in [Discord](https://discord.gg/QuKAtzvj3Q) what happened, good or bad, with the ZIP of logs. There are also test sessions there.
+- **Portuguese.** Nobody who speaks it has read `locales/pt.json` yet. Correct what sounds wrong.
+- **Another language.** Copy `locales/en.json` to the code of yours, such as `fr.json`, and translate the values. The server finds it by itself: set `Language` to that code.
+- **Linux.** Run the server there, and say which system it is and what did not work.
+- **Resources.** Run one of yours from FiveM and send us what the console says is missing.
+
 ## Build and test
 
 You need the .NET 8 SDK, and for the native part Visual Studio 2022 or its Build Tools with "Desktop development with C++" (on Linux, `g++`). You do not need the game.

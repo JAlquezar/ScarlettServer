@@ -54,5 +54,5 @@ Todo sale encendido. Se apaga en la consola del servidor:
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | @S@, y las comprobaciones en un juego simulado |
+| Tests automáticos | 1558 de 1558, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

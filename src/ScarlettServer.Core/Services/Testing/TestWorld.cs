@@ -31,6 +31,7 @@ internal sealed class TestWorld : IDisposable
         public bool VoiceMuted { get; set; }
         public int Radio { get; set; }
         public int Call { get; set; }
+        public bool Hidden { get; set; }
         public List<ScriptMessage> Heard { get; } = [];
     }
 
@@ -60,6 +61,7 @@ internal sealed class TestWorld : IDisposable
             FindPlayer = id => Of(id)?.At, RoleOf = id => Of(id)?.Role ?? "",
             FindResource = find, ResourceNames = () => [.. resources], ControlResource = Control,
             SetBucket = (id, bucket) => { if (Of(id) is { At: { } at } g) Move(g, at with { Bucket = bucket }); },
+            Hide = (id, on) => { if (Of(id) is { } g) g.Hidden = on; }, IsHidden = id => Of(id)?.Hidden ?? false,
             Drop = (id, _) => Leave(id),
             TempBan = (id, _) => Leave(id),
             Web = () => false, WebIn = () => true,  // a test must not buy, publish or ban anything outside

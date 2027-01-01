@@ -212,29 +212,41 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `RequestPlayerCommerceSession` | `RequestPlayerCommerceSession(player.number, 1)` | [What does not exist here says no, so that a resource of FiveM goes on](../examples/tests/language.lua#L68). Lo que no existe aquí contesta que no, para que un recurso de FiveM siga |
 | `RunServerCommand` | `equal(RunServerCommand('say hello'), true)  -- an order of the console of the server` | [Give an order from a resource, and know which ones there are](../examples/tests/talking.lua#L76). Dar una orden desde un recurso, y saber cuáles hay |
 | `SaveResourceFile` | `equal(SaveResourceFile(me, 'notes/one.txt', 'hello', -1), true)` | [The files of a resource](../examples/tests/saved.lua#L32). Los archivos de un recurso |
+| `ScarlettActPlaced` | `equal(ScarlettActPlaced(guard, { scenario = 'WORLD_HUMAN_SMOKING' }), true)` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettAddPoliceArea` | `local quiet = ScarlettAddPoliceArea(100.0, 50.0, 8.0, 60.0, 0)` | [The police: stars, the most that there may be, and places without it](../examples/tests/world.lua#L30). La policía: estrellas, el máximo y las zonas sin ella |
 | `ScarlettAnswerWeb` | Inside of `SetHttpHandler`: use that one | |
 | `ScarlettAskWeb` | Inside of `PerformHttpRequest`: use that one | |
+| `ScarlettAttachObject` | `local box = ScarlettAttachObject(GetPlayerPed(player.number), BOX, 57005, 0.1, 0.0, 0.0, 0.0, 90.0, 0.0)` | [A box in the right hand of a player, that everybody sees](../examples/tests/placed.lua#L18). Una caja en la mano derecha de un jugador, que ven todos |
+| `ScarlettAttachPlayer` | `equal(ScarlettAttachPlayer(leo.number, GetPlayerPed(player.number), 0, 0.3, 0.1, 0.6, 0.0, 0.0, 0.0), true)` | [Carry a player, and let go](../examples/tests/placed.lua#L34). Llevar a un jugador a cuestas, y soltarlo |
 | `ScarlettCloseGameShops` | `equal(ScarlettCloseGameShops(-1, true), true)` | [The doors of the buildings, the shops of the game and their prices](../examples/tests/world.lua#L57). Las puertas de los edificios, las tiendas del juego y sus precios |
 | `ScarlettCloseSocket` | Inside of `ConnectWebSocket`: use that one | |
 | `ScarlettDb` | Inside of `VimpDbQuery`: use that one | |
 | `ScarlettDbAll` | Inside of `VimpDbQuery`: use that one | |
 | `ScarlettDbNow` | Inside of `VimpDbQuery`: use that one | |
 | `ScarlettDbSubmit` | Inside of `VimpDbQuery`: use that one | |
+| `ScarlettDetachPlayer` | `equal(ScarlettDetachPlayer(leo.number), true)` | [Carry a player, and let go](../examples/tests/placed.lua#L34). Llevar a un jugador a cuestas, y soltarlo |
 | `ScarlettDialect` | Inside of `IsVimp`: use that one | |
 | `ScarlettDoor` | Inside of `AddEventHandler`: use that one | |
 | `ScarlettEntitiesNow` | Inside of `GetGamePool`: use that one | |
 | `ScarlettGetParkedVehicle` | `equal(DoesEntityExist(ScarlettGetParkedVehicle(spot)), true)` | [A parked car that waits for somebody to take it, and then there is another](../examples/tests/entities.lua#L92). Un coche aparcado que espera a que alguien lo coja, y luego hay otro |
+| `ScarlettGetPlaced` | `equal(ScarlettGetPlaced(bench), vector3(10.0, 20.0, 5.0))` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
+| `ScarlettGetPlayerCarrier` | `equal(ScarlettGetPlayerCarrier(leo.number), GetPlayerPed(player.number))` | [Carry a player, and let go](../examples/tests/placed.lua#L34). Llevar a un jugador a cuestas, y soltarlo |
 | `ScarlettGetWeather` | `local weather, changes = ScarlettGetWeather()` | [The time and the weather of everybody](../examples/tests/world.lua#L2). La hora y el tiempo de todos |
 | `ScarlettGiveVehicleKey` | `ScarlettGiveVehicleKey(car, player.number)` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
 | `ScarlettHasVehicleKey` | `equal(ScarlettHasVehicleKey(car, player.number), true)` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
+| `ScarlettHidePlayer` | `equal(ScarlettHidePlayer(player.number, true), true)` | [Nobody sees a player](../examples/tests/placed.lua#L45). Que nadie vea a un jugador |
+| `ScarlettIsPlayerHidden` | `equal(ScarlettIsPlayerHidden(player.number), true)` | [Nobody sees a player](../examples/tests/placed.lua#L45). Que nadie vea a un jugador |
 | `ScarlettIsPlayerSafe` | `equal(ScarlettIsPlayerSafe(player.number), true)` | [Who can hurt whom](../examples/tests/world.lua#L42). Quién puede hacer daño a quién |
 | `ScarlettListFolder` | Inside of `ListResourceFiles`: use that one | |
 | `ScarlettLockDoors` | `equal(ScarlettLockDoors(-1, 100.0, 50.0, 8.0, 3.0, true), true)` | [The doors of the buildings, the shops of the game and their prices](../examples/tests/world.lua#L57). Las puertas de los edificios, las tiendas del juego y sus precios |
 | `ScarlettLockVehicle` | `ScarlettLockVehicle(car, true)` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
+| `ScarlettMovePlaced` | `equal(ScarlettMovePlaced(bench, 11.0, 20.0, 5.0, 0.0), true)` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettOpenSocket` | Inside of `ConnectWebSocket`: use that one | |
 | `ScarlettParkVehicle` | `local spot = ScarlettParkVehicle(CAR, 40.0, 20.0, 5.0, 90.0, { plate = 'RENT 1', fuel = 80, refill = 600 })` | [A parked car that waits for somebody to take it, and then there is another](../examples/tests/entities.lua#L92). Un coche aparcado que espera a que alguien lo coja, y luego hay otro |
+| `ScarlettPlaceObject` | `local bench = ScarlettPlaceObject(BENCH, 10.0, 20.0, 5.0, 90.0, { sight = 60 })` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
+| `ScarlettPlacePed` | `local guard = ScarlettPlacePed(GUARD, 12.0, 20.0, 5.0, 180.0, { scenario = 'WORLD_HUMAN_GUARD_STAND', bucket = 5 })` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
 | `ScarlettReadConsole` | Inside of `RegisterConsoleListener`: use that one | |
+| `ScarlettRemovePlaced` | `equal(ScarlettRemovePlaced(box), true)` | [A box in the right hand of a player, that everybody sees](../examples/tests/placed.lua#L18). Una caja en la mano derecha de un jugador, que ven todos |
 | `ScarlettRemovePoliceArea` | `equal(ScarlettRemovePoliceArea(quiet), true)` | [The police: stars, the most that there may be, and places without it](../examples/tests/world.lua#L30). La policía: estrellas, el máximo y las zonas sin ella |
 | `ScarlettSendSocket` | Inside of `ConnectWebSocket`: use that one | |
 | `ScarlettServeWeb` | Inside of `SetHttpHandler`: use that one | |
@@ -245,6 +257,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettSetTime` | `equal(ScarlettSetTime(21, 30), true)` | [The time and the weather of everybody](../examples/tests/world.lua#L2). La hora y el tiempo de todos |
 | `ScarlettSetWeather` | `equal(ScarlettSetWeather('rain', 60), true)  -- it takes a minute to change` | [The time and the weather of everybody](../examples/tests/world.lua#L2). La hora y el tiempo de todos |
 | `ScarlettSetWorldSystem` | `equal(ScarlettSetWorldSystem(-1, 'random_events', false), true)` | [Turn off something of the story, and the dots of the players on the map](../examples/tests/world.lua#L68). Apagar algo de la historia, y los puntos de los jugadores en el mapa |
+| `ScarlettStartFire` | `local fire = ScarlettStartFire(10.0, 20.0, 5.0, 3, { gas = true, seconds = 60 })` | [A fire that goes out by itself after a minute](../examples/tests/placed.lua#L25). Un fuego que se apaga solo al minuto |
 | `ScarlettTakeVehicleKey` | `ScarlettTakeVehicleKey(car, player.number)` | [The plate, the fuel and the lock](../examples/tests/entities.lua#L76). La matrícula, la gasolina y el cierre |
 | `ScarlettUnparkVehicle` | `equal(ScarlettUnparkVehicle(spot), true)` | [A parked car that waits for somebody to take it, and then there is another](../examples/tests/entities.lua#L92). Un coche aparcado que espera a que alguien lo coja, y luego hay otro |
 | `ScarlettWatchConvars` | Inside of `AddConvarChangeListener`: use that one | |
@@ -267,6 +280,8 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `SetPedAmmo` | `SetPedAmmo(ped, `WEAPON_PISTOL`, 60)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
 | `SetPedArmour` | `SetPedArmour(ped, 50)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
 | `SetPedIntoVehicle` | `SetPedIntoVehicle(ped, car, -1)` | [What the game of whoever moves it does, when the server asks](../examples/tests/entities.lua#L100). Lo que hace el juego de quien lo mueve, a petición del servidor |
+| `SetPedToRagdoll` | `SetPedToRagdoll(GetPlayerPed(player.number), 2000, 2000, 0, false, false, false)` | [Make a player fall, from the server](../examples/tests/placed.lua#L53). Hacer que un jugador se caiga, desde el servidor |
+| `SetPedToRagdollWithFall` | `SetPedToRagdollWithFall(GetPlayerPed(player.number), 2000, 2000, 0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)` | [Make a player fall, from the server](../examples/tests/placed.lua#L53). Hacer que un jugador se caiga, desde el servidor |
 | `SetPlayerCall` | `SetPlayerCall(player.number, 31)` | [The radio and the calls: who hears whom](../examples/tests/players.lua#L78). La radio y las llamadas: quién oye a quién |
 | `SetPlayerChatMuted` | `SetPlayerChatMuted(player.number, true)` | [Silence somebody in the chat and in the voice](../examples/tests/players.lua#L68). Callar a alguien en el chat y en la voz |
 | `SetPlayerCullingRadius` | `SetPlayerCullingRadius(player.number, 600.0)  -- this player sees everything from 600` | [In another dimension, from farther away, and when nobody looks after it](../examples/tests/entities.lua#L64). En otra dimensión, desde más lejos, y cuando nadie lo cuida |

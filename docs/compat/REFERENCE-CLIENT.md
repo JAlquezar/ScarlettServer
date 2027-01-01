@@ -2,7 +2,7 @@
 
 A test writes this page: do not change it by hand. Una prueba escribe esta página: no se cambia a mano.
 
-How each one is called comes from the table with which Scarlett calls the game: 2115 of 2686. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
+How each one is called comes from the table with which Scarlett calls the game: 2116 of 2725. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
 
 80 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
 
@@ -73,11 +73,14 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `AllowMotionBlurDecay` | `(whole or name = 0, yes/no = 0)` |  |
 | `AnimpostfxGetStackhash` | `(whole or name = 0) -> hash` |  |
 | `AnimpostfxIsPreloadingByStackhash` | `(hash = 0) -> yes/no` |  |
+| `AnimpostfxIsRunning` |  |  |
 | `AnimpostfxIsStackhashPlaying` | `(hash = 0) -> yes/no` |  |
+| `AnimpostfxPlay` |  |  |
 | `AnimpostfxPlayTag` | `(hash = 0)` |  |
 | `AnimpostfxPreloadPostfxByStackhash` | `(hash = 0)` |  |
 | `AnimpostfxSetPotency` | `(whole or name = 0, whole or name = 0, number = 0)` |  |
 | `AnimpostfxSetStrength` | `(whole or name = 0, number = 0)` |  |
+| `AnimpostfxStop` |  |  |
 | `AnimpostfxStopAll` | `()` |  |
 | `AnimpostfxStopStackhashPostfx` | `(hash = 0)` |  |
 | `AnimpostfxStopTag` | `(whole or name = 0)` |  |
@@ -331,6 +334,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `DisableRegionVfx` | `(yes/no = 0)` |  |
 | `DisplayHelpTextFromStringLabel` |  |  |
 | `DisplayHelpTextThisFrame` |  |  |
+| `DisplayHud` |  |  |
+| `DisplayRadar` |  |  |
 | `DistantCopCarSirens` | `(yes/no = 0)` |  |
 | `DoScreenFadeIn` |  | `test.later(function() DoScreenFadeIn(0) end)` |
 | `DoScreenFadeOut` |  | `turns(test, 3000, function() DoScreenFadeOut(1000) end, function() DoScreenFadeIn(1000) end)` |
@@ -831,6 +836,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetScenarioPointPedIsUsing` | `(entity, yes/no = 0) -> entity` |  |
 | `GetScenarioPointTypePedIsUsing` | `(entity) -> whole` |  |
 | `GetScreenCoordFromWorldCoord` | `(x, y, z) -> yes/no, number, number` |  |
+| `GetScreenEffectIsActive` |  |  |
 | `GetScreenResolution` |  |  |
 | `GetScriptTaskActionTime` | `(entity, hash = 0) -> number` |  |
 | `GetScriptTaskStatus` | `(entity, hash = 0, anything = 0) -> whole` |  |
@@ -992,6 +998,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `HasVehicleGotProjectileAttached` | `(entity, entity, hash = 0, whole or name = 0) -> yes/no` |  |
 | `HaveAllStreamingRequestsCompleted` |  |  |
 | `HideHelpTextThisFrame` |  |  |
+| `HideHudAndRadarThisFrame` |  |  |
+| `HideHudComponentThisFrame` |  |  |
 | `HidePedWeaponForScriptedCutscene` | `(entity, whole or name = 0)` |  |
 | `HidePedWeapons` | `(entity, anything = 0, yes/no = 0)` |  |
 | `HidePortablePickupWhenDetached` | `(entity, yes/no = 0)` |  |
@@ -1113,6 +1121,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `IsGuardPedInvestigating` | `(entity, yes/no = 0) -> yes/no` |  |
 | `IsHeliPartBroken` | `(entity, yes/no = 0, yes/no = 0, yes/no = 0) -> yes/no` |  |
 | `IsHelpMessageBeingDisplayed` |  |  |
+| `IsHudHidden` |  |  |
 | `IsIncidentValid` | `(whole or name = 0, yes/no = 0) -> yes/no` |  |
 | `IsInputDisabled` |  |  |
 | `IsInstantlyFillPedPopulationFinished` | `() -> yes/no` |  |
@@ -1273,6 +1282,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `IsProjectileInArea` | `(x, y, z = 0, x, y, z = 0, yes/no = 0) -> yes/no` |  |
 | `IsProjectileTypeInArea` | `(x, y, z = 0, x, y, z = 0, hash = 0, yes/no = 0) -> yes/no` |  |
 | `IsProjectileTypeWithinDistance` | `(x, y, z = 0, hash = 0, number = 0, yes/no = 0) -> yes/no` |  |
+| `IsRadarHidden` |  |  |
 | `IsRadioRetuning` | `() -> yes/no` |  |
 | `IsRawKeyDown` |  |  |
 | `IsRawKeyPressed` |  |  |
@@ -1341,6 +1351,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `IsVehicleNodeIdValid` | `(whole or name = 0) -> yes/no` |  |
 | `IsVehicleOnAllWheels` | `(entity) -> yes/no` |  |
 | `IsVehicleOnFire` | `(entity) -> yes/no` |  |
+| `IsVehicleRadioOn` | `(entity) -> yes/no` |  |
 | `IsVehicleSearchlightOn` | `(entity) -> yes/no` |  |
 | `IsVehicleSeatFree` | `(entity, whole) -> yes/no` |  |
 | `IsVehicleSirenAudioOn` | `(entity) -> yes/no` |  |
@@ -1699,18 +1710,30 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `RotateObject` | `(entity, heading = 0, heading = 0, yes/no = 0) -> yes/no` |  |
 | `ScarlettAnswerPage` |  |  |
 | `ScarlettCarried` |  |  |
+| `ScarlettChangeSound` |  |  |
 | `ScarlettChatHints` |  |  |
 | `ScarlettChatSend` |  |  |
 | `ScarlettChatTake` |  |  |
 | `ScarlettDialect` |  |  |
+| `ScarlettDuiOffObject` |  |  |
+| `ScarlettDuiOnObject` |  |  |
+| `ScarlettDuiState` |  |  |
 | `ScarlettEntitiesNow` |  |  |
+| `ScarlettFindMapModel` |  |  |
 | `ScarlettFindShopItems` |  |  |
+| `ScarlettFindSound` |  |  |
 | `ScarlettGameMoney` |  |  |
 | `ScarlettGameNotice` |  |  |
+| `ScarlettGetCameraOwner` |  |  |
 | `ScarlettGetDoors` |  |  |
+| `ScarlettGetHudParts` |  |  |
 | `ScarlettGetShopPrice` |  |  |
+| `ScarlettHideHud` |  |  |
 | `ScarlettMade` |  |  |
 | `ScarlettMake` |  |  |
+| `ScarlettMapPut` |  |  |
+| `ScarlettMapRemove` |  |  |
+| `ScarlettMapState` |  |  |
 | `ScarlettModelName` |  |  |
 | `ScarlettObjectsNow` |  |  |
 | `ScarlettPhoneAdd` |  |  |
@@ -1722,13 +1745,23 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettPhoneLock` |  |  |
 | `ScarlettPhoneRemove` |  |  |
 | `ScarlettPhoneState` |  |  |
+| `ScarlettPhoto` |  |  |
+| `ScarlettPieceInFront` |  |  |
+| `ScarlettPlacedEntity` |  |  |
+| `ScarlettPlacedId` |  |  |
 | `ScarlettPlateOf` |  |  |
 | `ScarlettPlayClip` |  |  |
+| `ScarlettPlaySound` |  |  |
 | `ScarlettPlayers` |  |  |
 | `ScarlettScreenCard` |  |  |
+| `ScarlettScreenEffect` |  |  |
+| `ScarlettScreenFilter` |  |  |
 | `ScarlettScreenOff` |  |  |
 | `ScarlettScreenState` |  |  |
 | `ScarlettSetGameMoney` |  |  |
+| `ScarlettSoundState` |  |  |
+| `ScarlettStopSound` |  |  |
+| `ScarlettTakePhoto` |  |  |
 | `ScarlettTellLoadingScreen` |  |  |
 | `ScarlettVoiceVolume` |  |  |
 | `ScarlettWatchConvars` |  |  |
@@ -2109,6 +2142,8 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `SetPedTargetActionDisableFlag` | `(entity, whole or name = 0)` |  |
 | `SetPedTargetLossResponse` | `(entity, whole or name = 0)` |  |
 | `SetPedToPlayerWeaponDamageModifier` | `(entity, number = 0)` |  |
+| `SetPedToRagdoll` |  |  |
+| `SetPedToRagdollWithFall` |  |  |
 | `SetPedUpperBodyDamageOnly` | `(entity, yes/no = 0)` |  |
 | `SetPedUseTransportSeatPreference` | `(entity, entity, whole or name = 0, whole or name = 0, whole or name = 0)` |  |
 | `SetPedUsingActionMode` | `(entity, yes/no = 0, whole or name = 0)` |  |
@@ -2351,6 +2386,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `SetVehicleWillForceOtherVehiclesToStop` | `(entity, yes/no = 0)` |  |
 | `SetVehicleWillTellOthersToHurry` | `(entity, yes/no = 0)` |  |
 | `SetVehicleWindowTint` |  |  |
+| `SetVimpDuiOnEntity` |  |  |
 | `SetVolumeCoords` | `(whole or name = 0, x, y, z = 0) -> yes/no` |  |
 | `SetVolumeRotation` | `(whole or name = 0, x, y, z in degrees = 0) -> yes/no` |  |
 | `SetVolumeScale` | `(whole or name = 0, x, y, z = 0) -> yes/no` |  |
@@ -2406,6 +2442,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `StartFindKvp` |  |  |
 | `StartPetrolTrailDecals` | `(whole or name = 0, number = 0)` |  |
 | `StartPlayerTeleport` | `(player, x, y, z = 0, heading = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0, anything = 0)` |  |
+| `StartScreenEffect` |  |  |
 | `StartScriptFire` |  | `turns(test, 8000, function() fire = StartScriptFire(at.x, at.y, at.z - 0.9, 5, false) end, out)` |
 | `StartShapeTestBox` | `(x, y, z = 0, x, y, z = 0, x, y, z in degrees = 0, whole or name = 0, whole or name = 0, entity, whole or name = 0) -> whole` |  |
 | `StartShapeTestCapsule` | `(x, y, z, x, y, z, number, whole = -1, entity = 0, whole = 7) -> whole` |  |
@@ -2415,6 +2452,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `StartVehicleAlarm` | `(entity)` |  |
 | `StatIsPlayerVehicleAboveOcean` | `() -> yes/no` |  |
 | `StateBagHasKey` |  |  |
+| `StopAllScreenEffects` |  |  |
 | `StopAllScriptedConversions` | `(yes/no = 0, yes/no = 0, yes/no = 0)` |  |
 | `StopAnimPlayback` | `(entity, anything = 0, yes/no = 0)` |  |
 | `StopAnimTask` | `(entity, hash, hash, number = 3)` |  |
@@ -2437,6 +2475,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `StopPlayerSwitch` | `()` |  |
 | `StopPlayerTeleport` | `()` |  |
 | `StopRenderingScriptCamsUsingCatchUp` | `(yes/no = 0, number = 0, whole or name = 0, yes/no = 0)` |  |
+| `StopScreenEffect` |  |  |
 | `StopScriptGlobalShaking` | `(yes/no = 0)` |  |
 | `StopScriptedConversation` | `(whole or name = 0, yes/no = 0, yes/no = 0) -> whole` |  |
 | `SuppressAgitationEventsNextFrame` | `()` |  |

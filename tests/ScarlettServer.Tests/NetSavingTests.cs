@@ -266,4 +266,30 @@ public sealed class NetSavingTests
         Assert.InRange(Moves(await Collect(b, 200)).Count, 8, 15);
         Assert.InRange(b.ShortMovements, before, before + 1);
     }
+
+    [Fact]
+    public async Task TheDentsOfACar_GoToWhoeverIsNear_AndToTheOthersWhenTheyCome()
+    {
+        await using var srv = new UdpTestServer();
+        Snet2UdpClient a = await srv.EnterAsync("a", "Alice"), near = await srv.EnterAsync("near", "Near", 5), far = await srv.EnterAsync("far", "Far", 6);
+        uint seq = 0;
+        Task At(Snet2UdpClient who, string id, double x, uint car = 0) => who.SendAsync(new Snet2Tlv((byte)Snet2Tag.NodeMovement, Snet2NodeCodecs.EncodeMovement(
+            Walker with { PlayerId = id, Sequence = ++seq, X = x, Y = 0, Z = 0, VehNetId = car, VehModel = car == 0 ? 0UL : 0x1234UL, Seat = car == 0 ? -1 : 0 })));
+        static int Dents(List<Snet2Tlv> all, uint car) => all.Count(t => t.Tag == (byte)Snet2Tag.NodeVehicleDamage && Snet2NodeCodecs.TryDecodeVehicleDamage(t.Payload, out Snet2VehicleDamageNode d) && d.VehNetId == car && d.EngineHp == 700);
+        await Task.WhenAll(At(a, "a", 0, 77), At(near, "near", 10), At(far, "far", 2000));
+        await Task.Delay(100);
+        await a.SendAsync(new Snet2Tlv((byte)Snet2Tag.NodeVehicleDamage, Snet2NodeCodecs.EncodeVehicleDamage(new Snet2VehicleDamageNode(77, 700, 800, 1, 2, 3, new byte[8]))));
+        Assert.InRange(Dents(await Collect(near, 700), 77), 1, 2);   // at once, and again the sure way
+        Assert.Equal(0, Dents(await Collect(far, 100), 77));
+        Assert.Equal(0, Dents(await Collect(near, 600), 77));
+
+        await At(far, "far", 20);
+        Assert.Equal(1, Dents(await Collect(far, 700), 77));
+
+        // Whoever comes when it is already on foot is not told of a car that it is not in.
+        await At(a, "a", 0);
+        Snet2UdpClient late = await srv.EnterAsync("late", "Late", 7);
+        await At(late, "late", 10);
+        Assert.Equal(0, Dents(await Collect(late, 700), 77));
+    }
 }

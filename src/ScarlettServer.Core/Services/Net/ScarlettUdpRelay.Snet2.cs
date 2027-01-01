@@ -234,13 +234,16 @@ public sealed partial class ScarlettUdpRelay
         if (!ValidateSnet2VehicleDamage(sender, vd))
             return;
         RecordSnet2VehicleDamageTelemetry(sender.PlayerId, vd);
-        _snet2?.Nodes.UpsertVehicleDamage(vd);
         byte[] enc = Snet2NodeCodecs.EncodeVehicleDamage(vd);
+        bool saving = _saving && _batching;
+        sender.DentedNetId = vd.VehNetId;
+        _dents.Say(sender.PlayerId, enc);
         if (_snet2 is not null)
         {
             foreach (Snet2ServerSession target in _snet2.GetAllSessions())
             {
                 if (string.Equals(target.PlayerId, sender.PlayerId, StringComparison.OrdinalIgnoreCase) || target.BucketId != sender.BucketId) continue;
+                if (saving && _peers.TryGetValue(target.PeerKey, out PeerEntry? tp) && !IsNear(sender, tp)) continue;  // it is told when it comes
                 _snet2.SendToSession(target, sink, [new Snet2Tlv((byte)Snet2Tag.NodeVehicleDamage, enc)], nowMs, critical: false);
             }
         }

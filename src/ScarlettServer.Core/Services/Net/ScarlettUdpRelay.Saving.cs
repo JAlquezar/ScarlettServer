@@ -9,7 +9,7 @@ public sealed partial class ScarlettUdpRelay
     private const double LooksMeters = 450;
     private const int LooksEveryMs = 250;
 
-    private readonly AppearanceBook _looks = new();
+    private readonly AppearanceBook _looks = new(), _dents = new(long.MaxValue);
     private readonly ConcurrentDictionary<string, LinkBudget> _budgets = new(StringComparer.OrdinalIgnoreCase);
     private volatile bool _saving = true;
     private long _nextLooksMs;
@@ -55,7 +55,10 @@ public sealed partial class ScarlettUdpRelay
         peer.Link = report;
     }
 
-    /// <summary>The clothes that somebody near still does not know.</summary>
+    private static bool IsNear(PeerEntry one, PeerEntry other) =>
+        !one.HasPos || !other.HasPos || DistanceSq(one, other) <= LooksMeters * LooksMeters;
+
+    /// <summary>The clothes, and the dents of the car, that somebody near still does not know.</summary>
     private void PumpLooks(long nowMs)
     {
         if (nowMs < _nextLooksMs || _snet2 is not { } transport || _udp is not { } udp) return;
@@ -64,15 +67,20 @@ public sealed partial class ScarlettUdpRelay
         var sink = new UdpSnet2Sink(udp, this);
         foreach (PeerEntry me in all)
         {
-            List<byte[]> missing = _looks.Missing(me.PlayerId, all.Where(o => o.BucketId == me.BucketId && (!o.HasPos || !me.HasPos || !IsFar(o, me, LooksMeters * LooksMeters))).Select(o => o.PlayerId), nowMs);
-            if (missing.Count == 0 || !transport.TryGetSessionByPlayerId(me.PlayerId, out Snet2ServerSession? sess) || sess is null) continue;
-            foreach (byte[] look in missing) transport.SendReliableToSession(sess, sink, (byte)Snet2Tag.NodeAppearance, look, nowMs);
+            if (!transport.TryGetSessionByPlayerId(me.PlayerId, out Snet2ServerSession? sess) || sess is null) continue;
+            PeerEntry[] near = all.Where(o => o.BucketId == me.BucketId && IsNear(o, me)).ToArray();
+            foreach (byte[] look in _looks.Missing(me.PlayerId, near.Select(o => o.PlayerId), nowMs))
+                transport.SendReliableToSession(sess, sink, (byte)Snet2Tag.NodeAppearance, look, nowMs);
+            // Only of the car that it is in: of another one it would be put on the wrong car.
+            foreach (byte[] dents in _dents.Missing(me.PlayerId, near.Where(o => o.DentedNetId != 0 && o.DentedNetId == o.VehicleNetId).Select(o => o.PlayerId), nowMs))
+                transport.SendReliableToSession(sess, sink, (byte)Snet2Tag.NodeVehicleDamage, dents, nowMs);
         }
     }
 
     private void ForgetSaving(string playerId, bool left)
     {
         _looks.Forget(playerId, left);
+        _dents.Forget(playerId, left);
         _budgets.TryRemove(playerId, out _);
     }
 

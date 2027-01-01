@@ -3,11 +3,10 @@ namespace ScarlettServer.Services.Net;
 /// <summary>
 /// The clothes of each player, told once to whoever gets near enough to see them. Before they went to everybody, again every fifteen seconds,
 /// and whoever arrived between two of those times saw the others with the wrong ones. It is repeated once a minute, because a game forgets
-/// whoever it did not hear of for a while.
+/// whoever it did not hear of for a while. The dents of the car that each one drives go in another book, which does not repeat them.
 /// </summary>
-public sealed class AppearanceBook
+public sealed class AppearanceBook(long againMs = 60_000)
 {
-    private const long AgainMs = 60_000;
 
     private sealed class Entry { public byte[] Payload = []; public int Version; }
 
@@ -48,7 +47,7 @@ public sealed class AppearanceBook
             {
                 if (!_looks.TryGetValue(id, out Entry? e) || string.Equals(id, receiver, StringComparison.OrdinalIgnoreCase)) continue;
                 if (!_told.TryGetValue(receiver, out Dictionary<string, (int Version, long AtMs)>? told)) _told[receiver] = told = new(StringComparer.OrdinalIgnoreCase);
-                if (told.TryGetValue(id, out var last) && last.Version == e.Version && nowMs - last.AtMs < AgainMs) continue;
+                if (told.TryGetValue(id, out var last) && last.Version == e.Version && nowMs - last.AtMs < againMs) continue;
                 told[id] = (e.Version, nowMs);
                 missing.Add(e.Payload);
             }

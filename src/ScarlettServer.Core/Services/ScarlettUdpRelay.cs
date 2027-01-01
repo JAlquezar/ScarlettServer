@@ -41,6 +41,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
         public LivePlayerCard Card { get; set; }
         public byte[] CardBytes { get; set; } = [];
         public Snet2MovementNode? LastMove { get; set; }
+        public uint DentedNetId { get; set; }
         public LinkReport Link { get; set; }
         public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
         public ConcurrentDictionary<string, DateTimeOffset> LastFarSyncSent { get; } = new(StringComparer.Ordinal);

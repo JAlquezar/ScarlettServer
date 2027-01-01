@@ -10,15 +10,13 @@ BeginTextCommandBusyspinnerOn: the panels of the screen of this game have no fun
 BeginTextCommandScaleformString: the drawings of GTA V (scaleform and textures) are not in this game
 BeginTextCommandSetBlipName: the colour, the name and the group of a mark of the map have no function that is verified
 BlockWeaponWheelThisFrame: the panels of the screen of this game have no function that is verified
-BreakOffVehicleWheel: the colours and the parts of the vehicles have no function that is verified
+BreakOffVehicleWheel: that part of a vehicle has no function that is verified
 CallScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are not in this game
 CellCamActivate: the phone and the photos of GTA V are not in this game
 ClearAllBlipRoutes: the colour, the name and the group of a mark of the map have no function that is verified
 ClearAllPedProps: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 ClearPedProp: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-ClearVehicleCustomPrimaryColour: the colours and the parts of the vehicles have no function that is verified
-ClearVehicleCustomSecondaryColour: the colours and the parts of the vehicles have no function that is verified
-ClearVehicleXenonLightsCustomColor: the colours and the parts of the vehicles have no function that is verified
+ClearVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
 CreateFakeMpGamerTag: the names over the heads are the ones of Scarlett
 CreateMobilePhone: the phone and the photos of GTA V are not in this game
 CreateParachuteBagObject: taking a weapon away, and its parts, have no function that is verified
@@ -34,7 +32,7 @@ DisplayHud: the panels of the screen of this game have no function that is verif
 DisplayOnscreenKeyboard: the game has no box to write in: a page (NUI) can have one
 DisplayRadar: the panels of the screen of this game have no function that is verified
 DoesBlipHaveGpsRoute: the colour, the name and the group of a mark of the map have no function that is verified
-DoesExtraExist: the colours and the parts of the vehicles have no function that is verified
+DoesExtraExist: that part of a vehicle has no function that is verified
 DoesRelationshipGroupExist: the police, the traffic and the scenes of GTA V are not the ones of this game
 DoesWeaponTakeWeaponComponent: taking a weapon away, and its parts, have no function that is verified
 DoorSystemFindExistingDoor: the doors of the buildings have no function that is verified
@@ -63,20 +61,20 @@ GetCamViewModeForContext: nobody has verified this function in this game
 GetClosestPed: nobody has verified this function in this game
 GetCurrentPedVehicleWeapon: taking a weapon away, and its parts, have no function that is verified
 GetDisplayNameFromVehicleModel: the game has not said which name each vehicle has
-GetDriftTyresEnabled: the colours and the parts of the vehicles have no function that is verified
+GetDriftTyresEnabled: that part of a vehicle has no function that is verified
 GetEntityArchetypeName: nobody has verified this function in this game
 GetFollowPedCamViewMode: nobody has verified this function in this game
 GetHeightmapBottomZForPosition: nobody has verified this function in this game
 GetHudComponentSize: the panels of the screen of this game have no function that is verified
-GetIsVehiclePrimaryColourCustom: the colours and the parts of the vehicles have no function that is verified
-GetIsVehicleSecondaryColourCustom: the colours and the parts of the vehicles have no function that is verified
+GetLiveryName: the parts of the vehicles have no name that is known
 GetMaxAmmo: taking a weapon away, and its parts, have no function that is verified
+GetModSlotName: the parts of the vehicles have no name that is known
+GetModTextLabel: the parts of the vehicles have no name that is known
 GetNameOfZone: the names of the streets and of the districts are not read from this game yet
 GetNamedRendertargetRenderId: the drawings of GTA V (scaleform and textures) are not in this game
 GetNorthRadarBlip: the colour, the name and the group of a mark of the map have no function that is verified
 GetNumHairColors: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetNumHeadOverlayValues: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetNumVehicleMods: the colours and the parts of the vehicles have no function that is verified
 GetNumberOfPedDrawableVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetNumberOfPedPropDrawableVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 GetNumberOfPedPropTextureVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
@@ -102,39 +100,32 @@ GetScreenEffectIsActive: the particles and the effects of the screen of GTA V ar
 GetSoundId: the sounds of GTA V are not in this game: a page (NUI) can sound
 GetStreetNameFromHashKey: the names of the streets and of the districts are not read from this game yet
 GetVehicleClassFromName: that measure of a vehicle has no function that is verified
-GetVehicleColours: the colours and the parts of the vehicles have no function that is verified
 GetVehicleCurrentGear: that measure of a vehicle has no function that is verified
 GetVehicleCurrentRpm: that measure of a vehicle has no function that is verified
-GetVehicleCustomPrimaryColour: the colours and the parts of the vehicles have no function that is verified
-GetVehicleCustomSecondaryColour: the colours and the parts of the vehicles have no function that is verified
-GetVehicleDashboardColor: the colours and the parts of the vehicles have no function that is verified
-GetVehicleDashboardColour: the colours and the parts of the vehicles have no function that is verified
-GetVehicleExtraColours: the colours and the parts of the vehicles have no function that is verified
+GetVehicleDashboardColor: that part of a vehicle has no function that is verified
+GetVehicleDashboardColour: that part of a vehicle has no function that is verified
+GetVehicleExtraColours: that part of a vehicle has no function that is verified
 GetVehicleFuelLevel: how much fuel or oil a vehicle has is not known: it always says that it is full
 GetVehicleHandbrake: that measure of a vehicle has no function that is verified
 GetVehicleHandlingFloat: nobody has verified this function in this game
 GetVehicleHandlingInt: nobody has verified this function in this game
-GetVehicleInteriorColor: the colours and the parts of the vehicles have no function that is verified
-GetVehicleInteriorColour: the colours and the parts of the vehicles have no function that is verified
-GetVehicleLivery: the colours and the parts of the vehicles have no function that is verified
-GetVehicleMod: the colours and the parts of the vehicles have no function that is verified
-GetVehicleModColor_1: the colours and the parts of the vehicles have no function that is verified
-GetVehicleModColor_2: the colours and the parts of the vehicles have no function that is verified
-GetVehicleModKit: the colours and the parts of the vehicles have no function that is verified
-GetVehicleModVariation: the colours and the parts of the vehicles have no function that is verified
-GetVehicleNeonLightsColour: the colours and the parts of the vehicles have no function that is verified
-GetVehicleNumberPlateTextIndex: the colours and the parts of the vehicles have no function that is verified
+GetVehicleInteriorColor: that part of a vehicle has no function that is verified
+GetVehicleInteriorColour: that part of a vehicle has no function that is verified
+GetVehicleModColor_1: that part of a vehicle has no function that is verified
+GetVehicleModColor_2: that part of a vehicle has no function that is verified
+GetVehicleModKit: that part of a vehicle has no function that is verified
+GetVehicleModVariation: that part of a vehicle has no function that is verified
+GetVehicleNumberPlateTextIndex: that part of a vehicle has no function that is verified
 GetVehicleOilLevel: how much fuel or oil a vehicle has is not known: it always says that it is full
-GetVehicleRoofLivery: the colours and the parts of the vehicles have no function that is verified
+GetVehicleRoofLivery: that part of a vehicle has no function that is verified
 GetVehicleSteeringAngle: that measure of a vehicle has no function that is verified
-GetVehicleTyreSmokeColor: the colours and the parts of the vehicles have no function that is verified
-GetVehicleWheelHealth: the colours and the parts of the vehicles have no function that is verified
+GetVehicleTyreSmokeColor: that part of a vehicle has no function that is verified
+GetVehicleWheelHealth: that part of a vehicle has no function that is verified
 GetVehicleWheelSize: that measure of a vehicle has no function that is verified
-GetVehicleWheelType: the colours and the parts of the vehicles have no function that is verified
+GetVehicleWheelType: that part of a vehicle has no function that is verified
 GetVehicleWheelWidth: that measure of a vehicle has no function that is verified
-GetVehicleWindowTint: the colours and the parts of the vehicles have no function that is verified
-GetVehicleXenonLightsColor: the colours and the parts of the vehicles have no function that is verified
-GetVehicleXenonLightsCustomColor: the colours and the parts of the vehicles have no function that is verified
+GetVehicleXenonLightsColor: that part of a vehicle has no function that is verified
+GetVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
 GetWeaponTimeBetweenShots: taking a weapon away, and its parts, have no function that is verified
 GiveWeaponComponentToPed: taking a weapon away, and its parts, have no function that is verified
 GiveWeaponComponentToWeaponObject: taking a weapon away, and its parts, have no function that is verified
@@ -164,11 +155,9 @@ IsPedheadshotValid: the panels of the screen of this game have no function that 
 IsScaleformMovieMethodReturnValueReady: the drawings of GTA V (scaleform and textures) are not in this game
 IsScreenblurFadeRunning: nobody has verified this function in this game
 IsThisModelABicycle: that measure of a vehicle has no function that is verified
-IsThisModelABike: that measure of a vehicle has no function that is verified
-IsToggleModOn: the colours and the parts of the vehicles have no function that is verified
-IsVehicleModLoadDone: the colours and the parts of the vehicles have no function that is verified
-IsVehicleNeonLightEnabled: the colours and the parts of the vehicles have no function that is verified
-IsVehicleWheelBrokenOff: the colours and the parts of the vehicles have no function that is verified
+IsToggleModOn: that part of a vehicle has no function that is verified
+IsVehicleModLoadDone: that part of a vehicle has no function that is verified
+IsVehicleWheelBrokenOff: that part of a vehicle has no function that is verified
 LinkNamedRendertarget: the drawings of GTA V (scaleform and textures) are not in this game
 LoadInterior: the police, the traffic and the scenes of GTA V are not the ones of this game
 N_0x762db2d380b48d04: taking a weapon away, and its parts, have no function that is verified
@@ -257,9 +246,9 @@ SetCanPedEquipWeapon: taking a weapon away, and its parts, have no function that
 SetCinematicModeActive: nobody has verified this function in this game
 SetCreateRandomCopsNotOnScenarios: the police, the traffic and the scenes of GTA V are not the ones of this game
 SetCreateRandomCopsOnScenarios: the police, the traffic and the scenes of GTA V are not the ones of this game
-SetDefaultVehicleNumberPlateTextPattern: the colours and the parts of the vehicles have no function that is verified
+SetDefaultVehicleNumberPlateTextPattern: that part of a vehicle has no function that is verified
 SetDistantCarsEnabled: the police, the traffic and the scenes of GTA V are not the ones of this game
-SetDriftTyresEnabled: the colours and the parts of the vehicles have no function that is verified
+SetDriftTyresEnabled: that part of a vehicle has no function that is verified
 SetEntityDrawOutline: the particles and the effects of the screen of GTA V are not in this game
 SetEntityDrawOutlineColor: the particles and the effects of the screen of GTA V are not in this game
 SetEntityDrawOutlineShader: the particles and the effects of the screen of GTA V are not in this game
@@ -341,36 +330,29 @@ SetTaskMoveNetworkSignalFloat: the animations of GTA V are not in this game
 SetUserRadioControlEnabled: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetVariableOnSound: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetVehRadioStation: the sounds of GTA V are not in this game: a page (NUI) can sound
-SetVehicleAutoRepairDisabled: the colours and the parts of the vehicles have no function that is verified
-SetVehicleColours: the colours and the parts of the vehicles have no function that is verified
-SetVehicleCustomPrimaryColour: the colours and the parts of the vehicles have no function that is verified
-SetVehicleCustomSecondaryColour: the colours and the parts of the vehicles have no function that is verified
-SetVehicleDashboardColor: the colours and the parts of the vehicles have no function that is verified
-SetVehicleDashboardColour: the colours and the parts of the vehicles have no function that is verified
-SetVehicleEnveffScale: the colours and the parts of the vehicles have no function that is verified
-SetVehicleExtraColours: the colours and the parts of the vehicles have no function that is verified
-SetVehicleFuelLevel: the colours and the parts of the vehicles have no function that is verified
+SetVehicleAutoRepairDisabled: that part of a vehicle has no function that is verified
+SetVehicleDashboardColor: that part of a vehicle has no function that is verified
+SetVehicleDashboardColour: that part of a vehicle has no function that is verified
+SetVehicleEnveffScale: that part of a vehicle has no function that is verified
+SetVehicleExtraColours: that part of a vehicle has no function that is verified
+SetVehicleFuelLevel: that part of a vehicle has no function that is verified
 SetVehicleHandlingFloat: nobody has verified this function in this game
 SetVehicleHandlingInt: nobody has verified this function in this game
-SetVehicleInteriorColor: the colours and the parts of the vehicles have no function that is verified
-SetVehicleInteriorColour: the colours and the parts of the vehicles have no function that is verified
-SetVehicleMod: the colours and the parts of the vehicles have no function that is verified
-SetVehicleModColor_1: the colours and the parts of the vehicles have no function that is verified
-SetVehicleModColor_2: the colours and the parts of the vehicles have no function that is verified
+SetVehicleInteriorColor: that part of a vehicle has no function that is verified
+SetVehicleInteriorColour: that part of a vehicle has no function that is verified
+SetVehicleModColor_1: that part of a vehicle has no function that is verified
+SetVehicleModColor_2: that part of a vehicle has no function that is verified
 SetVehicleModelIsSuppressed: the police, the traffic and the scenes of GTA V are not the ones of this game
-SetVehicleNeonLightEnabled: the colours and the parts of the vehicles have no function that is verified
-SetVehicleNeonLightsColour: the colours and the parts of the vehicles have no function that is verified
-SetVehicleNumberPlateTextIndex: the colours and the parts of the vehicles have no function that is verified
-SetVehicleOilLevel: the colours and the parts of the vehicles have no function that is verified
-SetVehicleRoofLivery: the colours and the parts of the vehicles have no function that is verified
-SetVehicleTyreSmokeColor: the colours and the parts of the vehicles have no function that is verified
-SetVehicleWheelHealth: the colours and the parts of the vehicles have no function that is verified
-SetVehicleWheelSize: the colours and the parts of the vehicles have no function that is verified
-SetVehicleWheelType: the colours and the parts of the vehicles have no function that is verified
-SetVehicleWheelWidth: the colours and the parts of the vehicles have no function that is verified
-SetVehicleWindowTint: the colours and the parts of the vehicles have no function that is verified
-SetVehicleXenonLightsColor: the colours and the parts of the vehicles have no function that is verified
-SetVehicleXenonLightsCustomColor: the colours and the parts of the vehicles have no function that is verified
+SetVehicleNumberPlateTextIndex: that part of a vehicle has no function that is verified
+SetVehicleOilLevel: that part of a vehicle has no function that is verified
+SetVehicleRoofLivery: that part of a vehicle has no function that is verified
+SetVehicleTyreSmokeColor: that part of a vehicle has no function that is verified
+SetVehicleWheelHealth: that part of a vehicle has no function that is verified
+SetVehicleWheelSize: that part of a vehicle has no function that is verified
+SetVehicleWheelType: that part of a vehicle has no function that is verified
+SetVehicleWheelWidth: that part of a vehicle has no function that is verified
+SetVehicleXenonLightsColor: that part of a vehicle has no function that is verified
+SetVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
 SetWeaponObjectTintIndex: taking a weapon away, and its parts, have no function that is verified
 SetWeaponsNoAutoreload: taking a weapon away, and its parts, have no function that is verified
 SetWeaponsNoAutoswap: taking a weapon away, and its parts, have no function that is verified
@@ -402,7 +384,7 @@ TaskSwapWeapon: taking a weapon away, and its parts, have no function that is ve
 ThefeedHideThisFrame: the panels of the screen of this game have no function that is verified
 ThefeedSetNextPostBackgroundColor: the panels of the screen of this game have no function that is verified
 ToggleUsePickupsForPlayer: taking a weapon away, and its parts, have no function that is verified
-ToggleVehicleMod: the colours and the parts of the vehicles have no function that is verified
+ToggleVehicleMod: that part of a vehicle has no function that is verified
 TriggerScreenblurFadeIn: nobody has verified this function in this game
 TriggerScreenblurFadeOut: nobody has verified this function in this game
 UnregisterPedheadshot: the panels of the screen of this game have no function that is verified

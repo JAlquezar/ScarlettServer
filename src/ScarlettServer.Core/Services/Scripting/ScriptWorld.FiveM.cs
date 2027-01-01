@@ -24,7 +24,7 @@ public sealed partial class ScriptWorld
         ("l", "the server only keeps vehicles and people: an object is made by a script of the client", "GetAllObjects"),
         ("", "each group of players is a world apart already, and its people of the street are the ones of its players", "SetRoutingBucketPopulationEnabled"),
         ("", "what a player may make is decided for the whole server, not for each group", "SetRoutingBucketEntityLockdownMode"),
-        ("", "nobody has verified this function in this game", "SetPedToRagdoll SetVehicleColours SetVehicleCustomPrimaryColour SetVehicleCustomSecondaryColour SetPedComponentVariation SetPedPropIndex SetPedHairColor SetPedHeadBlendData"),
+        ("", "nobody has verified this function in this game", "SetPedToRagdoll SetPedComponentVariation SetPedPropIndex SetPedHairColor SetPedHeadBlendData"),
     ];
 
     private readonly HashSet<(uint, string)> _idleTold = [];
@@ -39,6 +39,7 @@ public sealed partial class ScriptWorld
         {
             ("SetEntityCoords", 1), ("SetEntityHeading", 1), ("FreezeEntityPosition", 1), ("SetPedArmour", 1), ("GiveWeaponToPed", 1), ("SetPedAmmo", 1), ("ClearPedTasks", 1),
             ("ClearPedTasksImmediately", 1), ("TaskWarpPedIntoVehicle", 2), ("SetPedIntoVehicle", 2), ("SetVehicleDoorsLocked", 1),
+            ("SetVehicleColours", 1), ("SetVehicleCustomPrimaryColour", 1), ("SetVehicleCustomSecondaryColour", 1),
         })
             Define(name, (ResourceVm _, ref MpReader a) => { Order(name, entities, ref a); return Nothing; });
 

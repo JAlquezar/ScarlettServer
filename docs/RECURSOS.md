@@ -146,6 +146,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Una palabra que nadie adivina | `GetRandomToken(largo)` | Servidor |
 | El tiempo, la hora y la calle | `SetServerWeather`, `SetServerTime`, `SetServerTraffic`, `SetServerPeds`, `SetServerCops`, `GetServerWorld` | Servidor |
 | Coches que ven todos | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Servidor |
+| Pintar un coche y cambiar sus piezas | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; qué admite, `GetVehicleSlots` y `GetVehicleSlotParts` | Jugador; pintar, también el servidor |
 | Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
@@ -536,6 +537,30 @@ server.lua  scarlett-garage:order             is it one of the orders? is it tex
 page.lua    SendNUIMessage                    to the page if it is open; if not, to the chat
 app.js      told.notice, told.state           draws it again
 ```
+
+## Pintar un coche y cambiarle piezas
+
+Las funciones de FiveM valen tal cual con `scarlett_dialect 'fivem'`:
+
+```lua
+local car = GetVehiclePedIsIn(PlayerPedId(), false)
+SetVehicleColours(car, 27, 0)                       -- red and black, with the numbers of GTA V
+SetVehicleCustomPrimaryColour(car, 30, 90, 200)     -- or a colour of your own
+SetVehicleEnginePowerMultiplier(car, 20.0)          -- a fifth more power
+```
+
+Cada coche de GTA VI admite unas pinturas y unas piezas, las suyas. Scarlett pone la pintura que más se parece al color pedido, así que el tono puede variar un poco. Las piezas van por sitios del coche, y cada modelo tiene los suyos: `GetNumVehicleMods` da 0 si el coche no tiene ese sitio o si aún no sabemos cómo se llama.
+
+Para ver qué admite un coche, desde cualquier recurso:
+
+```lua
+for _, slot in ipairs(GetVehicleSlots(car)) do
+    print(('0x%08X'):format(slot & 0xFFFFFFFF), #GetVehicleSlotParts(car, slot))
+end
+SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put on the car
+```
+
+Ponlo desde el juego de quien conduce: así lo ven los demás. La potencia va de la mitad al triple, y solo en coches y motos.
 
 ## La pantalla de carga
 

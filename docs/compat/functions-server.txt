@@ -250,6 +250,9 @@ SetServerTraffic
 SetServerWeather
 SetStateBagValue
 SetTimeout
+SetVehicleColours
+SetVehicleCustomPrimaryColour
+SetVehicleCustomSecondaryColour
 SetVehicleDoorsLocked
 SetVehicleNumberPlateText
 StartFindKvp

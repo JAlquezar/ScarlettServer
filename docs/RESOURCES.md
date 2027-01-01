@@ -146,6 +146,7 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | A word that nobody guesses | `GetRandomToken(length)` | Server |
 | The weather, the hour and the street | `SetServerWeather`, `SetServerTime`, `SetServerTraffic`, `SetServerPeds`, `SetServerCops`, `GetServerWorld` | Server |
 | Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
+| Painting a car and changing its parts | `SetVehicleColours`, `SetVehicleCustomPrimaryColour`, `SetVehicleMod`, `SetVehicleLivery`; what it takes, `GetVehicleSlots` and `GetVehicleSlotParts` | Player; painting, the server too |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
@@ -536,6 +537,30 @@ server.lua  scarlett-garage:order             is it one of the orders? is it tex
 page.lua    SendNUIMessage                    to the page if it is open; if not, to the chat
 app.js      told.notice, told.state           draws it again
 ```
+
+## Painting a car and changing its parts
+
+The functions of FiveM work as they are with `scarlett_dialect 'fivem'`:
+
+```lua
+local car = GetVehiclePedIsIn(PlayerPedId(), false)
+SetVehicleColours(car, 27, 0)                       -- red and black, with the numbers of GTA V
+SetVehicleCustomPrimaryColour(car, 30, 90, 200)     -- or a colour of your own
+SetVehicleEnginePowerMultiplier(car, 20.0)          -- a fifth more power
+```
+
+Each car of GTA VI takes some paints and some parts, its own. Scarlett puts on the paint that looks most like the colour you ask for, so the shade can change a little. The parts go in slots of the car, and each model has its own: `GetNumVehicleMods` gives 0 when the car does not have that slot, or when we do not know its name yet.
+
+To see what a car takes, from any resource:
+
+```lua
+for _, slot in ipairs(GetVehicleSlots(car)) do
+    print(('0x%08X'):format(slot & 0xFFFFFFFF), #GetVehicleSlotParts(car, slot))
+end
+SetVehiclePart(car, GetVehicleSlotParts(car, 'livery')[1])   -- one of them, put on the car
+```
+
+Do it in the game of whoever drives: that is how the others see it. The power goes from half to three times, and only for cars and motorcycles.
 
 ## The loading screen
 

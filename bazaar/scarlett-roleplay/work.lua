@@ -116,6 +116,22 @@ local function fine(player, other, id, why, amount)
     notify(player, T('%s pays %s', '%s paga %s', Scarlett.name(other), Scarlett.cash(amount)), 'good')
 end
 
+-- The police of the game arrests somebody. Their game already let them go, without stars: what it costs is decided here.
+AddEventHandler('scarlett:playerArrested', function(player, stars)
+    if Aside() then return end
+    local id
+    for name, crew in pairs(Crews.job) do if crew.does == 'police' and (not id or name < id) then id = name end end
+    if not id then return end
+    local amount, minutes = math.floor(stars * Config.arrest_fine), stars * Config.arrest_cuffs
+    local paid = amount > 0 and Scarlett.money.take(player, amount, 'fine: arrested')
+    if paid then
+        MoveFund('job', id, amount)
+        notify(player, T('You are arrested. You pay %s', 'Te han detenido. Pagas %s', Scarlett.cash(amount)), 'bad')
+    else notify(player, T('You are arrested', 'Te han detenido'), 'bad') end
+    if minutes > 0 then cuff(player, true, GetGameTimer() + math.floor(minutes * 60000)) end
+    for _, one in ipairs(Working(id)) do notify(one, T('%s has been arrested, with %d stars', 'Han detenido a %s, con %d estrellas', Scarlett.name(player), stars)) end
+end)
+
 local function search(player, other, id)
     notify(other, T('%s is searching you', '%s te está registrando', Scarlett.name(player)))
     return function()

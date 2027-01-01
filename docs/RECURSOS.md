@@ -142,6 +142,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Cerrar un coche con llave | `ScarlettLockVehicle(coche, true)`, `ScarlettGiveVehicleKey(coche, jugador)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Servidor |
 | Coches aparcados que solo existen si hay alguien cerca | `ScarlettParkVehicle(modelo, x, y, z, rumbo, opciones)`, `ScarlettUnparkVehicle(sitio)`, `ScarlettGetParkedVehicle(sitio)` | Servidor |
 | Combustible, de 0 a 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Los dos |
+| Estrellas de búsqueda, de 0 a 6 | `GetPlayerWantedLevel(jugador)`, `SetPlayerWantedLevel(jugador, estrellas, false)`, `ClearPlayerWantedLevel(jugador)` | Los dos |
+| Cuántas estrellas puede haber | `ScarlettSetMaxStars(jugador, estrellas)`, `ScarlettAddPoliceArea(x, y, z, metros, estrellas)`, `ScarlettRemovePoliceArea(zona)` | Servidor |
 | Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
@@ -154,6 +156,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 `TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.
 Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyMoved`, con el jugador, lo que ha cambiado en el efectivo, lo que ha cambiado en el banco, el motivo, el recurso y el otro jugador si lo hay.
 `ScarlettParkVehicle` deja un coche parado en un sitio. Aparece cuando un jugador está a 300 metros y desaparece cuando no queda nadie a 400, así que puedes poner cientos: hasta 1024 por recurso. Las opciones son `{ plate = 'ABC 123', fuel = 60, locked = true, refill = 600 }`, y `refill` son los segundos que tarda en haber otro cuando alguien se lo lleva (0, nunca). Al llevárselo, el coche pasa a ser del jugador y salta el evento de servidor `scarlett:parkedVehicleTaken`, con el sitio, el coche y el jugador.
+En `ScarlettSetMaxStars`, el jugador -1 son todos, y sin estrellas quita lo que tu recurso había puesto. Una zona sin estrellas no tiene policía. Gana siempre el número más bajo, y al parar tu recurso se va lo suyo.
+El servidor lanza `scarlett:starsChanged` (jugador, estrellas, las de antes) y `scarlett:playerArrested` (jugador, estrellas que tenía) cuando la policía del juego lo detiene: el juego lo suelta sin estrellas, y tu recurso decide qué le cuesta. `scarlett-roleplay` le cobra una multa y lo esposa.
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 

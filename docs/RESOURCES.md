@@ -142,6 +142,8 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Lock a car with keys | `ScarlettLockVehicle(car, true)`, `ScarlettGiveVehicleKey(car, player)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Server |
 | Parked cars that only exist while somebody is near | `ScarlettParkVehicle(model, x, y, z, heading, options)`, `ScarlettUnparkVehicle(place)`, `ScarlettGetParkedVehicle(place)` | Server |
 | Fuel, from 0 to 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Both |
+| Wanted stars, from 0 to 6 | `GetPlayerWantedLevel(player)`, `SetPlayerWantedLevel(player, stars, false)`, `ClearPlayerWantedLevel(player)` | Both |
+| How many stars there may be | `ScarlettSetMaxStars(player, stars)`, `ScarlettAddPoliceArea(x, y, z, metres, stars)`, `ScarlettRemovePoliceArea(area)` | Server |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
@@ -154,6 +156,8 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
 Each movement made by a resource fires the event of server `scarlett:moneyMoved`, with the player, what changed in the cash, what changed in the bank, why, the resource and the other player if there is one.
 `ScarlettParkVehicle` leaves a car in a place. It appears when a player is within 300 metres and goes when nobody is within 400, so you can have hundreds: up to 1024 for each resource. The options are `{ plate = 'ABC 123', fuel = 60, locked = true, refill = 600 }`, where `refill` is how many seconds pass until there is another one once somebody takes it (0, never). The one that is taken belongs to the player, and the event of server `scarlett:parkedVehicleTaken` says the place, the car and the player.
+In `ScarlettSetMaxStars`, the player -1 is everybody, and without stars it takes away what your resource had put. An area without stars has no police. The lowest number always wins, and when your resource stops what it put goes away.
+The server fires `scarlett:starsChanged` (player, stars, the ones before) and `scarlett:playerArrested` (player, the stars that they had) when the police of the game arrests them: the game lets them go without stars, and your resource decides what it costs. `scarlett-roleplay` fines them and puts them in handcuffs.
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 

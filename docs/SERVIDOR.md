@@ -29,7 +29,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/god <jugador> [on\|off]` | A ese jugador nada le hace daño, hasta que escribas off |
 | `/heal <jugador>` | Cura del todo a un jugador |
 | `/nopolice <jugador> [on\|off]` | La policía del juego no busca a ese jugador, hasta que escribas off |
-| `/wanted <jugador> <estrellas: 0..5>` | Pone estrellas de búsqueda a ese jugador, de 0 a 5 |
+| `/wanted <jugador> <estrellas: 0..6>` | Pone estrellas de búsqueda a ese jugador, de 0 a 6 |
 | `/fix <jugador>` | Repara el vehículo donde va un jugador |
 | `/car <jugador> <modelo de vehículo>` | Da un vehículo a un jugador, con él dentro |
 | `/give <jugador> <objeto> [cantidad: 1..9999]` | Da a un jugador un arma, munición, un botiquín o un chaleco |

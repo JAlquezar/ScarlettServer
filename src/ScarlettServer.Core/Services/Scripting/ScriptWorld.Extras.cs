@@ -56,6 +56,7 @@ public sealed partial class ScriptWorld
         DefineBags();
         DefineCars();
         DefineParking();
+        DefinePolice();
         DefineSeats();
         DefineSight();
     }

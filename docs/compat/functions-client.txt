@@ -2001,6 +2001,8 @@ SetPlayerSwitchOutro
 SetPlayerTargetabilityOfEntity
 SetPlayerTargetingMode
 SetPlayerVehicleDefenseModifier
+SetPlayerWantedLevel
+SetPlayerWantedLevelNow
 SetPoliceIgnorePlayer
 SetPopControlSphereThisFrame
 SetPortalSettingsOverride

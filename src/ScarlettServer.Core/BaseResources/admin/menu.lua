@@ -1,6 +1,6 @@
 -- Scarlett (Apache-2.0). /admin, or its key: the same orders, chosen in a menu. Each one is only there for who may use it.
 local T = Scarlett.text
-local STARS = { { value = 0, label = '0' }, { value = 1, label = '1' }, { value = 2, label = '2' }, { value = 3, label = '3' }, { value = 4, label = '4' }, { value = 5, label = '5' } }
+local STARS = { { value = 0, label = '0' }, { value = 1, label = '1' }, { value = 2, label = '2' }, { value = 3, label = '3' }, { value = 4, label = '4' }, { value = 5, label = '5' }, { value = 6, label = '6' } }
 
 -- As /ban takes them, and as they are read.
 local TIMES = { { '30m', T('30 minutes', '30 minutos') }, { '2h', T('2 hours', '2 horas') }, { '1d', T('1 day', '1 día') }, { '7d', T('7 days', '7 días') }, { '30d', T('30 days', '30 días') } }

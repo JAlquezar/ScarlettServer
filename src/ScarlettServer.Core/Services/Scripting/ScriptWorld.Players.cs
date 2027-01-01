@@ -102,6 +102,7 @@ public sealed partial class ScriptWorld
             Broadcast(new ScriptMessage(ScriptMessageKind.PlayerOut, Number: (uint)m.Number));
             DropBag(PlayerBag + m.Number);
             ForgetKeysOf(m.Number);
+            ForgetStarsOf(m.Number);
             _s.Limiter.RemovePlayer(playerId);
         });
     }
@@ -132,6 +133,7 @@ public sealed partial class ScriptWorld
         switch (message.Kind)
         {
             case ScriptMessageKind.ClientEvent:
+                if (message.Name == ArrestedEvent) { Arrested(m); return; }
                 if (!IsList(message.Data)) return;
                 Deliver(message.Name, message.Data, m.Number, net: true);
                 break;

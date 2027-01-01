@@ -15,6 +15,11 @@ Config = {
     bleeds_under = 0.4,
     -- Minutes that handcuffs last if nobody takes them off.
     cuffs = 10,
+    -- When the police of the game arrests somebody: what they pay for each star, for the fund of the police, and the minutes in handcuffs for each one.
+    arrest_fine = 200,
+    arrest_cuffs = 1,
+    -- Whether the police of the game leaves alone the players who are working as police.
+    police_safe = true,
 
     -- open: anybody may take it with /job. The others are hired by a boss, or by the owner with /setjob.
     -- does: what they do to the people near. police, doctor and mechanic. bills: they may ask for money.

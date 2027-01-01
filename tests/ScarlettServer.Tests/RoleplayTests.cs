@@ -179,6 +179,34 @@ public sealed class RoleplayTests
     }
 
     [Fact]
+    public async Task ThePoliceOfTheGame_ArrestsForThePoliceOfTheServer_AndLeavesItAlone()
+    {
+        const string bench = "RegisterCommand('arrest', function(_, a) TriggerEvent('scarlett:playerArrested', tonumber(a[1]), tonumber(a[2])) end) " +
+            "RegisterCommand('most', function(_, a) print('most', a[1], Player(a[1]).state['scarlett:maxStars']) end)";
+        await using CoreBench s = Open(files: [("bench/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'"), ("bench/s.lua", bench)]);
+        CoreBench.Person cop = await s.EnterAsync("cop", "Cop", 10), ana = await s.EnterAsync("ana", "Ana", 200);
+        s.Do("/setjob cop police");
+        await cop.Told("Police: you are now Chief");
+        s.Do("/most " + cop.Number);
+        await s.Say($"most\t{cop.Number}\tnil");
+        await cop.Opens("job", "Police");
+        await cop.Picks("Working", "Police");
+        s.Do("/most " + cop.Number);
+        await s.Say($"most\t{cop.Number}\t0");
+
+        long before = s.Money("ana").Item1 + s.Money("ana").Item2;
+        s.Do($"/arrest {ana.Number} 3");
+        await ana.Told("You are arrested. You pay $600");
+        Assert.Contains(ana.Notices, n => n.Contains("You are in handcuffs"));
+        await cop.Told("Ana has been arrested, with 3 stars");
+        Assert.Equal(before - 600, s.Money("ana").Item1 + s.Money("ana").Item2);
+        await cop.Opens("job", "Police");
+        await cop.Picks("The fund", "The fund");
+        Assert.Equal("There is $5,600", $"{cop.Menu["note"]}");
+        Assert.Empty(s.Complaints);
+    }
+
+    [Fact]
     public async Task WhoLeavesInHandcuffs_ComesBackWithThem()
     {
         await using CoreBench s = Open(Rp, "set scarlett_roleplay_minute 500\n");

@@ -49,6 +49,8 @@ Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, 
 
 Una factura la acepta quien la paga. La multa se cobra en el momento.
 
+Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía y se queda esposado: un minuto y 200 $ por cada estrella. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_cuffs` y `police_safe`.
+
 ### El dinero del juego es el del servidor
 
 Desde Scarlett Server v2.20.0 y Scarlett Launcher v2.14.0 no hay dos dineros. El juego tiene siempre el que dice el servidor, también con ESX o QBCore:

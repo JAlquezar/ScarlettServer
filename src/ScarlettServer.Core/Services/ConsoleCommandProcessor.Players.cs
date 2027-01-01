@@ -47,7 +47,7 @@ public static partial class ConsoleCommandProcessor
     private static bool OrderPlayer(string cmd, string who, string rest, ServerApiHost apiHost)
     {
         // In the game the stars go first, because the player may be left out. Here both ways are the same.
-        if (cmd == "wanted" && who.Length == 1 && who[0] is >= '0' and <= '5' && rest.Length > 0 && !int.TryParse(rest, out _)) (who, rest) = (rest, who);
+        if (cmd == "wanted" && who.Length == 1 && who[0] is >= '0' and <= '6' && rest.Length > 0 && !int.TryParse(rest, out _)) (who, rest) = (rest, who);
         if (FindOnline(apiHost, who) is not { } target)
         {
             apiHost.EmitLog("WARN", "cmd", who.Length == 0 ? $"Say who: /{cmd} <player>" : $"Player '{who}' is not online.");
@@ -55,12 +55,12 @@ public static partial class ConsoleCommandProcessor
         }
         string[] words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string first = words.Length > 0 ? words[0] : "";
-        bool stars = int.TryParse(first, out int level) && level is >= 0 and <= 5;
+        bool stars = int.TryParse(first, out int level) && level is >= 0 and <= 6;
         string? usage = cmd switch
         {
             "car" when first.Length == 0 => "/car <player> <model>",
             "give" when first.Length == 0 => "/give <player> <item> [quantity]",
-            "wanted" when !stars => "/wanted <player> <0-5>",
+            "wanted" when !stars => "/wanted <player> <0-6>",
             _ => null,
         };
         if (usage is not null)

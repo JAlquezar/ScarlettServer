@@ -336,6 +336,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ForgetMachine(r);
         DoorsWithout(id);
         SpotsWithout(id);
+        PoliceWithout(id);
         HoldsWithout(r.Vm.Instance);
         WebWithout(r.Vm.Instance);
         _readers.Remove(r.Vm.Instance);

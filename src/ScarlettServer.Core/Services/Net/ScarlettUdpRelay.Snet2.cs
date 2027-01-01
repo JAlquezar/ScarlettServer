@@ -182,7 +182,9 @@ public sealed partial class ScarlettUdpRelay
         sender.HasPos = true;
         sender.Seat = mv.Seat;
         sender.VehicleNetId = mv.VehNetId;
+        bool otherStars = sender.WantedLevel != mv.WantedLevel;
         sender.WantedLevel = mv.WantedLevel;
+        if (otherStars) _scripts?.StarsSeen(sender.PlayerId, mv.WantedLevel);
         RecordSnet2MovementSecurity(sender, mv);
         ObserveLife(sender, mv.Health);
         TrackEntityPeer(sender, mv.Sequence);

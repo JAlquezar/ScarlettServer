@@ -29,7 +29,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/god <player> [on\|off]` | Nothing hurts that player, until you write off |
 | `/heal <player>` | Heals a player completely |
 | `/nopolice <player> [on\|off]` | The police of the game does not look for that player, until you write off |
-| `/wanted <player> <stars: 0..5>` | Gives that player wanted stars, from 0 to 5 |
+| `/wanted <player> <stars: 0..6>` | Gives that player wanted stars, from 0 to 6 |
 | `/fix <player>` | Repairs the vehicle where a player is |
 | `/car <player> <vehicle model>` | Gives a player a vehicle, already inside |
 | `/give <player> <item> [quantity: 1..9999]` | Gives a player a weapon, ammunition, a first aid kit or a vest |

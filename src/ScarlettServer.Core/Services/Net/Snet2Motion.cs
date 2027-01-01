@@ -18,7 +18,7 @@ public static class Snet2Motion
         Span<byte> b = stackalloc byte[MostBytes];
         bool rides = n.Seat >= 0 || n.VehNetId != 0, drives = n.Seat == 0;
         bool distant = Math.Abs(n.X) > PlaceMost || Math.Abs(n.Y) > PlaceMost || Math.Abs(n.Z) > PlaceMost;
-        int flags = Math.Min((int)n.WantedLevel, 5) | (n.VelX != 0 || n.VelY != 0 || n.VelZ != 0 ? Moves : 0) | (rides ? Rides : 0) | (drives ? Drives : 0) | (rides && n.HasRot3 ? Turns : 0)
+        int flags = Math.Min((int)n.WantedLevel, 6) | (n.VelX != 0 || n.VelY != 0 || n.VelZ != 0 ? Moves : 0) | (rides ? Rides : 0) | (drives ? Drives : 0) | (rides && n.HasRot3 ? Turns : 0)
             | (n.HasAimTarget ? Aims : 0) | (n.Armour != 0 ? Armoured : 0) | (n.Health != UsualHealth ? Hurt : 0) | (n.WeaponHash != 0 ? Armed : 0) | (n.CombatFlags != 0 ? Acts : 0)
             | (n.StampMs != 0 ? Stamped : 0) | (distant ? Distant : 0);
         int p = 0;
@@ -95,7 +95,7 @@ public static class Snet2Motion
         if (!ok || p != b.Length || health > int.MaxValue || armour > int.MaxValue) return false;
         bool aims = (flags & Aims) != 0, rides = (flags & Rides) != 0;
         n = new Snet2MovementNode(card.Player, sequence, at[0], at[1], at[2], heading, vx, vy, vz, (float)Math.Cos(heading / 2), 0, (float)Math.Sin(heading / 2), 0,
-            seat, net, rides ? card.VehModel : 0, card.PedModel, weapon, (int)health, (int)armour, acts, (float)steer, (float)forward, vehFlags, 0, card.Name, (byte)(flags & Wanted),
+            seat, net, rides ? card.VehModel : 0, card.PedModel, weapon, (int)health, (int)armour, acts, (float)steer, (float)forward, vehFlags, 0, card.Name, (byte)Math.Min(flags & Wanted, 6),
             (flags & Turns) != 0, (float)pitch, (float)roll, (float)yaw, aims, aims ? (float)(at[0] + ax) : 0, aims ? (float)(at[1] + ay) : 0, aims ? (float)(at[2] + az) : 0, stamp);
         return true;
     }

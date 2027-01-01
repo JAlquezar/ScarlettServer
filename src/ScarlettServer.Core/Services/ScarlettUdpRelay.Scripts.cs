@@ -14,12 +14,14 @@ public interface IScriptChannelHandler
     void PlayerGone(string playerId, RelayPlayer? last);
     /// <summary>A line for the chat. False when nobody decides about it, and it goes straight to the others.</summary>
     bool ChatSaid(string playerId, string text, bool echo) => false;
+    /// <summary>The police of the game gives this player other stars than before.</summary>
+    void StarsSeen(string playerId, int stars) { }
     /// <summary>What this player sees while the game loads, or null.</summary>
     Snet2LoadScreen? LoadScreenFor(string playerId, string name) => null;
 }
 
 /// <summary>What the scripts may know about a player.</summary>
-public sealed record RelayPlayer(string PlayerId, string Name, double X, double Y, double Z, int Bucket, int PingMs, string Address, uint VehicleNetId, int Seat, int SilentMs = 0, double Heading = 0, int Health = 0, int Armour = 0, uint WeaponHash = 0);
+public sealed record RelayPlayer(string PlayerId, string Name, double X, double Y, double Z, int Bucket, int PingMs, string Address, uint VehicleNetId, int Seat, int SilentMs = 0, double Heading = 0, int Health = 0, int Armour = 0, uint WeaponHash = 0, int Stars = 0);
 
 /// <summary>The script channel. While nobody handles scripts, nothing of this is sent.</summary>
 public sealed partial class ScarlettUdpRelay
@@ -144,6 +146,6 @@ public sealed partial class ScarlettUdpRelay
     {
         int ping = _snet2 is not null && _snet2.TryGetSessionByPlayerId(p.PlayerId, out Snet2ServerSession? s) && s is not null ? (int)Math.Round(s.Lane0.SrttMs) : 0;
         return new RelayPlayer(p.PlayerId, p.DisplayName, p.X, p.Y, p.Z, p.BucketId, ping, p.EndPoint.Address.ToString(), p.VehicleNetId, p.Seat,
-            (int)Math.Clamp((DateTimeOffset.UtcNow - p.LastSeenUtc).TotalMilliseconds, 0, int.MaxValue), p.Heading, p.Health, p.Armour, p.WeaponHash);
+            (int)Math.Clamp((DateTimeOffset.UtcNow - p.LastSeenUtc).TotalMilliseconds, 0, int.MaxValue), p.Heading, p.Health, p.Armour, p.WeaponHash, p.WantedLevel);
     }
 }

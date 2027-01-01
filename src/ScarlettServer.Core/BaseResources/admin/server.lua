@@ -130,7 +130,7 @@ order('nopolice', { help = T('The police does not look for you, or for that play
 end)
 function IsCalm(player) return calm[player] == true end
 
-order('wanted', { help = T('How many stars you have, or that player: from 0 to 5', 'Cuántas estrellas tienes, tú o ese jugador: de 0 a 5'), args = { { name = T('stars', 'estrellas'), type = 'number', min = 0, max = 5 }, OTHER } }, function(player, stars, who)
+order('wanted', { help = T('How many stars you have, or that player: from 0 to 6', 'Cuántas estrellas tienes, tú o ese jugador: de 0 a 6'), args = { { name = T('stars', 'estrellas'), type = 'number', min = 0, max = 6 }, OTHER } }, function(player, stars, who)
     who, stars = who or player, math.floor(stars)
     if not console(player, ('wanted %s %d'):format(license(who), stars)) then return end
     if stars > 0 then calm[who] = nil end  -- their game forgets it, too

@@ -49,6 +49,8 @@ The map starts empty: you decide where each thing goes. Join with the game as an
 
 A bill is accepted by who pays it. A fine is taken at once.
 
+When the police of the game arrests somebody, they lose their stars, pay a fine to the fund of the police and stay in handcuffs: one minute and $200 for each star. Who works as police is told, and the police of the game does not look for them. It is changed in `config.lua`: `arrest_fine`, `arrest_cuffs` and `police_safe`.
+
 ### The money of the game is the one of the server
 
 Since Scarlett Server v2.20.0 and Scarlett Launcher v2.14.0 there are not two moneys. The game always has what the server says, also with ESX or QBCore:

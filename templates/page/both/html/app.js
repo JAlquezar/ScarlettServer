@@ -38,12 +38,13 @@ addEventListener('keydown', e => { if (e.key === 'Escape') tell('close'); });
 
 // Only in a browser: without the game nobody answers, and this plays the part of the script.
 if (!window.GetParentResourceName) {
-  const es = new URLSearchParams(location.search).get('lang') === 'es';
+  const lang = new URLSearchParams(location.search).get('lang') ?? 'en';
   let total = 128;
   document.body.style.background = '#7d8f86';
   tell = name => { if (name === 'add') told.total({ total: ++total, last: 'Ana Ruiz' }); };
-  told.show({ open: true, language: es ? 'es' : 'en', words: es
+  told.show({ open: true, language: lang, words: lang === 'es'
     ? { title: 'Contador', add: 'Sumar uno', close: 'Cerrar', nobody: 'Nadie ha sumado todavía', last: 'El último ha sido {0}' }
+    : lang === 'pt' ? { title: 'Contador', add: 'Somar um', close: 'Fechar', nobody: 'Ninguém somou ainda', last: 'O último foi {0}' }
     : { title: 'Counter', add: 'Add one', close: 'Close', nobody: 'Nobody has added any yet', last: 'The last one was {0}' } });
   told.total({ total, last: 'Leo Marín' });
 }

@@ -6,8 +6,9 @@ const config = window.LoadScreen ?? {}, ask = new URLSearchParams(location.searc
 const TEXTS = {
   en: { game: 'Opening the game', resources: 'Starting the resources', city: 'Arriving in the city', in: 'You are in', players: '{0} of {1} playing', first: 'Nobody is playing yet' },
   es: { game: 'Abriendo el juego', resources: 'Arrancando los recursos', city: 'Llegando a la ciudad', in: 'Ya estás dentro', players: '{0} de {1} jugando', first: 'Aún no juega nadie' },
+  pt: { game: 'Abrindo o jogo', resources: 'Iniciando os recursos', city: 'Chegando à cidade', in: 'Você já está dentro', players: '{0} de {1} jogando', first: 'Ninguém está jogando ainda' },
 };
-const wanted = ask.get('lang') ?? (['en', 'es'].includes(config.language) ? config.language : navigator.language), lang = wanted.startsWith('es') ? 'es' : 'en', text = TEXTS[lang];
+const wanted = ask.get('lang') ?? (TEXTS[config.language] ? config.language : navigator.language), lang = Object.keys(TEXTS).find(l => wanted.startsWith(l)) ?? 'en', text = TEXTS[lang];
 document.documentElement.lang = lang;
 
 // ---- what the server says of itself. All of it is only text: textContent, and never innerHTML ----

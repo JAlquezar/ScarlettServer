@@ -21,18 +21,59 @@ end
 
 -- ---------------------------------------------------------------- texts: one, or one for each language
 
+-- The other languages, by the English text: words/pt.json is { "It costs %s": "Custa %s" }. Put files { 'words/*.json' } in your manifest.
+-- What is not in them is read in English.
+local words
+local function learn(resource)
+    for _, name in ipairs(server and (ListResourceFiles(resource, 'words') or {}) or { GetPlayerLanguage() .. '.json' }) do
+        local language = name:match('^([%w_-]+)%.json$')
+        local raw = language and LoadResourceFile(resource, 'words/' .. name)
+        local ok, all = pcall(json.decode, raw or '{}')
+        if not ok or type(all) ~= 'table' then print(('^1%s/words/%s: %s^7'):format(resource, name, ok and 'it is not a list of texts' or tostring(all)))
+        elseif raw then
+            local known = words[language] or {}
+            for en, said in pairs(all) do known[en] = known[en] or said end
+            words[language] = known
+        end
+    end
+end
+local function dictionaries()
+    if not words then
+        words = {}
+        learn(me)
+        if me ~= 'scarlett' then learn('scarlett') end  -- the texts of this file
+    end
+    return words
+end
+
 -- As it is read here: by this player, or in the language of the server.
 local mine
 function Scarlett.read(text, language)
     mine = mine or (server and GetConvar('scarlett_language', 'en') or not server and GetPlayerLanguage())
-    if type(text) == 'table' then text = text[language or mine] or text.en end
+    if type(text) == 'table' then
+        local wanted = language or mine
+        text = text[wanted] or (dictionaries()[wanted] or {})[text.en] or text.en
+    end
     return text == nil and '' or tostring(text)
+end
+
+-- { en = 'Water', es = 'Agua' }, also inside of other tables, gets the languages of words/ before it leaves for who does not have them.
+local function whole(text)
+    if type(text) ~= 'table' then return text end
+    if type(text.en) == 'string' then
+        for language, all in pairs(dictionaries()) do text[language] = text[language] or all[text.en] end
+    else
+        for _, inside in pairs(text) do whole(inside) end
+    end
+    return text
 end
 
 -- Scarlett.text('It costs %s', 'Cuesta %s', Scarlett.cash(500)): each player reads it in their language.
 function Scarlett.text(en, es, ...)
-    local text, values = {}, table.pack(...)
-    for language, form in pairs({ en = en, es = es or en }) do
+    local text, values, forms = {}, table.pack(...), { en = en, es = es }
+    for language, all in pairs(dictionaries()) do forms[language] = forms[language] or all[en] end
+    forms.es = forms.es or en
+    for language, form in pairs(forms) do
         local now = {}
         for i = 1, values.n do now[i] = type(values[i]) == 'table' and Scarlett.read(values[i], language) or values[i] end
         text[language] = values.n > 0 and form:format(table.unpack(now, 1, values.n)) or form
@@ -81,16 +122,16 @@ end
 function Scarlett.cash(amount)
     local digits, sign = ('%d'):format(math.floor(math.abs(amount))), amount < 0 and '-' or ''
     local function by(mark) return (digits:reverse():gsub('(%d%d%d)', '%1' .. mark):reverse():gsub('^%' .. mark, '')) end
-    return { en = sign .. '$' .. by(','), es = sign .. by('.') .. ' $' }
+    return { en = sign .. '$' .. by(','), es = sign .. by('.') .. ' $', pt = sign .. '$ ' .. by('.') }
 end
 
 -- ---------------------------------------------------------------- notices. tone: 'good', 'bad' or nothing
 
 function Scarlett.notify(player, text, tone)
     if not server then
-        if core() then core():notify(player, text) else TriggerEvent('chat:addMessage', { args = { me, Scarlett.read(player) } }) end
+        if core() then core():notify(whole(player), text) else TriggerEvent('chat:addMessage', { args = { me, Scarlett.read(player) } }) end
     elseif tonumber(player) == 0 then print(Scarlett.read(text))
-    elseif core() then core():notify(player, text, tone)
+    elseif core() then core():notify(player, whole(text), tone)
     else TriggerClientEvent('chat:addMessage', player, { args = { me, Scarlett.read(text) } }) end
 end
 
@@ -144,7 +185,7 @@ function draw(player, state)
         if option then options[#options + 1], sent[#sent + 1] = option, plain(option) end
     end
     state.options, state.at, state.reach = options, state.at or menu.at, state.reach or menu.reach
-    local data = { title = menu.title, note = menu.note, empty = menu.empty, asks = menu.asks, options = sent, depth = #state.stack, at = state.at, reach = state.reach }
+    local data = whole({ title = menu.title, note = menu.note, empty = menu.empty, asks = menu.asks, options = sent, depth = #state.stack, at = state.at, reach = state.reach })
     if server then state.token = core():openMenu(player, data) else state.token = core():openMenu(data) end
     if not state.token then menus[player] = nil end
 end
@@ -201,7 +242,7 @@ local function aim() return GetResourceState('target') == 'started' and exports.
 local function aimed(target)
     local one = { at = target.at, size = target.size or 1.0, entity = target.entity, placed = target.placed, kind = target.kind, dead = target.dead, reach = target.reach or 2.0, options = {} }
     if target.model then one.models = type(target.model) == 'table' and target.model or { target.model } end
-    for i, option in ipairs(target.options or { target }) do one.options[i] = { label = option.label, note = option.note } end
+    for i, option in ipairs(target.options or { target }) do one.options[i] = whole({ label = option.label, note = option.note }) end
     return one
 end
 function Scarlett.target(id, target)
@@ -220,7 +261,7 @@ end)
 
 if not server then
     -- Something that is full or empty: Scarlett.bar('fuel', { label = 'Fuel', full = 0.4 }), and nil to take it away.
-    function Scarlett.bar(id, bar) if core() then core():bar(id, bar) end end
+    function Scarlett.bar(id, bar) if core() then core():bar(id, whole(bar)) end end
     return
 end
 
@@ -296,7 +337,7 @@ local function without(all, field)
     local one = {}
     for key, value in pairs(all) do if key ~= field then one[key] = value end end
     one.usable = all[field] ~= nil
-    return one
+    return whole(one)
 end
 
 -- Scarlett.item('water', { label = 'Water', note = 'Takes away the thirst', most = 5, use = function(player) ... end })
@@ -373,9 +414,10 @@ function kinds.choice(word, arg)
 end
 
 local function usage(name, args)
-    local words, language = { '/' .. name }, {}
-    for _, at in ipairs({ 'en', 'es' }) do
-        local all = { words[1] }
+    local language, every = {}, { en = true, es = true }
+    for at in pairs(dictionaries()) do every[at] = true end
+    for at in pairs(every) do
+        local all = { '/' .. name }
         for _, arg in ipairs(args) do all[#all + 1] = (arg.optional and '[%s]' or '<%s>'):format(Scarlett.read(arg.name, at)) end
         language[at] = table.concat(all, ' ')
     end
@@ -391,7 +433,7 @@ local function explain(name)
             for k, option in ipairs(optionsOf(arg)) do params[i].options[k] = { value = worth(option), help = type(option) == 'table' and option.label or nil } end
         end
     end
-    TriggerEvent('chat:describe', name, command.help, params)
+    TriggerEvent('chat:describe', name, whole(command.help), whole(params))
 end
 function Scarlett.explain() for name in pairs(commands) do explain(name) end end  -- again, when what can be chosen is not the same
 

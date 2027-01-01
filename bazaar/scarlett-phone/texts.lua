@@ -16,4 +16,12 @@ Texts = {
         empty = 'Aún no hay aplicaciones. Las ponen aquí los recursos del servidor',
         twice = '%s también está en marcha. Este móvil se abre con /%s y F6',
     },
+    pt = {
+        key = 'Abrir o celular',
+        apps = 'Apps',
+        there = 'Os seus aplicativos estão no celular do jogo: pegue-o como sempre',
+        close = 'Fechar o celular', open = 'Abrir', back = 'Voltar',
+        empty = 'Ainda não há aplicativos. Quem os coloca aqui são os recursos do servidor',
+        twice = '%s também está em execução. Este celular abre com /%s e F6',
+    },
 }

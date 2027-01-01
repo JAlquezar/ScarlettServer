@@ -347,6 +347,14 @@ Un recurso que usa `ox_target`, `qtarget` o `qb-target` no necesita ninguno: sus
 
 `Scarlett.t('shop.title')` vale en cualquier sitio donde va un texto, `Scarlett.t('apples', 3)` elige entre `one` y `other`, y un texto puede ir dentro de otro: `Scarlett.t('found', Scarlett.t('apples', 3))`.
 
+**Más idiomas sin tocar las llamadas.** `Scarlett.text('It costs %s', 'Cuesta %s')` y `{ en = 'Water', es = 'Agua' }` van en dos idiomas. Para cualquier otro, pon `files { 'words/*.json' }` en el manifiesto y un archivo con su código, por el texto en inglés:
+
+```json
+{ "It costs %s": "Custa %s", "Water": "Água" }
+```
+
+Eso es `words/pt.json`. Los `%s` y `%d` van en el mismo orden. Lo que no está en el archivo se lee en inglés, y los textos del propio `lib.lua` ya están en portugués. Así funcionan todos los recursos que trae el servidor.
+
 **Zonas que pone el dueño.** Con `server_scripts { '@scarlett/zones.lua', 'server.lua' }` y `client_script '@scarlett/zones_client.lua'`, tu recurso tiene una orden para poner círculos en el mapa y sabe quién está dentro de cada uno:
 
 ```lua

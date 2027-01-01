@@ -7,14 +7,17 @@ local last         -- the last one, to do it again
 local byWord = {}
 
 -- "Hablar por el Móvil" and "hablarporelmovil" are the same.
-local LETTERS = { ['á'] = 'a', ['é'] = 'e', ['í'] = 'i', ['ó'] = 'o', ['ú'] = 'u', ['ü'] = 'u', ['ñ'] = 'n', ['Á'] = 'a', ['É'] = 'e', ['Í'] = 'i', ['Ó'] = 'o', ['Ú'] = 'u', ['Ñ'] = 'n' }
+local LETTERS = { ['á'] = 'a', ['é'] = 'e', ['í'] = 'i', ['ó'] = 'o', ['ú'] = 'u', ['ü'] = 'u', ['ñ'] = 'n', ['Á'] = 'a', ['É'] = 'e', ['Í'] = 'i', ['Ó'] = 'o', ['Ú'] = 'u', ['Ñ'] = 'n',
+    ['ã'] = 'a', ['â'] = 'a', ['à'] = 'a', ['ê'] = 'e', ['ô'] = 'o', ['õ'] = 'o', ['ç'] = 'c', ['Ã'] = 'a', ['Â'] = 'a', ['À'] = 'a', ['Ê'] = 'e', ['Ô'] = 'o', ['Õ'] = 'o', ['Ç'] = 'c' }
 local function bare(text)
     for from, to in pairs(LETTERS) do text = text:gsub(from, to) end
     return (text:lower():gsub('[^%w]', ''))
 end
+-- How it is asked for in the language of this player. The one of words/ has the "/e " too: "/e sit" is not the "sit" of a sentence.
+local function asked(g) return Scarlett.read(T('/e ' .. g.id, '/e ' .. (g.es_id or g.id))) end
 for _, g in ipairs(Gestures) do
     g.label = T(g.en or g.id, g.es or g.en or g.id)
-    for _, word in ipairs({ g.id, g.es_id or g.id, g.en or g.id, g.es or g.id }) do
+    for _, word in ipairs({ g.id, g.es_id or g.id, asked(g):sub(4), g.en or g.id, g.es or g.id, Scarlett.read(g.label) }) do
         word = bare(word)
         if not byWord[word] then byWord[word] = g end
     end
@@ -113,7 +116,7 @@ end
 
 local function has(g) return not g.only or (g.only == 'm') == IsPedMale(PlayerPedId()) end
 -- False closes the menu: what it does has to be seen.
-local function option(g) return { label = g.label, value = '/e ' .. Scarlett.read({ en = g.id, es = g.es_id or g.id }), action = function() play(g) return false end } end
+local function option(g) return { label = g.label, value = asked(g), action = function() play(g) return false end } end
 
 local function menu()
     local options = {

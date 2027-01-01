@@ -4,9 +4,14 @@ local EVERY, SIGHT, REACH = 80, 12.0, 7.0  -- milliseconds, metres from the eyes
 local HANDS = { 16, 17, 19, 24, 25, 45, 140, 141, 142, 257, 263, 264 }  -- the wheel, the characters, to shoot, to aim, to reload and to hit
 local ATTACK, NEXT, PREVIOUS = 24, 16, 17
 local OTHERS = { ['ox_target'] = true, ['qtarget'] = true, ['qb-target'] = true }
-local spanish = GetPlayerLanguage() == 'es'
-local WORDS = spanish and { key = 'Mirar y elegir', pick = 'Elegir', click = 'Clic', wheel = 'Rueda', change = 'Cambiar', back = 'Atrás', far = 'Estás demasiado lejos' }
-    or { key = 'Look and choose', pick = 'Choose', click = 'Click', wheel = 'Wheel', change = 'Change', back = 'Back', far = 'You are too far away' }
+local LANGUAGE = GetPlayerLanguage()
+local WORDS = ({
+    es = { key = 'Mirar y elegir', pick = 'Elegir', click = 'Clic', wheel = 'Rueda', change = 'Cambiar', back = 'Atrás', far = 'Estás demasiado lejos',
+        no_pages = 'Para mirar y elegir hacen falta las páginas, y aquí están apagadas' },
+    pt = { key = 'Olhar e escolher', pick = 'Escolher', click = 'Clique', wheel = 'Roda', change = 'Mudar', back = 'Voltar', far = 'Você está longe demais',
+        no_pages = 'Para olhar e escolher são precisas as páginas, e aqui elas estão desligadas' },
+})[LANGUAGE] or { key = 'Look and choose', pick = 'Choose', click = 'Click', wheel = 'Wheel', change = 'Change', back = 'Back', far = 'You are too far away',
+    no_pages = 'To look and choose, the pages are needed, and here they are off' }
 
 local page, allowed = false, true
 local now            -- while the key is held: { found, on, menu, past, entity, at, metres }
@@ -138,7 +143,7 @@ local function draw(found)
 end
 
 function Read(text)
-    if type(text) == 'table' then text = text[spanish and 'es' or 'en'] or text.en end
+    if type(text) == 'table' then text = text[LANGUAGE] or text.en end
     return tostring(text or '')
 end
 
@@ -199,7 +204,7 @@ end
 
 local function start()
     if now or not allowed or IsNuiFocused() or IsPauseMenuActive() or another() then return end
-    if not page then return say(spanish and 'Para mirar y elegir hacen falta las páginas, y aquí están apagadas' or 'To look and choose, the pages are needed, and here they are off', 'bad') end
+    if not page then return say(WORDS.no_pages, 'bad') end
     local mine = { found = {}, on = 1, past = {} }
     now = mine
     AskWho()

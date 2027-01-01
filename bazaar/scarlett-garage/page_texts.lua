@@ -20,4 +20,14 @@ PageTexts = {
         no_cars = 'Aún no tienes coches. Elige el primero en la tienda', no_shop = 'La tienda no tiene nada a la venta',
         kind_bicycle = 'Bicicleta', kind_motorbike = 'Moto', kind_sedan = 'Berlina', kind_muscle = 'Muscle', kind_offroad = 'Todoterreno', kind_sports = 'Deportivo',
     },
+    pt = {
+        app = 'Garagem',
+        shop = 'Loja', cars = 'Meus carros {0}/{1}', money = 'Em mãos {0}, banco {1}', close = 'Fechar', home = 'Voltar ao celular', choose = 'Escolher', back = 'Voltar',
+        buy = 'Comprar por {0}', left = 'Vão sobrar {0}', short = 'Faltam {0}', full = 'A sua garagem está cheia: {0} carros',
+        out = 'Retirar', store = 'Guardar', lock = 'Trancar', unlock = 'Destrancar', find = 'Procurar', sell = 'Vender por {0}', sell_sure = 'Sim, vender por {0}',
+        outside = 'Fora', inside = 'Na garagem', one_out = 'Na garagem. Guarde o que está fora antes de retirar este',
+        is_open = 'Fora e destrancado', is_locked = 'Fora e trancado',
+        no_cars = 'Você ainda não tem carros. Escolha o primeiro na loja', no_shop = 'A loja não tem nada à venda',
+        kind_bicycle = 'Bicicleta', kind_motorbike = 'Moto', kind_sedan = 'Sedã', kind_muscle = 'Muscle', kind_offroad = 'Off-road', kind_sports = 'Esportivo',
+    },
 }

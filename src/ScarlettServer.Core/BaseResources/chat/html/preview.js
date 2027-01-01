@@ -1,9 +1,9 @@
 // The chat of Scarlett (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=idle, open, orders, forms, players, wrong or more   ?style=window   ?size=small or large   ?show=always   ?lang=es   ?many=1 200 lines   ?odd=1 what somebody could write to break it
+//   ?view=idle, open, orders, forms, players, wrong or more   ?style=window   ?size=small or large   ?show=always   ?lang=es or pt   ?many=1 200 lines   ?odd=1 what somebody could write to break it
 'use strict';
 (async () => {
-  const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', view = ask.get('view') ?? 'idle';
-  const text = await (await fetch('../texts.lua')).text(), from = text.slice(text.indexOf(`    ${es ? 'es' : 'en'} = {`)), found = {};
+  const ask = new URLSearchParams(location.search), lang = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en', es = lang === 'es', view = ask.get('view') ?? 'idle';
+  const text = await (await fetch('../texts.lua')).text(), from = text.slice(text.indexOf(`    ${lang} = {`)), found = {};
   for (const [, key, value] of from.slice(0, from.indexOf('\n    },')).matchAll(/(\w+) = '((?:\\.|[^'])*)'/g)) found[key] = value;
   const say = (en, spanish) => es ? spanish : en, now = 1e6;
   let lines = [

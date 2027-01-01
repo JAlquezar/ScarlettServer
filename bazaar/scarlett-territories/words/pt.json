@@ -1,0 +1,19 @@
+{
+  "the group of %s": "o grupo de %s",
+  "The territories of the gangs": "Os territórios das gangues",
+  "%s: %s": "%s: %s",
+  "nobody's": "de ninguém",
+  "%s, territory of %s": "%s, território de %s",
+  "nobody": "ninguém",
+  "You have lost %s: now it is of %s": "Vocês perderam %s: agora é de %s",
+  "%s is yours": "%s é de vocês",
+  "%s is still yours": "%s continua sendo de vocês",
+  "%s are taking %s from you": "%s estão tirando %s de vocês",
+  "You are taking %s: hold it for %d seconds": "Vocês estão tomando %s: aguentem %d segundos",
+  "%s pays %s to your fund": "%s paga %s ao fundo de vocês",
+  "%s pays you %s": "%s paga %s a você",
+  "Who has each territory": "De quem é cada território",
+  "Nobody": "Ninguém",
+  "Territories": "Territórios",
+  "This server has none": "Este servidor não tem nenhum"
+}

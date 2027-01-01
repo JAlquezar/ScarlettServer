@@ -2,7 +2,7 @@
 'use strict';
 
 async function preview(ask) {
-  const language = ask.get('lang') === 'es' ? 'es' : 'en';
+  const language = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en';
   if (!ask.has('clear')) document.body.style.background = '#6f8a86';
   const cars = [['bmx', 'Tuff BMX', 400, 'bicycle'], ['sanchez', 'Maibatsu Sanchez', 6000, 'motorbike'], ['sultan', 'Emperor Sultan', 12000, 'sedan'], ['buffalo6', 'Bravado Buffalo', 16000, 'muscle'], ['elegy', 'Annis Elegy', 22000, 'sports'], ['sandking_4dr', 'Vapid Sandking XL', 24000, 'offroad'], ['dominator9', 'Vapid Dominator GT', 28000, 'muscle'], ['gauntlet4', 'Bravado Gauntlet Hellfire', 38000, 'muscle'], ['banshee', 'Bravado Banshee', 42000, 'sports']]
     .map(([model, name, price, kind]) => ({ model, name, price, kind }));

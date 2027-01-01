@@ -395,8 +395,8 @@ RegisterNetEvent('scarlett-lab:show', function(at, of, id)
     local test = { id = id, tidy = {} }
     now = test
     local look = LookOf[id]
-    local spanish = (Config.language == 'auto' and GetPlayerLanguage() or Config.language) == 'es'
-    say(text('test', at, of, look and ('%s. %s'):format(table.concat(look.functions, ', '), spanish and look.es or look.en) or text(id)))
+    local language = Config.language == 'auto' and GetPlayerLanguage() or Config.language
+    say(text('test', at, of, look and ('%s. %s'):format(table.concat(look.functions, ', '), look[language] or look.en) or text(id)))
     say(text(look and 'answer_keys' or 'answer'))
     local run = shows[id]
     if look and look.side == 'client' then

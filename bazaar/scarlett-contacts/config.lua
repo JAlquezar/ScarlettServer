@@ -1,6 +1,6 @@
 -- Scarlett Contacts (Apache-2.0). Change what you want: when the resource is updated, your file stays.
 Config = {
-    -- 'auto' is the language of each player. Or 'en', or 'es', for everybody.
+    -- 'auto' is the language of each player. Or 'en', 'es' or 'pt', for everybody.
     language = 'auto',
     -- The two icons. With false, that one is not there.
     contacts = true, messages = true,

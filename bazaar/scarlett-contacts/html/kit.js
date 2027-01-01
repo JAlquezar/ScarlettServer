@@ -309,7 +309,7 @@ addEventListener('focusin', () => { const box = writing()?.closest('[data-key]')
 addEventListener('focusout', () => setTimeout(hints));
 
 // The keys are the ones that the player has in the runner. Without them there is a mouse, and a bar to touch.
-const HINTS = { en: { pick: 'Choose', back: 'Back', write: 'Write', done: 'Done' }, es: { pick: 'Elegir', back: 'Atrás', write: 'Escribir', done: 'Listo' } };
+const HINTS = { en: { pick: 'Choose', back: 'Back', write: 'Write', done: 'Done' }, es: { pick: 'Elegir', back: 'Atrás', write: 'Escribir', done: 'Listo' }, pt: { pick: 'Escolher', back: 'Voltar', write: 'Escrever', done: 'Pronto' } };
 let keys = null;
 function hints() {
   if (!keys) return;

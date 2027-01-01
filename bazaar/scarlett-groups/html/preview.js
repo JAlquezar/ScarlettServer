@@ -1,8 +1,8 @@
 // Scarlett Groups (Apache-2.0). Only for a browser: it is not in fxmanifest.lua, so the players never receive it.
-//   ?view=talk, member or invite   ?alone=1   ?invited=1   ?led=1 another one leads   ?none=1 nobody else   ?long=1 long names and a full group   ?lang=es   ?phone=1
+//   ?view=talk, member or invite   ?alone=1   ?invited=1   ?led=1 another one leads   ?none=1 nobody else   ?long=1 long names and a full group   ?lang=es or pt   ?phone=1
 'use strict';
 {
-  const ask = new URLSearchParams(location.search), es = ask.get('lang') === 'es', alone = ask.has('alone'), long = ask.has('long'), now = Math.floor(Date.now() / 1000);
+  const ask = new URLSearchParams(location.search), lang = ['es', 'pt'].includes(ask.get('lang')) ? ask.get('lang') : 'en', es = lang === 'es', alone = ask.has('alone'), long = ask.has('long'), now = Math.floor(Date.now() / 1000);
   const t = (en, spanish) => es ? spanish : en;
   const state = {
     me: 1, leader: ask.has('led') ? 2 : 1, most: 6, safe: true, invitation: ask.has('invited') ? (long ? 'Maximiliano Fernández de Córdoba y Alba' : 'Ana Ruiz') : undefined,
@@ -23,9 +23,9 @@
     }, 40);
     return true;
   };
-  preview(es ? 'es' : 'en', w => {
+  preview(lang, w => {
     const place = ask.has('phone') ? { right: 5.1, bottom: 5.1, width: 34.28, height: 70.2, round: 3.4 } : { right: 4, bottom: 4, width: 34, height: 57.24, round: 0 };
-    told.open({ app: 'group', language: es ? 'es' : 'en', words: w, place });
+    told.open({ app: 'group', language: lang, words: w, place });
     told.state({ state: structuredClone(state) });
     if (ask.has('view')) go(ask.get('view'), { player: Number(ask.get('who') ?? 2) });
   });

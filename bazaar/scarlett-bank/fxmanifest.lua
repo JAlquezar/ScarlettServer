@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-bank'
 author 'Scarlett'
 description 'The bank in the phone: what you have, sending money to somebody and your last movements. It is also the screen of the cash machines'
-version '1.5.0'
+version '1.6.0'
 license 'Apache-2.0'
 
 dependency 'scarlett-phone'

@@ -108,8 +108,8 @@ RegisterNUICallback('go', function(data, cb) cb(phone('Open', data.app, data.abo
 RegisterNetEvent(ME .. ':page:state', function(state) PhoneAppSay('state', { state = state }) end)
 local function written(value, language)
     if type(value) ~= 'table' then return tostring(value) end
-    local text = tostring(value.money):reverse():gsub('(%d%d%d)', language == 'es' and '%1.' or '%1,'):reverse():gsub('^[.,]', '')
-    return language == 'es' and text .. ' $' or '$' .. text
+    local text = tostring(value.money):reverse():gsub('(%d%d%d)', language == 'en' and '%1,' or '%1.'):reverse():gsub('^[.,]', '')
+    return language == 'es' and text .. ' $' or language == 'pt' and '$ ' .. text or '$' .. text
 end
 
 RegisterNetEvent(ME .. ':page:tell', function(key, good, ...)

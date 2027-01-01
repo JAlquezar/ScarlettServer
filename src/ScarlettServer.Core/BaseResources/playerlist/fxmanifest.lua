@@ -4,7 +4,7 @@ scarlett_dialect 'fivem'
 
 author 'Scarlett'
 description 'The list of who is in the server (F2). A resource may write something next to a name: Player(id).state:set("badge", "Police", true)'
-version '2.0.0'
+version '2.1.0'
 
 server_script 'server.lua'
 client_script 'client.lua'

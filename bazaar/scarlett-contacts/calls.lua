@@ -80,8 +80,8 @@ function CallOrders(orders, how)
         end, false)
     end
     local function explain()
-        TriggerEvent('chat:describe', 'answer', { en = 'Answers the phone', es = 'Contesta al teléfono' }, {})
-        TriggerEvent('chat:describe', 'hang', { en = 'Hangs up the phone', es = 'Cuelga el teléfono' }, {})
+        TriggerEvent('chat:describe', 'answer', { en = 'Answers the phone', es = 'Contesta al teléfono', pt = 'Atende o telefone' }, {})
+        TriggerEvent('chat:describe', 'hang', { en = 'Hangs up the phone', es = 'Cuelga el teléfono', pt = 'Desliga o telefone' }, {})
     end
     AddEventHandler('chat:ready', explain)
     explain()

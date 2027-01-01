@@ -1,9 +1,10 @@
 -- Scarlett (Apache-2.0). F2: held, the list is there until it is let go. Pressed once, until it is pressed again. It does not take the control:
 -- one can go on driving with it open.
 local HELD, FRESH = 400, 2000  -- milliseconds
-local spanish = GetPlayerLanguage() == 'es'
-local WORDS = spanish and { players = 'Jugadores', you = 'Tú', alone = 'Por ahora solo estás tú', key = 'Lista de jugadores' }
-    or { players = 'Players', you = 'You', alone = 'For now it is only you', key = 'List of players' }
+local WORDS = ({
+    es = { players = 'Jugadores', you = 'Tú', alone = 'Por ahora solo estás tú', key = 'Lista de jugadores' },
+    pt = { players = 'Jogadores', you = 'Você', alone = 'Por enquanto só está você', key = 'Lista de jogadores' },
+})[GetPlayerLanguage()] or { players = 'Players', you = 'You', alone = 'For now it is only you', key = 'List of players' }
 
 local page, open, pressed = false, nil, 0
 

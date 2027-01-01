@@ -1,6 +1,6 @@
 -- Scarlett Races (Apache-2.0). Change what you want: when the resource is updated, your file stays.
 Config = {
-    -- 'auto' is the language of each player. Or 'en', or 'es', for everybody.
+    -- 'auto' is the language of each player. Or 'en', 'es' or 'pt', for everybody.
     language = 'auto',
     -- Meters between two points while a track is recorded, and how many it has.
     gap = 90.0, fewest = 4, most = 80,

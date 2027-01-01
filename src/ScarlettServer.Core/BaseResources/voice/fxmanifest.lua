@@ -4,7 +4,7 @@ scarlett_dialect 'fivem'
 
 author 'Scarlett'
 description 'Voice of the players that are near, the radio, and how far and how loud each one is heard'
-version '1.1.0'
+version '1.2.0'
 
 -- The game of each player already draws it: this resource is what turns it on and off. One of your own with the same name takes its place.
 scarlett_native_hud 'yes'

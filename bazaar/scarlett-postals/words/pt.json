@@ -1,0 +1,18 @@
+{
+  "The postal code where you are. With a code, the way there; /postal off takes the way away, and /postal hide the one of the screen": "O código postal de onde você está. Com um código, a rota até ele; /postal off tira a rota, e /postal hide o da tela",
+  "code": "código",
+  "The postal codes are off in this server": "Os códigos postais estão desligados neste servidor",
+  "The postal codes are not known yet. Try again in a moment": "Os códigos postais ainda não são conhecidos. Tente de novo daqui a pouco",
+  "It is not known yet where you are": "Ainda não se sabe onde você está",
+  "You are at %s": "Você está no %s",
+  "The nearest postal code is %s, at %d m": "O código postal mais próximo é o %s, a %d m",
+  "There is no postal code %s": "Não há nenhum código postal %s",
+  "The way to %s is on your map: %d m": "A rota até o %s está no seu mapa: %d m",
+  "The way to %s is on your map": "A rota até o %s está no seu mapa",
+  "Postal code": "Código postal",
+  "Postal %s": "Postal %s",
+  "The postal code is on the screen again": "O código postal voltou para a tela",
+  "The postal code is no longer on the screen. /postal show brings it back": "O código postal não aparece mais na tela. /postal show traz de volta",
+  "The way is no longer on your map": "A rota não está mais no seu mapa",
+  "You have no way to a postal code": "Você não tem rota para nenhum código postal"
+}

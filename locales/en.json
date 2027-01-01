@@ -942,6 +942,8 @@
     "str.srv.mod_activities_about": "Races and groups of friends.",
     "str.srv.mod_gestures": "Gestures",
     "str.srv.mod_gestures_about": "More than a hundred that the others see: to sit, smoke, dance, work out. /e or F3.",
+    "str.srv.mod_postals": "Postal codes",
+    "str.srv.mod_postals_about": "A number for each part of the city, on the big map and in a corner of the screen. /postal 4512 puts the way there.",
     "str.srv.mod_heists": "Robberies",
     "str.srv.mod_heists_about": "Shops that can be robbed, where you put them with /place register. In roleplay, who is dead can be searched.",
     "str.srv.mod_sounds": "Sounds",

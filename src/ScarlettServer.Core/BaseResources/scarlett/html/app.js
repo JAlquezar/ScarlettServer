@@ -220,7 +220,7 @@ const LOW = .25, bars = new Map();  // id -> { row, full, timer }
 function drawBars(all) {
   const now = new Set(all.map(b => b.id));
   for (const [id, bar] of bars) if (!now.has(id)) { clearTimeout(bar.timer); bar.row.remove(); bars.delete(id); }
-  for (const { id, label, full, colour } of all) {
+  for (const { id, label, full, colour, line } of all) {
     let bar = bars.get(id);
     if (!bar) {
       bar = { row: make('div'), full: null };
@@ -229,6 +229,8 @@ function drawBars(all) {
       at('bars').append(bar.row);
     }
     bar.row.firstElementChild.textContent = label ?? '';
+    bar.row.classList.toggle('line', line === true);
+    if (line === true) { clearTimeout(bar.timer); bar.row.classList.remove('low', 'quiet'); bar.full = null; continue; }  // only words, that stay
     bar.row.lastElementChild.style.setProperty('--full', full);
     if (Array.isArray(colour)) bar.row.lastElementChild.style.setProperty('--colour', `rgb(${colour.map(Number).join(' ')})`);
     bar.row.classList.toggle('low', full <= LOW);

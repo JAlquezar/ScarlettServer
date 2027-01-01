@@ -82,13 +82,14 @@ RegisterNetEvent('scarlett-roleplay:police', function(reach)
 end)
 
 local mark
-RegisterNetEvent('scarlett-roleplay:mark', function(x, y, z, name)
+RegisterNetEvent('scarlett-roleplay:mark', function(x, y, z, name, code)
     if mark then RemoveBlip(mark) end
     mark = AddBlipForCoord(x, y, z)
     SetBlipColour(mark, 1)
     SetBlipFlashTimer(mark, 15000)
     BeginTextCommandSetBlipName('STRING')
-    AddTextComponentSubstringPlayerName(name or Scarlett.read(T('Call', 'Aviso')))
+    name = Scarlett.read(name or T('Call', 'Aviso'))
+    AddTextComponentSubstringPlayerName(code and name .. ' (' .. code .. ')' or name)
     EndTextCommandSetBlipName(mark)
     SetBlipRoute(mark, true)
     local mine = mark

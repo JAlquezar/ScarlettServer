@@ -2213,6 +2213,7 @@ SetVehicleWheelsCanBreak
 SetVehicleWheelsCanBreakOffWhenBlowUp
 SetVehicleWillForceOtherVehiclesToStop
 SetVehicleWillTellOthersToHurry
+SetVimpDuiOnEntity
 SetVolumeCoords
 SetVolumeRotation
 SetVolumeScale

@@ -23,6 +23,7 @@ Tests = {
     { id = 'sound' },
     { id = 'drawing' },
     { id = 'photo' },
+    { id = 'board' },
     { id = 'notice' },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },

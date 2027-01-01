@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Scarlett Lab (Apache-2.0). The page that goes on an object of the world. -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 60px; background: #e8701a; color: #fff; font: 700 64px system-ui, sans-serif; text-align: center; }
+  #count { font-size: 220px; line-height: 1; }
+</style></head><body>
+<div id="words"></div><div id="count">0</div>
+<script>
+  const at = id => document.getElementById(id);
+  addEventListener('message', ({ data }) => { if (data.words) at('words').textContent = data.words; });
+  let seconds = 0;
+  setInterval(() => { at('count').textContent = ++seconds; }, 1000);
+</script>
+</body></html>

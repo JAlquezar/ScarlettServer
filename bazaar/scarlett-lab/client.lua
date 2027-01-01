@@ -194,6 +194,44 @@ function shows.photo(test)
     note(test, 'photo_info', ('%d x %d, %d KB'):format(photo.width, photo.height, #photo.data * 3 // 4096))
 end
 
+-- A page of this resource on the screen of an object: a phone of the game, that turns in the air so that its screen is seen whatever side it has.
+function shows.board(test)
+    if not ScarlettDuiOnObject then return note(test, 'board_failed', 'this launcher is older than the test') end
+    local model = 0x27FF07A669B198F4
+    RequestModel(model)
+    for _ = 1, 100 do if HasModelLoaded(model) then break end Wait(50) end
+    local x, y, z = ahead(0.9)
+    local object = CreateObject(model, x, y, z + 0.5, false, false, false)
+    SetModelAsNoLongerNeeded(model)
+    if object == 0 then return note(test, 'board_failed', 'its model does not load') end
+    FreezeEntityPosition(object, true)
+    local page = CreateDui('html/board.html', 542, 1174)
+    later(test, function()  -- the page before its object
+        DestroyDui(page)
+        if DoesEntityExist(object) then DeleteEntity(object) end
+    end)
+    local on, why
+    for _ = 1, 100 do
+        on, why = ScarlettDuiOnObject(page, object)
+        if on or now ~= test then break end
+        Wait(50)
+    end
+    if now ~= test then return end
+    if not on then return note(test, 'board_failed', why) end
+    SendDuiMessage(page, json.encode({ words = text('board_words') }))
+    local start, told = GetGameTimer(), false
+    while now == test do
+        local ms = GetGameTimer() - start
+        SetEntityRotation(object, ms // 8000 % 2 == 0 and 0.0 or 90.0, 0.0, ms * 0.045 % 360.0, 2, true)
+        if not told and ms > 9000 then
+            told = true
+            local s = ScarlettDuiState(page)
+            note(test, 'board_info', ('near %s, page %s, drawn %d'):format(s.near, s.loaded, s.drawn))
+        end
+        Wait(0)
+    end
+end
+
 -- A drawing of this resource in an icon of the phone, and its shape in a mark of the map.
 function shows.drawing(test)
     local x, y, z = ahead(30.0)

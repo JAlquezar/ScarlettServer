@@ -595,7 +595,7 @@ if why then print(why) end
 | `ScarlettMapPut(name, text)` | Puts a map. With the same name, it takes the place of the one before, and what is the same in both does not move. Returns `true`, or `false` and why. If only some lines are wrong it returns `true` and which ones |
 | `ScarlettMapRemove(name)` | Takes it away. When the resource stops, they all go |
 | `ScarlettMapState()` | How many objects are there now and how many there are in all the maps, and the same for the lights |
-| `ScarlettPieceInFront(metres)` | The piece of the city that this player looks at: its model as a map writes it, its centre, its size and how far it is. `nil` if there is none |
+| `ScarlettPieceInFront(metres)` | The piece of the city that this player looks at: its model as a map writes it, its centre, its size, how far it is and how many screens its model has. `nil` if there is none |
 | `CreateModelHide(x, y, z, radius, model, false)` | Hides pieces of the city until `RemoveModelHide` with the same values, or until the resource stops |
 | `RequestIpl(name)` | Shows a part of the city, as in FiveM. `RemoveIpl` hides it and `IsIplActive` says whether it is in sight. The names of GTA V do not work here |
 
@@ -697,6 +697,46 @@ if photo.data then SendNUIMessage({ picture = photo.data }) else print(photo.why
 - An event carries up to 60 KB, and a photo is bigger. To have one in the server, ask for it from there: `exports['screenshot-basic']:requestClientScreenshot(player, {}, function(err, data) end)`. The resource `photos`, that every server has, answers in the place of `screenshot-basic`, and brings it in pieces. It is always a JPEG, of 240 KB at most once it is in letters.
 - `requestScreenshotUpload` does nothing, because the game of a player does not send files to the internet. Ask for it from the server and send it from there.
 - The player has `/photos`, that says which resources took photos, and `/photos off`, that does not let any. `setr scarlett_photos off` in the console turns them off for the whole server, and `/base photos off` only the resource.
+
+## A page on an object
+
+A page can be on the screen of an object of the world: a television of a bar, the computer of a shop, a phone on a table. The functions are the ones that FiveM calls DUI, and one of Scarlett says on which object it goes.
+
+```lua
+local tv = CreateObject(model, x, y, z, false, false, false)
+local page = CreateDui('html/tv.html', 1280, 720)
+
+CreateThread(function()
+    local on, why
+    repeat Wait(200) on, why = ScarlettDuiOnObject(page, tv) until on or not DoesEntityExist(tv)
+    if not on then return print(why) end
+    SendDuiMessage(page, json.encode({ channel = 3 }))
+end)
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then DestroyDui(page) DeleteEntity(tv) end
+end)
+```
+
+| Function | What it does |
+|---|---|
+| `CreateDui(address, width, height)` | A page of 16 to 4096 points each side. `address` is a file of your resource, that goes in `files`, or an `https` address. Returns its number. Nothing is opened until it is on an object |
+| `ScarlettDuiOnObject(page, object, which)` | Puts it on the screen of an object. Returns `true`, or `false` and why. `which` is for the models that have several, from 0. The same page can be on several objects |
+| `ScarlettDuiOffObject(page, object)` | Takes it off that object, or off all of them if you do not say which |
+| `ScarlettDuiState(page)` | How it goes: on how many objects it is (`on`), whether the player is near one (`near`), and whether it is `loaded`. `drawn` goes up while the game draws it |
+| `SendDuiMessage(page, text)` | The page hears it as `message`, like the ones of `SendNUIMessage`. What you say before it is open waits for it |
+| `SetDuiUrl(page, address)` | Another address in the same page |
+| `SendDuiMouseMove(page, x, y)` | Moves its mouse, in points of the page. It is not the one of the player |
+| `SendDuiMouseDown(page, button)` | Presses `'left'`, `'right'` or `'middle'`. `SendDuiMouseUp` lets go, and `SendDuiMouseWheel(page, 120)` moves the wheel one step up |
+| `DestroyDui(page)` | Ends it. It also ends with your resource |
+
+- **The model needs a screen.** Look at a thing of the city and write `/piece`: it says whether its model has one. `GetRenderTargetHashOfEntity(object)` says it for an object that you already have, and it is 0 if there is none.
+- The page calls your script with `fetch`, like a `ui_page`, and your resource does not need one.
+- Up to 4 pages are on objects at once, among all the resources, and up to 16 objects have one. From 80 metres on, a page is not drawn.
+- The picture has up to 1022 x 766 points, and a bigger page is made smaller. It changes up to 30 times each second.
+- An object keeps its screen, black, when its page goes: delete the object too. That is why the page goes first.
+- Changing a texture of the city by its name (`AddReplaceTexture`) is not possible: `CreateRuntimeTxd` and the ones that go with it do nothing.
+- The player has `/screens`, that says which resources have pages on objects, and `/screens off`, that does not draw any. `setr scarlett_screens off` in the console turns them off for the whole server.
 
 ## Asking the web
 

@@ -12,6 +12,6 @@ shared_scripts { 'config.lua', 'tests.lua', 'texts.lua' }
 server_scripts { 'server.lua', 'orders.lua' }
 client_scripts { 'phone.lua', 'client.lua' }
 ui_page 'html/index.html'
-file 'html/index.html'
+files { 'html/index.html', 'html/board.html' }
 scarlett_sound 'sounds/bell.wav'
 scarlett_picture 'drawings/star.png'

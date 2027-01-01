@@ -1,6 +1,6 @@
 ActivateRockstarEditor: the panels of the screen of this game have no function that is verified
 AddDoorToSystem: the doors of the buildings have no function that is verified
-AddReplaceTexture: the drawings of GTA V (scaleform and textures) are not in this game
+AddReplaceTexture: the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object
 BeginScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are not in this game
 BeginTakeHighQualityPhoto: the phone and the photos of GTA V are not in this game
 BeginTextCommandBusyspinnerOn: the panels of the screen of this game have no function that is verified
@@ -14,6 +14,10 @@ ClearVehicleCustomPrimaryColour: the colours and the parts of the vehicles have 
 ClearVehicleCustomSecondaryColour: the colours and the parts of the vehicles have no function that is verified
 CreateFakeMpGamerTag: the names over the heads are the ones of Scarlett
 CreateMobilePhone: the phone and the photos of GTA V are not in this game
+CreateRuntimeTexture: the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object
+CreateRuntimeTextureFromDuiHandle: the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object
+CreateRuntimeTextureFromImage: the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object
+CreateRuntimeTxd: the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object
 CreateWeaponObject: taking a weapon away, and its parts, have no function that is verified
 DestroyMobilePhone: the phone and the photos of GTA V are not in this game
 DisablePlayerFiring: who can hurt whom is decided by the server: /pvp
@@ -142,7 +146,7 @@ PushScaleformMovieFunctionParameterString: the drawings of GTA V (scaleform and 
 RemoveAllPedWeapons: taking a weapon away, and its parts, have no function that is verified
 RemoveDoorFromSystem: the doors of the buildings have no function that is verified
 RemoveMpGamerTag: the names over the heads are the ones of Scarlett
-RemoveReplaceTexture: the drawings of GTA V (scaleform and textures) are not in this game
+RemoveReplaceTexture: the textures of the game are not replaced: ScarlettDuiOnObject puts a page on the screen of an object
 RemoveVehiclesFromGeneratorsInArea: the police, the traffic and the scenes of GTA V are not the ones of this game
 RemoveWeaponComponentFromPed: taking a weapon away, and its parts, have no function that is verified
 RemoveWeaponFromPed: taking a weapon away, and its parts, have no function that is verified

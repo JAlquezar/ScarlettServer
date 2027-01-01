@@ -67,6 +67,20 @@ public sealed class PortVerdictTests
         Assert.Equal(PortVerdictKind.OnlyHere, PortVerdict.Of(Router(RouterState.Looking), null, onlyHere: true, 27020, 27019).Kind);
     }
 
+    /// <summary>Entering by the port of the game, the other one may be closed, in Windows or in the router, and nobody is asked to open it.</summary>
+    [Theory]
+    [InlineData("01", true, PortVerdictKind.Good, "UDP 27019")]
+    [InlineData("01", false, PortVerdictKind.Good, "UDP 27019")]
+    [InlineData("11", false, PortVerdictKind.Good, "TCP 27020, UDP 27019")]
+    [InlineData("10", false, PortVerdictKind.Firewall, "UDP 27019")]
+    [InlineData("00", true, PortVerdictKind.Firewall, "UDP 27019")]
+    public void WithOnePort_OnlyTheOneOfTheGameCounts(string outside, bool onlyHere, PortVerdictKind kind, string ports)
+    {
+        PortVerdict v = PortVerdict.Of(Router(RouterState.Open, "203.0.113.7"), Seen(outside), onlyHere, 27020, 27019, onePort: true);
+        Assert.Equal((kind, ports), (v.Kind, v.Ports));
+        Assert.Equal(PortVerdictKind.Untested, PortVerdict.Of(Router(RouterState.Open, "203.0.113.7"), null, onlyHere, 27020, 27019, onePort: true).Kind);
+    }
+
     [Theory]
     [InlineData("00", "TCP 27020, UDP 27019")]
     [InlineData("10", "UDP 27019")]

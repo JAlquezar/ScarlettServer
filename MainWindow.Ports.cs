@@ -24,7 +24,7 @@ public partial class MainWindow
         PortVerdict verdict = _apiHost.PortVerdict;
         TxtPortsTitle.Text = verdict.Title;
         TxtPortsTitle.Foreground = (Brush)FindResource(verdict.IsGood ? "Ok" : verdict.IsBad ? "Warn" : "Muted");
-        TxtPortsAdvice.Text = verdict.Advice;
+        TxtPortsAdvice.Text = _apiHost.PortAdvice;
         TxtPortsAdvice.Visibility = verdict.IsGood ? Visibility.Collapsed : Visibility.Visible;
     }
 

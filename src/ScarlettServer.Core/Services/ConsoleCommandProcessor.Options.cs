@@ -45,7 +45,7 @@ public static partial class ConsoleCommandProcessor
                 if (arg.ToLowerInvariant() is not ("" or "on" or "off")) { apiHost.EmitLog("WARN", "cmd", "Usage: /ports [on|off|check]"); return true; }
                 if (arg.Length > 0) { Change(() => config.OpenPorts = IsOn(arg)); apiHost.ApplyOpenPorts(); }
                 Report($"Ports -> {(config.OpenPorts ? "ON" : "OFF")}, TCP {config.InfoPort}, UDP {config.RelayPort}");
-                if (apiHost.IsRunning) { Report(apiHost.PortVerdict.Title); Report(apiHost.PortVerdict.Advice); }
+                if (apiHost.IsRunning) { Report(apiHost.PortVerdict.Title); Report(apiHost.PortAdvice); }
                 return true;
 
             case "invite":

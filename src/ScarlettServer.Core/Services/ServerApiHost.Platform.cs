@@ -93,6 +93,11 @@ public sealed partial class ServerApiHost
 
     private void EmitHttpBindWarning(string lanPrefix, string localPrefix)
     {
+        if (ByOnePort)
+        {
+            EmitLog("INFO", "http", $"The web of the server is only open for this PC, and that is enough: people enter by the UDP port {_config.RelayPort}. To open it too, run as administrator: netsh http add urlacl url={lanPrefix} \"sddl=D:(A;;GX;;;WD)\"");
+            return;
+        }
         EmitLog("WARN", "http", $"Listening on {localPrefix} only (bind to {lanPrefix} refused).");
         if (OperatingSystem.IsWindows())
             EmitLog("WARN", "http", $"For LAN/Internet on Windows (Admin): netsh http add urlacl url={lanPrefix} \"sddl=D:(A;;GX;;;WD)\"");

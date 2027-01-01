@@ -317,3 +317,10 @@ What the resources may ask for (2027):
   the pace, and a limit for each resource and for all. The names, what they take and what they give back are the ones of `ox_target` 1.18.1 and
   `qtarget` (MIT, `overextended`) and of `qb-target` (GPL-3.0, `qbcore-framework`), so that what was written for them runs here. The code, the page
   and how it is chosen, with the wheel and without taking the mouse, are original Apache-2.0 work.
+Entering by one port and with a code (2027), in `Services/Passage`, `Services/Meet`, `ScarlettUdpRelay.Passage.cs` and `ServerApiHost.Invite.cs`:
+- From reading **FasterMP** (`net/meet.rs`, `net/client.rs`, GPL-3.0): the idea that a service introduces both sides so that each one opens its own
+  router, and that the code which is shared comes from the key of the server. It is ours that the web of the server also goes by the port of the game,
+  encrypted, with its own control of speed; how a code is made and how a mistake in it is noticed; who may know which addresses; and the notices.
+- Public documents: RFC 8489 and RFC 5769 (STUN), RFC 9002 (the ideas with which QUIC notices what was lost), RFC 5869 (HKDF). The cryptography is the one of
+  .NET (ECDH P-256, HKDF, AES-256-GCM) and the Ed25519 that this repository already had. No code of others.
+- `stun.cloudflare.com` and `stun.l.google.com` are public services of Cloudflare and Google. They are only asked for the own address. See `docs/PRIVACY.md`.

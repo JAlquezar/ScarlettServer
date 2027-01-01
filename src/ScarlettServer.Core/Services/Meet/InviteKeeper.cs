@@ -70,7 +70,7 @@ public sealed class InviteKeeper : IDisposable
             await LookOutsideAsync(first: true);
             await Task.WhenAll(KeepOpenAsync(), ListenAsync());
         }
-        catch (OperationCanceledException) { /* the server closes */ }
+        catch (Exception) when (_stop.IsCancellationRequested) { /* the server closes */ }
     }
 
     private async Task KeepOpenAsync()
@@ -87,7 +87,10 @@ public sealed class InviteKeeper : IDisposable
         IPEndPoint? seen = null;
         foreach (string server in _side.Stun)
         {
-            if (await _side.AskOutside(server, _stop.Token) is not { } now) continue;
+            IPEndPoint? now = null;
+            try { now = await _side.AskOutside(server, _stop.Token); }
+            catch (Exception) when (!_stop.IsCancellationRequested) { /* this time nobody says it */ }
+            if (now is null) continue;
             if (seen is not null) { _otherPortForEach = !seen.Equals(now); break; }
             seen = now;
             if (!first && _outside is not null) break;  // the second one is only to compare
@@ -120,7 +123,7 @@ public sealed class InviteKeeper : IDisposable
                 string name = _side.Name().Trim();
                 _stamp = Math.Max(_stamp + 1, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 byte[] said = Encoding.UTF8.GetBytes($"meet-v1|{_side.ServerKeyHex}|{name}|{string.Join(',', addresses)}|{_stamp}");
-                var ask = new { serverKeyHex = _side.ServerKeyHex, name, addresses, timestampMs = _stamp, signatureHex = Convert.ToHexString(_side.Sign(said)).ToLowerInvariant() };
+                var ask = new { serverKeyHex = _side.ServerKeyHex, name, addresses, timestampMs = _stamp, waitSeconds = _state == InviteState.Ready ? 25 : 0, signatureHex = Convert.ToHexString(_side.Sign(said)).ToLowerInvariant() };
                 using var patience = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 patience.CancelAfter(TimeSpan.FromSeconds(45));
                 using HttpResponseMessage r = await _side.Http.PostAsJsonAsync($"{hub.TrimEnd('/')}/api/v1/meet/listen", ask, patience.Token);
@@ -131,7 +134,7 @@ public sealed class InviteKeeper : IDisposable
                 Say(InviteState.Ready);
                 foreach (string[] who in answer?.Knocks ?? []) Write(who);
             }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !_stop.IsCancellationRequested)
+            catch (Exception) when (!_stop.IsCancellationRequested) // whatever it was, it is tried again
             {
                 failed++;
                 if (failed > 1) Say(InviteState.NoHub);

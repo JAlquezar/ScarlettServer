@@ -12,7 +12,12 @@ public sealed partial class ServerApiHost
 
     public PortKeeper Ports { get; } = new();
 
-    public PortVerdict PortVerdict => PortVerdict.Of(Ports.Report, _outside, BoundPrefix.Contains("localhost", StringComparison.Ordinal), _config.InfoPort, _config.RelayPort);
+    public PortVerdict PortVerdict => PortVerdict.Of(Ports.Report, _outside, BoundPrefix.Contains("localhost", StringComparison.Ordinal), _config.InfoPort, _config.RelayPort, onePort: ByOnePort);
+
+    /// <summary>What to do about the ports, and with what people enter until then.</summary>
+    public string PortAdvice => PortVerdict is var v && v.IsBad && InviteState == Meet.InviteState.Ready && _invite is { Outside: not null, OtherPortForEach: false } ? $"{v.Advice} {I18n.F("str.invite.meanwhile", InviteText)}" : v.Advice;
+
+    private bool ByOnePort => _config.OnePort && !string.Equals(_config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The key with which the hub asks at the port of the game. Another program in that port would not understand the question.</summary>
     private string ProbeKeyHex => UdpRelay is { } relay && !string.Equals(_config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase) ? Convert.ToHexString(relay.ProbeKey).ToLowerInvariant() : "";
@@ -65,7 +70,7 @@ public sealed partial class ServerApiHost
         // Who plays with the people of the house does not need it.
         string level = verdict.IsBad && _config.Visibility.Equals("public", StringComparison.OrdinalIgnoreCase) ? "WARN" : "INFO";
         EmitLog(level, "ports", verdict.Title);
-        if (!verdict.IsGood) EmitLog(level, "ports", verdict.Advice);
+        if (!verdict.IsGood) EmitLog(level, "ports", PortAdvice);
         StateChanged?.Invoke();
     }
 

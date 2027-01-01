@@ -42,9 +42,15 @@ public sealed record PortVerdict(PortVerdictKind Kind, string Ports, RouterRepor
     private object[] Words => [Ports, Router.Local?.ToString() ?? "?", Router.Router?.ToString() ?? "?", Router.Detail, Router.OutsideKind == AddressKind.Home ? $"{Router.Outside}" : "?"];
 
     /// <param name="onlyHere">Windows did not let the server listen to other PCs.</param>
-    public static PortVerdict Of(RouterReport router, OutsideView? outside, bool onlyHere, int tcp, int udp)
+    /// <param name="onePort">People enter by the port of the game too, so whether the other one is open does not matter. See /oneport.</param>
+    public static PortVerdict Of(RouterReport router, OutsideView? outside, bool onlyHere, int tcp, int udp, bool onePort = false)
     {
         string both = $"TCP {tcp}, UDP {udp}";
+        if (onePort && (onlyHere || outside?.Tcp != true))
+        {
+            (both, onlyHere) = ($"UDP {udp}", false);
+            outside = outside is null ? null : outside with { Tcp = outside.Udp == true ? true : null };
+        }
         PortVerdict Say(PortVerdictKind kind, string? ports = null) => new(kind, ports ?? both, router, outside);
 
         string why = outside?.Why ?? "";

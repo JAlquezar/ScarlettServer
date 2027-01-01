@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2786 | 362 |
+| Not seen | 2786 | 364 |
 | Does nothing | 334 | 11 |
 
 ## Every function
@@ -2045,6 +2045,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetStreet` | Not seen |  |
 | `ScarlettGetStreetCars` |  | Not seen |
 | `ScarlettGetStreetGrid` | Not seen |  |
+| `ScarlettGetVehicleLook` |  | Not seen |
 | `ScarlettGetWeather` |  | Not seen |
 | `ScarlettGiveVehicleKey` |  | Not seen |
 | `ScarlettHasVehicleKey` |  | Not seen |
@@ -2111,6 +2112,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettSetPopulation` |  | Not seen |
 | `ScarlettSetShopPrice` |  | Not seen |
 | `ScarlettSetTime` |  | Not seen |
+| `ScarlettSetVehicleLook` |  | Not seen |
 | `ScarlettSetWeather` |  | Not seen |
 | `ScarlettSetWorldSystem` |  | Not seen |
 | `ScarlettSoundState` | Not seen |  |

@@ -389,3 +389,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
   of its exports, the setting `postal_file` and the format of its file, so that what is written for it works. None of its code nor of its codes is here. From reading FasterMP
   (GPL-3.0, `map_numbers.rs`, `docs/modding`), the idea of numbers that are fewer with the map far away, and how far the map goes. How a code comes from its place, that it is only
   where the game has streets, who says it, the way, the corner of the screen and all the code are our own.
+- 2027-01-01: `money_client.lua` of the base resource and `bazaar/scarlett-garage`: from reading FasterMP (GPL-3.0, `money_hud.rs`, `owned_cars.rs`, `docs/dev/game-money.md`), the ideas
+  that the counter of the game is covered while ours is there and that what the game changes by itself when it loads is not a purchase. What is kept of a car, who may say
+  it, the mark on the map and all the code are our own.

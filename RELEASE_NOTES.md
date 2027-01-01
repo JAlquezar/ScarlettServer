@@ -1,30 +1,37 @@
-# Scarlett Server v2.27.0
+# Scarlett Server v2.28.0
 
-Los objetos que haces tú se tocan tal como son: se puede subir una rampa, entrar en una cueva y apoyarse en una torre redonda. Úsalo con Scarlett Launcher v2.22.0, que se actualiza a la vez.
+Tu coche se queda con el tuneo que le pongas, está siempre en tu mapa, y el dinero del juego es de verdad el del servidor. Úsalo con Scarlett Launcher v2.23.0, que se actualiza a la vez.
+
+## Arreglado
+
+- **El tuneo se guarda.** La pintura y las piezas que le pones a un coche del garaje siguen ahí al guardarlo, al salir del juego y si queda destrozado. Un coche que tuneaste con una versión anterior sale de fábrica la primera vez: hay que tunearlo otra vez.
+- **El dinero del juego.** Los talleres y las tiendas del juego cobran del dinero del servidor. Antes, con una partida avanzada, podían cobrar de un dinero que el servidor no veía.
+- **Nada se cobra mientras el juego carga.** Lo que el propio juego cambia en los primeros segundos ya no cuenta como una compra.
+- **El dinero en pantalla va más abajo,** para no taparse con el arma y la munición. `setr scarlett_money_top 17` cambia la altura.
+- **El móvil no usa la M,** que en este juego es la del mapa y lo pone en pausa. Nuestras aplicaciones están en el móvil del juego.
 
 ## Nuevo
 
-- **Rampas, cuevas y torres redondas.** Hasta ahora un modelo tuyo solo paraba a la gente con cajas. Escribe `solid` al final de la orden, `/model add C:\blender\rampa.glb solid`, y se toca tal como se ve, hasta 4.096 caras.
-- **Si tu modelo tiene mucho detalle,** en Blender duplica el objeto, dale a la copia un nombre que empiece por `solid_` y simplifícala. La copia no se ve: solo se toca.
-- **Los coches no notan las juntas de un suelo liso.** El juego recibe qué caras están juntas y cuánto gira ahí la superficie.
-- **Para escribirlo a mano,** el archivo del modelo admite las líneas `solid` y `piece solid`. Está en la guía de recursos.
-- **`/lab start model`** (recurso `scarlett-lab`) pone además una rampa de seis metros para probarlo.
+- **Tu coche está siempre en el mapa** mientras lo tengas fuera, aunque esté lejos. `/garage find` dibuja además el camino durante un minuto.
+- **Para quien hace recursos:** `ScarlettGetVehicleLook(coche)` y `ScarlettSetVehicleLook(coche, texto)` leen y ponen la pintura y las piezas de un coche.
 
 ## Si algo falla
 
-`setr scarlett_models off` en la consola quita a la vez todos los modelos propios. Sin la palabra `solid`, un modelo sigue con cajas, como antes. Un launcher anterior al v2.22.0 deja fuera los modelos con `solid` y lo dice en su registro.
+`setr scarlett_game_money off` en la consola deja el juego con su propio dinero, y `setr scarlett_money_hud off` quita el de la pantalla.
 
 ## English
 
-- The models that you make can be touched just as they are: go up a ramp, into a cave or around a round tower. Write `/model add C:\blender\ramp.glb solid`.
-- With a lot of detail, duplicate the object in Blender, give the copy a name that begins with `solid_` and make it simpler. It is not seen, only touched.
-- Cars do not feel the joints of a flat floor.
-- None of this has been played in GTA VI yet. `setr scarlett_models off` takes all the models away. Use it with Scarlett Launcher v2.22.0.
+- The paint and the parts that you put on a car of the garage stay with it: when you store it, when you leave and if it is wrecked. A car from before this version comes out as new once.
+- The workshops and the shops of the game charge the money of the server, also with a finished story.
+- Your car is on your map all the time while it is outside. `/garage find` draws the way.
+- The money on the screen is lower, under the weapon and the ammunition.
+- The phone does not use the M key any more: our applications are in the phone of the game.
+- Not played in GTA VI yet. Use it with Scarlett Launcher v2.23.0.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
 | Compilado | Sí |
-| Tests automáticos | 1604 de 1604, y las comprobaciones en un juego simulado |
+| Tests automáticos | 1608 de 1608, y las comprobaciones en un juego simulado |
 | Jugado en GTA VI | Pendiente |

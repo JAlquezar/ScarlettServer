@@ -2191,6 +2191,11 @@ SetWantedLevelDifficulty
 SetWaypointOff
 SetWeatherType
 SetWeatherTypeFrozen
+SetWeatherTypeNow
+SetWeatherTypeNowPersist
+SetWeatherTypeOverTime
+SetWeatherTypeOvertimePersist
+SetWeatherTypePersist
 SetWheelieEnabled
 SetWhistleConfigForPed
 SetWindDirection

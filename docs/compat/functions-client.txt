@@ -225,6 +225,7 @@ CreateCam
 CreateCamWithParams
 CreateCamera
 CreateCameraWithParams
+CreateCheckpoint
 CreateColshapeCircle
 CreateColshapeCuboid
 CreateColshapeCylinder
@@ -282,6 +283,7 @@ DecorSetInt
 DecorSetString
 DecorSetTime
 DeleteAllTrains
+DeleteCheckpoint
 DeleteColshape
 DeleteEntity
 DeleteFunctionReference

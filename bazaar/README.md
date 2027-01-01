@@ -8,10 +8,10 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 |---|---|---|
 | `scarlett-lab` | Te lleva por lo que hay que mirar dentro del juego y escribe un informe | `/lab start` |
 | `scarlett-races` | Grabas un circuito conduciendo y se corre en él, con vueltas, puestos y récords | `/race` |
-| `scarlett-garage` | Coches que se compran con el dinero del servidor, se guardan y se cierran. Con página en pantalla y en el móvil | `/garage` |
+| `scarlett-garage` | Coches que se compran con el dinero del servidor, se guardan con su combustible y su matrícula, y se cierran con llave. Con página en pantalla y en el móvil | `/garage` |
 | `scarlett-phone` | Pone los iconos de los recursos en el móvil del juego. Cualquier recurso puede añadir el suyo | Se saca el móvil como siempre |
 | `scarlett-bank` | Tu dinero en el móvil: enviarlo, ingresarlo y ver los movimientos | |
-| `scarlett-contacts` | Los contactos y los mensajes del móvil | |
+| `scarlett-contacts` | Los contactos, los mensajes y las llamadas del móvil | |
 | `scarlett-loadscreen` | Lo que se ve mientras se entra: el nombre del servidor, por dónde va y consejos | |
 | `scarlett-groups` | Grupos con invitación, chat propio, mapa y sin daño entre compañeros | `/group` y `/g` |
 

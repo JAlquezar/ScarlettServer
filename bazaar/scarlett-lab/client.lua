@@ -59,6 +59,37 @@ function shows.map(test)
     later(test, function() RemoveBlip(mark) RemoveBlip(area) end)
 end
 
+function shows.ground(test)
+    -- Three circles and an arrow that the game draws, one that is drawn over the picture because its colour is ours, and a point of a race.
+    local side = math.rad(GetEntityHeading(PlayerPedId()))
+    local rightX, rightY = math.cos(side), math.sin(side)
+    local x, y, z = ahead(6.0)
+    local point = CreateCheckpoint and { ahead(30.0) }
+    point = point and CreateCheckpoint(0, point[1], point[2], point[3] - 1.0, 0.0, 0.0, 0.0, 5.0, 255, 205, 90, 200, 0) or 0
+    later(test, function() if point ~= 0 then DeleteCheckpoint(point) end end)
+    if point == 0 then note(test, 'ground_point') end
+    local circles = { { 255, 0, 0, 1.0 }, { 90, 215, 110, 1.5 }, { 70, 140, 255, 2.0 }, { 255, 134, 180, 1.5 } }
+    while now == test do
+        for i, c in ipairs(circles) do
+            local off = (i - 2.5) * 3.0
+            DrawMarker(1, x + rightX * off, y + rightY * off, z - 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, c[4], c[4], 0.5, c[1], c[2], c[3], 160, false, false, 2, false)
+        end
+        DrawMarker(2, x, y, z + 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.6, 0.6, 250, 205, 70, 200, false, false, 2, false)
+        Wait(0)
+    end
+end
+
+function shows.notice(test)
+    if not ScarlettGameNotice then return note(test, 'notice_old') end
+    local came = {}
+    for _, kind in ipairs({ 'big', 'band', 'card', 'tip', 'line' }) do
+        if now ~= test then return end
+        if ScarlettGameNotice(kind, 'Scarlett: ' .. kind, text('notice_line'), 4.0) then came[#came + 1] = kind end
+        Wait(6000)
+    end
+    if now == test then note(test, 'notice_came', #came > 0 and table.concat(came, ', ') or '-') end
+end
+
 local function page(open)
     SendNUIMessage({ open = open, title = text('title'), words = text('page'), button = text('yes') })
     SetNuiFocus(open, open)

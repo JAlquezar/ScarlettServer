@@ -69,6 +69,7 @@ public sealed class SqliteSession : ISqlSession
                     if (!s.Made) last = answer;
                 }
                 catch (SqlException ex) when (s.MayExist && (ex.Message.StartsWith("duplicate column", StringComparison.Ordinal) || ex.Message.Contains("no such column", StringComparison.Ordinal))) { /* that is what it asked */ }
+                catch (SqlException ex) when (asked > 1) { throw new SqlException($"{ex.Message}, in: {(text.Length > 60 ? text[..60] + "..." : text)}"); }
             }
         }
         catch when (outside && SqliteApi.sqlite3_get_autocommit(_db) == 0)

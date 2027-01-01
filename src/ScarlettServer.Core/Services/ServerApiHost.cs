@@ -93,7 +93,7 @@ public sealed partial class ServerApiHost : IDisposable
         PropertyNameCaseInsensitive = true,
     };
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private static readonly HttpClient Http = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(12) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (string Reason, DateTimeOffset At)> _kickedTokens = new(StringComparer.Ordinal);
@@ -179,6 +179,8 @@ public sealed partial class ServerApiHost : IDisposable
         Access.Load();
         World.Load();
         StartPlatformServices();
+        TellDamagedFiles();
+        foreach (string wrong in ServerConfigCheck.UnknownKeys(config)) EmitLog("WARN", "config", $"server-config.json: {wrong}");
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";
@@ -208,11 +210,13 @@ public sealed partial class ServerApiHost : IDisposable
         _ = Task.Run(() => AutoAnnounceLoopAsync(ct));
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
+        StartPorts();
         StateChanged?.Invoke();
     }
 
     public void Stop()
     {
+        _ = Ports.StopAsync();
         Bot.Stop(this);
         StopPlatformServices();
         bool wasRunning = IsRunning;
@@ -314,28 +318,6 @@ public sealed partial class ServerApiHost : IDisposable
 
             try { await Task.Delay(TimeSpan.FromSeconds(30), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
-        }
-    }
-
-    private async Task AutoBackupLoopAsync(CancellationToken ct)
-    {
-        while (!ct.IsCancellationRequested)
-        {
-            int mins = Math.Clamp(_config.AutoBackupIntervalMinutes, 5, 1440);
-            try { await Task.Delay(TimeSpan.FromMinutes(mins), ct); }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
-
-            if (_config.AutoBackupEnabled)
-            {
-                try
-                {
-                    ServerBackupEntry bk = ServerBackupService.CreateBackup(
-                        BaseDirectory, ConfigFilePath, "Auto-backup programado", _config.BackupRetentionCount);
-                    EmitLog("INFO", "backup", $"Backup automático creado: {bk.FileName}");
-                    StateChanged?.Invoke();
-                }
-                catch (Exception ex) { EmitLog("WARN", "backup", $"Auto-backup error: {ex.Message}"); }
-            }
         }
     }
 

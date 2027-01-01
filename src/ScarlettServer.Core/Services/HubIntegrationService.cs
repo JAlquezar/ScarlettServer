@@ -43,7 +43,8 @@ public sealed record SignedHeartbeatEnvelope(
     string WebsiteUrl,
     string PublicKeyHex,
     long HeartbeatTimestampUtc,
-    string HeartbeatSignatureHex);
+    string HeartbeatSignatureHex,
+    string UdpProbeKeyHex = "");
 
 /// <summary>
 /// Manages server Ed25519 identity for signed Hub heartbeats, opt-in Global Banlist caching, and Hub attestation verification.
@@ -74,7 +75,7 @@ public sealed class HubIntegrationService
         long timestampUtc) =>
         Encoding.UTF8.GetBytes($"hb-v1|{id}|{name}|{host}|{infoPort}|{relayPort}|{timestampUtc}");
 
-    public SignedHeartbeatEnvelope BuildSignedHeartbeatPayload(ServerInfoPayload info, long? timestampOverride = null)
+    public SignedHeartbeatEnvelope BuildSignedHeartbeatPayload(ServerInfoPayload info, long? timestampOverride = null, string udpProbeKeyHex = "")
     {
         long ts = timestampOverride ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         byte[] msg = BuildHeartbeatSigningMessage(info.Id, info.Name, info.Host, info.InfoPort, info.RelayPort, ts);
@@ -109,7 +110,16 @@ public sealed class HubIntegrationService
             info.WebsiteUrl,
             ServerPublicKeyHex,
             ts,
-            sigHex);
+            sigHex,
+            udpProbeKeyHex);
+    }
+
+    public PortCheckAsk BuildPortCheck(ServerConfig config, string udpProbeKeyHex, long? timestampOverride = null)
+    {
+        string host = config.PublicHost.Trim();
+        long ts = timestampOverride ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        byte[] msg = Encoding.UTF8.GetBytes($"ports-v1|{config.ServerId}|{host}|{config.InfoPort}|{config.RelayPort}|{udpProbeKeyHex}|{ts}");
+        return new(host, config.InfoPort, config.RelayPort, config.ServerId, udpProbeKeyHex, ServerPublicKeyHex, ts, Convert.ToHexString(Snet2Ed25519.Sign(_serverSeed32, msg)).ToLowerInvariant());
     }
 
     public async Task<bool> RefreshGlobalBanlistAsync(string hubBaseUrl, HttpClient http, CancellationToken ct)

@@ -141,8 +141,11 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Cars that everybody sees | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Server |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
+| The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |
 | Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
+| The date and the time outside the game | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Both, each one its own clock |
+| The time in the game | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Both |
 | Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
 
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
@@ -517,6 +520,23 @@ files { 'html/*' }
 | `loadscreen_cursor 'yes'` | Shows the mouse, in case there are links |
 
 Without `loadscreen_manual_shutdown`, it goes away when the player is already in the world.
+
+## Asking the web
+
+`PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` asks any site of the internet, and `SetHttpHandler` answers at `http://<server>:<port>/<your resource>/`. When something goes wrong, `status` is 0 or the error, and `problem` says what.
+
+A resource can also ask **its own server**, with `http://localhost:<port of the server>/<resource>/`. Nothing has to be changed for that.
+
+Any other program of your computer or of your network, such as a bot, a panel or a NAS, is closed until the owner of the server opens it. The console says it the first time, with the order to write:
+
+```
+/web allow localhost:3000
+/web allow 192.168.1.20
+/web allow 192.168.1.0/24
+/web forget localhost:3000
+```
+
+It takes a name, an address or a range, with a port or without it. `/web` shows the ones that are open, and `/web allow *` opens everything. They are kept in `WebAllow`, in `server-config.json`. The database of the server has nothing to do with this: a MySQL at home needs no permission.
 
 ## Before you share it
 

@@ -70,6 +70,10 @@ FormatStackTrace
 FreezeEntityPosition
 GetAllPeds
 GetAllVehicles
+GetClockHours
+GetClockMinutes
+GetClockSeconds
+GetCloudTimeAsInt
 GetColshapeCircleData
 GetColshapeCuboidData
 GetColshapeCylinderData
@@ -103,6 +107,7 @@ GetHashKey
 GetHostId
 GetInstanceId
 GetInvokingResource
+GetLocalTime
 GetModelKey
 GetNumPlayerIdentifiers
 GetNumPlayerIndices

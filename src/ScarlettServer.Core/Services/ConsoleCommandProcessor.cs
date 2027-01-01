@@ -200,6 +200,22 @@ public static partial class ConsoleCommandProcessor
                 onUiRefresh?.Invoke();
                 return true;
 
+            case "unban":
+                Unban($"{arg1} {arg2}".Trim(), apiHost);
+                onUiRefresh?.Invoke();
+                return true;
+
+            case "bans":
+                IReadOnlyList<BanRecord> bans = apiHost.Moderation.GetActiveBans();
+                apiHost.EmitLog("ADMIN", "cmd", $"Bans -> {bans.Count}");
+                foreach (BanRecord b in bans)
+                    apiHost.EmitLog("ADMIN", "cmd", $"  {b.Id}  {b.Username ?? "-"}  ({b.PlayerId ?? b.IpAddress})  {(b.ExpiresUtc is { } end ? $"until {end:yyyy-MM-dd HH:mm} UTC" : "for good")}  {b.Reason}");
+                return true;
+
+            case "test_ace":
+                TestAce(arg1, arg2, apiHost);
+                return true;
+
             case "creator":
                 if (!string.IsNullOrWhiteSpace(arg1))
                 {

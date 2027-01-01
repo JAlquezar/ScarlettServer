@@ -122,7 +122,7 @@ public sealed partial class ServerApiHost
                     string? fp = Resources.ResolveDownloadPath(info.Id, rel);
                     if (fp is null) continue;
                     long len = new FileInfo(fp).Length;
-                    string sha = ComputeFileSha256(fp);
+                    string sha = _digests.Of(fp);
                     string kind = pm.SharedScripts.Contains(rel, StringComparer.OrdinalIgnoreCase) ? "shared"
                         : (pm.ClientScripts.Contains(rel, StringComparer.OrdinalIgnoreCase) ? "client" : "file");
                     assets.Add(new { path = rel, kind, sha256 = sha, sizeBytes = len });
@@ -153,16 +153,7 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Resource file not found." });
                 return true;
             }
-            string sha = ComputeFileSha256(full);
-            ctx.Response.StatusCode = 200;
-            ctx.Response.ContentType = "application/octet-stream";
-            ctx.Response.Headers["X-Sha256"] = sha;
-            ctx.Response.Headers["ETag"] = $"\"{sha}\"";
-            ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
-            await using FileStream fs = File.OpenRead(full);
-            ctx.Response.ContentLength64 = fs.Length;
-            await fs.CopyToAsync(ctx.Response.OutputStream);
-            ctx.Response.Close();
+            await SendFileAsync(ctx, full);
             return true;
         }
 
@@ -297,11 +288,5 @@ public sealed partial class ServerApiHost
         }
 
         return false;
-    }
-
-    private static string ComputeFileSha256(string path)
-    {
-        using FileStream fs = File.OpenRead(path);
-        return Convert.ToHexString(SHA256.HashData(fs)).ToLowerInvariant();
     }
 }

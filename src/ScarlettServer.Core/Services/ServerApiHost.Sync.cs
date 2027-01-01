@@ -89,7 +89,7 @@ public sealed partial class ServerApiHost
 
         using HttpResponseMessage res = await Http.PostAsJsonAsync(
             masterUrl.TrimEnd('/') + "/api/heartbeat",
-            HubIntegration.BuildSignedHeartbeatPayload(BuildInfo(_config.PublicHost)),
+            HubIntegration.BuildSignedHeartbeatPayload(BuildInfo(_config.PublicHost), udpProbeKeyHex: ProbeKeyHex),
             JsonOptions,
             ct);
         if (_config.UseGlobalBanlist)
@@ -110,6 +110,7 @@ public sealed partial class ServerApiHost
         {
             using JsonDocument doc = JsonDocument.Parse(body);
             verified = doc.RootElement.TryGetProperty("verifiedReachable", out JsonElement vr) && vr.GetBoolean();
+            OutsideSaid(doc.RootElement);
         }
         catch { /* ignore malformed response */ }
 
@@ -220,12 +221,7 @@ public sealed partial class ServerApiHost
                 return true;
             }
 
-            ctx.Response.StatusCode = 200;
-            ctx.Response.ContentType = "application/octet-stream";
-            await using FileStream fs = File.OpenRead(fullPath);
-            ctx.Response.ContentLength64 = fs.Length;
-            await fs.CopyToAsync(ctx.Response.OutputStream);
-            ctx.Response.Close();
+            await SendFileAsync(ctx, fullPath);
             return true;
         }
 

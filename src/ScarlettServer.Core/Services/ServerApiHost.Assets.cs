@@ -16,17 +16,7 @@ public sealed partial class ServerApiHost
             return true;
         }
 
-        ctx.Response.StatusCode = 200;
-        ctx.Response.ContentType = "application/zip";
-        ctx.Response.Headers["X-Sha256"] = info.Sha256;
-        ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
-        if (!string.IsNullOrWhiteSpace(info.FileName))
-            ctx.Response.Headers["Content-Disposition"] = $"attachment; filename=\"{info.FileName}\"";
-
-        await using FileStream fs = new(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        ctx.Response.ContentLength64 = fs.Length;
-        await fs.CopyToAsync(ctx.Response.OutputStream);
-        ctx.Response.OutputStream.Close();
+        await SendFileAsync(ctx, zipPath, "application/zip", info.FileName);
         return true;
     }
 }

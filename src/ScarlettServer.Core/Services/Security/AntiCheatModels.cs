@@ -7,8 +7,7 @@ public sealed record AntiCheatPolicy(
     double ExitVehicleGraceSeconds = 2.0,
     double SnapBackGraceSeconds = 3.5,
     double ParkedObserverProtectMeters = 160.0,
-    int GodmodeHitThreshold = 5,
-    int StrikeKickThreshold = 5);
+    int GodmodeHitThreshold = 5);
 
 public sealed record MovementCheckResult(
     bool Accepted,

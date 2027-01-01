@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ScarlettServer.Services;
 
 namespace ScarlettServer;
@@ -19,6 +20,13 @@ public sealed class ServerConfig
     public string PublicHost { get; set; } = "";
     public int InfoPort { get; set; } = 27020;
     public int RelayPort { get; set; } = 27019;
+    /// <summary>Asks the router to let players in (UPnP), and takes it back when the server closes. See /ports.</summary>
+    public bool OpenPorts { get; set; } = true;
+    /// <summary>Megabits each second for the downloads of everybody together, and of each player. 0 is no limit. See /downloads.</summary>
+    public int DownloadTotalMbps { get; set; } = 200;
+    public int DownloadClientMbps { get; set; } = 80;
+    /// <summary>How much of both is left while somebody plays: the line is the same one.</summary>
+    public int DownloadPlayingPercent { get; set; } = 25;
     public string RoomCode { get; set; } = ServerConfigStore.GenerateRoomCode();
     public string TransportMode { get; set; } = "native-udp";
     public string RelayExePath { get; set; } = "";
@@ -50,7 +58,7 @@ public sealed class ServerConfig
     public string Weather { get; set; } = "clear";
     public int GameHour { get; set; } = 12;
     public int GameMinute { get; set; }
-    public int TimeScale { get; set; } = 1;
+    public int TimeScale { get; set; } = 12;
     public string GameMode { get; set; } = "freeroam";
     public bool FriendlyFire { get; set; } = true;
     public double ScopeRadiusMeters { get; set; } = 350.0;
@@ -100,6 +108,8 @@ public sealed class ServerConfig
     public string NativesOff { get; set; } = "";
     /// <summary>Resources that ask other websites, and that answer at http://server/name/. See /web.</summary>
     public bool ResourceWeb { get; set; } = true;
+    /// <summary>What the resources may ask inside this machine and its network: names, addresses or ranges, with a port or without it, separated by commas. "*" for everything. See /web.</summary>
+    public string WebAllow { get; set; } = "";
     /// <summary>MySQL.* and exports.oxmysql. Off, the queries of the resources fail. See /db.</summary>
     public bool Database { get; set; } = true;
     /// <summary>The tables that the resources bring in their .sql files and are missing are made alone. See /db tables.</summary>
@@ -133,11 +143,8 @@ public sealed class ServerConfig
     public string RconPassword { get; set; } = "";
     /// <summary>Accepts old clients over unencrypted UDP without key proof. Only for private testing.</summary>
     public bool AllowLegacyTextProtocol { get; set; }
-    public bool EnableStaffGovernance { get; set; }
-    public bool RequireApprovalForPermBans { get; set; }
     /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
     public string AntiCheat { get; set; } = AntiCheatOption.Record;
-    public int AntiCheatStrikeKickThreshold { get; set; } = 5;
 
     // Tanda 40 (v2.4.0): Hub v0.4.0 Integration & LAN Discovery
     public bool UseGlobalBanlist { get; set; }
@@ -150,6 +157,9 @@ public sealed class ServerConfig
     public bool AutoCheckUpdates { get; set; } = true;
     public bool OnboardingTourCompleted { get; set; }
     public int OnboardingTourVersion { get; set; }
+
+    /// <summary>What the file says and is not a setting. It stays in the file, because it is most likely one with a letter wrong. See <see cref="ServerConfigCheck"/>.</summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 }
@@ -230,7 +240,6 @@ public static class ServerConfigStore
                     cfg.RconBindAddress = "127.0.0.1";
                 cfg.RconPort = cfg.RconPort <= 0 ? 27021 : Math.Clamp(cfg.RconPort, 1024, 65535);
                 cfg.AntiCheat = ScarlettServer.Services.AntiCheatOption.Normalize(cfg.AntiCheat);
-                cfg.AntiCheatStrikeKickThreshold = Math.Clamp(cfg.AntiCheatStrikeKickThreshold <= 0 ? 5 : cfg.AntiCheatStrikeKickThreshold, 1, 50);
                 cfg.ScopeRadiusMeters = cfg.ScopeRadiusMeters <= 0 ? 0 : Math.Clamp(cfg.ScopeRadiusMeters, 50.0, 5000.0);
                 cfg.EntityAuthority = ScarlettServer.Services.EntityAuthorityOption.Normalize(cfg.EntityAuthority);
                 cfg.Cipher = ScarlettServer.Services.CipherOption.Normalize(cfg.Cipher);
@@ -247,6 +256,7 @@ public static class ServerConfigStore
                     cfg.CreatorSpawnZ = 82.26;
                     cfg.CreatorSpawnHeading = 3.14159;
                 }
+                ServerConfigCheck.ForgetRetired(cfg);
                 cfg.RequiredMods ??= new List<ServerModEntry>();
                 cfg.AutoAnnounceMessages ??= new List<string>();
                 if (ServerDefaults.Upgrade(cfg, target))
@@ -257,12 +267,10 @@ public static class ServerConfigStore
                 return cfg;
             }
         }
-        catch (JsonException)
-        {
-            // Fresh defaults. The next save writes over it, so the damaged one is kept to recover the name, the id and the password.
-            try { File.Copy(target, target + ".bad", overwrite: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the defaults still work */ }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException) { /* defaults */ }
+        // Fresh defaults. The next save writes over it, so the damaged one is kept to recover the name, the id and the password.
+        catch (JsonException ex) { DataFile.Damaged(target, DataFile.Where(ex), copy: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DataFile.NotOpened(target, ex.Message); }
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException) { /* defaults */ }
 
         return new ServerConfig();
     }
@@ -277,6 +285,7 @@ public static class ServerConfigStore
 
         lock (SaveGate)
         {
+            DataFile.BeforeWriting(target);
             string json = JsonSerializer.Serialize(config, JsonOptions), tmp = target + ".tmp";
             File.WriteAllText(tmp, json);
             try { File.Move(tmp, target, overwrite: true); }

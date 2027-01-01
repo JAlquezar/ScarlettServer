@@ -38,6 +38,8 @@ Standalone, 100% original dedicated & community server host for **Scarlett Launc
 [docs/ROLEPLAY.md](docs/ROLEPLAY.md) explains the roleplay that comes with the server (`/mode roleplay`), and how to put ESX or QBCore instead with one button. En español: [docs/ROL.md](docs/ROL.md).
 The official resources are in [bazaar](bazaar).
 
+[docs/SERVER.md](docs/SERVER.md) has every order of the console, every setting of `server-config.json`, the options to start without a window, and the backups. En español: [docs/SERVIDOR.md](docs/SERVIDOR.md).
+
 ## HTTP Endpoints
 
 | Method & Route | Purpose |
@@ -56,7 +58,7 @@ The official resources are in [bazaar](bazaar).
 | `GET /api/player/profile?playerId=...` | Synced player stats for this server (no IPs exposed) |
 | `POST /api/player/sync` | Token-authenticated stats persistence |
 | `GET /api/commands/poll?token=...` | Polls queued admin actions (kick, money, items, teleport, spawn, announce) |
-| `GET/POST /api/admin/{status,role,whitelist,kick,ban,backup,bot}` | Token-protected (`X-Admin-Key`) remote administration & 3D test bot endpoints |
+| `GET/POST /api/admin/{status,role,whitelist,kick,ban,bans,unban,backup,bot}` | Token-protected (`X-Admin-Key`) remote administration & 3D test bot endpoints |
 | `GET /api/directory` / `POST /api/heartbeat` | FiveM-style public community directory |
 
 > **Built-in 3D Test Bot:** Pass `--headless --with-bot` on CLI or click **Spawn 3D Test Bot** in the **World** tab / `/admin` panel to simulate a live second player orbiting your coordinates at 20 Hz for solo 3D testing with `ScarlettNet.asi`.

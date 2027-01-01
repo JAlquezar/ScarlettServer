@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ScarlettServer.Services;
 using ScarlettServer.Services.Net;
+using ScarlettServer.Services.Ports;
 using ScarlettServer.Services.Resources;
 
 namespace ScarlettServer.Headless;
@@ -30,6 +31,16 @@ public static class Program
             ServerConfig cfg = ServerConfigStore.Load(opts.ConfigPath);
             I18n.Apply(cfg.Language);
             return (await ServerUpdater.CheckFromConsoleAsync(cfg.MasterServerUrl)).Code;
+        }
+
+        if (opts.CheckConfigOnly)
+        {
+            string file = Path.GetFullPath(HeadlessServerHost.ResolveConfigPath(opts) ?? ServerConfigStore.DefaultPath);
+            (List<string> problems, List<string> notes) = ServerConfigCheck.OfFile(file);
+            Console.WriteLine($"CONFIG_CHECK ok={problems.Count == 0} problems={problems.Count} file={file}");
+            foreach (string problem in problems) Console.WriteLine($"[Error] {problem}");
+            foreach (string note in notes) Console.WriteLine($"[Note] {note}");
+            return problems.Count == 0 ? 0 : 1;
         }
 
         if (opts.ValidateResourcesOnly)
@@ -79,6 +90,7 @@ public static class Program
         {
             ConsoleLineEditor? editor = CreateEditor(host);
             Action<string> print = editor is null ? Console.WriteLine : editor.Print;
+            host.ApiHost.Ports.Ways = NetworkWay.OfThisComputer;
             host.Start(opts.WithBot, print);
             I18n.Apply(host.Config.Language);
             print($"[headless] ScarlettServer v{ServerApiHost.CurrentServerVersion} ready on {host.ApiHost.BoundPrefix} ({host.Config.Visibility}, {host.Config.TransportMode}, storage={host.ApiHost.Storage.BackendName})");
@@ -93,6 +105,7 @@ public static class Program
             stopSignal.Wait();
             closing.Cancel();
             Console.WriteLine("[headless] Shutting down cleanly...");
+            await host.ApiHost.Ports.CloseAsync();
             return 0;
         }
         catch (Exception ex)
@@ -179,6 +192,7 @@ public static class Program
         Console.WriteLine("         --http-port <port> --udp-port <port> --admin-key <key>");
         Console.WriteLine("         --rcon-port <port> --rcon-password <pwd> --public-host <host>");
         Console.WriteLine("         --server-name <name> --with-bot --stress-test [N] --validate-resources [dir] --version --help");
+        Console.WriteLine("Check:   --check-config [file]   (says what is wrong in server-config.json, and answers 0 or 1; it starts and writes nothing)");
         Console.WriteLine("Updates: --check-update   (says if there is a new version; it installs nothing)");
         Console.WriteLine("Import:  --analyze <folder of a FiveM or VI-MP server> [--report <file.md>] [--language en|es]   (reads it, runs nothing)");
         Console.WriteLine("Tests:   --entity-sim [players] --seeds <n> --seconds <n> --loss <%> --latency <ms> --entities <off|vehicles|traffic|all> --scripted <n>");

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using ScarlettServer.Services.Downloads;
 
 namespace ScarlettServer.Services.Scripting;
 
@@ -95,16 +96,17 @@ public sealed class ScriptPackages
     public void Clear() => _blobs.Clear();
 
     /// <summary>The content with that digest, if some running resource offers it and the file is still the same.</summary>
-    public byte[]? Read(string sha)
+    public Stream? Open(string sha, FileDigests digests)
     {
         foreach (Dictionary<string, Blob> blobs in _blobs.Values)
         {
             if (!blobs.TryGetValue(sha, out Blob? blob)) continue;
-            if (blob.Bytes is not null) return blob.Bytes;
+            if (blob.Bytes is not null) return new MemoryStream(blob.Bytes, writable: false);
             try
             {
-                byte[] data = File.ReadAllBytes(blob.Path!);
-                if (Sha(data) == sha) return data;
+                FileStream file = FileDigests.Open(blob.Path!);
+                if (digests.Of(file) == sha) return file;
+                file.Dispose();
             }
             catch (IOException) { /* being written: somebody else may have it, or the client asks again */ }
         }

@@ -88,7 +88,7 @@ public static class MissingTables
 
     private static bool Starts(List<SqlToken> s, params string[] words) => s.Count > words.Length && words.Select((w, i) => s[i].Is(w)).All(x => x);
     private static bool IsTable(List<SqlToken> s) => Starts(s, "CREATE", "TABLE") && s.Any(t => t.Is('('));
-    private static string Text(IEnumerable<SqlToken> s) => string.Concat(s.Select(t => (t.Gap ? " " : "") + t.Raw)).Trim();
+    private static string Text(IEnumerable<SqlToken> s) => SqlImport.Text(s);
 
     /// <summary>The name of the table that begins at that place, without the one of its database.</summary>
     private static (string Name, int After) NameAt(List<SqlToken> s, int at)

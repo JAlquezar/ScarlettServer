@@ -17,6 +17,19 @@ public sealed partial class ServerApiHost
 
     /// <summary>The new engine while it is on.</summary>
     public ScriptWorld? ScriptWorld => _world;
+    public IReadOnlyList<string> WebPlaces => WebPlace.Words(_config.WebAllow);
+
+    /// <summary>What the scripts would answer about that player, that group or that resource, and because of which rule.</summary>
+    public string ExplainPermission(string name, string? playerId, string ace)
+    {
+        AceDecision d = Ace.Explain(playerId is null ? [name]
+            : ScriptWorld.PrincipalsOf(_world?.NumberOf(playerId) ?? 0, playerId, UdpRelay?.FindPlayer(playerId)?.Address, Access.GetRole(playerId)), ace);
+        string answer = $"{name} {(d.Allowed ? "may" : "may NOT")} {ace}";
+        if (d.Rule is { } rule)
+            return $"{answer}: add_ace {rule.Principal} {rule.AceObject} {(rule.Allow ? "allow" : "deny")}{(d.Through.Count > 1 ? $"  (through {string.Join(" > ", d.Through)})" : "")}";
+        string give = playerId is null ? name : $"identifier.license:{playerId}";
+        return $"{answer}: no rule speaks of it. To allow it: add_ace {give} {ace} allow{(ace.Contains('.') ? "" : $". For the order /{ace}, ask about command.{ace}")}";
+    }
 
     private void ApplyScripts()
     {
@@ -81,6 +94,7 @@ public sealed partial class ServerApiHost
             Ace = Ace, Kvp = Kvp, Limiter = EventLimiter, Database = Database,
             Send = (id, message) => UdpRelay?.SendScript(id, message) ?? false,
             FindPlayer = id => UdpRelay?.FindPlayer(id),
+            Clock = () => WorldSync.ClockAt(),
             RoleOf = Access.GetRole,
             Drop = (id, reason) => KickPlayer(id, reason),
             SetBucket = (id, bucket) => UdpRelay?.SetPlayerRoutingBucket(id, bucket),
@@ -130,7 +144,7 @@ public sealed partial class ServerApiHost
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Watch = (id, other) => UdpRelay?.Watch(id, other),
             OwnWrite = Watcher.Expect,
-            Web = () => _config.ResourceWeb,
+            Web = () => _config.ResourceWeb, WebAllow = () => _config.WebAllow, WebPort = () => _config.InfoPort,
             JavaScript = () => _config.JavaScript,
             DialectSetting = name => ResourceDialect.SettingFrom(_config.Dialects, name),
         });
@@ -216,19 +230,14 @@ public sealed partial class ServerApiHost
 
     private async Task SendBlobAsync(HttpListenerContext ctx, string sha)
     {
-        byte[]? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Read(sha) : null;
+        await using Stream? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Open(sha, _digests) : null;
         if (data is null)
         {
             await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Nothing with that digest." });
             return;
         }
-        ctx.Response.StatusCode = 200;
-        ctx.Response.ContentType = "application/octet-stream";
-        ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
         ctx.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-        ctx.Response.ContentLength64 = data.Length;
-        await ctx.Response.OutputStream.WriteAsync(data);
-        ctx.Response.Close();
+        await SendContentAsync(ctx, data, sha);
     }
 
     /// <summary>The registry of the relay, for the scripts.</summary>

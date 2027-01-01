@@ -1,0 +1,308 @@
+# The console and the settings of the server
+
+Everything that can be written in the console, each setting of `server-config.json` and how to start the server without a window. En español: [SERVIDOR.md](SERVIDOR.md).
+
+To make resources, see [RESOURCES.md](RESOURCES.md). For roleplay, [ROLEPLAY.md](ROLEPLAY.md).
+
+## The console
+
+Write them in the console of the panel, in the one of the server without a window, or by RCON. Tab completes them, and `/help ban` explains one with all its words. What goes between `[ ]` may be left out, and `a|b` is one or the other.
+
+They take effect at once. The ones that change a setting also keep it for the next time, unless they say something else.
+
+The orders of the resources are written in the same place, and so are the permissions of FiveM: `add_ace group.mod command.kick allow`, `add_principal`, `remove_ace` and `remove_principal`. To keep those, put them in `server.cfg`.
+
+### Players
+
+| Order | What it does |
+|---|---|
+| `/players` | Says who is playing and where, with the number that the commands of the resources ask for |
+| `/kick <player> [reason]` | Removes a player from the server |
+| `/ban <player> [time: 30m, 2h, 7d] [reason]` | Removes a player, who cannot come back. With a time before the reason (30m, 2h, 7d) they can after it |
+| `/unban <ban>` | Lets a banned player come back: by the number of the ban, the id of the player or the address |
+| `/bans` | Lists the bans with their numbers |
+| `/warn <player> [reason]` | Sends a warning to a player |
+| `/mute <player>` | Turns off the voice of a player |
+| `/unmute <player>` | Turns on the voice of a player again |
+| `/tp <player> <x> <y> <z>` | Moves a player to some coordinates |
+| `/bring <player>` | Moves a player to the spawn point |
+| `/god <player> [on\|off]` | Nothing hurts that player, until you write off |
+| `/heal <player>` | Heals a player completely |
+| `/nopolice <player> [on\|off]` | The police of the game does not look for that player, until you write off |
+| `/wanted <player> <stars: 0..5>` | Gives that player wanted stars, from 0 to 5 |
+| `/fix <player>` | Repairs the vehicle where a player is |
+| `/car <player> <vehicle model>` | Gives a player a vehicle, already inside |
+| `/give <player> <item> [quantity: 1..9999]` | Gives a player a weapon, ammunition, a first aid kit or a vest |
+| `/bucket <player> <world number: 0..2147483647>` | Moves a player to a separate world |
+| `/creator <on\|off>`<br>`/creator <player>` | Opens the character creator to a player, or makes it compulsory |
+| `/resetkey <player>` | Forgets the identity key of a player |
+
+### The world and its rules
+
+| Order | What it does |
+|---|---|
+| `/announce <message>` | Shows a message to everybody |
+| `/weather <clear\|clouds\|rain\|thunder\|fog\|sunset>` | Changes the weather |
+| `/time <hour: 0..23> [minute: 0..59]` | Changes the time of day |
+| `/mode <freeroam\|roleplay\|deathmatch\|race>` | Changes the game mode |
+| `/preset <freeroam\|rp-starter\|sandbox>` | Applies a set of world rules |
+| `/ff <on\|off>` | Damage between players |
+| `/pvp [on\|opt-in\|teams\|off]` | Who may hurt whom. Without a value it shows the state |
+| `/carsteal [on\|off]` | Holding the key to get in beside the car of another player pulls them out and takes it. Without PvP nobody can. Without a value it shows the state |
+| `/traffic <0..1.5\|off\|low\|normal>` | Amount of cars on the road |
+| `/peds <0..1.5\|off\|low\|normal>` | Amount of people on the street |
+| `/cops <on\|off>` | Police patrols of the game |
+| `/sharedtraffic <on\|off>` | Everybody sees the same traffic |
+| `/livemenus [on\|off]` | Opening the menu of the game does not stop the world, and nothing slows it down. Without a value it shows the state |
+| `/voice <on\|off>` | Voice chat of the server |
+
+### Resources
+
+| Order | What it does |
+|---|---|
+| `/resource [reload]`<br>`/resource start <resource>`<br>`/resource restart <resource>`<br>`/resource stop <resource>`<br>`/resource new <empty\|page\|phone> <name> [js]` | Reloads, starts or stops resources |
+| `/bazaar [find] [text]`<br>`/bazaar info <resource of the bazaar>`<br>`/bazaar install <resource of the bazaar>`<br>`/bazaar update <resource of the bazaar>`<br>`/bazaar remove <resource of the bazaar>`<br>`/bazaar trust` | Reviewed resources of the hub: they are installed here and the players receive them when they join |
+| `/base [on\|off]`<br>`/base <resource> <on\|off\|copy>` | The resources that come with the server, as the database or the chat. With 'off' it runs without them |
+| `/import <folder>` | Reads the folder of a FiveM or VI-MP server and says what would work here. It runs nothing |
+| `/clientscripts [on\|off]` | Runs the resources in the new engine, also in the game of each player. Without a value it shows the state |
+| `/js [on\|off]` | Lets the resources have scripts in JavaScript, here and in the players |
+| `/nui [on\|window\|off]` | Pages of the resources (NUI) in the game of each player. Without a value it shows the state |
+| `/web [on\|off]`<br>`/web allow <place, such as nas.lan:8080>`<br>`/web forget <place, such as nas.lan:8080>` | Resources that use the web: they ask other sites and answer at the address of the server |
+| `/db [on\|off]`<br>`/db import <file.sql>`<br>`/db tables [on\|off]` | The database of the resources: which one it is and how many queries it had |
+| `/frameworks [on\|off]` | Gives ESX and QBCore the permissions that they need when they start |
+| `/natives [all\|checked]`<br>`/natives <on\|off> <function>` | Functions of the game that the resources can call. With 'off' and a name it closes one, for example if it hangs the game. 'off fivem' closes the ones that act like FiveM |
+| `/dialect [fivem\|gta6\|auto]`<br>`/dialect <resource> <fivem\|gta6\|auto>` | Units in which the resources speak. Without a value it shows the one of each resource |
+| `/test_ace <player> <permission, such as command.kick>` | Says whether a player may do something in the resources, and the rule that decides it |
+| `/set <setting> [value]` | Reads or changes a setting of the resources until the server closes |
+| `/setr <setting> [value]` | Like /set, and the players know it too: for the resources that read it in the game |
+| `/kvp <resource> <key or key=value>` | Reads or stores a value of a resource |
+| `/statebag <state> <key or key=value>` | Reads or stores a shared state |
+
+### What the games tell each other
+
+| Order | What it does |
+|---|---|
+| `/fullsync [on\|off]`<br>`/fullsync <part> <on\|off>` | Everyone sees the same jumps, fights, police, explosions and vehicle state. Without a value it shows the state |
+| `/entities [off\|vehicles\|traffic\|all]` | Which entities the server keeps. Without a value it shows the state |
+| `/synchz [low\|normal\|high\|max]`<br>`/synchz <foot\|cars\|traffic> <times per second: 5..60>` | How many times per second each game tells how it goes. More is smoother and uses more network; it never goes over the FPS of each player. Without a value it shows the state |
+| `/trafficlimit [cars: 16..110]` | How many cars of the traffic each game shares, from 16 to 110. Fewer cost less FPS. Without a value it shows the state |
+| `/netbatch [on\|off]` | Groups the movements by turns, near ones first. Without a value it shows the state |
+| `/cipher [chacha\|aes]` | Encryption of the game data. Without a value it shows the state |
+| `/netstats` | State of the network protocol |
+| `/areahost` | Who takes care of each area |
+| `/worldlog [on\|off]` | Writes what appears, changes hands and goes away in logs/world-*.jsonl. Without a value it shows the state and the file |
+| `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
+| `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adds a test bot next to the player |
+| `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
+| `/downloads [on\|off]`<br>`/downloads <Mbps in all: 1..10000> [Mbps each: 1..10000]` | How fast the players download the resources, in megabits each second: in all, and each one. While people play it is less. Without a value it shows the state |
+| `/netcut [seconds: 1..120]` | Simulates that the network goes down for some seconds |
+
+### The server itself
+
+| Order | What it does |
+|---|---|
+| `/help [command]` | Lists the commands, or explains one |
+| `/webhooks` | State of the messages to Discord |
+| `/staffshift [player] [role] [minutes: 1..1440]`<br>`/staffshift end <player>` | Staff shifts. Without a player it counts them |
+| `/approve <request> [note or reject]` | Resolves a pending request |
+| `/clear` | Empties this console |
+| `/stop` | Stops the server |
+
+## The settings
+
+They are in `server-config.json`, beside the server. Nearly all of them are in the panel or have an order, and it is better to change them there. To change the file, close the server first: when it is open it writes it again.
+
+A name with a letter wrong does nothing. The server says so when it starts, with the one that you probably meant. `--check-config` looks at the file without starting anything.
+
+### What is seen from outside
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `ServerName` | `"Mi Servidor Scarlett"` | Name of the server. |
+| `Description` | `"Servidor dedicado alojado con Scarlett Server."` | What it is about, in the list of servers. |
+| `Motd` | `"¡Bienvenidos! Disfruta del servidor."` | Greeting for who joins. |
+| `Region` | `"EU"` | Where it is, for who chooses a server. |
+| `Tags` | `"scarlett,freeroam,coop"` | Words to find it, separated by commas. |
+| `BannerUrl` | `""` | Address of an image for its page. |
+| `DiscordUrl` | `""` | Link to your Discord. |
+| `WebsiteUrl` | `""` | Link to your website. |
+| `Visibility` | `"private"` | `public`: in the list of servers. `private`: only with its address. |
+| `Language` | `"auto"` | Language of the server and of its console: `auto`, `en`, `es`, or the code of another pack in `locales`. |
+
+### Who can join
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `MaxPlayers` | `32` | Places: 1 or more. |
+| `EnableQueue` | `true` | With the server full, who arrives waits for a place. Without it, they are told that it is full. |
+| `EnableWhitelist` | `false` | Only the ones of the list join. The others can ask for it in the launcher. |
+| `RateLimitPerMinute` | `15` | Times that one address can try to join each minute. 0 for no limit. |
+| `RulesText` | `""` | The rules of the server. |
+| `RequireRulesAcceptance` | `false` | Nobody joins without accepting the rules. |
+| `EnforceRequiredMods` | `false` | Nobody joins without the mods of `RequiredMods`. |
+| `RequiredMods` | `[]` | The mods, as the Mods page writes them. |
+| `UseGlobalBanlist` | `false` | Also leaves out who is in the shared list of the hub. |
+| `RequireHubVerifiedIdentity` | `false` | Only who has an identity signed by the hub. It needs `HubPublicKeyHex`. |
+| `HubPublicKeyHex` | `""` | Key of the hub that signs them. |
+| `AllowLegacyTextProtocol` | `false` | Old clients, without encryption and without proving who they are. Only for private tests. |
+
+### The world
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `GameMode` | `"freeroam"` | `freeroam`, `roleplay`, `deathmatch` or `race`. See `/mode`. |
+| `Weather` | `"clear"` | `clear`, `clouds`, `rain`, `thunder`, `fog` or `sunset`. See `/weather`. |
+| `GameHour` | `12` | Hour of the game when the server starts, from 0 to 23. See `/time`. |
+| `GameMinute` | `0` | Its minute, from 0 to 59. |
+| `TimeScale` | `12` | Minutes of the game in each real minute, from 0 to 60. With 1 a day takes 24 hours, with 12 two hours, with 30 it takes 48 minutes, and with 0 the time stops. |
+| `FriendlyFire` | `true` | Damage between players. See `/ff`. |
+| `Pvp` | `"on"` | Who may hurt whom: `on`, `opt-in`, `teams` or `off`. See `/pvp`. |
+| `CarTheft` | `true` | Taking the car of another player. See `/carsteal`. |
+| `TrafficDensity` | `1` | Amount of cars, from 0 to 1.5. See `/traffic`. |
+| `PedDensity` | `1` | Amount of people, from 0 to 1.5. See `/peds`. |
+| `RandomCopsEnabled` | `true` | Police patrols of the game. See `/cops`. |
+| `LiveMenus` | `true` | The menus of the game do not stop the world. See `/livemenus`. |
+| `VoiceEnabled` | `true` | Voice chat. See `/voice`. |
+| `VoiceProximityMeters` | `35` | How far a voice is heard, from 10 to 120 meters. |
+| `RequireInitialCharacterCreator` | `true` | Who joins for the first time makes their character. See `/creator`. |
+| `CreatorSpawnX` | `-822` | Place of the character creator. |
+| `CreatorSpawnY` | `-676` | The same. |
+| `CreatorSpawnZ` | `82.26` | The same. |
+| `CreatorSpawnHeading` | `3.14159` | Where they look, in radians. |
+| `WorldSpawnX` | `1124.5` | Point where the players appear, and where `/bring` takes them. |
+| `WorldSpawnY` | `-1480.2` | The same. |
+| `WorldSpawnZ` | `4.2` | The same. |
+| `WorldSpawnHeading` | `0` | Where they look, in radians. |
+
+### What the games tell each other
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `FullSync` | `true` | The whole synchronization. See `/fullsync`. |
+| `FullSyncWithout` | `""` | Its parts that are off, separated by commas. |
+| `EntityAuthority` | `"all"` | What the server keeps account of: `off`, `vehicles`, `traffic` or `all`. See `/entities`. |
+| `SharedAmbientSync` | `true` | Everybody sees the same traffic. See `/sharedtraffic`. |
+| `ScopeRadiusMeters` | `350` | How far the players see each other, from 50 to 5000 meters. 0 for no limit. |
+| `SyncHzFoot` | `40` | Times per second of who goes on foot, from 5 to 60. 0 for the usual ones. See `/synchz`. |
+| `SyncHzCars` | `20` | The same for the cars, from 5 to 60. |
+| `SyncHzTraffic` | `10` | The same for the traffic, from 5 to 30. |
+| `TrafficLimit` | `90` | Cars of the traffic that each game shares, from 16 to 110. See `/trafficlimit`. |
+| `NetBatching` | `true` | Movements that leave together. See `/netbatch`. |
+| `Cipher` | `"chacha"` | `chacha` or `aes`. See `/cipher`. |
+| `WorldLog` | `true` | The log of what appears and goes away. See `/worldlog`. |
+| `AntiCheat` | `"record"` | `record` or `off`. It only writes. See `/anticheat`. |
+
+### Resources
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `ClientScripts` | `true` | The resources, also in the game of each player. See `/clientscripts`. |
+| `BaseResources` | `""` | The ones that come with the server: empty for all, `off` for none, or the ones that are off, as `-chat,-pvp`. See `/base`. |
+| `CopiedResources` | `""` | The ones that you copied with `/base` to change them. The server writes it. |
+| `StoppedResources` | `""` | The ones that you stopped, that stay so. See `/resource`. |
+| `JavaScript` | `true` | Scripts in JavaScript. See `/js`. |
+| `Nui` | `"on"` | Pages of the resources: `on`, `window` or `off`. See `/nui`. |
+| `ResourceWeb` | `true` | The resources use the web. See `/web`. |
+| `WebAllow` | `""` | Places of your own network that they may ask, separated by commas. See `/web allow` and [Asking the web](RESOURCES.md#asking-the-web). |
+| `Database` | `true` | The database of the resources. See `/db`. |
+| `DatabaseTables` | `true` | Makes alone the tables that they bring. See `/db tables`. |
+| `Frameworks` | `true` | Permissions of ESX and QBCore when they start. See `/frameworks`. |
+| `Natives` | `"all"` | Functions of the game for the resources: `all` or `checked`. See `/natives`. |
+| `NativesOff` | `""` | The ones that are closed by their name, separated by commas. |
+| `Dialects` | `""` | Units of each resource, as `*=fivem,police=gta6`. See `/dialect`. |
+
+### Messages, backups and updates
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `AutoAnnounceEnabled` | `false` | Shows the messages of `AutoAnnounceMessages` by turns. |
+| `AutoAnnounceIntervalMinutes` | `15` | Each how many minutes, from 1 to 240. |
+| `AutoAnnounceMessages` | `[]` | The messages. |
+| `ScheduledRestartMinutes` | `0` | Minutes after the start when you will restart it. It only tells the players, 10, 5 and 1 minutes before: restarting is up to you. 0 to say nothing. |
+| `DiscordWebhookUrl` | `""` | Where the messages to Discord go. It is a secret. See `/webhooks`. |
+| `WebhookOnJoin` | `true` | Tells who joins. |
+| `WebhookOnModeration` | `true` | Tells who is kicked or banned. |
+| `AutoBackupEnabled` | `true` | Backups by themselves. See [Backups](#backups). |
+| `AutoBackupIntervalMinutes` | `60` | Each how many minutes, from 5 to 1440. |
+| `BackupRetentionCount` | `14` | How many are kept: 1 or more. |
+| `AutoCheckUpdates` | `true` | Says when there is a new version. It installs nothing by itself. |
+
+### Network and keys
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `PublicHost` | `""` | Address that is given to the players. Empty, the one that each one wrote to arrive. |
+| `InfoPort` | `27020` | TCP port of the web of the server, from 1 to 65535. |
+| `RelayPort` | `27019` | UDP port of the game, from 1 to 65535. |
+| `OpenPorts` | `true` | Asks the router to let those two ports in (UPnP), and takes it back when the server closes. See `/ports`. |
+| `DownloadTotalMbps` | `200` | Megabits each second for the downloads of all the players together, from 0 to 10000. `0` is no limit. See `/downloads`. |
+| `DownloadClientMbps` | `80` | The same for each player, from 0 to 10000. `0` is no limit. |
+| `DownloadPlayingPercent` | `25` | How much of both is left while somebody plays, from 5 to 100. The downloads and the game share the line. |
+| `TransportMode` | `"native-udp"` | `native-udp`, the one of Scarlett, or `external-relay`, another program. |
+| `RelayExePath` | `""` | That program. |
+| `EnableLanDiscovery` | `true` | The launchers of the same network find it alone. |
+| `LanDiscoveryPort` | `27029` | UDP port for that, from 1 to 65535. |
+| `EnableMasterDirectory` | `true` | This server also keeps a list of servers, for who wants one of their own. |
+| `MasterServerUrl` | `""` | The hub. Empty for the one of Scarlett. |
+| `AdminApiKey` | `""` | Key of `/admin` and of `/api/admin`. Empty, they are closed. It is a secret. |
+| `RconEnabled` | `false` | Remote console (RCON). |
+| `RconBindAddress` | `"127.0.0.1"` | Address where it listens. As it comes, only from the same PC. |
+| `RconPort` | `27021` | Its TCP port, from 1024 to 65535. |
+| `RconPassword` | `""` | Its password. It is a secret. |
+
+### What the server writes by itself
+
+| Setting | Usual value | What it is |
+|---|---|---|
+| `ServerId` | made alone | Who it is for the hub and the launchers. |
+| `RoomCode` | made alone | Code of the room. |
+| `PasswordSalt` | `""` | The password to join, that is put in the panel. It is not kept: only what is needed to check it. |
+| `PasswordHash` | `""` | The same. |
+| `DefaultsVersion` | `0` | Which usual values this file already has. |
+| `ModeChosen` | `false` | You already chose between free and roleplay. |
+| `UiEssentialsMode` | `false` | The panel shows only the essentials. |
+| `OnboardingTourCompleted` | `false` | You already saw the tour of the panel. |
+| `OnboardingTourVersion` | `0` | Which one. |
+
+## Without a window
+
+`ScarlettServer.Headless` is the same server without the panel, for Windows and Linux. What is written here wins over the file, and the option wins over the variable. The variable `SCARLETT_VISIBILITY`, as `Visibility`, has no option.
+
+`--analyze <folder>` reads the folder of a server of FiveM or VI-MP and says what would work, as `/import`.
+
+| Option | Variable | What it does |
+|---|---|---|
+| `--config <file>` | `SCARLETT_CONFIG` | The file of settings. |
+| `--profile <name>` | `SCARLETT_PROFILE` | A server with its own folder in `profiles`: several in the same PC. |
+| `--mode <mode>` | `SCARLETT_MODE` | Game mode, as `GameMode`. |
+| `--preset <name>` | `SCARLETT_PRESET` | `freeroam`, `rp-starter` or `sandbox`. See `/preset`. |
+| `--server-name <name>` | `SCARLETT_SERVER_NAME` | As `ServerName`. |
+| `--public-host <host>` | `SCARLETT_PUBLIC_HOST` | As `PublicHost`. |
+| `--http-port <port>` | `SCARLETT_HTTP_PORT` | As `InfoPort`. |
+| `--udp-port <port>` | `SCARLETT_UDP_PORT` | As `RelayPort`. |
+| `--admin-key <key>` | `SCARLETT_ADMIN_KEY` | As `AdminApiKey`. |
+| `--rcon-port <port>` | `SCARLETT_RCON_PORT` | As `RconPort`. |
+| `--rcon-password <password>` | `SCARLETT_RCON_PASSWORD` | As `RconPassword`. |
+| `--with-bot` |  | Starts with a test bot. |
+| `--check-config [file]` |  | Says what is wrong in the settings, and answers 0 or 1. It starts nothing and writes nothing. |
+| `--validate-resources [folder]`, `--conflicts [folder]` |  | Goes over the resources, and answers 0 or 1. |
+| `--check-update` |  | Says whether there is a new version. It installs nothing. |
+| `--stress-test [players]` |  | Test of the network in memory. It does not measure what your PC can take. |
+| `--version`, `--help` |  | The version, and this list. |
+| `--start-server`, `--tour`, `--auto-update`, `--wait-pid` |  | The panel uses them with itself: start at once, show the tour, and update. |
+
+## Backups
+
+They are `.zip` files in the folder `backups`, with everything in `data` and the settings. The server makes one each hour, and the panel makes one when you ask.
+
+- The databases are copied whole although the resources are writing, and the copy is checked. If one is damaged, the console says so with an ERROR and the old backups are not deleted.
+- To restore one, press "Restore" in the Security page of the panel. It can be done with the server open, and before that it keeps how everything was. A database that is damaged inside the backup is not restored: the one of now stays.
+- A MySQL database of your own is not in them: it has its own programs for that.
+
+A list that cannot be read, as `bans.json`, is kept beside it with `.bad` at the end, and the console says it. To get it back, close the server, correct that file and give it its name again.
+
+## Importing a file of SQL
+
+`/db import install.sql` runs a file that is in the folder of the server, as the ones that many resources bring. It goes in whole or not at all: if something is wrong, the console says what and where, and the database stays as it was.
+
+With a MySQL database of your own there is a limit that MySQL puts: what it changes in tables that were already there cannot be undone. The tables that the file made are removed, and the console says what is left.

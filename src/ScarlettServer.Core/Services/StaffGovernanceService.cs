@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services;
 
@@ -39,12 +38,6 @@ internal sealed class StaffGovernanceFile
 /// </summary>
 public sealed class StaffGovernanceService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _filePath;
     private readonly List<StaffShiftEntry> _shifts = new();
@@ -187,27 +180,11 @@ public sealed class StaffGovernanceService
         {
             _shifts.Clear();
             _approvals.Clear();
-            try
-            {
-                if (!File.Exists(_filePath)) return;
-                StaffGovernanceFile? data = JsonSerializer.Deserialize<StaffGovernanceFile>(File.ReadAllText(_filePath), JsonOptions);
-                if (data is null) return;
-                _shifts.AddRange(data.Shifts);
-                _approvals.AddRange(data.Approvals);
-            }
-            catch
-            {
-                // Ignore corrupt governance file.
-            }
+            if (DataFile.Read<StaffGovernanceFile>(_filePath) is not { } data) return;
+            _shifts.AddRange((data.Shifts ?? []).OfType<StaffShiftEntry>());
+            _approvals.AddRange((data.Approvals ?? []).OfType<StaffApprovalRequest>());
         }
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(new StaffGovernanceFile { Shifts = _shifts, Approvals = _approvals }, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, new StaffGovernanceFile { Shifts = _shifts, Approvals = _approvals });
 }

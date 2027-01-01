@@ -6,20 +6,47 @@ on:
   pull_request:
     branches: [ main ]
 
+# The actions of others go by their commit, which nobody can move. The version is next to it.
 jobs:
+  # With only documents, the tests that read them are enough.
+  what-changed:
+    runs-on: ${{ github.event_name != 'pull_request' && vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Look for something that is not a document
+        id: look
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Without a commit to compare with (a new branch, a history that was written again), everything is tested.
+          code=true
+          if files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA") && [ -n "$files" ]; then
+            echo "$files"
+            if ! grep -qvE '^(docs/.*|[^/]+\.md|\.github/(ISSUE_TEMPLATE/.+|pull_request_template\.md))$' <<< "$files"; then code=false; fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   build-and-test-windows:
+    needs: what-changed
     # WINDOWS_RUNNER: a variable of the repository, for when GitHub gives no machine. Never for a pull request.
     runs-on: ${{ github.event_name != 'pull_request' && vars.WINDOWS_RUNNER || 'windows-latest' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Repository rules (file size, no compiled artifacts)
         shell: pwsh
         run: ./tools/check-repo.ps1
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '8.0.x'
 
@@ -30,6 +57,7 @@ jobs:
           if (-not (Test-Path "native/ScarlettScript/out/scarlett_script.dll")) { throw "scarlett_script.dll not built" }
 
       - name: Build Core, Headless & WPF Release
+        if: needs.what-changed.outputs.code == 'true'
         run: |
           dotnet build src/ScarlettServer.Core/ScarlettServer.Core.csproj -c Release --nologo
           dotnet build src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release --nologo
@@ -39,19 +67,27 @@ jobs:
         run: dotnet build tools/signing/signing.csproj -c Release --nologo
 
       - name: Test the pages (no browser needed)
+        if: needs.what-changed.outputs.code == 'true'
         run: node --test tests/pages/chat-complete.test.mjs
 
       - name: Run Unit & Load Tests
+        if: needs.what-changed.outputs.code == 'true'
         run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo
 
+      - name: Test the documents
+        if: needs.what-changed.outputs.code != 'true'
+        run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo --filter "FullyQualifiedName~GuideTests|FullyQualifiedName~PrivacyPageTests|FullyQualifiedName~ServerDocsTests|FullyQualifiedName~CompatFunctionsTests"
+
   build-headless-linux:
+    needs: what-changed
+    if: needs.what-changed.outputs.code == 'true'
     runs-on: ${{ github.event_name != 'pull_request' && vars.LINUX_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '8.0.x'
 

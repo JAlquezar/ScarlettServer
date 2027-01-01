@@ -23,6 +23,8 @@ public sealed class HeadlessLaunchOptions
     public bool ShowHelpOnly { get; init; }
     public bool ValidateResourcesOnly { get; init; }
     public string? ValidateResourcesDir { get; init; }
+    /// <summary>Says what is wrong in server-config.json, without starting or writing anything.</summary>
+    public bool CheckConfigOnly { get; init; }
     public int WaitPid { get; init; }
     public bool CheckUpdateOnly { get; init; }
     public bool AutoUpdate { get; init; }
@@ -48,10 +50,7 @@ public sealed class HeadlessServerHost : IDisposable
 
     public HeadlessServerHost(HeadlessLaunchOptions opts)
     {
-        string? resolvedConfig = opts.ConfigPath;
-        if (string.IsNullOrWhiteSpace(resolvedConfig) && !string.IsNullOrWhiteSpace(opts.ProfileName))
-            resolvedConfig = DeploymentTools.ResolveProfileConfigPath(opts.ProfileName);
-
+        string? resolvedConfig = ResolveConfigPath(opts);
         string targetFile = string.IsNullOrWhiteSpace(resolvedConfig) ? ServerConfigStore.DefaultPath : resolvedConfig;
         bool isNew = !File.Exists(targetFile);
         ConfigPath = resolvedConfig;
@@ -77,6 +76,9 @@ public sealed class HeadlessServerHost : IDisposable
             ServerConfigStore.Save(Config, resolvedConfig);
     }
 
+    public static string? ResolveConfigPath(HeadlessLaunchOptions opts) =>
+        string.IsNullOrWhiteSpace(opts.ConfigPath) && !string.IsNullOrWhiteSpace(opts.ProfileName) ? DeploymentTools.ResolveProfileConfigPath(opts.ProfileName) : opts.ConfigPath;
+
     public static HeadlessLaunchOptions ParseArgs(string[] args)
     {
         string? configPath = Environment.GetEnvironmentVariable("SCARLETT_CONFIG");
@@ -92,7 +94,7 @@ public sealed class HeadlessServerHost : IDisposable
         string? serverName = Environment.GetEnvironmentVariable("SCARLETT_SERVER_NAME");
         string? visibility = Environment.GetEnvironmentVariable("SCARLETT_VISIBILITY");
         bool withBot = false, stress = false, showVer = false, showHelp = false, validateRes = false;
-        bool checkUpdate = false, autoUpdate = false, forceTour = false, startServer = false;
+        bool checkConfig = false, checkUpdate = false, autoUpdate = false, forceTour = false, startServer = false;
         string? validateDir = null;
         int stressClients = 60, waitPid = 0;
 
@@ -103,6 +105,11 @@ public sealed class HeadlessServerHost : IDisposable
             else if (a.Equals("--help", StringComparison.OrdinalIgnoreCase) || a.Equals("-h", StringComparison.OrdinalIgnoreCase)) showHelp = true;
             else if (a.Equals("--with-bot", StringComparison.OrdinalIgnoreCase)) withBot = true;
             else if (a.Equals("--check-update", StringComparison.OrdinalIgnoreCase)) checkUpdate = true;
+            else if (a.Equals("--check-config", StringComparison.OrdinalIgnoreCase))
+            {
+                checkConfig = true;
+                if (i + 1 < args.Length && !args[i + 1].StartsWith('-')) configPath = args[++i];
+            }
             else if (a.Equals("--auto-update", StringComparison.OrdinalIgnoreCase)) autoUpdate = true;
             else if (a.Equals("--tour", StringComparison.OrdinalIgnoreCase)) forceTour = true;
             else if (a.Equals("--start-server", StringComparison.OrdinalIgnoreCase)) startServer = true;
@@ -146,6 +153,7 @@ public sealed class HeadlessServerHost : IDisposable
             PublicHost = string.IsNullOrWhiteSpace(publicHost) ? null : publicHost,
             ServerName = string.IsNullOrWhiteSpace(serverName) ? null : serverName,
             Visibility = string.IsNullOrWhiteSpace(visibility) ? null : visibility,
+            CheckConfigOnly = checkConfig,
             StressTestOnly = stress,
             StressClients = stressClients,
             ShowVersionOnly = showVer,

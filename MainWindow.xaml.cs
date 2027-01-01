@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using ScarlettServer.Services;
+using ScarlettServer.Services.Ports;
 
 namespace ScarlettServer;
 
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
 
         _apiHost = new ServerApiHost(_configPath);
         _apiHost.AttachUdpRelay(_udpRelay);
+        _apiHost.Ports.Ways = NetworkWay.OfThisComputer;
         _apiHost.UpdateConfig(_config);  // the same object, so what one changes the other does not lose
 
         InitializeComponent();
@@ -354,6 +356,7 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (WaitsForTheRouter(e)) return;
         I18n.LanguageChanged -= OnLanguageChanged;
         _toastTimer.Stop();
         _statsTimer.Stop();

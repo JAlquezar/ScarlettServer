@@ -22,6 +22,8 @@
     <EmbeddedResource Include="..\..\tools\compat\reasons.json" LogicalName="compat/reasons.json" />
     <!-- Where ESX and QBCore are, for the bazaar. See FrameworkSets. -->
     <EmbeddedResource Include="..\..\tools\compat\frameworks.json" LogicalName="compat/frameworks.json" />
+    <!-- Who signs the new versions. See ReleaseSignature. -->
+    <EmbeddedResource Include="..\..\tools\signing\public-keys.txt" LogicalName="signing/public-keys.txt" />
   </ItemGroup>
 
   <ItemGroup>

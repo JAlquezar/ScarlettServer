@@ -105,19 +105,25 @@ public static partial class ServerUpdater
         HostReleaseInfo release,
         IProgress<string>? log = null,
         IProgress<double>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyList<byte[]>? keys = null,
+        HttpClient? http = null,
+        string? installDir = null)
     {
+        http ??= DownloadHttp;
+        installDir ??= InstallDir;
         if (string.IsNullOrWhiteSpace(release.ExpectedSha256))
             throw new InvalidDataException($"La release {release.Tag} no incluye checksum SHA-256 verificable.");
 
         string tempZip = Path.Combine(Path.GetTempPath(), $"scarlett-srv-upd-{Guid.NewGuid():N}.zip");
         try
         {
+            SignedFile? signed = await RequireSignatureAsync(release, http, keys ?? ReleaseSignature.TrustedKeys, ct);
             string sizeLabel = release.AssetSize > 0 ? $" ({release.AssetSize / 1048576.0:F1} MB)" : "";
             log?.Report($"[updater] descargando {release.AssetName}{sizeLabel}...");
-            await DownloadFileAsync(release.DownloadUrl, tempZip, release.AssetSize, progress, ct);
-            await ApplyFromZipAsync(tempZip, release.ExpectedSha256, release.AssetSize, InstallDir, log, ct);
-            return Path.Combine(InstallDir, ExeFileName);
+            await DownloadFileAsync(http, release.DownloadUrl, tempZip, release.AssetSize, progress, ct);
+            await ApplyFromZipAsync(tempZip, signed?.Sha256 ?? release.ExpectedSha256, signed?.Size ?? release.AssetSize, installDir, log, ct);
+            return Path.Combine(installDir, ExeFileName);
         }
         finally
         {

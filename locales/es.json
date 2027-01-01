@@ -372,6 +372,8 @@
     "str.srv.update_why_timeout": "GitHub tarda demasiado en responder",
     "str.srv.update_why_empty": "GitHub no ha dicho qué versión hay",
     "str.srv.update_why_stalled_fmt": "la descarga lleva {0} segundos parada",
+    "str.srv.update_why_unsigned": "no lleva la firma de Scarlett",
+    "str.srv.update_why_bad_signature": "su firma no es de Scarlett o no es de esta versión",
     "str.bz.why_none": "Este hub no tiene bazar. Puede que su versión sea anterior.",
     "str.bz.why_status_fmt": "El hub ha respondido {0}.",
     "str.bz.why_timeout": "El hub tarda demasiado en responder.",

@@ -372,6 +372,8 @@
     "str.srv.update_why_timeout": "GitHub takes too long to answer",
     "str.srv.update_why_empty": "GitHub did not say which version there is",
     "str.srv.update_why_stalled_fmt": "the download has been stopped for {0} seconds",
+    "str.srv.update_why_unsigned": "it does not carry the signature of Scarlett",
+    "str.srv.update_why_bad_signature": "its signature is not from Scarlett or is not for this version",
     "str.bz.why_none": "This hub has no bazaar. It may be an older version.",
     "str.bz.why_status_fmt": "The hub answered {0}.",
     "str.bz.why_timeout": "The hub takes too long to answer.",

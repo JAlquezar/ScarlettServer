@@ -74,7 +74,7 @@ kinds.race = {
     open = function(about)
         if GetResourceState('scarlett-races') ~= 'started' then return false end
         local races = exports['scarlett-races']
-        local tracks = races:GetTracks()
+        local tracks = races:GetTracks('road')
         local one = #tracks > 0 and races:OpenRace(tracks[math.random(#tracks)], about.laps, about.notice * 60, Scarlett.read(T('The server', 'El servidor')))
         if not one then return false end
         now = { label = T('Race: %s', 'Carrera: %s', one.track), x = one.x, y = one.y, z = one.z, reach = 20, ends = GetGameTimer() + minutes(about.notice) }

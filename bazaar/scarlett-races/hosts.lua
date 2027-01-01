@@ -144,6 +144,7 @@ function orders.host(player, name, off)
     end
     local track = Races.load(name)
     if not track then return tell(player, 'no_track', name:sub(1, 24)) end
+    if Ways[Races.kindOf(track)].off then return tell(player, 'kind_off') end
     local ped = GetPlayerPed(player)
     if GetVehiclePedIsIn(ped, false) ~= 0 then return tell(player, 'on_foot') end
     if GetPlayerRoutingBucket(player) ~= 0 then return tell(player, 'host_world') end

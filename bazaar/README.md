@@ -7,7 +7,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 | Nombre | Qué hace | En el chat |
 |---|---|---|
 | `scarlett-lab` | Te lleva por lo que hay que mirar dentro del juego y escribe un informe. También recorre las funciones de los scripts una a una y apunta cuáles se ven bien | `/lab start`, `/lab functions` y Av Pág o Re Pág para responder |
-| `scarlett-races` | Grabas un circuito conduciendo y se corre en él, con parrilla de salida, vueltas, puestos y récords. Cada carrera va en un mundo sin tráfico ni gente, los corredores no chocan entre ellos y puede haber varias a la vez | `/race`, y F4 para volver al último punto |
+| `scarlett-races` | Grabas un circuito por carretera, por agua o por aire y se corre en él, con salida, vueltas, puestos y récords. Cada carrera va en un mundo sin tráfico ni gente, los corredores no chocan entre ellos y puede haber varias a la vez. También sprints hasta la marca de tu mapa, y alguien en la salida de cada circuito que enseña sus carreras | `/race`, `/race sprint`, y F4 para volver al último punto |
 | `scarlett-garage` | Coches que se compran con el dinero del servidor, se guardan con su combustible y su matrícula, y se cierran con llave. Con página en pantalla y en el móvil | `/garage` |
 | `scarlett-phone` | Pone los iconos de los recursos en el móvil del juego. Cualquier recurso puede añadir el suyo | Se saca el móvil como siempre |
 | `scarlett-bank` | Tu dinero en el móvil: enviarlo, ingresarlo y ver los movimientos | |
@@ -37,7 +37,30 @@ Hace falta Scarlett Server v2.9.0. Licencia: Apache-2.0.
 3. Al salir, cada coche va a su sitio de la parrilla, por orden de llegada. Un circuito grabado antes de la versión 2.0 no tiene parrilla: se corre igual, y para tenerla hay que grabarlo otra vez.
 4. F4 o `/race back` te devuelve al último punto con el coche arreglado. `/race leave` te saca de la carrera.
 
-En `config.lua` se apaga cada cosa: `grid` la parrilla, `world` el mundo aparte y `ghosts` los coches que se atraviesan.
+Los puntos cuentan en el vehículo con el que sales, en orden y si llegas a ellos por tu cuenta. Lo mira el servidor.
+
+### Por agua y por aire
+
+Se graban igual, en una lancha, un avión o un helicóptero: `/race record bahia`, y a recorrerlo. Como allí no se puede parar a escribir, la vuelta se cierra sola al pasar otra vez por la salida. Después escribes `/race save` con calma. Si es solo de ida, guárdalo al final. Por aire, escribe la orden cuando ya estés volando: la salida queda a esa altura.
+
+- Por agua la parrilla deja más sitio entre las lanchas.
+- Por aire los puntos tienen su altura, y se pasan por dentro de un aro que se ve en el cielo. A nadie se le coloca, se le para ni se le sujeta: un avión parado se cae, y dos en fila chocan. Cada uno espera volando a menos de un kilómetro de la salida. Después del "¡Ya!" la salida es el primer aro, y el tiempo de cada uno empieza al cruzarlo. El puesto es por orden de llegada.
+- F4 en el aire te deja en el último punto, nivelado y con velocidad.
+- Cada circuito es de una clase: con un avión no se entra en una carrera de coches.
+
+### Sprint
+
+Pon una marca en tu mapa, de 300 metros a 10 kilómetros, y escribe `/race sprint`. Los que estén a menos de 80 metros tienen 20 segundos para entrar con `/race join`. Hay cuenta atrás y gana el primero que llega a la marca. Es en la ciudad, con todos: no hay mundo aparte, ni vuelta atrás, ni récords, ni premio.
+
+### Alguien en la salida
+
+A pie, cerca de la salida, `/race host puerto` deja a alguien donde estás, mirando a donde miras, con su bandera en el mapa de todos. En un circuito por aire puede ir donde quieras, por ejemplo en el aeródromo. Cerca de él, la tecla E abre un menú; también mirándolo con Alt. Enseña las carreras de ese circuito, sus mejores tiempos, quién corre y los demás circuitos. Desde ahí se abre una carrera o se entra en ella, también a pie: hay hasta la salida para traer el vehículo. Se guarda, y se quita con `/race host puerto off`. Solo lo ponen los administradores y quien tenga `command.racetracks`. Sin el recurso `scarlett` responde en el chat.
+
+### Apagar cada cosa
+
+En `config.lua`: `grid` la parrilla, `world` el mundo aparte, `ghosts` los coches que se atraviesan, `water` y `air` los circuitos por agua y por aire, `sprint` los sprints y `hosts` quien está en las salidas. Se ponen a `false`. Si tu `config.lua` es de antes de la versión 2.2, añade esas líneas: sin ellas está todo encendido.
+
+Para otros recursos: `exports['scarlett-races']:GetTracks('air')` da los circuitos de una clase (`road`, `water` o `air`; sin decirla, todos) y `OpenRace(circuito, vueltas, segundos, quién)` abre una carrera. En el servidor se oyen `scarlett-races:finished` (jugador, circuito, puesto, milisegundos) y `scarlett-races:sprinted` (jugador, puesto, milisegundos, metros).
 
 ## Zonas, territorios y eventos
 
@@ -60,7 +83,7 @@ Si prefieres otra, instálala: la nuestra se aparta sola. Solo la que viene dent
 
 ## English
 
-The official scripts of Scarlett: a guided check of the game with a report, races on tracks that you record (several at a time, each one in a world without traffic, with places at the start, cars that pass through each other, and F4 to go back to the last point), a garage with its page, the icons of the resources in the phone of the game and groups of friends.
+The official scripts of Scarlett: a guided check of the game with a report, races on tracks that you record by road, on the water or in the air (several at a time, each one in a world without traffic, with places at the start, cars that pass through each other, and F4 to go back to the last point; in the air nobody is moved or stopped, and the start is the first ring, that is passed after the "Go!"), sprints to the mark of your map with `/race sprint`, somebody at the start of each track with `/race host <track>` who opens its races, a garage with its page, the icons of the resources in the phone of the game and groups of friends.
 Install them from the Resources page of the server; all but `scarlett-lab`, `scarlett-try`, `scarlett-escort` and `scarlett-daily` come with it. `/try GetEntityCoords(me)` runs a line of Lua in your game and says what it answers, and `/tryserver` does it in the server: only for admins. `/escort` calls somebody who goes with you and protects you. There are safe zones (`/safezone add square 50`), territories for the gangs (`/territory add port 80`), events every half an hour (`/event add square`) and three things to do each day (`/daily`, that you install because it gives money). The first three do nothing until you put a place, and `/base zones off` turns them off. Since Scarlett Server v2.12.0, updating the server updates the ones that you installed. Each one has a `config.lua` that is kept when it is updated.
 To make your own, read [docs/RESOURCES.md](../docs/RESOURCES.md).
 To change the loading screen, copy `base-resources/scarlett-loadscreen` to `resources` and edit its `config.js`: your copy takes the place of ours. If you install another one, ours gives way. Only the one that comes inside of ESX or QBCore waits until you ask for it, with `setr scarlett_loadscreen qb-loading` or `esx_loadingscreen` in `server.cfg`. `/base scarlett-loadscreen off` removes it.

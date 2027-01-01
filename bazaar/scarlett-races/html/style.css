@@ -57,6 +57,7 @@
 .banner { margin: 0 -1.8vh 1.2vh; padding: 3vh 1.8vh 1.8vh; color: var(--on-accent); background: repeating-conic-gradient(#17181d 0 25%, #fff 0 50%) 0 0 / 2vh 2vh repeat-x, var(--accent); background-size: 2vh 2vh, auto; }
 .banner > strong { display: block; font-size: 2.4vh; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
 .banner .grid { padding: 1.2vh 0 0; }
+.banner .time.first > .big { color: inherit; }
 .banner .press:not(.on) { background: rgb(34 26 0 / .16); }
 .banner .main:not(.on) { background: var(--on-accent); color: var(--accent); }
 .under { margin-top: 1.2vh; }

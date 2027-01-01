@@ -117,7 +117,7 @@ Texts = {
             new_track = 'New track', name = 'Name', name_hint = 'port, dam-2', name_help = 'Letters, numbers and dashes: 3 to 24', begin = 'Begin here', in_car = 'You have to be driving. Each point is taken while you drive',
             recording = 'Recording', drive = 'Drive it. To race in laps, finish where you began', save = 'Save', cancel = 'Throw it away', cancel_sure = 'Yes, throw it away', more_points = '{0} points more and it can be saved', less = 'Fewer laps', more = 'More laps', no_app = 'That application is not here',
             one_lap = 'Lap', length = 'Length', kind = 'Kind', author = 'Made by', marks = 'Points', road = 'by road', water = 'on the water', air = 'in the air',
-            dash = 'Sprint', dash_help = 'To the mark of your map, through the city. Who is near can join', dash_open = '{0} starts a sprint: {1} km', dash_start = 'Sprint to my mark', dash_left = '{0} m left',
+            dash = 'Sprint', dash_help = 'To the mark of your map', dash_open = '{0} starts a sprint: {1} km', dash_left = '{0} m left',
         },
     },
     es = {
@@ -237,7 +237,7 @@ Texts = {
             new_track = 'Circuito nuevo', name = 'Nombre', name_hint = 'puerto, presa-2', name_help = 'Letras, números y guiones: de 3 a 24', begin = 'Empezar aquí', in_car = 'Tienes que ir conduciendo. Los puntos se toman mientras conduces',
             recording = 'Grabando', drive = 'Condúcelo. Para dar vueltas, termina donde empezaste', save = 'Guardar', cancel = 'Descartar', cancel_sure = 'Sí, descartar', more_points = 'Faltan {0} puntos para guardarlo', less = 'Menos vueltas', more = 'Más vueltas', no_app = 'Esa aplicación no está aquí',
             one_lap = 'Vuelta', length = 'Longitud', kind = 'Tipo', author = 'De', marks = 'Puntos', road = 'por carretera', water = 'por agua', air = 'por aire',
-            dash = 'Sprint', dash_help = 'Hasta la marca de tu mapa, por la ciudad. Los que están cerca pueden apuntarse', dash_open = '{0} prepara un sprint: {1} km', dash_start = 'Sprint hasta mi marca', dash_left = 'Quedan {0} m',
+            dash = 'Sprint', dash_help = 'Hasta la marca de tu mapa', dash_open = '{0} prepara un sprint: {1} km', dash_left = 'Quedan {0} m',
         },
     },
     pt = {
@@ -357,7 +357,7 @@ Texts = {
             new_track = 'Novo circuito', name = 'Nome', name_hint = 'porto, barragem-2', name_help = 'Letras, números e hifens: de 3 a 24', begin = 'Começar aqui', in_car = 'Você precisa estar dirigindo. Os pontos são marcados enquanto você dirige',
             recording = 'Gravando', drive = 'Dirija. Para correr em voltas, termine onde começou', save = 'Salvar', cancel = 'Descartar', cancel_sure = 'Sim, descartar', more_points = 'Faltam {0} pontos para salvar', less = 'Menos voltas', more = 'Mais voltas', no_app = 'Esse aplicativo não está aqui',
             one_lap = 'Volta', length = 'Extensão', kind = 'Tipo', author = 'De', marks = 'Pontos', road = 'pela rua', water = 'na água', air = 'pelo ar',
-            dash = 'Sprint', dash_help = 'Até a marca do seu mapa, pela cidade. Quem está perto pode entrar', dash_open = '{0} prepara um sprint: {1} km', dash_start = 'Sprint até a minha marca', dash_left = 'Faltam {0} m',
+            dash = 'Sprint', dash_help = 'Até a marca do seu mapa', dash_open = '{0} prepara um sprint: {1} km', dash_left = 'Faltam {0} m',
         },
     },
 }

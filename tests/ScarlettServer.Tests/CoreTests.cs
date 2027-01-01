@@ -351,5 +351,6 @@ public sealed class CoreTests
         string at(params string[] path) => File.ReadAllText(Path.Combine([OfficialScript.Repo, .. path]));
         Assert.Equal(at("bazaar", "scarlett-phone", "framework.lua"), at("src", "ScarlettServer.Core", "BaseResources", "scarlett", "framework.lua"));
         Assert.Equal(at("src", "ScarlettServer.Core", "BaseResources", "scarlett", "lib.lua"), at("src", "ScarlettServer.Core", "BaseResources", "admin", "lib.lua"));
+        Assert.Equal(at("src", "ScarlettServer.Core", "BaseResources", "scarlett", "lib.lua"), at("bazaar", "scarlett-races", "lib.lua"));
     }
 }

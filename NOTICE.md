@@ -354,6 +354,9 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - `bazaar/scarlett-races` 2.0: from reading FasterMP (GPL-3.0), the ideas of a world for each race, a place for each racer at the start, going back to the
   last point, and ghosts in both ways that become solid only when they are apart. How the places are made, with the way of whoever recorded the track,
   the rules of the server, the page and all the code are original Apache-2.0 work.
+- `bazaar/scarlett-races` 2.2: from reading FasterMP (GPL-3.0), the ideas of tracks in the air with points that are spheres, a sprint to the mark of the map
+  and a person at the start of a track. The start that is passed on the move, the lap that closes by itself, how the server looks at who moves, the ring, the
+  menu and all the code are original Apache-2.0 work.
 - `/lab functions` and `docs/compat/FUNCTIONS.md`: from reading FasterMP (GPL-3.0), the idea of saying of each function whether somebody has seen it
   in the game. The list, the walk through it and the table are our own.
 - `bazaar/scarlett-safezones`, `scarlett-territories`, `scarlett-events` and `scarlett-daily`: from reading FasterMP (GPL-3.0), the ideas of a safe zone

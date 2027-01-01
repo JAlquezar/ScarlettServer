@@ -30,7 +30,7 @@ public sealed class RaceRulesTests
         await Counts(a, 1);
         await Drive(a, car, 100, 100);
         await Counts(a, 2);
-        Assert.Single(a.Got.Where(m => m.Name == "scarlett-races:tell" && OfficialScript.Words(m.Data) == "jumped"));
+        Assert.Single(a.Got, m => m.Name == "scarlett-races:tell" && OfficialScript.Words(m.Data) == "jumped");
         Assert.Empty(s.Complaints);
     }
 

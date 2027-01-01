@@ -161,7 +161,7 @@ RegisterNetEvent('scarlett-races:there', function(x, y)
     end
     CreateThread(function() run(one) end)
 end)
-SetNetEventLimit('scarlett-races:there', 2, 4, 128)
+SetNetEventLimit('scarlett-races:there', 4, 8, 128)
 
 -- The one that they can join from where they are, and how far it starts.
 local function near(player)

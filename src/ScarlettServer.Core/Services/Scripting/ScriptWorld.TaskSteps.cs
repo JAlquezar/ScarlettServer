@@ -53,7 +53,7 @@ public sealed partial class ScriptWorld
                 if (!number) return $"'{s.Word}' needs somebody{(kind is PedTask.Follow or PedTask.Protect or PedTask.Attack ? "" : " or a place")}";
                 s = s with { Who = WhoOf(v.ReadInt()) };
                 break;
-            case PedTask.Enter or PedTask.Cruise when number: car = v.ReadInt(); break;
+            case PedTask.Enter or PedTask.Cruise or PedTask.Pull when number: car = v.ReadInt(); break;
             case PedTask.Scenario: s = s with { Name = v.ReadAsText() }; break;
             case PedTask.Clip:
                 if (!v.NextIsArray || v.ReadArrayHeader() < 2) return "a clip is { 'dictionary', 'clip' }";
@@ -73,7 +73,7 @@ public sealed partial class ScriptWorld
             PedTask.Clip => s with { Number = also ? 1 : 0 },
             _ => s,
         };
-        if (car == 0 && kind is PedTask.Drive or PedTask.Cruise) car = _s.Entities?.Find(self)?.ParentNetId ?? 0;  // the one where it is
+        if (car == 0 && kind is PedTask.Drive or PedTask.Cruise or PedTask.Pull) car = _s.Entities?.Find(self)?.ParentNetId ?? 0;  // the one where it is
         if (car is > 0 and <= uint.MaxValue) s = s with { Car = (uint)car };
         if (WhyNotStep(s, self) is { } no) return no;
         step = s;
@@ -92,7 +92,7 @@ public sealed partial class ScriptWorld
         if (!(s.Near is >= 0 and <= MostNear) || (s.Near < LeastNear && s.Kind is PedTask.Go or PedTask.Drive or PedTask.Follow or PedTask.Protect or PedTask.Flee)) return FormattableString.Invariant($"the distance goes from {LeastNear} to {MostNear} metres");
         if (s.Who == self) return "it cannot do that with itself";
         if ((s.Who != 0 || s.Kind is PedTask.Follow or PedTask.Protect or PedTask.Attack) && (s.Who == 0 || !IsThere(s.Who))) return "there is nobody with that number";
-        if ((s.Car != 0 || drives || s.Kind == PedTask.Enter) && (s.Car == 0 || _s.Entities?.Find(s.Car) is not { Kind: Snet2EntityKind.Vehicle })) return "there is no vehicle with that number";
+        if ((s.Car != 0 || drives || s.Kind is PedTask.Enter or PedTask.Pull) && (s.Car == 0 || _s.Entities?.Find(s.Car) is not { Kind: Snet2EntityKind.Vehicle })) return "there is no vehicle with that number";
         if (s.Name.Length > MostTaskText || s.Clip.Length > MostTaskText || (s.Kind is PedTask.Scenario or PedTask.Clip && s.Name.Length == 0) || (s.Kind == PedTask.Clip && s.Clip.Length == 0)) return "that name is empty or too long";
         return null;
     }
@@ -211,7 +211,7 @@ public sealed partial class ScriptWorld
             if (id >= PlayerPeds && OfPlayers.TryGetValue(name, out int bodies)) { Order(name, bodies, ref again); return Nothing; }
             string? no = id >= PlayerPeds ? "it is only for the characters that are not of a player" : null;
             if (no is null && _s.Entities?.Find((uint)Math.Clamp(id, 0, uint.MaxValue)) is not { Kind: Snet2EntityKind.Ped }) return Nothing;  // nil or one that is gone, as in FiveM
-            if (no is null && read(ref a) is { } step && (no = WhyNotStep(step, (uint)id)) is null && _s.Entities.Find((uint)id) is { } e) GiveTasks(vm.Name, e, [step], 0);
+            if (no is null && read(ref a) is { } step && (no = WhyNotStep(step, (uint)id)) is null && _s.Entities?.Find((uint)id) is { } e && (no = WhyNotHold(vm.Name, e)) is null) GiveTasks(vm.Name, e, [step], 0);
             if (no is not null) _s.Log("WARN", $"script:{vm.Name}", $"{name}: {no}");
             return Nothing;
         });
@@ -235,6 +235,6 @@ public sealed partial class ScriptWorld
     {
         PedTask.Go => "GO_TO_COORD_ANY_MEANS", PedTask.Drive => "VEHICLE_DRIVE_TO_COORD", PedTask.Cruise => "VEHICLE_DRIVE_WANDER", PedTask.Follow or PedTask.Protect => "FOLLOW_TO_OFFSET_OF_ENTITY",
         PedTask.Enter => "ENTER_VEHICLE", PedTask.Leave => "LEAVE_ANY_VEHICLE", PedTask.Stay => "STAND_STILL", PedTask.Look => "TURN_PED_TO_FACE_ENTITY", PedTask.Attack => "COMBAT", PedTask.Flee => "SMART_FLEE_PED",
-        PedTask.Scenario => "START_SCENARIO_IN_PLACE", PedTask.Clip => "PLAY_ANIM", PedTask.Hands => "HANDS_UP", PedTask.Cower => "COWER", _ => "WANDER_STANDARD",
+        PedTask.Scenario => "START_SCENARIO_IN_PLACE", PedTask.Clip => "PLAY_ANIM", PedTask.Hands => "HANDS_UP", PedTask.Cower => "COWER", PedTask.Pull => "VEHICLE_PARK", _ => "WANDER_STANDARD",
     };
 }

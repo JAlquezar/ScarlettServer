@@ -2,7 +2,7 @@
 namespace ScarlettServer.Services.Scripting;
 
 /// <summary>What a character can be told to do. The numbers travel: ScriptWorldTasks.h of ScarlettLauncher has the same ones.</summary>
-public enum PedTask : byte { None, Go, Drive, Cruise, Follow, Protect, Enter, Leave, Stay, Look, Attack, Flee, Scenario, Clip, Hands, Cower, Wander }
+public enum PedTask : byte { None, Go, Drive, Cruise, Follow, Protect, Enter, Leave, Stay, Look, Attack, Flee, Scenario, Clip, Hands, Cower, Wander, Pull }
 
 /// <summary>One thing to do. What does not apply to it is zero.</summary>
 /// <param name="Who">Nobody, an entity of the network, or below zero a player by their number.</param>

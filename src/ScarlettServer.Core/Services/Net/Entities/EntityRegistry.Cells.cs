@@ -88,6 +88,9 @@ public sealed partial class EntityRegistry
         return batch;
     }
 
+    /// <summary>Also the street of a player who has nobody near is registered: a resource has something to do with it.</summary>
+    public bool ShareAlone { get; set; }
+
     /// <summary>Tells a client the mode, its cells and the rates. Repeats nothing that has not changed.</summary>
     private void SendRules(Peer p, EntityOutboundBatch batch)
     {
@@ -96,8 +99,8 @@ public sealed partial class EntityRegistry
         Snet2EntityCell[] own = _cells.Where(kv => Same(kv.Value, p.Id))
             .OrderBy(kv => MetersToCenter(p, kv.Key.X, kv.Key.Y)).Take(Snet2EntityCodecs.MaxRulesCells)
             .Select(kv => new Snet2EntityCell((short)kv.Key.X, (short)kv.Key.Y)).OrderBy(c => c.X).ThenBy(c => c.Y).ToArray();
-        bool audience = _mode >= EntityAuthorityMode.Traffic && _peers.Values.Any(o =>
-            o.Capable && o.Bucket == p.Bucket && !Same(o.Id, p.Id) && Distance(o.X, o.Y, o.Z, p.X, p.Y, p.Z) <= _opt.AudienceMeters);
+        bool audience = _mode >= EntityAuthorityMode.Traffic && (ShareAlone || _peers.Values.Any(o =>
+            o.Capable && o.Bucket == p.Bucket && !Same(o.Id, p.Id) && Distance(o.X, o.Y, o.Z, p.X, p.Y, p.Z) <= _opt.AudienceMeters));
         byte[] payload = Snet2EntityCodecs.EncodeEntityRules(new Snet2EntityRules
         {
             Mode = _mode, Generation = _generation, CellSizeMeters = (ushort)_opt.CellSizeMeters, OwnCells = own,

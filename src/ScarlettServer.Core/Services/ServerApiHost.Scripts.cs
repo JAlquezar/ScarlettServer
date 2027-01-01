@@ -275,6 +275,7 @@ public sealed partial class ServerApiHost
         public void SetEmptyAreas(IEnumerable<StreetArea> areas) => relay()?.Entities.SetEmptyAreas(areas);
         public void SetEntitySight(uint netId, double metres) => relay()?.Entities.SetEntitySight(netId, metres);
         public void SetOrphanMode(uint netId, EntityOrphanMode mode) => relay()?.Entities.SetOrphanMode(netId, mode);
+        public void ShareAlone(bool on) { if (relay() is { } r) r.Entities.ShareAlone = on; }
         public EntityOrphanMode OrphanModeOf(uint netId) => relay()?.Entities.OrphanModeOf(netId) ?? EntityOrphanMode.Usual;
         public LiveVehicleAct? StateOf(uint netId) => relay()?.VehicleStateOf(netId);
         public void SetCompany(uint netId, string? playerId) => relay()?.Entities.SetCompany(netId, playerId);

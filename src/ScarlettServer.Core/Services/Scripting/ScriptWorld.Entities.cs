@@ -29,6 +29,8 @@ public interface IScriptEntities
     EntityOrphanMode OrphanModeOf(uint netId);
     /// <summary>Its fuel, its plate and its doors, as the one who moves it says. Null when nobody has said it.</summary>
     LiveVehicleAct? StateOf(uint netId) => null;
+    /// <summary>Also what is in the street of a player who has nobody near, which otherwise only their game knows.</summary>
+    void ShareAlone(bool on) { }
     /// <summary>Which player should move it while they are near, or nobody in particular.</summary>
     void SetCompany(uint netId, string? playerId);
 }

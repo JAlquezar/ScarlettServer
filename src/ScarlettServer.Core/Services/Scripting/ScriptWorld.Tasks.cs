@@ -71,6 +71,7 @@ public sealed partial class ScriptWorld
                     if (a.ReadTruth()) marks |= mark;
                 }
             if (steps.Count > MostSteps) return NotDone($"{MostSteps} steps for each character");
+            if (steps.Count > 0 && WhyNotHold(vm.Name, e) is { } held) return NotDone(held);
             if (steps.Count == 0) StopTasks(e.NetId); else GiveTasks(vm.Name, e, [.. steps], marks);
             return MpWriter.One(true);
         });
@@ -78,11 +79,13 @@ public sealed partial class ScriptWorld
         Define("ScarlettGetPedTask", (ResourceVm _, ref MpReader a) => EntityAt(ref a) is { } e && _chains.GetValueOrDefault(e.NetId) is { } c
             ? new MpWriter().Array(3).Text(c.Step.Word).Int(c.Index + 1).Int(c.Steps.Length).ToArray() : MpWriter.OneRaw(MpWriter.Nil));
         DefineTaskNames();
+        DefineStreetPeople();
     }
 
     private void GiveTasks(string resource, EntityView e, PedTaskStep[] steps, int marks)
     {
         string bag = BagOf(e);
+        marks |= Hold(resource, e);
         var c = new Chain { Resource = resource, Series = ++_lastSeries, Steps = steps, Marks = marks, SeenMs = Now };
         bool had = _chains.ContainsKey(e.NetId);
         _chains[e.NetId] = c;
@@ -96,6 +99,7 @@ public sealed partial class ScriptWorld
     /// <summary>It is left with nothing to do, without telling anybody.</summary>
     private bool StopTasks(uint netId)
     {
+        LetGoOfStreet(netId);
         if (!_chains.Remove(netId)) return false;
         if (_chains.Count == 0) _someoneGuarded = false;
         string bag = EntityBag + netId.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -162,8 +166,9 @@ public sealed partial class ScriptWorld
             if (!ReferenceEquals(_chains.GetValueOrDefault(id), c)) continue;  // a resource changed it just now
             ulong passed = now - c.SeenMs;
             c.SeenMs = now;
-            if (_s.Entities?.Find(id) is not { } e) { _chains.Remove(id); continue; }
+            if (_s.Entities?.Find(id) is not { } e) { _chains.Remove(id); _held.Remove(id); continue; }
             if (e.Dead) { EndTasks(id, c, "dead"); continue; }
+            if (StreetIsOver(id, e, now) is { } over) { EndTasks(id, c, "failed", over); continue; }
             PedTaskStep s = c.Step;
             if (s.Kind == PedTask.Attack && Fell(s.Who)) { NextTask(id, c); continue; }
             if ((s.Who != 0 && !IsThere(s.Who)) || (s.Car != 0 && _s.Entities.Find(s.Car) is not { Dead: false })) { EndTasks(id, c, "failed", "gone"); continue; }
@@ -210,6 +215,7 @@ public sealed partial class ScriptWorld
             PedTask.Flee => away >= s.Near - ArriveSlack,
             PedTask.Enter => e.ParentNetId == s.Car,
             PedTask.Leave => e.ParentNetId == 0,
+            PedTask.Pull => e.ParentNetId != 0,
             PedTask.Attack => Fell(s.Who),
             PedTask.Look or PedTask.Scenario or PedTask.Clip => true,
             _ => false,
@@ -235,5 +241,9 @@ public sealed partial class ScriptWorld
         });
     }
 
-    private void TasksWithout(string resource) { foreach (uint id in _chains.Where(c => c.Value.Resource == resource).Select(c => c.Key).ToArray()) StopTasks(id); }
+    private void TasksWithout(string resource)
+    {
+        WatchStreet(resource, false);
+        foreach (uint id in _chains.Where(c => c.Value.Resource == resource).Select(c => c.Key).ToArray()) StopTasks(id);
+    }
 }

@@ -215,7 +215,7 @@ public sealed partial class EntityRegistry
     private static EntityView ViewOf(Entity e) => new(
         e.NetId, e.Bucket, e.Kind, e.Origin, e.ModelHash, e.Owner, e.Epoch, e.Sequence, e.X, e.Y, e.Z, e.Health, e.Parent,
         new Dictionary<int, string>(e.Players), PedSeatList(e), e.Scope.ToArray(), e.Ready.ToArray(), e.IsTrailer, e.Yaw, e.Pitch, e.Roll)
-    { Dead = e.Health <= 0 || (e.StateFlags & DeadFlag) != 0 };
+    { Dead = e.Health <= 0 || (e.StateFlags & DeadFlag) != 0, Pursuit = e.IsPursuit };
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

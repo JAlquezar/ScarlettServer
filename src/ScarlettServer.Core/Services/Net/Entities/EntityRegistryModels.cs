@@ -138,6 +138,8 @@ public sealed record EntityView(
 {
     /// <summary>As the game that moves it says: a body may still have some health.</summary>
     public bool Dead { get; init; }
+    /// <summary>Police that the game of a player sends after that player.</summary>
+    public bool Pursuit { get; init; }
 }
 
 /// <param name="Viewers">Who already created its copy, without the owner.</param>

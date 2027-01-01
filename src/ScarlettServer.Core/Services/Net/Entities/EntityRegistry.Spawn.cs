@@ -139,7 +139,7 @@ public sealed partial class EntityRegistry
             NetId = NextNetId(), Bucket = p.Bucket, Kind = req.Kind, ModelHash = req.ModelHash, CreatedMs = nowMs,
             IsTrailer = ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Trailer),
             IsPursuit = req.Origin == Snet2EntityOrigin.Ambient && ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Pursuit),
-            Origin = req.Origin, Creator = p.Id, Owner = p.Id, OwnerSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs,
+            Origin = req.Origin, Creator = p.Id, Owner = p.Id, OwnerSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs, UsedMs = nowMs,
             X = req.X, Y = req.Y, Z = req.Z, Yaw = req.HeadingRad, Health = req.Health, Metadata = req.Metadata,
         };
         e.Scope.Add(p.Id);

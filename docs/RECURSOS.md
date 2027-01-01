@@ -139,7 +139,12 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Permisos | `IsPlayerAceAllowed`, y `true` como último valor de `RegisterCommand` | Servidor |
 | Estado que ven todos | `GlobalState`, `Player`, `Entity` | Los dos |
 | Coches que ven todos | `CreateVehicle`, `DeleteEntity`, `SetVehicleNumberPlateText` | Servidor |
-| Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
+| Cerrar un coche con llave | `ScarlettLockVehicle(coche, true)`, `ScarlettGiveVehicleKey(coche, jugador)`, `ScarlettTakeVehicleKey`, `ScarlettHasVehicleKey` | Servidor |
+| Coches aparcados que solo existen si hay alguien cerca | `ScarlettParkVehicle(modelo, x, y, z, rumbo, opciones)`, `ScarlettUnparkVehicle(sitio)`, `ScarlettGetParkedVehicle(sitio)` | Servidor |
+| Combustible, de 0 a 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Los dos |
+| Mapa | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Jugador |
+| Cómo es una marca | `SetBlipSprite`, `SetBlipColour`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `SetBlipAsShortRange`, `SetBlipFlashes` | Jugador |
+| Destino y ruta | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |
@@ -150,6 +155,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 
 `TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.
 Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyMoved`, con el jugador, lo que ha cambiado en el efectivo, lo que ha cambiado en el banco, el motivo, el recurso y el otro jugador si lo hay.
+`ScarlettParkVehicle` deja un coche parado en un sitio. Aparece cuando un jugador está a 300 metros y desaparece cuando no queda nadie a 400, así que puedes poner cientos: hasta 1024 por recurso. Las opciones son `{ plate = 'ABC 123', fuel = 60, locked = true, refill = 600 }`, y `refill` son los segundos que tarda en haber otro cuando alguien se lo lleva (0, nunca). Al llevárselo, el coche pasa a ser del jugador y salta el evento de servidor `scarlett:parkedVehicleTaken`, con el sitio, el coche y el jugador.
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
@@ -215,7 +221,7 @@ Arranca el servidor, entra en el juego, ve a donde quieras la tienda y escribe `
 | `Scarlett.data.get`, `.set` | Lo que guardas de cada jugador | Servidor |
 | `Scarlett.item(id, item)` | Declara un objeto de la mochila | Servidor |
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | Lo que lleva cada uno | Servidor |
-| `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place` | Servidor |
+| `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place`. Con `colour` (rojo, verde y azul) e `icon` (el número de un icono del mapa de GTA V) se elige cómo sale en el mapa | Servidor |
 | `Scarlett.command(name, about, act)` | Una orden que se explica en el chat y llega ya comprobada | Servidor |
 | `Scarlett.hold(player, on)` | Deja a un jugador quieto y con las manos atadas, o lo suelta | Servidor |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Quién está cerca, y quién es quién | Servidor |

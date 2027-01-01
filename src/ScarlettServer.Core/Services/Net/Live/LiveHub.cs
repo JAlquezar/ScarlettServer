@@ -93,7 +93,7 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
         }
     }
 
-    private sealed record Car(int Version, uint Seq, string Owner, byte[] Payload);
+    private sealed record Car(int Version, uint Seq, string Owner, uint Epoch, byte[] Payload);
     private sealed record Blast(string Player, int Bucket, uint What, double X, double Y, double Z, long AtMs);
     private sealed record Broken(int Number, int Bucket, ulong Model, double X, double Y, double Z, long AtMs, byte[] Payload);
 
@@ -142,6 +142,12 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
     }
 
     public void RemovePeer(string id) { lock (_gate) _peers.Remove(id); }
+
+    /// <summary>The last thing that somebody said of that vehicle. Null when nobody has said anything.</summary>
+    public LiveVehicleAct? StateOf(uint netId)
+    {
+        lock (_gate) return _cars.TryGetValue(netId, out Car? car) && Snet2LiveWire.TryDecode(car.Payload, out LiveVehicleAct m) ? m : null;
+    }
 
     public void Clear()
     {
@@ -245,8 +251,10 @@ public sealed partial class LiveHub(EntityRegistry entities, LiveOptions? option
     {
         if (!entities.TryGetAudience(m.NetId, p.Id, out EntityAudience who) || who.Kind != Snet2EntityKind.Vehicle) return false;
         if (_cars.TryGetValue(m.NetId, out Car? before) && before.Owner == p.Id && unchecked((int)(m.Seq - before.Seq)) <= 0) return false;
-        var car = new Car(++_versions, m.Seq, p.Id, Snet2LiveWire.Encode(m));
+        if (before is not null && Unheard(who, before.Epoch, before.Version, p.Vehicles.GetValueOrDefault(m.NetId))) { Tell(p, m.NetId, before, batch); return true; }
+        var car = new Car(++_versions, m.Seq, p.Id, who.Epoch, Snet2LiveWire.Encode(m));
         _cars[m.NetId] = car;
+        p.Vehicles[m.NetId] = car.Version;
         _vehicleActs++;
         foreach (string id in who.Viewers) if (Hears(id, who.Bucket)) Tell(_peers[id], m.NetId, car, batch);
         return true;

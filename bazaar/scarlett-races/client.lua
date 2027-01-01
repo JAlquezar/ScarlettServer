@@ -21,14 +21,27 @@ end
 
 local function pointAfter(passed) return track.points[passed % #track.points + 1] end
 
--- On the map, the point that comes and the one after it, that is smaller.
+-- On the map with its name, and the way there if it is somewhere to go.
+local function onMap(at, name, sprite, colour, go)
+    local mark = AddBlipForCoord(at.x, at.y, at.z)
+    if sprite then SetBlipSprite(mark, sprite) end
+    SetBlipColour(mark, colour)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(name)
+    EndTextCommandSetBlipName(mark)
+    if go then SetBlipRoute(mark, true) end
+    return mark
+end
+
+-- On the map, the point that comes, with the way to it, and the one after it, that is smaller.
 local function mark()
     unmark()
     if not track then return end
     for ahead = 1, 2 do
         if track.passed + ahead <= track.total then
             local point = pointAfter(track.passed + ahead)
-            marks[ahead] = AddBlipForCoord(point[1], point[2], point[3])
+            local last = track.passed + ahead == track.total
+            marks[ahead] = onMap(vector3(point[1], point[2], point[3]), ('%s %d/%d'):format(text('title'), track.passed + ahead, track.total), last and 38 or nil, 5, ahead == 1)
             if ahead == 2 then SetBlipScale(marks[ahead], 0.6) end
         end
     end
@@ -43,7 +56,7 @@ end)
 RegisterNetEvent('scarlett-races:track', function(points, laps, total)
     track = { points = points, laps = laps, total = total, passed = 0, place = 1, racers = 1 }
     unmark()
-    marks[1] = AddBlipForCoord(points[1][1], points[1][2], points[1][3])
+    marks[1] = onMap(vector3(points[1][1], points[1][2], points[1][3]), text('title'), 38, 5, true)
 end)
 
 RegisterNetEvent('scarlett-races:state', function(passed, place, racers)

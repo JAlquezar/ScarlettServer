@@ -15,14 +15,14 @@ Config = {
     },
 
     shops = {
-        food = { label = { en = 'Food shop', es = 'Tienda de comida' }, colour = { 120, 220, 140 }, sells = {
+        food = { label = { en = 'Food shop', es = 'Tienda de comida' }, colour = { 120, 220, 140 }, icon = 52, sells = {
             { thing = 'water', price = 5 }, { thing = 'soda', price = 6 }, { thing = 'coffee', price = 8 }, { thing = 'crisps', price = 7 }, { thing = 'sandwich', price = 15 }, { thing = 'burger', price = 25 },
         } },
         pharmacy = { label = { en = 'Pharmacy', es = 'Farmacia' }, colour = { 120, 200, 255 }, sells = {
             { thing = 'bandage', price = 60 }, { thing = 'firstaid', price = 350 }, { thing = 'water', price = 5 },
         } },
         -- give: what goes to the hand and not to the bag. The names are the ones of /give, and many is the ammunition that comes with it.
-        weapons = { label = { en = 'Gun shop', es = 'Armería' }, colour = { 255, 120, 110 }, sells = {
+        weapons = { label = { en = 'Gun shop', es = 'Armería' }, colour = { 255, 120, 110 }, icon = 110, sells = {
             { give = 'knife', label = { en = 'Knife', es = 'Cuchillo' }, price = 150 },
             { give = 'pistol', many = 60, label = { en = 'Pistol', es = 'Pistola' }, price = 1200 },
             { give = 'smg', many = 120, label = { en = 'Submachine gun', es = 'Subfusil' }, price = 5500 },
@@ -33,9 +33,9 @@ Config = {
         } },
     },
 
-    clothes = { label = { en = 'Clothes shop', es = 'Tienda de ropa' }, colour = { 255, 134, 180 } },
+    clothes = { label = { en = 'Clothes shop', es = 'Tienda de ropa' }, colour = { 255, 134, 180 }, icon = 73 },
     -- These two need scarlett-garage.
-    dealer = { label = { en = 'Car dealer', es = 'Concesionario' }, colour = { 255, 210, 120 } },
-    garage = { label = { en = 'Garage', es = 'Garaje' }, colour = { 190, 170, 255 } },
-    atm = { label = { en = 'Cash machine', es = 'Cajero' }, colour = { 160, 255, 200 } },
+    dealer = { label = { en = 'Car dealer', es = 'Concesionario' }, colour = { 255, 210, 120 }, icon = 326 },
+    garage = { label = { en = 'Garage', es = 'Garaje' }, colour = { 190, 170, 255 }, icon = 357 },
+    atm = { label = { en = 'Cash machine', es = 'Cajero' }, colour = { 160, 255, 200 }, icon = 108 },
 }

@@ -46,8 +46,17 @@ function shows.draw(test)
 end
 
 function shows.map(test)
-    local mark = AddBlipForCoord(ahead(60.0))
-    later(test, function() RemoveBlip(mark) end)
+    -- A shop with its name, green, and the way to it. Around it, a red area.
+    local at = ahead(60.0)
+    local mark, area = AddBlipForCoord(at), AddBlipForRadius(at, 40.0)
+    SetBlipSprite(mark, 52)
+    SetBlipColour(mark, 2)
+    SetBlipColour(area, 1)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName('Scarlett')
+    EndTextCommandSetBlipName(mark)
+    SetBlipRoute(mark, true)
+    later(test, function() RemoveBlip(mark) RemoveBlip(area) end)
 end
 
 local function page(open)

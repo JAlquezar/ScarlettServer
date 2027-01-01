@@ -7,15 +7,11 @@ namespace ScarlettServer.Services.Scripting;
 /// <summary>Functions of FiveM and VI-MP that are less asked for: files, bags, plates, seats, distances and the ones that begin with Vimp.</summary>
 public sealed partial class ScriptWorld
 {
-    /// <summary>The game does not have the text of a plate, so it lives in the state of the vehicle.</summary>
-    public const string PlateKey = "scarlett:plate";
-    private const int MaxSavedBytes = 16 << 20, PlateLetters = 8;
+    private const int MaxSavedBytes = 16 << 20;
     /// <summary>What the colshapes of VI-MP call each thing.</summary>
     private const int TypePlayer = 11, TypePerson = 6, TypeVehicle = 0;
 
     private readonly HashSet<uint> _convarWatchers = [];
-    /// <summary>Bags of the vehicles whose plate was set by the server: nobody else changes it.</summary>
-    private readonly HashSet<string> _platesOfServer = new(StringComparer.Ordinal);
 
     private void Alias(string name, string of) => _functionIds[name] = _functionIds[of];
 
@@ -58,6 +54,8 @@ public sealed partial class ScriptWorld
         Define("MumbleIsPlayerMuted", (ResourceVm _, ref MpReader a) => MpWriter.One(PlayerAt(ref a) is { } m && _s.IsVoiceMuted(m.Id)));
         DefineFiles();
         DefineBags();
+        DefineCars();
+        DefineParking();
         DefineSeats();
         DefineSight();
     }
@@ -120,7 +118,7 @@ public sealed partial class ScriptWorld
         }
     }
 
-    // ---------------------------------------------------------------- bags and plates
+    // ---------------------------------------------------------------- bags
 
     private void DefineBags()
     {
@@ -136,18 +134,7 @@ public sealed partial class ScriptWorld
             string bag = a.ReadString();
             return MpWriter.One(bag.StartsWith(PlayerBag, StringComparison.Ordinal) && long.TryParse(bag.AsSpan(PlayerBag.Length), NumberStyles.None, CultureInfo.InvariantCulture, out long n) && Numbered(n) is not null ? n : 0L);
         });
-        Define("GetVehicleNumberPlateText", (ResourceVm _, ref MpReader a) => MpWriter.OneRaw(EntityAt(ref a) is { Kind: Snet2EntityKind.Vehicle } e ? BagGet(BagOf(e), PlateKey) : MpWriter.Nil));
-        Define("SetVehicleNumberPlateText", (ResourceVm _, ref MpReader a) =>
-        {
-            if (EntityAt(ref a) is not { Kind: Snet2EntityKind.Vehicle } e) return MpWriter.One(false);
-            string text = a.ReadAsText();
-            BagSet(BagOf(e), PlateKey, new MpWriter().Text(text.Length > PlateLetters ? text[..PlateLetters] : text).ToArray(), replicated: true);
-            _platesOfServer.Add(BagOf(e));
-            return MpWriter.One(true);
-        });
     }
-
-    private static string BagOf(EntityView e) => EntityBag + e.NetId.ToString(CultureInfo.InvariantCulture);
 
     // ---------------------------------------------------------------- seats
 

@@ -14,6 +14,8 @@ public sealed partial class ScarlettUdpRelay
     public LiveParts FullSyncOff { get; private set; }
     public string FormatLive() => _live is not { } hub ? "" : FullSyncOff == LiveParts.None ? hub.Format() : $"without={FullSyncOff} {hub.Format()}";
 
+    public LiveVehicleAct? VehicleStateOf(uint netId) => _live?.StateOf(netId);
+
     /// <summary>Takes effect at once, also with players inside.</summary>
     /// <param name="off">Parts that stay switched off.</param>
     public void SetFullSync(bool on, LiveParts off = LiveParts.None)

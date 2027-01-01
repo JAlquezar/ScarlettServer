@@ -67,9 +67,15 @@ end)
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() and cuffed then cuffed = false free() end end)
 
 local mark
-RegisterNetEvent('scarlett-roleplay:mark', function(x, y, z)
+RegisterNetEvent('scarlett-roleplay:mark', function(x, y, z, name)
     if mark then RemoveBlip(mark) end
     mark = AddBlipForCoord(x, y, z)
+    SetBlipColour(mark, 1)
+    SetBlipFlashTimer(mark, 15000)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(name or Scarlett.read(T('Call', 'Aviso')))
+    EndTextCommandSetBlipName(mark)
+    SetBlipRoute(mark, true)
     local mine = mark
     SetTimeout(300000, function() if mark == mine then RemoveBlip(mark) mark = nil end end)
 end)

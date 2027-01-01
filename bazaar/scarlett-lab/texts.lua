@@ -32,7 +32,7 @@ Texts = {
         apps_failed = 'the phone of the game cannot be changed: %s',
         -- The tests.
         draw = 'On the top of the screen, in the center, there is a dark box that says SCARLETT, and it does not blink',
-        map = 'There is a mark on your map, 60 meters ahead of you. Open the big map too',
+        map = 'There is a green shop called Scarlett on your map, 60 meters ahead of you, inside of a red circle, and the map shows you the way. Open the big map too: the name is in the list',
         page = 'A page is open on top of the game, and the game is still seen around it. Press its button with the mouse',
         key = 'Press F7. This chat has to say that the key arrived',
         car = 'There is a car at your right, with the plate LAB. Get in and drive it a little',
@@ -86,7 +86,7 @@ Texts = {
         apps_locked = 'este icono se bloquea: %s',
         apps_failed = 'no se puede cambiar el móvil del juego: %s',
         draw = 'Arriba, en el centro de la pantalla, hay un cuadro oscuro que dice SCARLETT, y no parpadea',
-        map = 'Hay una marca en tu mapa, 60 metros delante de ti. Abre también el mapa grande',
+        map = 'En tu mapa hay una tienda verde que se llama Scarlett, 60 metros delante de ti, dentro de un círculo rojo, y el mapa te marca la ruta. Abre también el mapa grande: el nombre sale en la lista',
         page = 'Hay una página abierta encima del juego, y el juego se sigue viendo alrededor. Pulsa su botón con el ratón',
         key = 'Pulsa F7. Este chat tiene que decir que la tecla ha llegado',
         car = 'Hay un coche a tu derecha, con la matrícula LAB. Sube y condúcelo un poco',

@@ -250,3 +250,13 @@ Whether people can enter (2027):
   player and another for the whole server, with the big files going on from where they were cut. The numbers are ours. Original Apache-2.0 work.
 - One key for each server: from comparing with FasterMP (GPL-3.0), the idea that the directory gives the key by which the game knows the server, and that
   who joins signs for which server it is. The text that is signed and the way to go on with the versions from before are ours. Original Apache-2.0 work.
+- 2027-01-01: Voice, from a conceptual review of FasterMP (GPL-3.0): a limit of voices for each listener, and a whisper and a shout. Ours: who keeps their
+  place and who takes it, channels and calls that only the server and its resources give, the byte that says how far a voice goes, and the resource
+  `voice` and the calls of `scarlett-contacts`. The names `NetworkSetTalkerProximity` and the others are the public ones of FiveM. No code was copied.
+
+Cars that stay (2027):
+- 2027-01-01: Conceptual review of FasterMP (GPL-3.0): cars that are nobody's wait for whoever comes, and a resource may keep cars that only
+  exist while somebody is near. Taken: both ideas, and its limits of 256 left cars, and of 1024 places for a resource and 4096 in all. Not
+  taken: keeping them only in memory, and for half an hour. How long they stay, how many fit together, the file, telling the new owner how the
+  car was before believing it and what happens to one that is taken are ours. `EntityRegistry.Parked.cs`, `ParkedCar.cs`, `LiveHub.Kept.cs` and
+  `ScriptWorld.Parking.cs` are original Apache-2.0 work. No code or text of it is included.

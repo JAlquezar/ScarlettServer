@@ -30,14 +30,16 @@ public sealed class GuideTests
     }
 
     [Fact]
-    public void EveryFunctionThatItNames_Exists()
+    public async Task EveryFunctionThatItNames_Exists()
     {
+        await using var running = new UdpTestServer(null, _ => { });
         static HashSet<string> List(string side) => [.. Read($"compat/functions-{side}.txt").Split('\n', ' ')];
         HashSet<string> server = List("server"), client = List("client");
+        server.UnionWith(running.Host.ScriptWorld!.FunctionNames.Where(n => n.StartsWith("Scarlett", StringComparison.Ordinal)));  // the list only has what other platforms also have
         string guide = Read("RESOURCES.md");
         int seen = 0;
         foreach (Match row in Regex.Matches(guide, @"^\| [^|]+ \| ([^|]+) \| (Both|Server|Player)", RegexOptions.Multiline))
-            foreach (Match name in Regex.Matches(row.Groups[1].Value, "`([A-Za-z]+)`"))
+            foreach (Match name in Regex.Matches(row.Groups[1].Value, "`([A-Za-z]+)[(`]"))
             {
                 string f = name.Groups[1].Value;
                 if (f == "true") continue;

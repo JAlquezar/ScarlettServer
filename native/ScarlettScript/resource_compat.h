@@ -510,11 +510,14 @@ function CreatePedInsideVehicle(car, _, model, seat)
     return who
 end
 
--- This game does not say the plate of a car. The one that a script gives is a state, as in the server.
+-- The plate that a script gives is a state, as in the server, and the plugin writes it on the car. Any other car has the one of the game.
 local PLATE <const> = "scarlett:plate"
 function GetVehicleNumberPlateText(car)
     if not DoesEntityExist(car) then return nil end
-    return Entity(car).state[PLATE]
+    local given = Entity(car).state[PLATE]
+    if given then return given end
+    local own = ScarlettPlateOf and ScarlettPlateOf(car)
+    return own ~= "" and own or nil
 end
 function SetVehicleNumberPlateText(car, text)
     text = tostring(text):upper():sub(1, 8)

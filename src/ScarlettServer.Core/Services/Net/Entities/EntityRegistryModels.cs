@@ -14,6 +14,7 @@ public enum EntityOrphanMode
 public sealed record EntityRegistryOptions
 {
     public const int NormalTraffic = 90;
+    public const int NormalKeepMinutes = 1440, MostKeepMinutes = 43200;
 
     public double PlayerEnterMeters { get; init; } = 340;
     public double PlayerExitMeters { get; init; } = 400;
@@ -38,6 +39,8 @@ public sealed record EntityRegistryOptions
     public int ScriptEntitiesPerBot { get; init; } = 24;
     public int ScriptEntities { get; init; } = 512;
     public int ScriptEntitiesPerResource { get; init; } = 128;
+    /// <summary>Of ScarlettParkVehicle, that only exist while somebody is near.</summary>
+    public int ScriptParked { get; init; } = 384;
     /// <summary>In the fifth game the quota of 64 refused two of each three cars that the game made while driving. See /trafficlimit.</summary>
     public int AmbientVehiclesPerOwner { get; init; } = NormalTraffic;
     public int AmbientPedsPerOwner { get; init; } = 64;
@@ -70,6 +73,10 @@ public sealed record EntityRegistryOptions
     public int OwnerSilentMs { get; init; } = 4000;
     public int AmbientAbandonedMs { get; init; } = 10_000;
     public int PlayerOrphanMs { get; init; } = 90_000;
+    /// <summary>Cars that somebody left and that wait for somebody to come back: all of them, and how many in one place. See /keepcars.</summary>
+    public int ParkedCars { get; init; } = 256;
+    public int ParkedNearby { get; init; } = 12;
+    public double ParkedTogetherMeters { get; init; } = 60;
     public int FailedRetryMs { get; init; } = 60_000;
     public int UnseatedPedMs { get; init; } = 5000;
 
@@ -125,7 +132,7 @@ public sealed record EntityView(
     IReadOnlyCollection<string> Scope, IReadOnlyCollection<string> Ready, bool IsTrailer, double Yaw, double Pitch, double Roll);
 
 /// <param name="Viewers">Who already created its copy, without the owner.</param>
-public sealed record EntityAudience(Snet2EntityKind Kind, int Bucket, double X, double Y, double Z, string Owner, string[] Viewers);
+public sealed record EntityAudience(Snet2EntityKind Kind, int Bucket, double X, double Y, double Z, string Owner, uint Epoch, string[] Viewers);
 
 public sealed record EntityRegistryCounters
 {

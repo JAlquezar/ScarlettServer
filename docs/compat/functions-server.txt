@@ -150,6 +150,8 @@ GetSelectedPedWeapon
 GetStateBagKeys
 GetStateBagNameForEntity
 GetStateBagValue
+GetVehicleDoorLockStatus
+GetVehicleFuelLevel
 GetVehicleNumberPlateText
 GetVehiclePedIsIn
 GetVimpServerTime
@@ -240,6 +242,7 @@ SetResourceKvpNoSync
 SetStateBagValue
 SetTimeout
 SetVehicleDoorsLocked
+SetVehicleFuelLevel
 SetVehicleNumberPlateText
 StartFindKvp
 StartResource

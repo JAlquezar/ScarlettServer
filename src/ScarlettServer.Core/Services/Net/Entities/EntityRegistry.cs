@@ -31,6 +31,8 @@ public sealed partial class EntityRegistry
         public long OwnerSinceMs;
         public long LastPoseMs;
         public long OrphanSinceMs;
+        /// <summary>The last moment with somebody inside.</summary>
+        public long UsedMs;
         public long UnseatedSinceMs;
         public double X, Y, Z, Yaw, Pitch, Roll, VelX, VelY, VelZ;
         public int Health;

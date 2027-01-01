@@ -160,6 +160,7 @@ public static class ServerLogExporter
             src.SyncHzCars,
             src.SyncHzTraffic,
             src.TrafficLimit,
+            src.KeepCarsMinutes,
             src.CarTheft,
             src.AllowOldLaunchers,
             src.ClientScripts,

@@ -50,8 +50,11 @@ public sealed class OfficialGarageTests
         await b.Until(() => b.State("entity:" + car, "garage") is { } g && g.Contains(ScriptClient.Show("locked"u8.ToArray()) + "c3"), "the others do not know that it is closed");
         await s.Ask(a, "garage lock", "unlocked");
         await s.Ask(a, "garage find", "found");
+        Assert.True(s.Server.Relay.AmendVehicle(car, x => x with { Fuel = 60 }));  // it was driven for a while
         await s.Ask(a, "garage store", "stored");
         Assert.Empty(Cars(s));
+        await s.Ask(a, "garage out 1", "is_out");
+        Assert.InRange(s.Server.Relay.VehicleStateOf(Assert.Single(Cars(s)))!.Fuel, 56, 60);
         Assert.Empty(s.Complaints);
     }
 

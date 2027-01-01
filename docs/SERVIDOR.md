@@ -48,6 +48,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/preset <freeroam\|rp-starter\|sandbox>` | Aplica un conjunto de reglas del mundo |
 | `/ff <on\|off>` | Daño entre jugadores |
 | `/pvp [on\|opt-in\|teams\|off]` | Quién puede hacer daño a quién. Sin valor, muestra el estado |
+| `/keepcars [on\|off]`<br>`/keepcars <minutos: 0..43200>` | Cuántos minutos se queda un coche donde lo dejó su jugador, también al cerrar y abrir el servidor. Con off, se van al momento de no haber nadie cerca. Sin valor, muestra el estado |
 | `/carsteal [on\|off]` | Mantener la tecla de subir junto al coche de otro jugador lo saca y se lo quita. Sin PvP nadie puede. Sin valor, muestra el estado |
 | `/traffic <0..1.5\|off\|low\|normal>` | Cantidad de coches en la calle |
 | `/peds <0..1.5\|off\|low\|normal>` | Cantidad de peatones |
@@ -161,6 +162,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `TimeScale` | `12` | Minutos del juego en cada minuto real, de 0 a 60. Con 1 un día dura 24 horas, con 12 dos horas, con 30 dura 48 minutos, y con 0 la hora no pasa. |
 | `FriendlyFire` | `true` | Daño entre jugadores. Ver `/ff`. |
 | `Pvp` | `"on"` | Quién puede hacer daño a quién: `on`, `opt-in`, `teams` u `off`. Ver `/pvp`. |
+| `KeepCarsMinutes` | `1440` | Minutos que se queda un coche donde lo dejó su jugador, también con el servidor cerrado, de 0 a 43200. 0 lo apaga. Ver `/keepcars`. |
 | `CarTheft` | `true` | Quitarle el coche a otro jugador. Ver `/carsteal`. |
 | `TrafficDensity` | `1` | Cantidad de coches, de 0 a 1.5. Ver `/traffic`. |
 | `PedDensity` | `1` | Cantidad de peatones, de 0 a 1.5. Ver `/peds`. |
@@ -192,7 +194,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `SyncHzTraffic` | `10` | Lo mismo para el tráfico, de 5 a 30. |
 | `TrafficLimit` | `90` | Coches del tráfico que comparte cada juego, de 16 a 110. Ver `/trafficlimit`. |
 | `NetBatching` | `true` | Movimientos que salen juntos. Ver `/netbatch`. |
-| `NetSaving` | `true` | Movimientos en un tercio de los bytes, y tanto como aguante cada línea. Ver `/netsave`. |
+| `NetSaving` | `true` | Movimientos en menos bytes, y tantos como aguante la línea de cada jugador. Ver `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` o `aes`. Ver `/cipher`. |
 | `WorldLog` | `true` | El registro de lo que aparece y desaparece. Ver `/worldlog`. |
 | `AntiCheat` | `"record"` | `record` u `off`. Solo anota. Ver `/anticheat`. |
@@ -306,6 +308,8 @@ Cada jugador habla con V y usa la radio con B, las teclas de su launcher. Con el
 - `/radio 25` cambia de canal, del 1 al 899, y `/radio off` la apaga. Quien no está en un canal no recibe lo que se dice en él. Al entrar están todos en el 1; con `set voice_radio 0` en `server.cfg`, en ninguno.
 - `/volume ana 50` baja a una persona, solo para quien lo escribe. Se recuerda.
 - `/mic` elige micrófono y `/clean off` deja de quitarle el ruido. Estas dos funcionan en cualquier servidor.
+
+Cada jugador decide también cómo ve los nombres sobre las cabezas: `/names off`, `/names 40` (metros) o `/names walls off`, que vuelve a enseñarlos a través de las paredes. Se guarda de un día para otro.
 
 Un recurso pone a alguien en un canal con `SetPlayerRadio(jugador, canal[, { otros que oye }])`, también del 900 en adelante, donde nadie entra con `/radio`. `scarlett-roleplay` lo hace con la policía y las ambulancias mientras están de servicio. `SetPlayerCall(jugador, número)` une a los que tengan el mismo número, y 0 cuelga: así llaman los contactos del móvil. `GetPlayerRadio` y `GetPlayerCall` dicen cómo está cada uno.
 

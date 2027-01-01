@@ -39,10 +39,22 @@ RegisterNetEvent('scarlett-contacts:call', function(what, number, name)
     end
 end)
 
+-- On the map with its name, and the way there if it is somewhere to go.
+local function onMap(at, name, sprite, colour, go)
+    local mark = AddBlipForCoord(at.x, at.y, at.z)
+    if sprite then SetBlipSprite(mark, sprite) end
+    SetBlipColour(mark, colour)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(name)
+    EndTextCommandSetBlipName(mark)
+    if go then SetBlipRoute(mark, true) end
+    return mark
+end
+
 local function unmark() if mark then RemoveBlip(mark) mark = nil end end
-RegisterNetEvent('scarlett-contacts:mark', function(x, y, z)
+RegisterNetEvent('scarlett-contacts:mark', function(x, y, z, name)
     unmark()
-    local mine = AddBlipForCoord(x + 0.0, y + 0.0, z + 0.0)
+    local mine = onMap(vector3(x + 0.0, y + 0.0, z + 0.0), name or words.contacts, nil, 2, true)
     mark = mine
     SetTimeout(300000, function() if mark == mine then unmark() end end)
 end)

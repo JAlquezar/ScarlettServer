@@ -23,6 +23,17 @@ RegisterNetEvent('scarlett-groups:say', function(name, words)
     TriggerEvent('chat:addMessage', { color = { 110, 200, 255 }, args = { ('[%s] %s'):format(text('title'), name), words } })
 end)
 
+-- On the map with its name.
+local function onMap(at, name, sprite, colour)
+    local mark = AddBlipForCoord(at.x, at.y, at.z)
+    if sprite then SetBlipSprite(mark, sprite) end
+    SetBlipColour(mark, colour)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(name)
+    EndTextCommandSetBlipName(mark)
+    return mark
+end
+
 local function forget(player)
     if marks[player] then RemoveBlip(marks[player]) marks[player] = nil end
 end
@@ -39,7 +50,7 @@ RegisterNetEvent('scarlett-groups:places', function(all)
             if not near[player] then
                 far[player] = true
                 if marks[player] then SetBlipCoords(marks[player], one[3], one[4], one[5])
-                else marks[player] = AddBlipForCoord(one[3], one[4], one[5]) end
+                else marks[player] = onMap(vector3(one[3], one[4], one[5]), one[2], nil, 2) end
             end
         end
     end

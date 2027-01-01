@@ -81,6 +81,7 @@ public static class ConsoleCatalog
             [Literal("update", "str.cmd.bazaar.update"), From("bazaaritem", s => s.Bazaar(true).Prepend(new ConsoleOption("all")))],
             [Literal("remove", "str.cmd.bazaar.remove"), From("bazaaritem", s => s.Bazaar(true))],
             [Literal("trust", "str.cmd.bazaar.trust")]),
+        new("ports", [OnOff().Maybe()], [Literal("check", "str.cmd.ports.check")]),
         new("netcut", [Number("seconds", 1, ScarlettUdpRelay.MaxNetCutSeconds).Maybe()]),
         new("cipher", [Choice("cipher", Explained("cipher", "chacha", "aes")).Maybe()]),
         new("netbatch", [OnOff().Maybe()]),

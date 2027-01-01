@@ -93,7 +93,7 @@ public sealed partial class ServerApiHost : IDisposable
         PropertyNameCaseInsensitive = true,
     };
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
+    private static readonly HttpClient Http = new(Ipv4First.Handler()) { Timeout = TimeSpan.FromSeconds(12) };
 
     private readonly ConcurrentDictionary<string, ActiveSession> _sessions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (string Reason, DateTimeOffset At)> _kickedTokens = new(StringComparer.Ordinal);
@@ -210,11 +210,13 @@ public sealed partial class ServerApiHost : IDisposable
         _ = Task.Run(() => AutoAnnounceLoopAsync(ct));
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
+        StartPorts();
         StateChanged?.Invoke();
     }
 
     public void Stop()
     {
+        _ = Ports.StopAsync();
         Bot.Stop(this);
         StopPlatformServices();
         bool wasRunning = IsRunning;

@@ -20,6 +20,8 @@ public sealed class ServerConfig
     public string PublicHost { get; set; } = "";
     public int InfoPort { get; set; } = 27020;
     public int RelayPort { get; set; } = 27019;
+    /// <summary>Asks the router to let players in (UPnP), and takes it back when the server closes. See /ports.</summary>
+    public bool OpenPorts { get; set; } = true;
     public string RoomCode { get; set; } = ServerConfigStore.GenerateRoomCode();
     public string TransportMode { get; set; } = "native-udp";
     public string RelayExePath { get; set; } = "";

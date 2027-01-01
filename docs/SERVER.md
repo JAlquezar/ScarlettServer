@@ -93,6 +93,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/worldlog [on\|off]` | Writes what appears, changes hands and goes away in logs/world-*.jsonl. Without a value it shows the state and the file |
 | `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
 | `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adds a test bot next to the player |
+| `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
 | `/netcut [seconds: 1..120]` | Simulates that the network goes down for some seconds |
 
 ### The server itself
@@ -232,6 +233,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `PublicHost` | `""` | Address that is given to the players. Empty, the one that each one wrote to arrive. |
 | `InfoPort` | `27020` | TCP port of the web of the server, from 1 to 65535. |
 | `RelayPort` | `27019` | UDP port of the game, from 1 to 65535. |
+| `OpenPorts` | `true` | Asks the router to let those two ports in (UPnP), and takes it back when the server closes. See `/ports`. |
 | `TransportMode` | `"native-udp"` | `native-udp`, the one of Scarlett, or `external-relay`, another program. |
 | `RelayExePath` | `""` | That program. |
 | `EnableLanDiscovery` | `true` | The launchers of the same network find it alone. |

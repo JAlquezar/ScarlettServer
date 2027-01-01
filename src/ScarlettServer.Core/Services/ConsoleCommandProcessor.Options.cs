@@ -35,6 +35,14 @@ public static partial class ConsoleCommandProcessor
                 if (config.EntityAuthority.Equals("off", StringComparison.OrdinalIgnoreCase)) Report("SyncHz: the games only hear about it with /entities all");
                 return true;
 
+            case "ports":
+                if (arg.Equals("check", StringComparison.OrdinalIgnoreCase)) { _ = CheckPortsAsync(apiHost); return true; }
+                if (arg.ToLowerInvariant() is not ("" or "on" or "off")) { apiHost.EmitLog("WARN", "cmd", "Usage: /ports [on|off|check]"); return true; }
+                if (arg.Length > 0) { Change(() => config.OpenPorts = IsOn(arg)); apiHost.ApplyOpenPorts(); }
+                Report($"Ports -> {(config.OpenPorts ? "ON" : "OFF")}, TCP {config.InfoPort}, UDP {config.RelayPort}");
+                if (apiHost.IsRunning) { Report(apiHost.PortVerdict.Title); Report(apiHost.PortVerdict.Advice); }
+                return true;
+
             case "trafficlimit":
                 if (int.TryParse(arg, out int cars)) Change(() => config.TrafficLimit = Math.Clamp(cars, 16, 110));
                 Report($"TrafficLimit -> {config.TrafficLimit} shared cars for each game");

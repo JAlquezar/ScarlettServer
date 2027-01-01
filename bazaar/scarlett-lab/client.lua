@@ -90,6 +90,23 @@ function shows.notice(test)
     if now == test then note(test, 'notice_came', #came > 0 and table.concat(came, ', ') or '-') end
 end
 
+-- The buttons of the game itself: one in the corner, and one that stands in front of the player.
+function shows.button(test)
+    if not ScarlettPrompt then return note(test, 'button_old') end
+    local place = GetOffsetFromEntityInWorldCoords(PlayerPedId(), 0.0, 1.5, 0.3)
+    local asked = { corner = ScarlettPrompt(text('button_corner')), place = ScarlettPrompt(text('button_place'), place) }
+    local came = {}
+    for _, name in ipairs({ 'corner', 'place' }) do came[#came + 1] = name .. (asked[name] and ' +' or ' -') end
+    note(test, 'button_came', table.concat(came, ', '))
+    while now == test do
+        for name, id in pairs(asked) do
+            if id and ScarlettPromptPressed(id) then note(test, 'button_pressed', name) end
+        end
+        Wait(0)
+    end
+    for _, id in pairs(asked) do if id then ScarlettRemovePrompt(id) end end
+end
+
 function shows.gesture(test)
     local me, came = PlayerPedId(), {}
     local function seen(name, is, done)

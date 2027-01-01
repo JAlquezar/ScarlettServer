@@ -27,6 +27,7 @@ Tests = {
     { id = 'photo', functions = { 'ScarlettTakePhoto' } },
     { id = 'board', functions = { 'CreateDui', 'ScarlettDuiOnObject' } },
     { id = 'notice', functions = { 'ScarlettGameNotice' } },
+    { id = 'button', functions = { 'ScarlettPrompt' } },
     { id = 'gesture', functions = { 'TaskStartScenarioInPlaceHash', 'ScarlettPlayClip' } },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },

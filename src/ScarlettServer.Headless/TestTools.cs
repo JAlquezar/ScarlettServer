@@ -4,6 +4,7 @@ using ScarlettServer.Services;
 using ScarlettServer.Services.LoadTest;
 using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Net.Simulation;
+using ScarlettServer.Services.Testing;
 
 namespace ScarlettServer.Headless;
 
@@ -15,7 +16,19 @@ internal static class TestTools
         if (args.Contains("--entity-sim", StringComparer.OrdinalIgnoreCase)) return RunSimulation(args);
         if (args.Contains("--load-test", StringComparer.OrdinalIgnoreCase)) return await RunLoadAsync(args);
         if (args.Contains("--analyze", StringComparer.OrdinalIgnoreCase)) return RunAnalysis(args);
+        if (args.Contains("--test-resource", StringComparer.OrdinalIgnoreCase)) return await RunResourceAsync(args);
         return null;
+    }
+
+    /// <summary>The tests of one resource, for its author and for the CI of its repository. The folders beside it are the resources that it may need.</summary>
+    private static async Task<int> RunResourceAsync(string[] args)
+    {
+        I18n.Apply(Text(args, "--language") ?? "en");
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Text(args, "--test-resource") ?? "."));
+        ResourceTestReport report = await ResourceTest.RunFolderAsync(folder);
+        foreach ((_, string text) in ResourceTest.Lines(report)) Console.WriteLine(text);
+        return report.Ok ? 0 : 1;
     }
 
     /// <summary>What of another server would work here, without starting anything.</summary>

@@ -322,3 +322,5 @@ What the resources may ask for (2027):
 - `bazaar/scarlett-safezones`, `scarlett-territories`, `scarlett-events` and `scarlett-daily`: from reading FasterMP (GPL-3.0), the ideas of a safe zone
   around the owner, a minute without rivals to take a territory, an event each so many minutes that takes turns, and three things a day that are the same
   for everybody. Who is not protected after a fight, what they pay, the zones that any resource can have and all the code are original Apache-2.0 work.
+- `/resource test`: from reading FasterMP (GPL-3.0), the idea that an author tries a resource with players that do not exist, without the game and
+  without building anything. The world apart, the kit, what is read without running and all the code are our own.

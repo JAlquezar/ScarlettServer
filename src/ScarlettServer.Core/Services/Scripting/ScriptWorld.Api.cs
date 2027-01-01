@@ -34,6 +34,7 @@ public sealed partial class ScriptWorld
         DefineWeb();
         DefineConsole();
         DefineExtras();
+        if (_s.Tester is { } tester) Define("ScarlettTest", (ResourceVm _, ref MpReader a) => tester(ref a));
         Define("CancelEvent", (ResourceVm _, ref MpReader _) =>
         {
             if (_cancelled.Count > 0) { _cancelled.Pop(); _cancelled.Push(true); }

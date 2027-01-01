@@ -128,9 +128,10 @@ public static partial class ConsoleCommandProcessor
                 }
                 else if (arg1.Equals("new", StringComparison.OrdinalIgnoreCase)) NewResource(arg2, apiHost, onUiRefresh);
                 else if (arg1.Equals("usage", StringComparison.OrdinalIgnoreCase)) SayUsage(apiHost);
+                else if (arg1.Equals("test", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(arg2)) TestResource(arg2.Trim(), apiHost);
                 else
                 {
-                    apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|restart <id>|stop <id>|usage|new <empty|page|phone> <name> [js]>");
+                    apiHost.EmitLog("WARN", "cmd", "Usage: /resource <reload|start <id>|restart <id>|stop <id>|test <id>|usage|new <empty|page|phone> <name> [js]>");
                 }
                 return true;
 

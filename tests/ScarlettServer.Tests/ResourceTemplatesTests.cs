@@ -5,6 +5,7 @@ using ScarlettServer.Services;
 using ScarlettServer.Services.Net;
 using ScarlettServer.Services.Resources;
 using ScarlettServer.Services.Scripting;
+using ScarlettServer.Services.Testing;
 using Xunit;
 
 namespace ScarlettServer.Tests;
@@ -31,7 +32,7 @@ public sealed class ResourceTemplatesTests
         ParsedResourceManifest m = ManifestParser.ParseFxManifest(files["fxmanifest.lua"], "taxi");
         Assert.Empty(m.Problems);
         Assert.Equal("taxi", m.Name);
-        List<string> named = [.. m.SharedScripts, .. m.ServerScripts, .. m.ClientScripts, .. m.Files];
+        List<string> named = [.. m.SharedScripts, .. m.ServerScripts, .. m.ClientScripts, .. m.Files, .. files.Keys.Where(f => f.StartsWith("tests/", StringComparison.Ordinal) && m.Metadata.All(ResourceTest.Setting).Contains("tests/*.lua"))];
         Assert.All(named, f => Assert.True(files.ContainsKey(f), f));
         // preview.js is for the browser, and the players must not receive it.
         Assert.Equal(files.Keys.Where(f => f is not ("fxmanifest.lua" or "html/preview.js")).Order(StringComparer.Ordinal), named.Distinct().Order(StringComparer.Ordinal));

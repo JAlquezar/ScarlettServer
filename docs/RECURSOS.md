@@ -115,6 +115,39 @@ Escribe una de estas en la consola del servidor. Crea la carpeta, arranca el rec
 El nombre lleva de 2 a 40 letras minúsculas, números, `-` o `_`. Nunca escribe encima de una carpeta que ya esté.
 Abre el `html/index.html` de `page` o de `phone` en un navegador para verlo con datos de muestra, sin el juego. `?lang=es` cambia el idioma.
 
+## Probar tu recurso sin el juego
+
+`/resource test my-shop` prueba un recurso en el servidor, aparte: con jugadores que no existen, con una copia de sus archivos y sin tocar lo que hay guardado. Los jugadores que estén dentro no notan nada. En unos segundos dice:
+
+- las funciones que tu recurso llama y no existen, o que no hacen nada, con el archivo y la línea;
+- los archivos que faltan y el Lua mal escrito, también el del lado del jugador;
+- los errores al arrancar, al entrar un jugador, al salir y al parar;
+- si pasan tus pruebas.
+
+Las pruebas son archivos Lua que nombras en el manifiesto con `scarlett_test 'tests/*.lua'`. Las plantillas `empty` y `page` ya traen una. Cada prueba empieza con un jugador dentro:
+
+```lua
+test('the shop takes the money', function(player)
+    player:says('/shop bread')
+    equal(player:hears('my-shop:bought'), 'bread')
+end)
+```
+
+| Para | Escribe |
+|---|---|
+| Que alguien escriba una orden | `player:says('/shop bread')` |
+| Que su juego envíe un evento | `player:emits('my-shop:buy', 'bread')` |
+| Esperar lo que le llega, o comprobar que no le llega | `player:hears(event)`, `player:hearsNothing(event)` |
+| Ponerlo en un sitio, o en un coche | `player:goes(x, y, z)`, `player:sits(vehicle)` |
+| Que entre otro, también con un rol | `join('Leo')`, `join('Eva', 'admin')` |
+| Que se vaya | `player:leaves()` |
+| Que pase una hora | `skip(3600000)` |
+| Comparar | `equal(got, want)` |
+
+Dentro de una prueba también puedes llamar a cualquier función del servidor. El número de un jugador es `player.number`.
+
+Lo que no hace: el lado del jugador se lee y no se ejecuta, porque necesita el juego. Y las peticiones a internet no salen. Para usarlo en tu repositorio, sin abrir un servidor: `ScarlettServer.Headless --test-resource my-shop`. Termina con 0 si no hay nada mal, y con 1 si lo hay.
+
 ## Quién hace qué
 
 | | Servidor | Jugador |

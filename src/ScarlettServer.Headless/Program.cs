@@ -197,6 +197,7 @@ public static class Program
         Console.WriteLine("Check:   --check-config [file]   (says what is wrong in server-config.json, and answers 0 or 1; it starts and writes nothing)");
         Console.WriteLine("Updates: --check-update   (says if there is a new version; it installs nothing)");
         Console.WriteLine("Import:  --analyze <folder of a FiveM or VI-MP server> [--report <file.md>] [--language en|es]   (reads it, runs nothing)");
+        Console.WriteLine("Authors: --test-resource <folder of a resource> [--language en|es]   (the same as /resource test, and answers 0 or 1)");
         Console.WriteLine("Tests:   --entity-sim [players] --seeds <n> --seconds <n> --loss <%> --latency <ms> --entities <off|vehicles|traffic|all> --scripted <n>");
         Console.WriteLine("         --load-test [clients] --seconds <n> --entities <...>   (real UDP against a server in another process)");
     }

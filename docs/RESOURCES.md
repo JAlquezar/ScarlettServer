@@ -115,6 +115,39 @@ Write one of these in the console of the server. It makes the folder, starts it,
 The name has from 2 to 40 lower case letters, numbers, `-` or `_`. It never writes over a folder that is there.
 Open the `html/index.html` of `page` or `phone` in a browser to see it with sample data, without the game. `?lang=es` changes the language.
 
+## Try your resource without the game
+
+`/resource test my-shop` tries a resource in the server, on its own: with players that do not exist, with a copy of its files, and without touching what is saved. Whoever is playing does not notice. In some seconds it says:
+
+- the functions that your resource calls and do not exist, or do nothing, with the file and the line;
+- the files that are missing and the Lua that is badly written, also on the side of the player;
+- what fails when it starts, when a player comes in, when they leave and when it stops;
+- whether your tests pass.
+
+The tests are Lua files that you name in the manifest with `scarlett_test 'tests/*.lua'`. The templates `empty` and `page` already bring one. Each test begins with a player inside:
+
+```lua
+test('the shop takes the money', function(player)
+    player:says('/shop bread')
+    equal(player:hears('my-shop:bought'), 'bread')
+end)
+```
+
+| For | Write |
+|---|---|
+| Somebody writes an order | `player:says('/shop bread')` |
+| Their game sends an event | `player:emits('my-shop:buy', 'bread')` |
+| Waiting for what reaches them, or checking that it does not | `player:hears(event)`, `player:hearsNothing(event)` |
+| Putting them in a place, or in a car | `player:goes(x, y, z)`, `player:sits(vehicle)` |
+| Somebody else comes in, also with a role | `join('Leo')`, `join('Eva', 'admin')` |
+| They leave | `player:leaves()` |
+| An hour passes | `skip(3600000)` |
+| Comparing | `equal(got, want)` |
+
+Inside a test you can also call any function of the server. The number of a player is `player.number`.
+
+What it does not do: the side of the player is read and does not run, because it needs the game. And nothing is asked to the internet. To use it in your repository, without opening a server: `ScarlettServer.Headless --test-resource my-shop`. It ends with 0 if nothing is wrong, and with 1 if something is.
+
 ## Who does what
 
 | | Server | Player |

@@ -31,6 +31,8 @@
     <EmbeddedResource Include="BaseResources\**\*" LogicalName="base/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- The scripts of Scarlett: for the servers that brought them from the bazaar, and the ones of BaseResources for all. See OfficialResources and BaseResources. -->
     <EmbeddedResource Include="..\..\bazaar\*\**\*" LogicalName="official/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- What the tests of a resource can use. See ResourceTest. -->
+    <EmbeddedResource Include="Services\Testing\kit.lua" LogicalName="testing/kit.lua" />
     <!-- What /resource new makes. See ResourceTemplates. -->
     <EmbeddedResource Include="..\..\templates\**\*" LogicalName="templates/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

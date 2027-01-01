@@ -2,6 +2,9 @@ using ScarlettServer.Services.State;
 
 namespace ScarlettServer.Services.Scripting;
 
+/// <summary>What the kit of /resource test asks for.</summary>
+public delegate byte[] TestCall(ref MpReader args);
+
 /// <summary>What the scripts need from the rest of the server. The defaults make a world on its own, for tests.</summary>
 public sealed partial record ScriptWorldServices
 {
@@ -76,4 +79,6 @@ public sealed partial record ScriptWorldServices
     public Func<WorldWish, bool> ChangeWorld { get; init; } = _ => false;
     public Func<WorldWish> World { get; init; } = () => new();
     public ResourceVmLimits Limits { get; init; } = new();
+    /// <summary>Only in the world of /resource test.</summary>
+    public TestCall? Tester { get; init; }
 }

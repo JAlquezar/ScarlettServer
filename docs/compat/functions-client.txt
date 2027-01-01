@@ -1178,6 +1178,7 @@ IsPedTryingToEnterALockedVehicle
 IsPedUsingActionMode
 IsPedUsingActionMode2
 IsPedUsingAnyScenario
+IsPedUsingScenario
 IsPedUsingScenarioHash
 IsPedVaulting
 IsPedVisibilityTracked
@@ -2363,6 +2364,8 @@ TaskPlaceCarriedEntityOnMount
 TaskPlaneMission
 TaskPlaneTaxi
 TaskPlantBomb
+TaskPlayAnim
+TaskPlayAnimAdvanced
 TaskPolice
 TaskPutPedDirectlyIntoCover
 TaskPutPedDirectlyIntoCoverFromCoords

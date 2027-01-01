@@ -99,7 +99,6 @@ end
 -- ---------------------------------------------------------------- people
 
 when("TaskLeaveAnyVehicle", "TaskLeaveVehicle", function(ped, _, flags) return TaskLeaveAnyVehicle(ped, 0, flags or 0) end)
-when("TaskStartScenarioInPlaceHash", "TaskStartScenarioInPlace", function(ped, name, _, begins) return TaskStartScenarioInPlaceHash(ped, name, -1, begins and true or false) end)
 when("IsPedDeadOrDying", "IsPedInjured", function(ped) return IsPedDeadOrDying(ped, true) end)
 when("GetPedStamina GetPedMaxStamina", "GetPlayerSprintStaminaRemaining", function()  -- in FiveM it is what was already spent
     local ped = PlayerPedId()
@@ -157,7 +156,7 @@ when("GetFirstBlipInfoId", "DoesBlipExist", (function(exists) return function(bl
 
 function HaveAllStreamingRequestsCompleted() return true end
 function IsNetworkLoadingScene() return false end
--- What GTA V has and this game does not would never be loaded, and scripts wait for it without an end. Its animations do nothing here.
+-- What GTA V has and this game does not would never be loaded, and scripts wait for it without an end. What its animations become is in resource_gestures.h.
 when("HasAnimDictLoaded DoesAnimDictExist", "HasAnimDictLoaded", (function(loaded, exists) return function(name) return not exists(name) or loaded(name) end end)(G.HasAnimDictLoaded, G.DoesAnimDictExist))
 for _, name in ipairs({ "HasAnimSetLoaded", "HasClipSetLoaded" }) do rawset(G, name, function() return true end) end
 when("SetClockTime", "NetworkOverrideClockTime", function(hour, minute, second) return SetClockTime(hour, minute, second or 0, false) end)

@@ -13,7 +13,7 @@ public static class BaseResources
 
     private const string Phone = "scarlett-phone";
     /// <summary>The menus, the money, the bag and the places, that others use.</summary>
-    private const string Core = "scarlett", City = "scarlett-city";
+    private const string Core = "scarlett", City = "scarlett-city", Gestures = "scarlett-gestures";
     /// <summary>It is not turned on or off by itself: it is there when the mode of the server is roleplay.</summary>
     public const string Roleplay = "scarlett-roleplay", RoleplayMode = "roleplay";
 
@@ -22,12 +22,12 @@ public static class BaseResources
     public static IReadOnlyList<Module> Modules { get; } =
     [
         new("chat", ["chat"]), new("admin", ["admin"]), new("menus", [Core]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
-        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("roleplay", [Roleplay]),
+        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("gestures", [Gestures]), new("roleplay", [Roleplay]),
     ];
 
     /// <summary>The ones that have no place without another one.</summary>
     private static readonly Dictionary<string, string> Needs = new(StringComparer.OrdinalIgnoreCase)
-        { ["scarlett-bank"] = Phone, ["scarlett-contacts"] = Phone, [City] = Core, [Roleplay] = Core };
+        { ["scarlett-bank"] = Phone, ["scarlett-contacts"] = Phone, [City] = Core, [Gestures] = Core, [Roleplay] = Core };
 
     /// <summary>The ones of the bazaar that every server has. The loading screen gives way to the one of the owner: see ScriptWorld.ChooseLoadScreen.</summary>
     private static readonly string[] FromBazaar = [.. Modules.SelectMany(m => m.Parts).Where(p => p.StartsWith("scarlett-", StringComparison.Ordinal)), "scarlett-loadscreen"];

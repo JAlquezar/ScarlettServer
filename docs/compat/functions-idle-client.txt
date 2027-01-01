@@ -115,7 +115,6 @@ HudWeaponWheelIgnoreSelection: the panels of the screen of this game have no fun
 IsDoorRegisteredWithSystem: the doors of the buildings have no function that is verified
 IsPedInAnyHeli: that measure of a vehicle has no function that is verified
 IsPedInAnyPlane: that measure of a vehicle has no function that is verified
-IsPedUsingScenario: nobody has verified this function in this game
 IsScaleformMovieMethodReturnValueReady: the drawings of GTA V (scaleform and textures) are not in this game
 IsThisModelABicycle: that measure of a vehicle has no function that is verified
 IsThisModelABike: that measure of a vehicle has no function that is verified
@@ -279,8 +278,6 @@ StopRecordingAndSaveClip: the panels of the screen of this game have no function
 StopScreenEffect: the particles and the effects of the screen of GTA V are not in this game
 TaskGoStraightToCoord: nobody has verified this function in this game
 TaskMoveNetworkByName: the animations of GTA V are not in this game
-TaskPlayAnim: the animations of GTA V are not in this game
-TaskPlayAnimAdvanced: the animations of GTA V are not in this game
 ThefeedHideThisFrame: the panels of the screen of this game have no function that is verified
 ThefeedSetNextPostBackgroundColor: the panels of the screen of this game have no function that is verified
 ToggleUsePickupsForPlayer: taking a weapon away, and its parts, have no function that is verified

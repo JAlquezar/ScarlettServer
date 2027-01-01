@@ -260,3 +260,17 @@ Cars that stay (2027):
   taken: keeping them only in memory, and for half an hour. How long they stay, how many fit together, the file, telling the new owner how the
   car was before believing it and what happens to one that is taken are ours. `EntityRegistry.Parked.cs`, `ParkedCar.cs`, `LiveHub.Kept.cs` and
   `ScriptWorld.Parking.cs` are original Apache-2.0 work. No code or text of it is included.
+
+Gestures (2027):
+- The numbers of the scenes of the game in `bazaar/scarlett-gestures/list.lua` and in `native/ScarlettScript/resource_gestures.h` come from the
+  list of **Kerosene** (https://github.com/ACDevkit/Kerosene, **MIT License**, Copyright (c) 2026 ACDevkit and the Kerosene contributors), read
+  through the copy that FasterMP (GPL-3.0) keeps. Which scene looks like each animation of GTA V, the names, the two languages and all the code
+  are original Apache-2.0 work. The names of GTA V are the public ones that the resources of FiveM write.
+- MIT License of Kerosene: permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+  modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished
+  to do so, subject to the following conditions: the above copyright notice and this permission notice shall be included in all copies or
+  substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+  LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+  HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

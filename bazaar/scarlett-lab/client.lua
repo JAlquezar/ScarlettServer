@@ -90,6 +90,30 @@ function shows.notice(test)
     if now == test then note(test, 'notice_came', #came > 0 and table.concat(came, ', ') or '-') end
 end
 
+function shows.gesture(test)
+    local me, came = PlayerPedId(), {}
+    local function seen(name, is, done)
+        local from = GetGameTimer()
+        while now == test and GetGameTimer() - from < 7000 do
+            if not came[name] and is() then came[name], came[#came + 1] = true, name end
+            Wait(100)
+        end
+        done()
+    end
+    for _, one in ipairs({ { 'sit', 0xA1D77BBF }, { 'smoke', 0x53C5566F }, { 'phone', 0x924F0761 } }) do
+        if now ~= test then break end
+        TaskStartScenarioInPlaceHash(me, one[2], -1, true)
+        seen(one[1], function() return IsPedUsingScenarioHash(me, one[2]) end, function() ClearPedTasks(me, false) end)
+    end
+    if now == test and ScarlettPlayClip then
+        local set, clip, from = 'ambient@iteminteraction@cellphone@lh@portrait@hud', 'texting_portrait', GetGameTimer()
+        RequestAnimDict(set)
+        while not HasAnimDictLoaded(set) and GetGameTimer() - from < 4000 do Wait(0) end
+        if ScarlettPlayClip(me, set, clip, 49) then seen('clip', function() return IsEntityPlayingAnim(me, set, clip, 3) end, function() ClearPedTasks(me, false) end) end
+    end
+    if now == test then note(test, 'gesture_came', #came > 0 and table.concat(came, ', ') or '-') end
+end
+
 local function page(open)
     SendNUIMessage({ open = open, title = text('title'), words = text('page'), button = text('yes') })
     SetNuiFocus(open, open)

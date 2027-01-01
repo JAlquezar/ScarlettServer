@@ -19,6 +19,7 @@ Tests = {
     { id = 'picture' },
     { id = 'ground' },
     { id = 'notice' },
+    { id = 'gesture' },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },
     { id = 'group', needs = 'scarlett-groups', two = true },

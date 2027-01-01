@@ -43,7 +43,7 @@ public sealed class ServerImportTests : IDisposable
         Put("resources/[core]/good/client.lua", "-- SetVehicleTuningPart(1)\nlocal t = [[ NoFunction() ]] print('Another(')\nfunction Mine() end\nlocal function Own() end\nMine() Own() if Maybe then Maybe() end CreateThread(function() Wait(0) end)");
         Put("resources/[core]/good/good.sql", "CREATE TABLE a (id INT)");
         Put("resources/[core]/framework/fxmanifest.lua", "client_script 'c.lua'\nshared_script 's.lua'");
-        Put("resources/[core]/framework/c.lua", "NoSuchThing(1) SetVehicleTuningPart(2) TaskPlayAnim(1) CreateVehicle(`adder`, 1, 2, 3)");
+        Put("resources/[core]/framework/c.lua", "NoSuchThing(1) SetVehicleTuningPart(2) SetPedComponentVariation(1) CreateVehicle(`adder`, 1, 2, 3)");
         Put("resources/[core]/framework/s.lua", "if IsDuplicityVersion() then GetPlayerPing(1) else DrawRect(1) end");
         Put("resources/off/fxmanifest.lua", "server_script 'gone.lua'");
         Put("resources/node/fxmanifest.lua", "server_script 'index.js'");
@@ -68,8 +68,8 @@ public sealed class ServerImportTests : IDisposable
         Assert.Equal((ImportVerdict.Partly, true), (r["framework"].Verdict, r["framework"].Started));
         Assert.Equal("", Note(r["framework"], "function", "NoSuchThing")!.Args[1]);
         Assert.NotEqual("", Note(r["framework"], "function", "SetVehicleTuningPart")!.Args[1]);
-        Assert.NotEqual("", Note(r["framework"], "functionIdle", "TaskPlayAnim")!.Args[1]);
-        Assert.Null(Note(r["framework"], "function", "TaskPlayAnim"));
+        Assert.NotEqual("", Note(r["framework"], "functionIdle", "SetPedComponentVariation")!.Args[1]);
+        Assert.Null(Note(r["framework"], "function", "SetPedComponentVariation"));
         Assert.NotNull(Note(r["framework"], "models"));
         Assert.Null(Note(r["framework"], "function", "GetPlayerPing"));
         Assert.Equal((ImportVerdict.Partly, false), (r["off"].Verdict, r["off"].Started));

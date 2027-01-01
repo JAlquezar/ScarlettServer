@@ -17,12 +17,7 @@ public sealed partial class EntityRegistry
         {
             if (!_peers.TryGetValue(u.PlayerId, out Peer? p)) _peers[u.PlayerId] = p = new Peer { Id = u.PlayerId, Bucket = u.Bucket };
             if (IsLate(p, u.Sequence)) return batch;
-            if (p.Bucket != u.Bucket)
-            {
-                LeaveSeat(p);
-                ForgetView(p);
-                p.Bucket = u.Bucket;
-            }
+            if (p.Bucket != u.Bucket) MoveTo(p, u.Bucket);
             Measure(p, u.X, u.Y, nowMs);
             p.HeardMs = nowMs;
             p.X = u.X; p.Y = u.Y; p.Z = u.Z;
@@ -83,6 +78,13 @@ public sealed partial class EntityRegistry
             }
         }
         return batch;
+    }
+
+    /// <summary>What they had around stays written down as seen, and the next pass takes it away from their game.</summary>
+    private void MoveTo(Peer p, int bucket)
+    {
+        p.Bucket = bucket;
+        if (!_entities.TryGetValue(p.SeatNetId, out Entity? under) || under.Bucket != bucket) LeaveSeat(p);
     }
 
     private void ForgetView(Peer p)

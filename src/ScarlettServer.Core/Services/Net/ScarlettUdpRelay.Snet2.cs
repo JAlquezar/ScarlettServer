@@ -74,6 +74,7 @@ public sealed partial class ScarlettUdpRelay
             if (string.Equals(kv.Value.PlayerId, cleanId, StringComparison.OrdinalIgnoreCase))
                 kv.Value.BucketId = bucketId;
         }
+        _entities.MovePeer(cleanId, bucketId);
 
         if (_snet2 is not null && _udp is not null)
         {

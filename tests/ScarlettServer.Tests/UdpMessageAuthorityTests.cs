@@ -120,6 +120,19 @@ public sealed class UdpMessageAuthorityTests
     }
 
     [Fact]
+    public async Task Bucket_IsForgottenWithWhoeverLeaves()
+    {
+        await using var srv = new UdpTestServer();
+        await srv.EnterAsync("bob", "Bob");
+        int BucketOf(string id) => srv.Relay.Snet2Transport!.TryGetSessionByPlayerId(id, out Snet2ServerSession? s) ? s!.BucketId : -1;
+        Assert.True(srv.Relay.SetPlayerRoutingBucket("bob", 7));
+        Assert.Equal(7, BucketOf("bob"));
+        srv.Relay.DisconnectPlayer("bob", "left");
+        await srv.EnterAsync("bob", "Bob");
+        Assert.Equal(0, BucketOf("bob"));
+    }
+
+    [Fact]
     public async Task Bucket_IsChosenByTheServer_AndReturnsToTheAssignedOne()
     {
         await using var srv = new UdpTestServer();

@@ -69,7 +69,8 @@ internal sealed record JoinRequestPayload(
     string? SessionPublicKeyHex = null,
     string? JoinChallenge = null,
     string? IdentitySignatureHex = null,
-    bool CanWait = false);
+    bool CanWait = false,
+    string? ServerKeyHex = null);
 
 internal sealed record SyncStatsPayload(string? SessionToken, PlayerStats? Stats);
 
@@ -166,6 +167,7 @@ public sealed partial class ServerApiHost : IDisposable
         if (IsRunning)
             return;
 
+        HubIntegration.LoadKey();
         UpdateConfig(config);
         if (ServerDefaults.TakeNotice(ConfigFilePath) is { } turnedOn)
             EmitLog("WARN", "host", $"This version starts with everything on. Turned on in your settings, this one time: {turnedOn}. The same commands with 'off' turn them off, and they stay off.");

@@ -63,6 +63,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"CarTheft -> {(config.CarTheft ? "ON" : "OFF")}");
                 return true;
 
+            case "oldlaunchers":
+                if (arg.Length > 0) Change(() => config.AllowOldLaunchers = IsOn(arg));
+                Report($"AllowOldLaunchers -> {(config.AllowOldLaunchers ? "ON" : "OFF")}");
+                return true;
+
             case "worldlog":
                 if (arg.Length > 0) Change(() => config.WorldLog = IsOn(arg));
                 Report($"WorldLog -> {apiHost.WorldLog.Format()}");

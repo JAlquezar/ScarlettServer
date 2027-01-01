@@ -161,11 +161,12 @@ public static class UdpLoadTest
         (byte[] sessionSeed, byte[] sessionPub) = Snet2Ed25519.GenerateKeyPair();
         using JsonDocument ch = JsonDocument.Parse(await http.GetStringAsync("/api/join/challenge", ct));
         string challenge = ch.RootElement.GetProperty("challenge").GetString() ?? "";
+        string? server = ch.RootElement.TryGetProperty("serverKeyHex", out JsonElement key) ? key.GetString() : null;
         string identityHex = Hex(identityPub), sessionHex = Hex(sessionPub);
         using HttpResponseMessage res = await http.PostAsJsonAsync("/api/join", new
         {
             playerId = id, playerName = id, publicKeyHex = identityHex, sessionPublicKeyHex = sessionHex, joinChallenge = challenge,
-            identitySignatureHex = Hex(Snet2Ed25519.Sign(identitySeed, JoinProofService.BuildMessage(id, identityHex, sessionHex, challenge))),
+            identitySignatureHex = Hex(Snet2Ed25519.Sign(identitySeed, JoinProofService.BuildMessage(id, identityHex, sessionHex, challenge, server))), serverKeyHex = server,
         }, ct);
         res.EnsureSuccessStatusCode();
         using JsonDocument joined = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));

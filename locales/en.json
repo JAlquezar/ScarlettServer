@@ -599,6 +599,7 @@
     "str.cmd.synchz.traffic": "Only the rest of the traffic and the pedestrians",
     "str.cmd.trafficlimit": "How many cars of the traffic each game shares, from 16 to 110. Fewer cost less FPS. Without a value it shows the state",
     "str.cmd.carsteal": "Holding the key to get in beside the car of another player pulls them out and takes it. Without PvP nobody can. Without a value it shows the state",
+    "str.cmd.oldlaunchers": "Lets in the launchers that sign the join in the way of before. With off, whoever has one is asked to update it. Without a value it shows the state",
     "str.cmd.worldlog": "Writes what appears, changes hands and goes away in logs/world-*.jsonl. Without a value it shows the state and the file",
     "str.cmd.nui": "Pages of the resources (NUI) in the game of each player. Without a value it shows the state",
     "str.cmd.nui.on": "Inside the picture of the game",

@@ -143,6 +143,8 @@ public sealed class ServerConfig
     public string RconPassword { get; set; } = "";
     /// <summary>Accepts old clients over unencrypted UDP without key proof. Only for private testing.</summary>
     public bool AllowLegacyTextProtocol { get; set; }
+    /// <summary>Lets in the launchers that sign the join in the way of before. See /oldlaunchers.</summary>
+    public bool AllowOldLaunchers { get; set; } = true;
     /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
     public string AntiCheat { get; set; } = AntiCheatOption.Record;
 

@@ -54,7 +54,7 @@ public sealed partial class ServerApiHost
             }
             if (method == "GET" && path == "/api/join/challenge")
             {
-                await WriteJsonAsync(ctx.Response, 200, new { ok = true, challenge = _joinProofs.IssueChallenge(DateTimeOffset.UtcNow), protocolVersion = CurrentProtocolVersion });
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, challenge = _joinProofs.IssueChallenge(DateTimeOffset.UtcNow), protocolVersion = CurrentProtocolVersion, serverKeyHex = HubIntegration.ServerPublicKeyHex });
                 return;
             }
             if (method == "POST" && path == "/api/join")

@@ -599,6 +599,7 @@
     "str.cmd.synchz.traffic": "Solo el resto del tráfico y los peatones",
     "str.cmd.trafficlimit": "Cuántos coches del tráfico comparte cada juego, de 16 a 110. Con menos se gastan menos FPS. Sin valor, muestra el estado",
     "str.cmd.carsteal": "Mantener la tecla de subir junto al coche de otro jugador lo saca y se lo quita. Sin PvP nadie puede. Sin valor, muestra el estado",
+    "str.cmd.oldlaunchers": "Deja entrar a los launchers que firman la entrada a la manera de antes. Con off, a quien tenga uno se le pide que lo actualice. Sin valor, muestra el estado",
     "str.cmd.worldlog": "Escribe lo que aparece, cambia de dueño y desaparece en logs/world-*.jsonl. Sin valor, muestra el estado y el archivo",
     "str.cmd.nui": "Páginas de los recursos (NUI) en el juego de cada jugador. Sin valor, muestra el estado",
     "str.cmd.nui.on": "Dentro de la imagen del juego",

@@ -91,6 +91,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/netstats` | Estado del protocolo de red |
 | `/areahost` | Quién se ocupa de cada zona |
 | `/worldlog [on\|off]` | Escribe lo que aparece, cambia de dueño y desaparece en logs/world-*.jsonl. Sin valor, muestra el estado y el archivo |
+| `/oldlaunchers [on\|off]` | Deja entrar a los launchers que firman la entrada a la manera de antes. Con off, a quien tenga uno se le pide que lo actualice. Sin valor, muestra el estado |
 | `/anticheat [off\|record]` | Antitrampas. Sin valor, muestra el estado y lo último que anotó |
 | `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
 | `/ports [on\|off]`<br>`/ports check` | Abre los puertos en el router y dice si se puede entrar desde Internet |
@@ -145,6 +146,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `RequireHubVerifiedIdentity` | `false` | Solo quien tiene una identidad firmada por el hub. Necesita `HubPublicKeyHex`. |
 | `HubPublicKeyHex` | `""` | Clave del hub que las firma. |
 | `AllowLegacyTextProtocol` | `false` | Clientes antiguos, sin cifrar y sin demostrar quiénes son. Solo para pruebas privadas. |
+| `AllowOldLaunchers` | `true` | Deja entrar a los launchers que firman la entrada a la manera de antes. Ver `/oldlaunchers`. |
 
 ### El mundo
 

@@ -35,6 +35,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_config.RelayExePath))
             _config.RelayExePath = ServerConfigStore.AutoDetectRelayExe() ?? string.Empty;
 
+        HubIntegrationService.BringKey(AppContext.BaseDirectory, ServerConfigStore.DataDirectory(_configPath));
         _apiHost = new ServerApiHost(_configPath);
         _apiHost.AttachUdpRelay(_udpRelay);
         _apiHost.Ports.Ways = NetworkWay.OfThisComputer;
@@ -336,7 +337,7 @@ public partial class MainWindow : Window
             if (_config.TransportMode == "external-relay" && !string.IsNullOrWhiteSpace(_config.RelayExePath) && File.Exists(_config.RelayExePath))
                 _externalRelay.Start(_config.RelayExePath, _config.RelayPort);
             else
-                _udpRelay.Start(_config.RelayPort, _apiHost.WorldSync);
+                _udpRelay.Start(_config.RelayPort, _apiHost.WorldSync, _apiHost.BaseDirectory);
 
             RefreshUiState();
         }

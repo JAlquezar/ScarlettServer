@@ -1,0 +1,11 @@
+{
+  "Done. It answers nothing": "Feito. Não responde nada",
+  "Write a line of Lua: /try GetEntityCoords(me)": "Escreva uma linha de Lua: /try GetEntityCoords(me)",
+  "Lua": "Lua",
+  "me is you, car the one you are in, and at where you are": "me é você, car o carro em que você está e at onde você está",
+  "Write the number of a player and a line: /tryat 2 GetEntityHealth(me)": "Escreva o número de um jogador e uma linha: /tryat 2 GetEntityHealth(me)",
+  "Runs a line of Lua in your game, and says what it answers": "Executa uma linha de Lua no seu jogo e diz o que responde",
+  "The same in the server": "O mesmo no servidor",
+  "The same in the game of somebody else": "O mesmo no jogo de outra pessoa",
+  "player": "jogador"
+}

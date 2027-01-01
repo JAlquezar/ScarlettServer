@@ -27,6 +27,8 @@ public sealed class McpServer(IReadOnlyList<McpTool> tools, string name, string 
     private bool _greeted;
 
     /// <summary>Until the input ends, which is how the other side says goodbye.</summary>
+    private static readonly TimeSpan LastAnswers = TimeSpan.FromSeconds(5);
+
     public async Task RunAsync(TextReader input, TextWriter output)
     {
         var all = new ConcurrentDictionary<Task, bool>();
@@ -43,8 +45,11 @@ public sealed class McpServer(IReadOnlyList<McpTool> tools, string name, string 
             all[task] = true;
             _ = task.ContinueWith(t => all.TryRemove(t, out _), TaskScheduler.Default);
         }
+        // Who wrote a last request and closed still reads its answer. What takes longer ends here.
+        Task rest = Task.WhenAll(all.Keys);
+        await Task.WhenAny(rest, Task.Delay(LastAnswers)).ConfigureAwait(false);
         foreach (CancellationTokenSource one in _running.Values) await one.CancelAsync().ConfigureAwait(false);
-        await Task.WhenAll(all.Keys).ConfigureAwait(false);
+        await rest.ConfigureAwait(false);
     }
 
     private async Task WhenDoneAsync(Task<JsonNode?> answer, TextWriter output)

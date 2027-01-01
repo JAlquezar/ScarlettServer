@@ -150,6 +150,16 @@ Inside a test you can also call any function of the server. The number of a play
 
 What it does not do: the side of the player is read and does not run, because it needs the game. And nothing is asked to the internet. To use it in your repository, without opening a server: `ScarlettServer.Headless --test-resource my-shop`. It ends with 0 if nothing is wrong, and with 1 if something is.
 
+## Trying a function
+
+Install `scarlett-try` from the bazaar, and as an admin write in the chat:
+
+- `/try GetEntityCoords(me)` runs it in your game and says what it answers. `me` is you, `car` the one you are in and `at` where you are.
+- `/tryserver GetPlayers()` runs it in the server. It also works in the console.
+- `/tryat 2 GetEntityHealth(me)` runs it in the game of player 2.
+
+What a line leaves is there for the next one: `/try mine = CreateVehicle(...)` and then `/try DeleteEntity(mine)`. Everything is written in the log too. Whoever may use these orders may do anything, so give them to nobody else: they are `command.try`, `command.tryserver` and `command.tryat`.
+
 ## With an assistant
 
 `ScarlettServer.exe --mcp` lets an assistant like Claude work with your server: it starts and closes it, writes in its console, reads what it says, makes a resource from a template, tests it, and looks in these guides and in the list of functions. It speaks the Model Context Protocol, and nothing more has to be installed. In Linux it is `ScarlettServer.Headless --mcp`. In the settings of your assistant:

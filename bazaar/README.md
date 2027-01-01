@@ -1,6 +1,6 @@
 # Scripts oficiales de Scarlett
 
-Se instalan desde la página "Recursos" del servidor, o con `/bazaar install <nombre>`. No hace falta copiar nada a mano. Todos menos `scarlett-lab`, `scarlett-escort` y `scarlett-daily` ya vienen con el servidor.
+Se instalan desde la página "Recursos" del servidor, o con `/bazaar install <nombre>`. No hace falta copiar nada a mano. Todos menos `scarlett-lab`, `scarlett-try`, `scarlett-escort` y `scarlett-daily` ya vienen con el servidor.
 
 Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los que hayas instalado desde ahí.
 
@@ -19,6 +19,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 | `scarlett-safezones` | Sitios donde los jugadores no se hacen daño. Ya viene con el servidor, y no hace nada hasta que pones uno | `/safezone add plaza 50` |
 | `scarlett-territories` | Calles que toman las bandas (las del rol, las de QBCore o un grupo de amigos) y que pagan a quien las tiene. Ya viene con el servidor, y no hace nada hasta que pones una | `/territory add puerto 80`, `/territories` |
 | `scarlett-events` | Cada media hora, algo que hacer: estar en un sitio, llegar el primero o una carrera, con premio. Ya viene con el servidor, y no hace nada hasta que pones un sitio | `/event add plaza`, `/event now`, `/events` |
+| `scarlett-try` | Escribes una línea de Lua y ves al momento lo que contesta, en tu juego o en el servidor. Para mirar una función antes de ponerla en un recurso. Solo para administradores: se instala | `/try GetEntityCoords(me)`, `/tryserver` y `/tryat` |
 | `scarlett-escort` | Alguien que va contigo por la ciudad, sube a tu coche y pelea con quien te ataque. Es un ejemplo de personajes con tareas: se instala | `/escort` |
 | `scarlett-daily` | Tres cosas que hacer cada día, con premio. Como da dinero, no viene encendido: se instala | `/daily` |
 | `scarlett-groups` | Grupos con invitación, chat propio, mapa y sin daño entre compañeros | `/group` y `/g` |
@@ -60,6 +61,6 @@ Si prefieres otra, instálala: la nuestra se aparta sola. Solo la que viene dent
 ## English
 
 The official scripts of Scarlett: a guided check of the game with a report, races on tracks that you record (several at a time, each one in a world without traffic, with places at the start, cars that pass through each other, and F4 to go back to the last point), a garage with its page, the icons of the resources in the phone of the game and groups of friends.
-Install them from the Resources page of the server; all but `scarlett-lab`, `scarlett-escort` and `scarlett-daily` come with it. `/escort` calls somebody who goes with you and protects you. There are safe zones (`/safezone add square 50`), territories for the gangs (`/territory add port 80`), events every half an hour (`/event add square`) and three things to do each day (`/daily`, that you install because it gives money). The first three do nothing until you put a place, and `/base zones off` turns them off. Since Scarlett Server v2.12.0, updating the server updates the ones that you installed. Each one has a `config.lua` that is kept when it is updated.
+Install them from the Resources page of the server; all but `scarlett-lab`, `scarlett-try`, `scarlett-escort` and `scarlett-daily` come with it. `/try GetEntityCoords(me)` runs a line of Lua in your game and says what it answers, and `/tryserver` does it in the server: only for admins. `/escort` calls somebody who goes with you and protects you. There are safe zones (`/safezone add square 50`), territories for the gangs (`/territory add port 80`), events every half an hour (`/event add square`) and three things to do each day (`/daily`, that you install because it gives money). The first three do nothing until you put a place, and `/base zones off` turns them off. Since Scarlett Server v2.12.0, updating the server updates the ones that you installed. Each one has a `config.lua` that is kept when it is updated.
 To make your own, read [docs/RESOURCES.md](../docs/RESOURCES.md).
 To change the loading screen, copy `base-resources/scarlett-loadscreen` to `resources` and edit its `config.js`: your copy takes the place of ours. If you install another one, ours gives way. Only the one that comes inside of ESX or QBCore waits until you ask for it, with `setr scarlett_loadscreen qb-loading` or `esx_loadingscreen` in `server.cfg`. `/base scarlett-loadscreen off` removes it.

@@ -369,3 +369,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - `--mcp` (`Services/Mcp`): from reading FasterMP (GPL-3.0), the idea that an assistant starts the server of an author and writes in
   its console. Ours is the same program and not a script of Python beside it, and it also has the guides, the functions, the templates and the tests.
   The protocol is written from the public specification of the Model Context Protocol, versions 2026-07-28 and 2025-11-25.
+- `bazaar/scarlett-try`: from reading FasterMP (GPL-3.0), the idea of calling a function of the game from the console of an author. Ours takes a line of
+  Lua, in the game or in the server, and only from an admin.
+- `PlayerNames`, `/w` and `/r`, and hiding words in the chat: the idea that a server needs them, from the same reading. The rules are ours.

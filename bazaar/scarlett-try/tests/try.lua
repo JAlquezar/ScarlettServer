@@ -1,0 +1,40 @@
+local function says(player, line)
+    player:says(line)
+    local message = player:hears('chat:addMessage')
+    return message.args[#message.args]
+end
+
+test('an admin runs a line in the server, and reads its answer', function()
+    local boss = join('Eva', 'admin')
+    equal(says(boss, '/tryserver 1 + 1, "two", { 3, name = "x" }'), '2, "two", { 3, name = "x" }')
+    equal(says(boss, '/tryserver GetPlayerName(me)'), '"Eva"')
+end)
+
+test('what a line leaves is there for the next one', function()
+    local boss = join('Eva', 'admin')
+    says(boss, '/tryserver mine = me + 1')
+    equal(says(boss, '/tryserver mine - me'), '1')
+    equal(mine, nil)
+end)
+
+test('an error is told', function()
+    local boss = join('Eva', 'admin')
+    equal(says(boss, '/tryserver error("broken")'):find('broken') ~= nil, true)
+    equal(says(boss, '/tryserver this is not Lua') ~= '', true)
+end)
+
+test('a player that is not an admin cannot', function(player)
+    player:says('/try 1 + 1')
+    player:hearsNothing('scarlett-try:run')
+end)
+
+test('in the game: only the answer that was asked for is heard', function(player)
+    local boss = join('Eva', 'admin')
+    boss:says('/try GetEntityCoords(me)')
+    local ask, line = boss:hears('scarlett-try:run')
+    equal(line, 'GetEntityCoords(me)')
+    player:emits('scarlett-try:said', ask, 'fine', 'not mine')
+    boss:emits('scarlett-try:said', ask, 'fine', 'vector3(1.0, 2.0, 3.0)')
+    local message = boss:hears('chat:addMessage')
+    equal(message.args[#message.args], 'vector3(1.0, 2.0, 3.0)')
+end)

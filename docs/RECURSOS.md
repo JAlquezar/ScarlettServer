@@ -150,6 +150,16 @@ Dentro de una prueba también puedes llamar a cualquier función del servidor. E
 
 Lo que no hace: el lado del jugador se lee y no se ejecuta, porque necesita el juego. Y las peticiones a internet no salen. Para usarlo en tu repositorio, sin abrir un servidor: `ScarlettServer.Headless --test-resource my-shop`. Termina con 0 si no hay nada mal, y con 1 si lo hay.
 
+## Probar una función
+
+Instala `scarlett-try` desde el Bazar y, como administrador, escribe en el chat:
+
+- `/try GetEntityCoords(me)` la ejecuta en tu juego y dice qué contesta. `me` eres tú, `car` el coche en el que vas y `at` dónde estás.
+- `/tryserver GetPlayers()` la ejecuta en el servidor. También vale en la consola.
+- `/tryat 2 GetEntityHealth(me)` la ejecuta en el juego del jugador 2.
+
+Lo que deja una línea está ahí para la siguiente: `/try mine = CreateVehicle(...)` y luego `/try DeleteEntity(mine)`. Todo queda también en el registro. Quien pueda usar estas órdenes puede hacer cualquier cosa, así que no se las des a nadie más: son `command.try`, `command.tryserver` y `command.tryat`.
+
 ## Con un asistente
 
 `ScarlettServer.exe --mcp` deja que un asistente como Claude trabaje con tu servidor: lo arranca y lo cierra, escribe en su consola, lee lo que dice, crea un recurso desde una plantilla, lo prueba, y busca en estas guías y en la lista de funciones. Habla el Model Context Protocol, y no hay que instalar nada más. En Linux es `ScarlettServer.Headless --mcp`. En los ajustes de tu asistente:

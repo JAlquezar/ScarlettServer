@@ -2,7 +2,7 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768 }
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512, Faces = 1024, Boarding = 2048, Contact = 4096, Cabin = 8192, Fuel = 16384, Papers = 32768, Craft = 65536 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
@@ -113,6 +113,8 @@ public enum LiveVehicleFlags : uint
     Rolled = 15 << 16,
     /// <summary>The number that the game has for how its doors are shut. Up to 1 they open.</summary>
     Lock = 15 << 20,
+    /// <summary>The wheels of an aircraft are inside.</summary>
+    GearUp = 1 << 24,
 }
 
 public sealed record LiveVehicleAct

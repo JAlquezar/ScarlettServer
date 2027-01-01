@@ -54,8 +54,8 @@ public sealed class LiveWireTests
         {
             NetId = 0xE0000003, Seq = 9, Flags = LiveVehicleFlags.Cabin | LiveVehicleFlags.Searchlight | (LiveVehicleFlags)(3u << 12 | 5u << 16),
         })));
-        const string papers = "030000e00a00000000002000000000000000000000ff7f454e342020373654";
-        var given = new LiveVehicleAct { NetId = 0xE0000003, Seq = 10, Flags = (LiveVehicleFlags)(2u << 20), Fuel = 127, Plate = "EN4  76T" };
+        const string papers = "030000e00a00000000002001000000000000000000ff7f454e342020373654";
+        var given = new LiveVehicleAct { NetId = 0xE0000003, Seq = 10, Flags = (LiveVehicleFlags)(2u << 20) | LiveVehicleFlags.GearUp, Fuel = 127, Plate = "EN4  76T" };
         Assert.Equal(papers, Hex(Snet2LiveWire.Encode(given)));
         Assert.True(Snet2LiveWire.TryDecode(Convert.FromHexString(papers), out LiveVehicleAct back) && back.Fuel == 127 && back.Plate == "EN4  76T" && (uint)(back.Flags & LiveVehicleFlags.Lock) >> 20 == 2);
         // Of a game that does not know them, and a plate that no game would write.

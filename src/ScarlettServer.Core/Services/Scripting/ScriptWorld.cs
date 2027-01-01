@@ -27,6 +27,8 @@ public sealed record ScriptWorldServices
     /// <summary>The places inside the network of the owner that the resources may ask, and the port where this server answers.</summary>
     public Func<string> WebAllow { get; init; } = () => "";
     public Func<int> WebPort { get; init; } = () => 0;
+    /// <summary>The time of the game.</summary>
+    public Func<(int Hour, int Minute, int Second)> Clock { get; init; } = () => default;
     /// <summary>What the owner chose with /dialect. It wins over the convar with the same name.</summary>
     public Func<string, string?> DialectSetting { get; init; } = _ => null;
     public Func<bool> JavaScript { get; init; } = () => true;

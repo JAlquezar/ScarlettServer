@@ -6,6 +6,21 @@ namespace ScarlettServer.Tests;
 /// <summary>The clock of the world: as many minutes of the game for each real one as the scale says.</summary>
 public sealed class WorldClockTests
 {
+    [Fact]
+    public void TheClockOfTheScripts_AlsoHasTheSeconds()
+    {
+        var world = new WorldSyncService();
+        DateTimeOffset now = new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        world.StartClock(now);
+        world.SetEnvironment("clear", 23, 59, 2, now);
+        Assert.Equal((23, 59, 20), world.ClockAt(now.AddSeconds(10)));
+        Assert.Equal((0, 0, 10), world.ClockAt(now.AddSeconds(35)));
+        world.AdvanceClockIfDue(now.AddSeconds(35));
+        Assert.Equal((0, 0, 10), world.ClockAt(now.AddSeconds(35)));
+        world.SetEnvironment("clear", 5, 0, 0, now.AddSeconds(35));
+        Assert.Equal((5, 0, 0), world.ClockAt(now.AddHours(3)));
+    }
+
     private static readonly DateTimeOffset Noon = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private static (WorldSyncService World, Func<int> Minutes) At(int scale)

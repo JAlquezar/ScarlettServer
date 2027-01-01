@@ -94,6 +94,7 @@ public sealed partial class ServerApiHost
             Ace = Ace, Kvp = Kvp, Limiter = EventLimiter, Database = Database,
             Send = (id, message) => UdpRelay?.SendScript(id, message) ?? false,
             FindPlayer = id => UdpRelay?.FindPlayer(id),
+            Clock = () => WorldSync.ClockAt(),
             RoleOf = Access.GetRole,
             Drop = (id, reason) => KickPlayer(id, reason),
             SetBucket = (id, bucket) => UdpRelay?.SetPlayerRoutingBucket(id, bucket),

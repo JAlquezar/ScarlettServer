@@ -174,6 +174,17 @@ public sealed class WorldSyncService
         lock (_clockGate) (_lastClockTickUtc, _clockDue) = (now ?? DateTimeOffset.UtcNow, TimeSpan.Zero);
     }
 
+    /// <summary>The time of the game in this moment, also between two of its minutes.</summary>
+    public (int Hour, int Minute, int Second) ClockAt(DateTimeOffset? now = null)
+    {
+        lock (_clockGate)
+        {
+            TimeSpan since = (now ?? DateTimeOffset.UtcNow) - _lastClockTickUtc;
+            TimeSpan time = new TimeSpan(_gameHour, _gameMinute, 0) + _clockDue + (since > TimeSpan.Zero ? since * _timeScale : TimeSpan.Zero);
+            return (time.Hours, time.Minutes, time.Seconds);
+        }
+    }
+
     private void CountClockUnlocked(DateTimeOffset now)
     {
         if (now > _lastClockTickUtc) _clockDue += (now - _lastClockTickUtc) * _timeScale;

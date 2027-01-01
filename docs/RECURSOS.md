@@ -144,6 +144,8 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |
 | Tiempo | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Los dos |
+| La fecha y la hora de fuera del juego | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Los dos, cada uno con su reloj |
+| La hora del juego | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Los dos |
 | Otros recursos | `exports`, `GetResourceState`, `GetInvokingResource` | Los dos |
 
 `TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.

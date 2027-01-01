@@ -144,6 +144,8 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
 | Language of the player | `GetPlayerLanguage` | Player |
 | Time | `CreateThread`, `Wait`, `SetTimeout`, `GetGameTimer` | Both |
+| The date and the time outside the game | `os.time`, `os.date`, `GetCloudTimeAsInt`, `GetLocalTime` | Both, each one its own clock |
+| The time in the game | `GetClockHours`, `GetClockMinutes`, `GetClockSeconds` | Both |
 | Other resources | `exports`, `GetResourceState`, `GetInvokingResource` | Both |
 
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.

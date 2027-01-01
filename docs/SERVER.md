@@ -42,7 +42,7 @@ The orders of the resources are written in the same place, and so are the permis
 | Order | What it does |
 |---|---|
 | `/announce <message>` | Shows a message to everybody |
-| `/weather <clear\|clouds\|rain\|thunder\|fog\|sunset>` | Changes the weather |
+| `/weather <weather>` | Changes the weather |
 | `/time <hour: 0..23> [minute: 0..59]` | Changes the time of day |
 | `/mode <freeroam\|roleplay\|deathmatch\|race>` | Changes the game mode |
 | `/preset <freeroam\|rp-starter\|sandbox>` | Applies a set of world rules |
@@ -149,7 +149,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | Setting | Usual value | What it is |
 |---|---|---|
 | `GameMode` | `"freeroam"` | `freeroam`, `roleplay`, `deathmatch` or `race`. See `/mode`. |
-| `Weather` | `"clear"` | `clear`, `clouds`, `rain`, `thunder`, `fog` or `sunset`. See `/weather`. |
+| `Weather` | `"clear"` | `clear`, `clouds`, `rain`, `thunder`, `fog`, `sunset`, `sunny`, `overcast`, `drizzle` or `hurricane`. The names of GTA V are good too. See `/weather`. |
 | `GameHour` | `12` | Hour of the game when the server starts, from 0 to 23. See `/time`. |
 | `GameMinute` | `0` | Its minute, from 0 to 59. |
 | `TimeScale` | `12` | Minutes of the game in each real minute, from 0 to 60. With 1 a day takes 24 hours, with 12 two hours, with 30 it takes 48 minutes, and with 0 the time stops. |

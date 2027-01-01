@@ -59,6 +59,24 @@ foreach ($mark in $marks) {
 [System.IO.File]::WriteAllText($bounded, $text, [System.Text.UTF8Encoding]::new($false))
 $luaSources = @($luaSources | Where-Object { (Split-Path $_ -Leaf) -ne 'lstrlib.c' }) + $bounded
 
+# This Lua forgets a key that was taken out when the memory is cleaned, and a loop with pairs() that was standing on it stops with
+# "invalid key to 'next'". In these copies the empty place still says which key it had, and next() looks for it there.
+$kept = @(
+    @('lgc.c', "    setdeadkey(n);  /* unused and unmarked key; remove it */`n", "    keytt(n) = LUA_TTABLE;`n"),
+    @('ltable.c', "static unsigned int findindex (lua_State *L, Table *t, TValue *key,`n", "static const TValue *scarlett_emptied(Table *t, const TValue *key) { for (Node *n = mainpositionTV(t, key);; n += gnext(n)) { if (keytt(n) == LUA_TTABLE && gckey(n) == gcvalue(key)) return gval(n); if (gnext(n) == 0) return &absentkey; } }`nstatic unsigned int findindex (lua_State *L, Table *t, TValue *key,`n"),
+    @('ltable.c', "    const TValue *n = getgeneric(t, key);`n", "    const TValue *n = getgeneric(t, key);`n    if (isabstkey(n) && iscollectable(key)) n = scarlett_emptied(t, key);`n")
+)
+foreach ($file in 'lgc.c', 'ltable.c') {
+    $text = [System.IO.File]::ReadAllText((Join-Path $luaDir $file)).Replace("`r`n", "`n")
+    foreach ($mark in $kept | Where-Object { $_[0] -eq $file }) {
+        if (($text.Length - $text.Replace($mark[1], '').Length) -ne $mark[1].Length) { throw "$file is not the expected one: $($mark[1])" }
+        $text = $text.Replace($mark[1], $mark[2])
+    }
+    $copy = Join-Path $objDir ($file -replace '\.c$', '_kept.c')
+    [System.IO.File]::WriteAllText($copy, $text, [System.Text.UTF8Encoding]::new($false))
+    $luaSources = @($luaSources | Where-Object { (Split-Path $_ -Leaf) -ne $file }) + $copy
+}
+
 # QuickJS asks whether to go on every so many steps, but not inside the functions that walk through a list that only says that it is long,
 # nor while it looks for a text inside another (scarlett_js_spend, in resource_js.cpp).
 $boundedJs = Join-Path $objDir 'quickjs_bounded.c'

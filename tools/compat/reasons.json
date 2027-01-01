@@ -325,26 +325,6 @@
       ]
     },
     {
-      "why": "La función de la build 1.0.2.1 no lee los argumentos que dice su nombre.",
-      "en": "In build 1.0.2.1 that function does not read the arguments that its name says.",
-      "sides": [
-        "client"
-      ],
-      "names": [
-        "SetVehicleDoorsLockedForAllPlayers"
-      ]
-    },
-    {
-      "why": "Pide una dirección de memoria o un número de 64 bits: los scripts no pueden dar ninguno de los dos.",
-      "en": "It wants an address of memory or a number of 64 bits: scripts can give neither.",
-      "sides": [
-        "client"
-      ],
-      "names": [
-        "CreateModelHideExcludingScriptObjects"
-      ]
-    },
-    {
       "why": "La captura de pantalla se deja fuera: la imagen saldría del equipo del jugador sin que lo sepa.",
       "en": "Screenshots are left out: the picture would leave the computer of the player without them knowing.",
       "sides": [

@@ -58,7 +58,8 @@ Isolated Native Scripting Engines (`scarlett_script`, Tandas 28-29 / v2.2.0):
   - **CfxLua 5.4** (`citizenfx/lua`, commit `60c8150` of the retired `grit-power` branch, **MIT License**): GLM-free C Lua
     5.4 runtime with native `LUA_TVECTOR` (`vector2`/`vector3`/`vector4`/`quat`) and
     compile-time JOAAT backtick literals, running under per-resource memory quotas,
-    instruction/wall-clock watchdogs, and OS-API sandboxing.
+    instruction/wall-clock watchdogs, and OS-API sandboxing. Since 2027-01-01 `build_script` compiles copies of its `lgc.c` and
+    `ltable.c` with a few lines more, so that a loop with `pairs` goes on when the key that it stands on was taken out. The original stays as it came.
   - **QuickJS-ng** (`quickjs-ng/quickjs`, tag `v0.18.0`, **MIT License**): lightweight
     ES2023 JavaScript runtime running under `JS_SetMemoryLimit`, stack cap, and interrupt
     watchdogs. Since v2.16.1 `build_script` compiles a copy of its `quickjs.c` with a few lines

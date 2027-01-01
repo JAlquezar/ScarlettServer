@@ -30,6 +30,37 @@ public sealed class ScriptToolsTests
         Assert.Equal(("clear", 9, 1.0), (s.Server.Config.Weather, s.Server.Config.GameHour, s.Server.Config.TrafficDensity));
     }
 
+    /// <summary>The memory is cleaned in the middle of the loops: a key that was just taken out is still the place from where the loop goes on.</summary>
+    [Fact]
+    public async Task AList_CanBeEmptiedWhileItIsReadThrough()
+    {
+        await using var s = new CoreBench("", null, ("empty/fxmanifest.lua", Manifest), ("empty/s.lua", """
+            lists, other = {}, {}
+            for i = 1, 20000 do other[i] = { i } end
+            for n = 1, 20 do
+                lists[n] = {}
+                for i = 1, 300 do lists[n][('key %d of %d'):format(i, n)] = { i } end
+            end
+            CreateThread(function()
+                local seen = 0
+                local ok, why = pcall(function()
+                    for n = 1, #lists do
+                        for name in pairs(lists[n]) do
+                            lists[n][name] = nil
+                            seen = seen + 1
+                            local waste = {}
+                            for i = 1, 40 do waste[i] = { i } end
+                        end
+                        Wait(0)
+                    end
+                end)
+                print('emptied', ok, seen, #other, why)
+            end)
+            """));
+        Assert.True(await s.Until(() => s.Log.Any(l => l.Contains("emptied\t"))), string.Join("\n", s.Log));
+        Assert.Contains(s.Log, l => l.Contains("emptied\ttrue\t6000\t20000"));
+    }
+
     [Fact]
     public async Task AnEvent_HasThePaceThatItsResourceSays_AndGoesBackWhenItStops()
     {

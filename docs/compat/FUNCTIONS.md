@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2725 | 313 |
+| Not seen | 2725 | 326 |
 | Does nothing | 350 | 13 |
 
 ## Every function
@@ -1972,10 +1972,13 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScaleformMovieMethodAddParamInt` | Does nothing |  |
 | `ScaleformMovieMethodAddParamPlayerNameString` | Does nothing |  |
 | `ScaleformMovieMethodAddParamTextureNameString` | Does nothing |  |
+| `ScarlettActPlaced` |  | Not seen |
 | `ScarlettAddPoliceArea` |  | Not seen |
 | `ScarlettAnswerPage` | Not seen |  |
 | `ScarlettAnswerWeb` |  | Not seen |
 | `ScarlettAskWeb` |  | Not seen |
+| `ScarlettAttachObject` |  | Not seen |
+| `ScarlettAttachPlayer` |  | Not seen |
 | `ScarlettCarried` | Not seen |  |
 | `ScarlettChangeSound` | Not seen |  |
 | `ScarlettChatHints` | Not seen |  |
@@ -1987,6 +1990,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettDbAll` |  | Not seen |
 | `ScarlettDbNow` |  | Not seen |
 | `ScarlettDbSubmit` |  | Not seen |
+| `ScarlettDetachPlayer` |  | Not seen |
 | `ScarlettDialect` | Not seen | Not seen |
 | `ScarlettDoor` |  | Not seen |
 | `ScarlettDuiOffObject` | Not seen |  |
@@ -2002,11 +2006,15 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetDoors` | Not seen |  |
 | `ScarlettGetHudParts` | Not seen |  |
 | `ScarlettGetParkedVehicle` |  | Not seen |
+| `ScarlettGetPlaced` |  | Not seen |
+| `ScarlettGetPlayerCarrier` |  | Not seen |
 | `ScarlettGetShopPrice` | Not seen |  |
 | `ScarlettGetWeather` |  | Not seen |
 | `ScarlettGiveVehicleKey` |  | Not seen |
 | `ScarlettHasVehicleKey` |  | Not seen |
 | `ScarlettHideHud` | Not seen |  |
+| `ScarlettHidePlayer` |  | Not seen |
+| `ScarlettIsPlayerHidden` |  | Not seen |
 | `ScarlettIsPlayerSafe` |  | Not seen |
 | `ScarlettListFolder` |  | Not seen |
 | `ScarlettLockDoors` |  | Not seen |
@@ -2017,6 +2025,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettMapRemove` | Not seen |  |
 | `ScarlettMapState` | Not seen |  |
 | `ScarlettModelName` | Not seen |  |
+| `ScarlettMovePlaced` |  | Not seen |
 | `ScarlettObjectsNow` | Not seen |  |
 | `ScarlettOpenSocket` |  | Not seen |
 | `ScarlettParkVehicle` |  | Not seen |
@@ -2031,6 +2040,8 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettPhoneState` | Not seen |  |
 | `ScarlettPhoto` | Not seen |  |
 | `ScarlettPieceInFront` | Not seen |  |
+| `ScarlettPlaceObject` |  | Not seen |
+| `ScarlettPlacePed` |  | Not seen |
 | `ScarlettPlacedEntity` | Not seen |  |
 | `ScarlettPlacedId` | Not seen |  |
 | `ScarlettPlateOf` | Not seen |  |
@@ -2038,6 +2049,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettPlaySound` | Not seen |  |
 | `ScarlettPlayers` | Not seen |  |
 | `ScarlettReadConsole` |  | Not seen |
+| `ScarlettRemovePlaced` |  | Not seen |
 | `ScarlettRemovePoliceArea` |  | Not seen |
 | `ScarlettScreenCard` | Not seen |  |
 | `ScarlettScreenEffect` | Not seen |  |
@@ -2055,6 +2067,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettSetWeather` |  | Not seen |
 | `ScarlettSetWorldSystem` |  | Not seen |
 | `ScarlettSoundState` | Not seen |  |
+| `ScarlettStartFire` |  | Not seen |
 | `ScarlettStopSound` | Not seen |  |
 | `ScarlettTakePhoto` | Not seen |  |
 | `ScarlettTakeVehicleKey` |  | Not seen |

@@ -24,6 +24,13 @@ Config = {
     -- Where somebody hangs from who carries them, across the shoulders, and from who leads them by the arm: right, ahead and up in metres, and the turn in degrees.
     carry = { at = vector3(0.0, -0.05, 0.65), turn = vector3(0.0, 90.0, 0.0) },
     lead = { at = vector3(0.35, 0.35, 0.0), turn = vector3(0.0, 0.0, 0.0) },
+    -- The police stops the cars of the street. reach: from how far with /pullover, in metres, and touch: by looking at them. near: from how far they tell
+    -- the driver what to do. leave: from how far that one goes on alone. most: how many at once for each one.
+    stops = { reach = 40.0, touch = 10.0, near = 12.0, leave = 120.0, most = 2 },
+    -- To search the people of the street who are dead or gave up. cash: between these two, and chance: in how many of them, from 0 to 1. things: what
+    -- may be in their pockets too. Each player finds at most this much cash, in so many searches, every so many minutes.
+    bodies = { near = 2.5, seconds = 4, cash = { 5, 60 }, chance = 0.6, most = 250, times = 8, minutes = 20,
+        things = { { thing = 'water', chance = 0.1 }, { thing = 'crisps', chance = 0.1 }, { thing = 'bandage', chance = 0.05 } } },
     -- Whether the police of the game leaves alone the players who are working as police.
     police_safe = true,
 

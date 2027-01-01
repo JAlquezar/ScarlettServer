@@ -6,6 +6,11 @@ local NEAR = 5.0
 local function license(player) return (GetPlayerIdentifierByType(player, 'license'):gsub('^license:', '')) end
 local cuffed = {}  -- player -> until when
 local function works(player, id) local _, _, mine = MyCrew(player, 'job') return OnDuty[player] and mine == id and not cuffed[player] end
+-- The job of who is working as police, or nothing.
+function PoliceAt(player)
+    local crew, _, id = MyCrew(player, 'job')
+    return crew and crew.does == 'police' and works(player, id) and id or nil
+end
 local function isNear(player, other)
     if player == other then return true end
     for _, one in ipairs(Scarlett.near(player, NEAR + 2.0)) do if one.player == other then return true end end

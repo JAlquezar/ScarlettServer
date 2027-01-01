@@ -51,8 +51,10 @@ public sealed class PortVerdictTests
     [InlineData(RouterState.Open, "203.0.113.7", "0-", OutsideWhy.OtherAddress, PortVerdictKind.OtherWay)]
     [InlineData(RouterState.Open, "203.0.113.7", "1-", OutsideWhy.OtherAddress, PortVerdictKind.ByOtherAddress)]
     // What the hub could not see is not said to be closed.
-    [InlineData(RouterState.Open, "203.0.113.7", "--", OutsideWhy.SameHouse, PortVerdictKind.Untested)]
-    [InlineData(RouterState.Open, "203.0.113.7", "1-", OutsideWhy.NoIpv4, PortVerdictKind.Untested)]
+    [InlineData(RouterState.Open, "203.0.113.7", "--", OutsideWhy.SameHouse, PortVerdictKind.SameHouse)]
+    [InlineData(RouterState.Off, null, "--", OutsideWhy.SameHouse, PortVerdictKind.SameHouse)]
+    [InlineData(RouterState.Open, "203.0.113.7", "11", OutsideWhy.Inside, PortVerdictKind.SameHouse)]
+    [InlineData(RouterState.Open, "203.0.113.7", "--", OutsideWhy.NoIpv4, PortVerdictKind.OnlyIpv6)]
     [InlineData(RouterState.NoRouter, null, "11", OutsideWhy.Inside, PortVerdictKind.NotOpened)]
     [InlineData(RouterState.NoRouter, null, "0-", OutsideWhy.AnotherServer, PortVerdictKind.AnotherServer)]
     public void EachCase_HasItsVerdict(RouterState state, string? outside, string seen, string why, PortVerdictKind kind) =>

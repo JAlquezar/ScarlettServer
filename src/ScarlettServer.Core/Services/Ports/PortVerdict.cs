@@ -22,8 +22,8 @@ public static class OutsideWhy
 
 public enum PortVerdictKind
 {
-    Looking, Good, ByOtherAddress, Untested, NotOpened,
-    OnlyHere, AnotherServer, Taken, Provider, DoubleRouter, OtherWay, Firewall, RouterClosed,
+    Looking, Good, ByOtherAddress, Untested, SameHouse, NotOpened,
+    OnlyHere, AnotherServer, Taken, Provider, DoubleRouter, OtherWay, OnlyIpv6, Firewall, RouterClosed,
 }
 
 /// <summary>Whether people can enter from the Internet, what stops them, and what the owner has to do. The words are <c>str.ports.(kind)</c> and <c>str.ports.(kind).do</c>.</summary>
@@ -59,7 +59,12 @@ public sealed record PortVerdict(PortVerdictKind Kind, string Ports, RouterRepor
         if (router.OutsideKind == AddressKind.Home) return Say(PortVerdictKind.DoubleRouter);
 
         bool opened = router.State is RouterState.Open or RouterState.NotNeeded;
-        if (!told || outside is not ({ Tcp: false } or { Udp: false })) return Say(opened || router.State == RouterState.Off ? PortVerdictKind.Untested : PortVerdictKind.NotOpened);
+        if (!told || outside is not ({ Tcp: false } or { Udp: false }))
+        {
+            if (why == OutsideWhy.NoIpv4) return Say(PortVerdictKind.OnlyIpv6);
+            if (!opened && router.State != RouterState.Off) return Say(PortVerdictKind.NotOpened);
+            return Say(why is OutsideWhy.SameHouse or OutsideWhy.Inside ? PortVerdictKind.SameHouse : PortVerdictKind.Untested);
+        }
         string closed = outside is { Tcp: false, Udp: false } ? both : outside.Tcp == false ? $"TCP {tcp}" : $"UDP {udp}";
         bool anotherWay = why == OutsideWhy.OtherAddress || (router.Outside is { } own && IPAddress.TryParse(outside.SeenAs, out IPAddress? seen) && NetworkWay.KindOf(seen) == AddressKind.Public && !seen.Equals(own));
         if (anotherWay) return Say(PortVerdictKind.OtherWay, closed);

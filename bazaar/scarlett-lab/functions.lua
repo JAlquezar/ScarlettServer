@@ -96,6 +96,9 @@ Looks = {
         { { 'CreateVehicle', 'SetVehicleCustomPrimaryColour', 'SetVehicleNumberPlateText' }, 'There is a red car at your right, with the plate SERVER', 'A tu derecha hay un coche rojo, con la matrícula SERVER' },
         { { 'SetVehicleDoorsLocked' }, 'There is a car at your right. Try to get in: it is locked', 'A tu derecha hay un coche. Intenta subir: está cerrado' },
         { { 'SetPedIntoVehicle' }, 'You are in the seat of the driver of a car, without having opened the door', 'Estás en el asiento del conductor de un coche, sin haber abierto la puerta' },
+        { { 'CreatePed', 'TaskGoToCoordAnyMeans' }, 'A guard comes walking to you from twelve meters ahead, and stands still beside you', 'Un guardia viene andando hacia ti desde doce metros delante, y se queda quieto a tu lado' },
+        { { 'ScarlettPedTasks' }, 'A guard runs to the car at your right, drives it some eighty meters ahead, gets out, puts their hands up for five seconds, and goes for a walk', 'Un guardia corre al coche de tu derecha, lo lleva unos ochenta metros delante, se baja, levanta las manos cinco segundos, y se va a dar una vuelta' },
+        { { 'TaskCombatPed' }, 'Two guards fight each other, twelve meters ahead', 'Dos guardias se pelean, doce metros delante' },
     },
 }
 

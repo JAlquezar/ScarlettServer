@@ -297,6 +297,9 @@ Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `
 - Every `RegisterNUICallback` calls `cb`, even with nothing to say.
 - Write with `textContent`, not with `innerHTML`: the name of a player may have anything in it.
 - A page reads the files of its resource, and only calls its resource.
+- A page may ask the internet for things. Say whom in the manifest: `page_hosts { 'cdn.example.com', '*.example.org' }`. What is not there works all the same, and it is written once in the `scarlett_net.log` of the player.
+- A page does not reach the home network of the player or their PC, even by name. The exception is your server when it is there, and only on the port of its web. To ask a server that is not on the same PC, the browser demands `https`. While you write your page with the server on your PC, `ui_page 'http://localhost:5173'` works too.
+- Calls between browsers (WebRTC) only go out through a TURN server over TCP.
 - With a controller: the left stick moves the pointer and A clicks. The directional pad is the arrow keys, and after it A is Enter. The right stick is the wheel and B is Escape. View and Menu, held for a second, take the control back from any page. Your page gets keys and clicks like any others: if it works with the keyboard, it works like this. To write, the player needs a keyboard.
 - A player may have the pages off (`/nui off` does it for everybody). `page.lua` of the garage waits three seconds for its page to say that it is there. If it does not, it gives the keyboard back and uses the chat.
 

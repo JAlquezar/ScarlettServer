@@ -297,6 +297,9 @@ Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/cha
 - Cada `RegisterNUICallback` llama a `cb`, aunque no tenga nada que decir.
 - Escribe con `textContent`, no con `innerHTML`: el nombre de un jugador puede llevar cualquier cosa.
 - Una página lee los archivos de su recurso y solo llama a su recurso.
+- Una página puede pedir cosas a internet. Di a quién en el manifiesto: `page_hosts { 'cdn.example.com', '*.example.org' }`. Lo que no esté ahí funciona igual, y queda escrito una vez en el `scarlett_net.log` del jugador.
+- Una página no llega a la red de casa del jugador ni a su PC, aunque los nombre. La excepción es tu servidor cuando está ahí, y solo en el puerto de su web. Para pedir algo a un servidor que no está en el mismo PC, el navegador exige `https`. Mientras escribes tu página con el servidor en tu PC, vale también `ui_page 'http://localhost:5173'`.
+- Las llamadas entre navegadores (WebRTC) solo salen por un servidor TURN con TCP.
 - Con mando: la palanca izquierda mueve el puntero y A hace clic. La cruceta son las flechas, y después de usarla A es Intro. La palanca derecha es la rueda y B es Escape. View y Menu, mantenidos un segundo, quitan el control a cualquier página. A tu página le llegan teclas y clics como los demás: si funciona con el teclado, funciona así. Para escribir hace falta un teclado.
 - Un jugador puede no tener páginas (`/nui off` las apaga para todos). `page.lua` del garaje espera tres segundos a que su página diga que está. Si no lo dice, devuelve el teclado y usa el chat.
 

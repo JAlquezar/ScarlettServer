@@ -663,6 +663,9 @@ public sealed class ServerCoreTests
             Assert.True(ConsoleCommandProcessor.TryExecute("/weather storm", host, cfg, cfgPath));
             Assert.True(ConsoleCommandProcessor.TryExecute("/weather thunder", host, cfg, cfgPath));
             Assert.Equal("thunder", host.WorldSync.GetSnapshot().Weather);
+            Assert.True(ConsoleCommandProcessor.TryExecute("/weather EXTRASUNNY", host, cfg, cfgPath));  // as in FiveM
+            Assert.Equal(("sunny", "sunny"), (host.WorldSync.GetSnapshot().Weather, cfg.Weather));
+            Assert.All(WorldSyncService.ValidWeathers, w => Assert.Equal(w, WorldSyncService.WeatherOf(w.ToUpperInvariant())));
 
             Assert.True(ConsoleCommandProcessor.TryExecute("/mode deathmatch", host, cfg, cfgPath));
             Assert.Equal("deathmatch", host.WorldSync.GameMode);

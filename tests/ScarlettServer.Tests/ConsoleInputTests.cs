@@ -24,7 +24,7 @@ public sealed class ConsoleInputTests
     [Theory]
     [InlineData("/we", "weather,web,webhooks")]
     [InlineData("/entites", "entities")]          // the slip of the first session
-    [InlineData("/weather ", "clear,clouds,rain,thunder,fog,sunset")]
+    [InlineData("/weather ", "clear,clouds,rain,thunder,fog,sunset,sunny,overcast,drizzle,hurricane")]
     [InlineData("/weather cl", "clear,clouds")]
     [InlineData("/weather CL", "clear,clouds")]
     [InlineData("/entities ", "off,vehicles,traffic,all")]

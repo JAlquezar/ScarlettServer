@@ -317,6 +317,9 @@ Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/cha
 
 Para diseñar no hace falta el juego. Las páginas del garaje y del móvil traen datos de muestra para cuando no hay juego: abre [index.html](../bazaar/scarlett-garage/html/index.html) en un navegador, o `index.html?phone=1`.
 
+- Una página de la que no se ve nada deja de pintarse a los tres segundos, así que tenerla abierta no cuesta nada. Sus relojes, su sonido y sus mensajes siguen, y cualquier mensaje o cambio la trae de vuelta. Mientras tanto no se llama a `requestAnimationFrame`: no cuentes el tiempo con él.
+- Si una página tiene el control y no se ve nada de ella durante cinco segundos, el jugador recupera las teclas y tu script oye `scarlett:focusTaken`. Con `SetNuiFocusKeepInput(true)` no pasa. `setr scarlett_pages_rest off` apaga las dos cosas.
+
 ## Un icono en el móvil
 
 `scarlett-phone` viene dentro del servidor desde la v2.12.0, encendido. Se apaga con `/base scarlett-phone off`. Dibuja el móvil y los iconos; lo que hace cada icono es cosa del recurso que lo añade.

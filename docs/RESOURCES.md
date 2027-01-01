@@ -317,6 +317,9 @@ Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `
 
 You do not need the game to design. The pages of the garage and of the phone have sample data for when there is no game: open [index.html](../bazaar/scarlett-garage/html/index.html) in a browser, or `index.html?phone=1`.
 
+- A page of which nothing is seen stops painting after three seconds, so that having it open costs nothing. Its clocks, its sound and its messages go on, and any message or change brings it back. `requestAnimationFrame` is not called meanwhile: do not count time with it.
+- If a page has the control and nothing of it is seen for five seconds, the player gets the keys back, and your script hears `scarlett:focusTaken`. With `SetNuiFocusKeepInput(true)` it does not happen. `setr scarlett_pages_rest off` turns both things off.
+
 ## An icon in the phone
 
 `scarlett-phone` comes inside the server since v2.12.0, turned on. `/base scarlett-phone off` turns it off. It draws the phone and the icons; what each icon does belongs to the resource that adds it.

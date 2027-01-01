@@ -250,9 +250,10 @@ public sealed class LiveHubTests
         Assert.Equal("dents,rooms", FullSyncParts.With("rooms", "dents", on: false));
         Assert.Equal("rooms", FullSyncParts.With("dents,rooms", "DENTS", on: true));
         Assert.Equal(LiveParts.None, FullSyncParts.Off(null));
-        Assert.Equal(33, FullSyncParts.Names.Count);
+        Assert.Equal(34, FullSyncParts.Names.Count);
         Assert.Equal(LiveParts.Posture, FullSyncParts.Off("posture"));
         Assert.Equal(LiveParts.People | LiveParts.Dents, FullSyncParts.Off("people,dents"));
+        Assert.Equal(8589934592UL, (ulong)FullSyncParts.Off("crashcam"));  // kPartCrashcam of LiveWire.h
     }
 
     [Fact]

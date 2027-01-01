@@ -202,7 +202,8 @@ function amount(id, to, moved) {
   };
   if (from === to) figures.textContent = cash(to); else run(begin);
 }
-function showMoney({ money, look = 'moves', asks, hidden }) {
+function showMoney({ money, look = 'moves', top = 17, asks, hidden }) {
+  document.documentElement.style.setProperty('--money-top', `${Number(top)}vh`);
   const box = at('money'), moves = !!(money.inHand || money.saved);
   amount('cash', money.cash, money.inHand);
   amount('bank', money.bank, money.saved);

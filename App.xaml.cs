@@ -28,7 +28,7 @@ public partial class App : Application
         if (opts.Mcp)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            Shutdown(await Task.Run(() => Services.Mcp.DevServer.RunAsync(opts, opts.StartServer)));
+            Shutdown(await Task.Run(() => Services.Mcp.DevServer.RunAsync(opts, opts.StartServer, Services.Ports.NetworkWay.OfThisComputer)));
             return;
         }
 

@@ -7,7 +7,8 @@ using ScarlettServer.Services.Testing;
 namespace ScarlettServer.Services.Mcp;
 
 /// <summary>The server of an author, for the assistant that helps them: it starts inside this same program, and its console is a list of tools.</summary>
-public sealed class DevServer(HeadlessLaunchOptions options, ServerLines lines) : IAsyncDisposable
+/// <param name="ways">The networks of this computer. Only a program gives them: without them nobody asks the router for anything.</param>
+public sealed class DevServer(HeadlessLaunchOptions options, ServerLines lines, Func<IReadOnlyList<NetworkWay>>? ways = null) : IAsyncDisposable
 {
     private const int MostLines = 400, MostText = 60_000;
     private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(400);
@@ -71,7 +72,7 @@ public sealed class DevServer(HeadlessLaunchOptions options, ServerLines lines) 
         var host = new HeadlessServerHost(options);
         lines.Secrets = () => new[] { host.Config.AdminApiKey, host.Config.RconPassword, host.Config.DiscordWebhookUrl };
         host.MustEnd += code => _ = OneAtATime(StopAsync, CancellationToken.None);
-        host.ApiHost.Ports.Ways = NetworkWay.OfThisComputer;
+        host.ApiHost.Ports.Ways = ways;
         try { host.Start(options.WithBot, lines.Add); }
         catch (Exception ex)
         {
@@ -180,7 +181,7 @@ public sealed class DevServer(HeadlessLaunchOptions options, ServerLines lines) 
     }
 
     /// <summary>--mcp: the protocol in the input and the output, and nothing else in them.</summary>
-    public static async Task<int> RunAsync(HeadlessLaunchOptions options, bool start)
+    public static async Task<int> RunAsync(HeadlessLaunchOptions options, bool start, Func<IReadOnlyList<NetworkWay>> ways)
     {
         var lines = new ServerLines();
         using Stream input = Console.OpenStandardInput(), output = Console.OpenStandardOutput();
@@ -189,7 +190,7 @@ public sealed class DevServer(HeadlessLaunchOptions options, ServerLines lines) 
         var rest = new LinesWriter(lines);
         Console.SetOut(rest);
         Console.SetError(rest);
-        await using var server = new DevServer(options, lines);
+        await using var server = new DevServer(options, lines, ways);
         if (start) await server.OneAtATime(server.StartAsync, CancellationToken.None).ConfigureAwait(false);
         await new McpServer(server.Tools, "scarlett-server", ServerApiHost.CurrentServerVersion, Instructions).RunAsync(reader, writer).ConfigureAwait(false);
         return 0;

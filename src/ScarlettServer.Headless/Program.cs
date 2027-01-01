@@ -62,7 +62,7 @@ public static class Program
             return rep.HandshakesOk == rep.ClientCount && rep.RubberBandViolations == 0 ? 0 : 1;
         }
 
-        if (opts.Mcp) return await Services.Mcp.DevServer.RunAsync(opts, start: opts.StartServer);
+        if (opts.Mcp) return await Services.Mcp.DevServer.RunAsync(opts, opts.StartServer, NetworkWay.OfThisComputer);
 
         if (opts.WaitPid > 0)
         {

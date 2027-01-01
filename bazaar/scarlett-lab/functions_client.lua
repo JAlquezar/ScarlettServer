@@ -242,6 +242,33 @@ function run.TaskEnterVehicle(test)
     turns(test, 10000, function() TaskEnterVehicle(who, it, -1, -1, 1.0, 1) end, function() TaskLeaveVehicle(who, it, 0) end)
 end
 
+-- What they wore comes back when it ends.
+local function ownClothes(test)
+    local pieces, looks = {}, {}
+    for i, piece in ipairs(GetPlayerOutfit()) do pieces[i], looks[i] = piece.hash, piece.variant end
+    if #pieces > 0 then test.later(function() SetPlayerOutfit(pieces, looks) end) end
+end
+
+function run.SetPedComponentVariation(test)
+    local many, number = GetNumberOfPedDrawableVariations(me(), 4), 0
+    if many < 2 then error('the game has no trousers with a number', 0) end
+    ownClothes(test)
+    turns(test, 5000, function()
+        number = number % (many - 1) + 1
+        SetPedComponentVariation(me(), 4, number, 0, 0)
+    end)
+end
+
+function run.SetPedPropIndex(test)
+    local many, number = GetNumberOfPedPropDrawableVariations(me(), 0), -1
+    if many < 1 then error('the game has no hats with a number', 0) end
+    ownClothes(test)
+    turns(test, 5000, function()
+        number = (number + 1) % many
+        SetPedPropIndex(me(), 0, number, 0, true)
+    end, function() ClearPedProp(me(), 0) end)
+end
+
 -- ---- the camera
 
 local function camera(test, fov)

@@ -17,6 +17,7 @@ ScarlettFindStreetSpot
 ScarlettGameMoney
 ScarlettGameNotice
 ScarlettGetCameraOwner
+ScarlettGetClothes
 ScarlettGetDoors
 ScarlettGetHudParts
 ScarlettGetShopPrice
@@ -52,6 +53,7 @@ ScarlettScreenEffect
 ScarlettScreenFilter
 ScarlettScreenOff
 ScarlettScreenState
+ScarlettSetClothesNumbers
 ScarlettSetGameMoney
 ScarlettSoundState
 ScarlettStopSound

@@ -177,7 +177,7 @@ Se escriben en la consola del servidor. El número es el del jugador: lo ves con
 Están hechos para GTA V, y GTA VI es otro juego. No es algo que se arregle instalando más cosas:
 
 - **Lugares.** Las comisarías, las tiendas y los garajes están en coordenadas de Los Santos, y aquí caen en cualquier parte. Se cambian en la configuración de cada recurso.
-- **Ropa y cara.** Los menús salen, pero la ropa de GTA V no existe aquí. Tu personaje es Jason o Lucia.
+- **Ropa y cara.** Los menús de ropa ponen prendas de GTA VI, no las de GTA V: un uniforme guardado con números de allí sale distinto. Se arregla con [una tabla tuya](RECURSOS.md#la-ropa-por-números). La cara y el pelo no cambian: tu personaje es Jason o Lucia.
 - **Animaciones, interiores, puertas y dibujos** de GTA V no están. El recurso sigue sin ellos.
 - **Vehículos y personas.** Un vehículo de GTA V no aparece. Una persona se cambia por otra de este juego.
 - **La nieve.** Este juego no tiene. Cada clima de GTA V se cambia por el de aquí que más se le parece.

@@ -26,7 +26,7 @@ public sealed partial class ReferenceTests
     };
 
     /// <summary>It can only go up: a function that comes to the Lab gets its example.</summary>
-    private const int ClientExamples = 80;
+    private const int ClientExamples = 85;
 
     private static string Repo => OfficialScript.Repo;
     private static string Examples => Path.Combine(Repo, "docs", "examples");

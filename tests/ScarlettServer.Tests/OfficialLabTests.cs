@@ -124,6 +124,24 @@ public sealed class OfficialLabTests
         Assert.Empty(s.Complaints);
     }
 
+    /// <summary>What somebody wears can be asked at any time, also in the middle of a test, and it does not change the test.</summary>
+    [Fact]
+    public async Task TheClothes_AreAskedForInTheGameOfWhoeverAsks()
+    {
+        await using OfficialScript s = Open();
+        ScriptClient a = await s.EnterAsync("a", "Ana"), b = await s.EnterAsync("b", "Bea", 5);
+        string[] Asked(ScriptClient c) => [.. c.Got.Where(m => m.Kind == ScriptMessageKind.Event && m.Name == "scarlett-lab:clothes").Select(m => OfficialScript.Words(m.Data))];
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "lab clothes"));
+        await a.Until(() => Asked(a).Length == 1, "nobody asks the game");
+        await Say(a, "lab start", "draw");
+        a.Send(new ScriptMessage(ScriptMessageKind.ClientCommand, Text: "lab ropa pants 12"));
+        await a.Until(() => Asked(a).Length == 2, "nobody asks the game in the middle of a test");
+        Assert.Equal(["|", "pants|12"], Asked(a));
+        Assert.Empty(Asked(b));
+        await Say(a, "lab yes", "map");
+        Assert.Empty(s.Complaints);
+    }
+
     private static string Known(OfficialScript s) => Path.Combine(s.Folder, "reports", "functions.json");
     private static JsonElement Of(OfficialScript s, string side, string name) => JsonDocument.Parse(File.ReadAllText(Known(s))).RootElement.GetProperty(side).GetProperty(name);
 

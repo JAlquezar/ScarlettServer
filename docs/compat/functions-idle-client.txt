@@ -8,8 +8,6 @@ BlockWeaponWheelThisFrame: the panels of the screen of this game have no functio
 BreakOffVehicleWheel: that part of a vehicle has no function that is verified
 CallScaleformMovieMethod: the drawings of GTA V (scaleform and textures) are not in this game
 CellCamActivate: the phone and the photos of GTA V are not in this game
-ClearAllPedProps: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-ClearPedProp: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 ClearVehicleXenonLightsCustomColor: that part of a vehicle has no function that is verified
 CreateFakeMpGamerTag: the names over the heads are the ones of Scarlett
 CreateMobilePhone: the phone and the photos of GTA V are not in this game
@@ -60,21 +58,12 @@ GetModTextLabel: the parts of the vehicles have no name that is known
 GetNameOfZone: the names of the districts are not read from this game yet
 GetNamedRendertargetRenderId: the drawings of GTA V (scaleform and textures) are not in this game
 GetNorthRadarBlip: that detail of a mark of the map has no function that is verified
-GetNumHairColors: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetNumHeadOverlayValues: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetNumberOfPedDrawableVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetNumberOfPedPropDrawableVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetNumberOfPedPropTextureVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetNumberOfPedTextureVariations: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
+GetNumHairColors: the face and the hair of GTA V are not in this game
+GetNumHeadOverlayValues: the face and the hair of GTA V are not in this game
 GetOnscreenKeyboardResult: the game has no box to write in: a page (NUI) can have one
 GetOnscreenKeyboardStatus: the game has no box to write in: a page (NUI) can have one
-GetPedDrawableVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedHeadOverlayNum: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedHeadOverlayValue: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedPaletteVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedPropIndex: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedPropTextureIndex: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-GetPedTextureVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
+GetPedHeadOverlayNum: the face and the hair of GTA V are not in this game
+GetPedHeadOverlayValue: the face and the hair of GTA V are not in this game
 GetPedWeaponTintIndex: the parts of the weapons have no function that is verified
 GetPedheadshotTxdString: the panels of the screen of this game have no function that is verified
 GetPlayerInvincible: nobody has verified this function in this game
@@ -125,7 +114,6 @@ HudWeaponWheelIgnoreSelection: the panels of the screen of this game have no fun
 IsGameEnhancedVersion: this is not the Enhanced edition of GTA V
 IsNamedRendertargetLinked: the drawings of GTA V (scaleform and textures) are not in this game
 IsNamedRendertargetRegistered: the drawings of GTA V (scaleform and textures) are not in this game
-IsPedComponentVariationValid: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 IsPedInAnyPoliceVehicle: nobody has verified this function in this game
 IsPedPlantingBomb: the parts of the weapons have no function that is verified
 IsPedheadshotReady: the panels of the screen of this game have no function that is verified
@@ -244,24 +232,21 @@ SetNetworkIdExistsOnAllMachines: nobody has verified this function in this game
 SetNetworkIdSyncToPlayer: nobody has verified this function in this game
 SetNumberOfParkedVehicles: the police, the traffic and the scenes of GTA V are not the ones of this game
 SetPauseMenuActive: nobody has verified this function in this game
-SetPedAoBlobRendering: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedComponentVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedDecoration: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedDefaultComponentVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedEyeColor: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedFaceFeature: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
+SetPedAoBlobRendering: the face and the hair of GTA V are not in this game
+SetPedDecoration: the face and the hair of GTA V are not in this game
+SetPedEyeColor: the face and the hair of GTA V are not in this game
+SetPedFaceFeature: the face and the hair of GTA V are not in this game
 SetPedGadget: the parts of the weapons have no function that is verified
-SetPedHairColor: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedHeadBlendData: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedHeadOverlay: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedHeadOverlayColor: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedHelmet: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
+SetPedHairColor: the face and the hair of GTA V are not in this game
+SetPedHeadBlendData: the face and the hair of GTA V are not in this game
+SetPedHeadOverlay: the face and the hair of GTA V are not in this game
+SetPedHeadOverlayColor: the face and the hair of GTA V are not in this game
+SetPedHelmet: the face and the hair of GTA V are not in this game
 SetPedMinGroundTimeForStungun: nobody has verified this function in this game
 SetPedModelIsSuppressed: the police, the traffic and the scenes of GTA V are not the ones of this game
 SetPedMovementClipset: the animations of GTA V are not in this game
-SetPedPreloadPropData: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedPropIndex: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
-SetPedRandomComponentVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
+SetPedPreloadPropData: the face and the hair of GTA V are not in this game
+SetPedRandomComponentVariation: the face and the hair of GTA V are not in this game
 SetPedStealthMovement: the animations of GTA V are not in this game
 SetPedStrafeClipset: the animations of GTA V are not in this game
 SetPedWeaponTintIndex: the parts of the weapons have no function that is verified

@@ -91,6 +91,10 @@ internal static partial class FrameworkStory
 
             Check("both stand on the ground of this map, and can walk", await Stands(ana) && await Stands(bea), $"{ana.Seen("STANDS ")} / {bea.Seen("STANDS ")}");
 
+            // The second trousers of the game that is invented are 4002.
+            bool Trousers() => ana.Seen("WEARS ")?.Split(' ').Contains("4002") == true;
+            Check("the trousers that it chooses in the clothes menu are put on", await Until(Trousers, 8), ana.Seen("WEARS ") ?? "nothing was put on");
+
             // Its pay arrives by itself after some minutes, and the clock of the scripts is put forward.
             long before = a.Bank;
             for (int i = 0; i < 4 && a.Bank == before; i++) { srv.Host.ScriptWorld!.Skip(TimeSpan.FromMinutes(esx ? 7.1 : 10.1)); await Task.Delay(1500); a = await SheetOf(srv, ana); }
@@ -131,6 +135,7 @@ internal static partial class FrameworkStory
             await play.Choose(ana);
             Sheet back = await SheetOf(srv, ana);
             Check("it leaves, comes back and is who it was", Same(a, back) && await Stands(ana), $"{Tell(back)}, {ana.Seen("STANDS ")}");
+            Check("it comes back with the trousers that it had chosen", await Until(Trousers, 12), ana.Seen("WEARS ") ?? "nothing was put on");
             a = back;
             b = await SheetOf(srv, bea);
 
@@ -396,6 +401,7 @@ internal static partial class FrameworkStory
             await p.Wait("the form of the new character", "SAY esx_identity ", Has("\"enable\":true"), 40);
             string answer = await p.Post("esx_identity", "register", new { firstname = first, lastname = last, dateofbirth = "14/02/1996", sex = woman ? "f" : "m", height = 170 });
             await p.Wait($"the wardrobe, after the form said {answer},", "SAY esx_skin ", Has("skinMenu"), 40);
+            await p.Post("esx_skin", "skinMenu:change", new { name = "pants_1", value = 2 });
             await p.Post("esx_skin", "skinMenu:submit", new { });
             await Spawned(p, from);
         }
@@ -427,7 +433,11 @@ internal static partial class FrameworkStory
             await p.Wait("the page of the flats", "SAY qb-spawn ", Has("\"status\":true"), 40);
             await p.Post("qb-spawn", "chooseAppa", new { appType = "apartment1" });
             await Spawned(p, from);
-            if (await Until(() => p.Seen("SAY qb-clothing ", Has("\"open\"")) is not null, 25)) await p.Post("qb-clothing", "saveClothing", new { });
+            if (await Until(() => p.Seen("SAY qb-clothing ", Has("\"open\"")) is not null, 25))
+            {
+                await p.Post("qb-clothing", "updateSkin", new { clothingType = "pants", type = "item", articleNumber = 2 });
+                await p.Post("qb-clothing", "saveClothing", new { });
+            }
             await p.Post("qb-clothing", "close", new { });
         }
 

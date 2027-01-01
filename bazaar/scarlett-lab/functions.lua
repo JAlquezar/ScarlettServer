@@ -43,6 +43,8 @@ Looks = {
         { { 'TaskWanderStandard' }, 'They go for a walk by themselves', 'Se va a dar una vuelta', 'Sai para dar uma volta' },
         { { 'GiveWeaponToPed' }, 'They have a pistol in the hand', 'Tiene una pistola en la mano', 'Tem uma pistola na mão' },
         { { 'SetEntityHealth' }, 'They fall to the ground three seconds later', 'A los tres segundos cae al suelo', 'Três segundos depois cai no chão' },
+        { { 'SetPedComponentVariation', 'GetNumberOfPedDrawableVariations' }, 'Your own trousers change every five seconds, and you never go without them', 'Tus propios pantalones cambian cada cinco segundos, y nunca te quedas sin ellos', 'As suas próprias calças mudam a cada cinco segundos, e você nunca fica sem elas' },
+        { { 'SetPedPropIndex', 'ClearPedProp', 'GetNumberOfPedPropDrawableVariations' }, 'You have a hat for five seconds, then none, and then another one', 'Llevas un sombrero o una gorra cinco segundos, luego nada, y luego otro', 'Você tem um chapéu ou um boné por cinco segundos, depois nada, e depois outro' },
         { { 'TaskEnterVehicle', 'TaskLeaveVehicle' }, 'They get in the car, and get out of it a while later', 'Sube al coche, y al rato se baja', 'Entra no carro, e pouco depois sai' },
     },
     camera = {

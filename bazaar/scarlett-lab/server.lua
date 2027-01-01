@@ -1,6 +1,6 @@
 -- Scarlett Lab (Apache-2.0). Keeps the answers and writes the report.
 local sessions = {}  -- player -> { name, list, at, answers = { id -> { result, words, notes } }, car, tidy, functions = true when they are looking at functions }
-local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start', funciones = 'functions',
+local SAME = { ['sí'] = 'yes', si = 'yes', saltar = 'skip', atras = 'back', ['atrás'] = 'back', fin = 'stop', empezar = 'start', funciones = 'functions', ropa = 'clothes', roupas = 'clothes',
     sim = 'yes', ['não'] = 'no', nao = 'no', pular = 'skip', voltar = 'back', fim = 'stop', ['começar'] = 'start', comecar = 'start', ['funções'] = 'functions', funcoes = 'functions' }
 
 local function tell(player, key, ...) TriggerClientEvent('scarlett-lab:tell', player, key, ...) end
@@ -137,6 +137,12 @@ function orders.functions(player, which)
     show(player)
 end
 
+-- What they wear, or the pieces of a category, or one of them put on. It is not a test, and it does not change the one that is on.
+function orders.clothes(player, rest)
+    local which, number = rest:match('^(%S*)%s*(%d*)')
+    TriggerClientEvent('scarlett-lab:clothes', player, which:lower():sub(1, 40), number:sub(1, 6))
+end
+
 local function answer(result)
     return function(player, words)
         local session = sessions[player]
@@ -165,7 +171,7 @@ RegisterCommand('lab', function(player, args)
     local name = (args[1] or ''):lower()
     local order = orders[SAME[name] or name]
     if not order then return tell(player, 'help') end
-    if order ~= orders.start and order ~= orders.functions and not sessions[player] then return tell(player, 'not_started') end
+    if order ~= orders.start and order ~= orders.functions and order ~= orders.clothes and not sessions[player] then return tell(player, 'not_started') end
     order(player, table.concat(args, ' ', 2))
 end, true)
 

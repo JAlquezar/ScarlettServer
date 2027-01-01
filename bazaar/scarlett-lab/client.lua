@@ -500,6 +500,76 @@ RegisterNetEvent('scarlett-lab:show', function(at, of, id)
     end)
 end)
 
+-- ---- the clothes, for whoever writes the table of ScarlettSetClothesNumbers
+
+local BASE = GetHashKey('base') & 0xFFFFFFFF  -- the look that a piece has when nobody says another one
+local ROWS = 24
+
+local function hex(number) return ('0x%08X'):format(number & 0xFFFFFFFF) end
+
+-- As it goes in the table. A piece without a number has a question mark: the owner chooses one.
+local function row(piece, category)
+    local is, look = hex(piece.hash), (piece.variant or BASE) & 0xFFFFFFFF
+    if look ~= 0 and look ~= BASE then is = ('{ item = %s, variant = %s }'):format(is, hex(look)) end
+    if not piece.component and not piece.prop then return ('%s: %s'):format(category, text('clothes_nowhere', is)) end
+    return ('%s: %s[%d][%s] = %s'):format(category, piece.component and 'components' or 'props', piece.component or piece.prop, piece.drawable or '?', is)
+end
+
+-- The chat takes ten lines in a second, and each one is short.
+local function slowly(lines)
+    for i, line in ipairs(lines) do
+        if i > 1 and i % 8 == 1 then Wait(1100) end
+        say(line)
+    end
+end
+
+-- The chat has the first ones, and the log of the player has them all.
+local function rows(list, category)
+    local lines = {}
+    for i, piece in ipairs(list) do
+        local line = row(piece, category or piece.category or '?')
+        print(line)
+        if i <= ROWS then lines[i] = line end
+    end
+    if #list > ROWS then lines[#lines + 1] = text('clothes_more', #list - ROWS) end
+    return lines
+end
+
+-- All the categories, in lines that fit in the chat.
+local function categories(first, kinds)
+    local lines, line = { first }, ''
+    for _, kind in ipairs(kinds) do
+        local name = ('%s (%d)'):format(kind.category, kind.count)
+        if #line + #name > 180 then lines[#lines + 1], line = line, '' end
+        line = line == '' and name or line .. ', ' .. name
+    end
+    lines[#lines + 1] = line
+    return lines
+end
+
+RegisterNetEvent('scarlett-lab:clothes', function(which, number)
+    if not ScarlettGetClothes then return say(text('clothes_old')) end
+    local kinds, known = ScarlettGetClothes(), false
+    if not kinds then return say(text('clothes_wait')) end
+    for _, kind in ipairs(kinds) do known = known or kind.category == which end
+    if which == '' then
+        slowly(rows(ScarlettGetClothes('worn')))
+        Wait(1100)
+        return slowly(categories(text('clothes_kinds'), kinds))
+    end
+    if not known then return slowly(categories(text('clothes_unknown', which), kinds)) end
+    local list = ScarlettGetClothes(which)
+    if number == '' then return slowly(rows(list, which)) end
+    for _, piece in ipairs(list) do
+        if piece.drawable == tonumber(number) then
+            if piece.component then SetPedComponentVariation(PlayerPedId(), piece.component, piece.drawable, 0, 0)
+            else SetPedPropIndex(PlayerPedId(), piece.prop, piece.drawable, 0, true) end
+            return slowly(rows({ piece }, which))
+        end
+    end
+    say(text('clothes_no_number', number, which, list[1].drawable, list[#list].drawable))
+end)
+
 -- The report is in the server. This leaves the answers also in the log of the player.
 RegisterNetEvent('scarlett-lab:answered', function(id, result, words) print(('%s: %s %s'):format(id, result, words)) end)
 

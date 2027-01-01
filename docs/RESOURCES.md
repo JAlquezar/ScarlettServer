@@ -735,7 +735,7 @@ print(GetNumberOfPedDrawableVariations(me, 4))   -- how many trousers there are
 - **Where the numbers come from.** The game says which pieces it has of each kind, and for which body. Each one gets a number, always in the same order while the version of the game does not change. They are not the pieces of GTA V: the trousers 12 of there do not look like the 12 of here.
 - **0 is nothing** in the components and in the glasses. In the other props, nothing is -1. Nobody is left without clothes on the torso, the legs or the feet: if you ask for 0, they keep what they had.
 - **What there is not.** The face, the hair and the arms (components 0, 2 and 3) have no pieces, and the socks, the gloves and the rings have no place in FiveM. The log of the player says it when they load, with how many pieces there are of each kind.
-- **Only your character.** On somebody else they do nothing, and the log says why. The other players see you with the new clothes, and they are kept when you leave, as with `SetPlayerOutfit`.
+- **Only your character.** On somebody else they do nothing, and the log says why. That is why the character that `qb-multicharacter` shows while you choose has other clothes. The other players see you with the new clothes, and they are kept when you leave, as with `SetPlayerOutfit`.
 - **Only once.** All that you ask for in the same frame is one change of clothes. If the game does not take it, it is tried four times and the log says so.
 
 If your server wants its own numbers, one resource says them and they are for all the others. What is not in the table stays as it was:

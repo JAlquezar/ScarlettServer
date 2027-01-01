@@ -735,7 +735,7 @@ print(GetNumberOfPedDrawableVariations(me, 4))   -- how many trousers there are
 - **De dónde salen los números.** El juego dice qué prendas tiene de cada clase y para qué cuerpo. Cada una lleva un número, siempre en el mismo orden mientras no cambie la versión del juego. No son las prendas de GTA V: el pantalón 12 de allí no se parece al 12 de aquí.
 - **El 0 es nada** en los componentes y en las gafas. En los demás accesorios, nada es -1. Nadie se queda sin ropa en el torso, las piernas o los pies: si pides el 0, sigue con lo que llevaba.
 - **Lo que no hay.** La cara, el pelo y los brazos (componentes 0, 2 y 3) no tienen prendas, y los calcetines, los guantes y los anillos no tienen sitio en FiveM. El registro del jugador lo dice al cargar, con cuántas prendas hay de cada clase.
-- **Solo tu personaje.** En otra persona no hacen nada, y el registro dice por qué. Los demás jugadores te ven con la ropa nueva, y se guarda al salir, como con `SetPlayerOutfit`.
+- **Solo tu personaje.** En otra persona no hacen nada, y el registro dice por qué. Por eso el personaje que enseña `qb-multicharacter` al elegir sale con otra ropa. Los demás jugadores te ven con la ropa nueva, y se guarda al salir, como con `SetPlayerOutfit`.
 - **Una sola vez.** Todo lo que pidas en el mismo fotograma es un solo cambio de ropa. Si el juego no lo acepta, se prueba cuatro veces y el registro lo dice.
 
 Si tu servidor quiere sus propios números, los dice un recurso y valen para todos los demás. Lo que no esté en la tabla sigue como estaba:

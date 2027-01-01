@@ -12,16 +12,17 @@ public sealed class VoiceMannersTests
     public void TheByteOfAPacket_IsTheOneOfThePlugin()
     {
         // The same pairs are in selfcheck_voice.cpp.
-        Assert.Equal(0x00, VoiceManners.Byte(VoiceWay.Near, VoiceReach.Normal));
-        Assert.Equal(0x10, VoiceManners.Byte(VoiceWay.Near, VoiceReach.Whisper));
-        Assert.Equal(0x20, VoiceManners.Byte(VoiceWay.Near, VoiceReach.Shout));
-        Assert.Equal(0x01, VoiceManners.Byte(VoiceWay.Radio, VoiceReach.Normal));
-        Assert.Equal(0x02, VoiceManners.Byte(VoiceWay.Call, VoiceReach.Normal));
-        Assert.Equal((VoiceWay.Radio, VoiceReach.Normal), VoiceManners.Said(0x01));
-        Assert.Equal((VoiceWay.Near, VoiceReach.Shout), VoiceManners.Said(0x20));
-        Assert.Equal((VoiceWay.Near, VoiceReach.Normal), VoiceManners.Said(0x02));  // nobody says by themselves that it is a call
-        Assert.Equal((VoiceWay.Near, VoiceReach.Normal), VoiceManners.Said(0xFF));
-        Assert.Equal((8.75, 35, 70), (VoiceManners.Metres(VoiceReach.Whisper, 35), VoiceManners.Metres(VoiceReach.Normal, 35), VoiceManners.Metres(VoiceReach.Shout, 35)));
+        Assert.Equal(0x00, VoiceManners.Byte(VoiceWay.Near, 0));
+        Assert.Equal(0x50, VoiceManners.Byte(VoiceWay.Near, 5));
+        Assert.Equal(0xE0, VoiceManners.Byte(VoiceWay.Near, 14));
+        Assert.Equal(0x01, VoiceManners.Byte(VoiceWay.Radio, 0));
+        Assert.Equal(0x52, VoiceManners.Byte(VoiceWay.Call, 5));
+        Assert.Equal((VoiceWay.Radio, 0), VoiceManners.Said(0x01));
+        Assert.Equal((VoiceWay.Near, 14), VoiceManners.Said(0xE0));
+        Assert.Equal((VoiceWay.Near, 5), VoiceManners.Said(0x52));  // nobody says by themselves that it is a call
+        Assert.Equal((VoiceWay.Near, 15), VoiceManners.Said(0xFF));
+        Assert.Equal((35, 8, 70, 20), (VoiceManners.Metres(0, 35), VoiceManners.Metres(5, 35), VoiceManners.Metres(14, 35), VoiceManners.Metres(15, 10)));
+        Assert.Equal([0, 2, 3, 4, 6, 8, 10, 13, 16, 20, 26, 35, 45, 60, 80, 100], VoiceManners.Steps);
     }
 
     [Fact]
@@ -63,13 +64,13 @@ public sealed class VoiceMannersTests
         }
 
         /// <summary>Who hears it, and how it comes to them.</summary>
-        public async Task<string> Say(string who, VoiceWay way = VoiceWay.Near, VoiceReach reach = VoiceReach.Normal)
+        public async Task<string> Say(string who, VoiceWay way = VoiceWay.Near, int step = 0)
         {
             foreach (List<Snet2VoiceFrame> h in _heard.Values) h.Clear();
             uint first = _sequence + 1;
             for (int i = 0; i < 12; i++)
             {
-                await _all[who].Udp.SendAsync([(new Snet2Tlv((byte)Snet2Tag.VoiceOpusFrame, Snet2NodeCodecs.EncodeVoiceFrame(new Snet2VoiceFrame(who, ++_sequence, VoiceManners.Byte(way, reach), 1, [1, 2, 3]))), false)]);
+                await _all[who].Udp.SendAsync([(new Snet2Tlv((byte)Snet2Tag.VoiceOpusFrame, Snet2NodeCodecs.EncodeVoiceFrame(new Snet2VoiceFrame(who, ++_sequence, VoiceManners.Byte(way, step), 1, [1, 2, 3]))), false)]);
                 foreach (ScriptClient c in _all.Values) await c.Pump();
                 await Task.Delay(20);
             }
@@ -83,8 +84,8 @@ public sealed class VoiceMannersTests
         await using UdpTestServer srv = Open();
         Talk talk = await (await (await (await new Talk(srv).With("a", 0)).With("b", 6)).With("c", 30)).With("d", 62);
         Assert.Equal("b:00 c:00", await talk.Say("a"));
-        Assert.Equal("b:10", await talk.Say("a", reach: VoiceReach.Whisper));
-        Assert.Equal("b:20 c:20 d:20", await talk.Say("a", reach: VoiceReach.Shout));
+        Assert.Equal("b:50", await talk.Say("a", step: 5));
+        Assert.Equal("b:e0 c:e0 d:e0", await talk.Say("a", step: 14));
     }
 
     [Fact]

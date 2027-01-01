@@ -34,7 +34,7 @@ public sealed partial class ScarlettUdpRelay
     public int CallOf(string playerId) => _calls.GetValueOrDefault(playerId);
 
     /// <summary>How that voice comes to that player, or null when it does not. The metres are less than zero when they do not count.</summary>
-    private (VoiceWay Way, double Metres)? HowItComes(PeerEntry sender, PeerEntry target, VoiceWay said, VoiceReach reach)
+    private (VoiceWay Way, double Metres)? HowItComes(PeerEntry sender, PeerEntry target, VoiceWay said, int step)
     {
         if (VoiceBlocks?.IsBlocked(target.PlayerId, sender.PlayerId) == true) return null;
         if (said == VoiceWay.Radio && RadioOf(sender.PlayerId).Talks is > 0 and var channel && RadioOf(target.PlayerId).Has(channel)) return (VoiceWay.Radio, -1);
@@ -43,7 +43,8 @@ public sealed partial class ScarlettUdpRelay
         if (target.BucketId != sender.BucketId) return null;
         if (said == VoiceWay.Near && HasLine(sender.PlayerId, target.PlayerId)) return (VoiceWay.Near, -1);
         // A bit further than it is heard, because both move. Whoever speaks by the radio is also heard by the people who are beside.
-        double metres = VoiceManners.Metres(reach, _worldSync?.VoiceProximityMeters ?? 35.0) + (reach == VoiceReach.Whisper ? 3 : 12);
+        double metres = VoiceManners.Metres(step, _worldSync?.VoiceProximityMeters ?? 35.0);
+        metres += Math.Clamp(metres / 3, 2, 12);
         if (IsFar(sender, target, metres * metres)) return null;
         return (VoiceWay.Near, sender.HasPos && target.HasPos ? Math.Sqrt(DistanceSq(sender, target)) : 0);
     }

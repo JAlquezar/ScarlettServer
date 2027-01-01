@@ -95,7 +95,7 @@ public sealed partial class ScarlettUdpRelay
         VoiceWay said = parts[2] == "1" ? VoiceWay.Radio : VoiceWay.Near;
         foreach (PeerEntry target in _peers.Values)
         {
-            if (target.Key == sender.Key || HowItComes(sender, target, said, VoiceReach.Normal) is not { } how) continue;
+            if (target.Key == sender.Key || HowItComes(sender, target, said, 0) is not { } how) continue;
             if (HasRoom(target.PlayerId, senderId, how.Metres, Environment.TickCount64)) await DeliverPeerDatagramAsync(udp, target, buffer, ct);
         }
     }
@@ -125,13 +125,13 @@ public sealed partial class ScarlettUdpRelay
         if (!ConsumeWindowQuota(ref sender.VoiceWindowStartUtc, ref sender.VoicePacketsInWindow, now, 60))
             return Task.CompletedTask;
 
-        (VoiceWay said, VoiceReach reach) = VoiceManners.Said(vf.Channel);
+        (VoiceWay said, int step) = VoiceManners.Said(vf.Channel);
         var made = new Dictionary<byte, Snet2Tlv[]>(3);  // the same packet, for each way that it comes
         foreach (Snet2ServerSession target in _snet2.GetAllSessions())
         {
             if (string.Equals(target.PlayerId, senderId, StringComparison.OrdinalIgnoreCase) || !_peers.TryGetValue(target.PeerKey, out PeerEntry? peer)) continue;
-            if (HowItComes(sender, peer, said, reach) is not { } how || !HasRoom(target.PlayerId, senderId, how.Metres, nowMs)) continue;
-            byte channel = target.NegotiatedCaps.HasFlag(Snet2Caps.VoiceManners) ? VoiceManners.Byte(how.Way, reach) : VoiceManners.ForOldClient(how.Way);
+            if (HowItComes(sender, peer, said, step) is not { } how || !HasRoom(target.PlayerId, senderId, how.Metres, nowMs)) continue;
+            byte channel = target.NegotiatedCaps.HasFlag(Snet2Caps.VoiceManners) ? VoiceManners.Byte(how.Way, step) : VoiceManners.ForOldClient(how.Way);
             if (!made.TryGetValue(channel, out Snet2Tlv[]? tlvs))
                 made[channel] = tlvs = [new Snet2Tlv((byte)Snet2Tag.VoiceOpusFrame, Snet2NodeCodecs.EncodeVoiceFrame(vf with { SenderId = senderId, Channel = channel }))];
             _snet2.SendToSession(target, sink, tlvs, nowMs, critical: false);

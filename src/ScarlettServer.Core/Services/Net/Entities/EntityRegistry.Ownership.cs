@@ -35,6 +35,8 @@ public sealed partial class EntityRegistry
             bool allowed = claim.Reason is Snet2OwnerClaimReason.DriverSeat ? !e.HasDriver
                 : impact ? p.SeatNetId != 0 && p.Seat == 0 && p.SeatNetId != e.NetId && e.Players.Count == 0 && !wait
                 : claim.Reason is Snet2OwnerClaimReason.Interaction && !wheelTaken && e.Players.Count == 0 && !wait;
+            // While a thief gets in, the car waits for them.
+            if (HeldFor(e, nowMs) && !Same(e.Thief, p.Id)) allowed = false;
             if (allowed && e.Kind == Snet2EntityKind.Vehicle && e.Ready.Contains(p.Id) && Distance(e, p) <= reach)
                 SetOwner(e, p.Id, Snet2OwnerTransferReason.Claim, nowMs, batch);
             else

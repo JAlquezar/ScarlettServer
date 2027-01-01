@@ -26,7 +26,7 @@ public sealed partial class BotSimulatorService
         return new BotPose(at, 0, 0, seat != 0 ? 0 : -1, seat, seat != 0 ? ModelOfPlayerCar(w, who) : 0);
     }
 
-    /// <summary>The time between two steps. A double repeats meanwhile what it hears: a posture that waits is a posture that shakes.</summary>
+    /// <summary>The time between two steps. A double repeats meanwhile what it hears, or what was recorded: a posture that waits is a posture that shakes.</summary>
     private static async Task RestAsync(BotWorker w, Snet2UdpClient link, CancellationToken ct)
     {
         const int StepMs = 50, LookMs = 10;
@@ -35,6 +35,7 @@ public sealed partial class BotSimulatorService
         {
             await Task.Delay(LookMs, ct);
             w.Driver.Read(link, Environment.TickCount64);
+            w.Replay?.Step(w.Driver.Double, Environment.TickCount64);
             await link.SendAsync(w.Driver.Double.Step(), ct);
         }
     }

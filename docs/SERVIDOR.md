@@ -97,7 +97,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/oldlaunchers [on\|off]` | Deja entrar a los launchers que firman la entrada a la manera de antes. Con off, a quien tenga uno se le pide que lo actualice. Sin valor, muestra el estado |
 | `/names [on\|off]`<br>`/names block <palabra>`<br>`/names allow <palabra>` | Nadie tiene el nombre de otro que está dentro: al segundo se le pone un número detrás. Sin valor, muestra el estado |
 | `/anticheat [off\|record]` | Antitrampas. Sin valor, muestra el estado y lo último que anotó |
-| `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
+| `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot record <nombre de la grabación> [jugador]`<br>`/bot save`<br>`/bot play <nombre de la grabación> [once]`<br>`/bot routes`<br>`/bot forget <nombre de la grabación>`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
 | `/ports [on\|off]`<br>`/ports check` | Abre los puertos en el router y dice si se puede entrar desde Internet |
 | `/invite [on\|off]` | El código con el que entran tus amigos, sin dirección y sin abrir puertos. Sin valor lo enseña y dice si funciona |
 | `/oneport [on\|off]` | Entrar y descargar también por el puerto de la partida, cifrado, para que no haga falta abrir otro. Sin valor enseña el estado |
@@ -336,6 +336,17 @@ Cada jugador decide también cómo ve los nombres sobre las cabezas: `/names off
 Un recurso pone a alguien en un canal con `SetPlayerRadio(jugador, canal[, { otros que oye }])`, también del 900 en adelante, donde nadie entra con `/radio`. `scarlett-roleplay` lo hace con la policía y las ambulancias mientras están de servicio. `SetPlayerCall(jugador, número)` une a los que tengan el mismo número, y 0 cuelga: así llaman los contactos del móvil. `GetPlayerRadio` y `GetPlayerCall` dicen cómo está cada uno.
 
 Con mucha gente junta, cada uno oye las ocho voces más cercanas; la radio y las llamadas van antes. Si instalas `pma-voice` u otro recurso de voz, el nuestro se aparta.
+
+## Grabar lo que haces y verlo desde fuera
+
+Para probar un salto, una pelea o una curva no hace falta nadie más:
+
+1. `/bot record salto` empieza a grabar al primer jugador. Con más gente, escribe de quién: `/bot record salto Ana`.
+2. Haz lo que quieras ver, a pie o en coche.
+3. `/bot save` lo guarda en `data/routes/salto.route`.
+4. `/bot play salto` pone un bot que lo repite en el mismo sitio, con tu postura, tus golpes, tus disparos y tu coche, hasta que escribas `/bot clear`. Con `once` lo hace una vez y se va.
+
+Los golpes del bot no hacen daño a nadie. Una grabación dura diez minutos como mucho, no guarda tu nombre ni lo que escribes, y se puede pasar a otra persona copiando el archivo. Los personajes de la calle y los demás jugadores no salen en ella.
 
 ## Copias de seguridad
 

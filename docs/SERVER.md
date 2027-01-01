@@ -97,7 +97,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/oldlaunchers [on\|off]` | Lets in the launchers that sign the join in the way of before. With off, whoever has one is asked to update it. Without a value it shows the state |
 | `/names [on\|off]`<br>`/names block <word>`<br>`/names allow <word>` | Nobody has the name of somebody who is inside: the second one gets a number behind. Without a value it shows the state |
 | `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
-| `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adds a test bot next to the player |
+| `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot record <name of the recording> [player]`<br>`/bot save`<br>`/bot play <name of the recording> [once]`<br>`/bot routes`<br>`/bot forget <name of the recording>`<br>`/bot clear` | Adds a test bot next to the player |
 | `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
 | `/invite [on\|off]` | The code with which your friends enter, without the address and without opening ports. Without a value it shows it and says whether it works |
 | `/oneport [on\|off]` | Joining and downloading by the port of the game too, encrypted, so that no other one has to be open. Without a value it shows the state |
@@ -336,6 +336,17 @@ Each player also decides how the names over the heads are: `/names off`, `/names
 A resource puts somebody in a channel with `SetPlayerRadio(player, channel[, { others that they hear }])`, also from 900 on, where nobody gets in with `/radio`. `scarlett-roleplay` does it with the police and the ambulances while they work. `SetPlayerCall(player, number)` joins the ones with the same number, and 0 hangs up: that is how the contacts of the phone call. `GetPlayerRadio` and `GetPlayerCall` say how each one is.
 
 In a crowd each one hears the eight nearest voices; the radio and the calls go first. If you install `pma-voice` or another resource of voice, ours steps aside.
+
+## Record what you do and see it from outside
+
+To try a jump, a fight or a bend you need nobody else:
+
+1. `/bot record salto` begins to record the first player. With more people, write whose: `/bot record salto Ana`.
+2. Do what you want to see, on foot or in a car.
+3. `/bot save` keeps it in `data/routes/salto.route`.
+4. `/bot play salto` adds a bot that does it again in the same place, with your posture, your blows, your shots and your car, until you write `/bot clear`. With `once` it does it one time and leaves.
+
+The blows of the bot hurt nobody. A recording lasts ten minutes at most, keeps neither your name nor what you write, and can be given to somebody else by copying the file. The characters of the street and the other players are not in it.
 
 ## Backups
 

@@ -21,6 +21,8 @@ public enum BotBehavior
     Medic,
     /// <summary>Collapses from time to time, so that the player can revive it.</summary>
     Patient,
+    /// <summary>Does again what a player did while it was recorded.</summary>
+    Replay,
 }
 
 public sealed record BotSpawnRequest(
@@ -31,7 +33,10 @@ public sealed record BotSpawnRequest(
     double OrbitRadius = 4.2,
     double AngularStep = 0.022,
     string ModelHashHex = "0x0",
-    int SeatPreference = 1);
+    int SeatPreference = 1)
+{
+    public BotReplay? Replay { get; init; }
+}
 
 public sealed record BotInstanceInfo(
     string BotId,

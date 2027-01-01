@@ -8,7 +8,7 @@ namespace ScarlettServer.Services;
 /// Does what the player does, a few meters to the side, and gives the copies of the mirror what their originals do. One person
 /// alone sees then on another body what everybody else would see. It hears and says it all through the network, like any player.
 /// </summary>
-internal sealed class BotDouble(string botId, EntityClient entities)
+public sealed class BotDouble(string botId, EntityClient entities)
 {
     public const double DefaultMeters = 4.5;
     private const int HurtEveryMs = 2000;
@@ -33,6 +33,8 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     /// <summary>Repeats the player too, not only what surrounds the player.</summary>
     public bool Body { get; set; }
     public double Meters { get; set; } = DefaultMeters;
+    /// <summary>Its blows are given to nobody.</summary>
+    public bool Harmless { get; set; }
     /// <summary>The copy that this bot has of something of the player, or zero.</summary>
     public Func<uint, uint> TwinOf { get; set; } = _ => 0;
     public Snet2MovementNode? Last { get; private set; }
@@ -113,8 +115,8 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     /// <summary>What there is to say. A car that is created later is told everything then.</summary>
     public List<(Snet2Tlv Tlv, bool Reliable)> Step()
     {
-        foreach (uint gone in _cars.Keys.Where(id => !entities.Copies.ContainsKey(id)).ToList()) _cars.Remove(gone);
-        foreach (uint gone in _shapes.Keys.Where(id => !entities.Copies.ContainsKey(id)).ToList()) _shapes.Remove(gone);
+        foreach (uint gone in _cars.Keys.Where(IsGone).ToList()) _cars.Remove(gone);
+        foreach (uint gone in _shapes.Keys.Where(IsGone).ToList()) _shapes.Remove(gone);
         if (On)
         {
             foreach ((uint source, CarNews news) in _cars)
@@ -136,6 +138,7 @@ internal sealed class BotDouble(string botId, EntityClient entities)
         return ready;
     }
 
+    private bool IsGone(uint car) => !entities.Copies.ContainsKey(car) && TwinOf(car) == 0;
     private bool IsOriginal(string id) => id.Length > 0 && string.Equals(id, Original, StringComparison.OrdinalIgnoreCase);
     private void Say(Snet2Tag tag, byte[] payload, bool reliable) => _out.Add((new Snet2Tlv((byte)tag, payload), reliable));
     private uint Next(uint netId) => _seqs[netId] = _seqs.GetValueOrDefault(netId) + 1;
@@ -153,11 +156,13 @@ internal sealed class BotDouble(string botId, EntityClient entities)
     {
         bool aims = m.AimX != 0 || m.AimY != 0;
         // A blow needs somebody in front: the double gives it to the player.
-        bool strikes = m.Strike != 0;
+        bool strikes = m.Strike != 0 && !Harmless;
+        uint door = TwinOf(m.BoardCar);
         Say(Snet2Tag.PlayerAct, Snet2LiveWire.Encode(m with
         {
             Player = "", Seq = ++_acts, X = m.X + _x, Y = m.Y + _y, AimX = aims ? m.AimX + _x : 0, AimY = aims ? m.AimY + _y : 0,
             TargetPlayer = strikes ? Original : "", TargetNet = 0, Ride = 0,
+            Board = door == 0 ? LiveBoard.None : m.Board, BoardCar = door,
         }), reliable: false);
     }
 

@@ -127,6 +127,7 @@ public sealed partial class ScarlettUdpRelay
 
         foreach (Snet2Tlv tlv in dispatch.Payloads)
         {
+            HearForRoute(peer.PlayerId, tlv, nowMs);
             switch ((Snet2Tag)tlv.Tag)
             {
                 case Snet2Tag.Goodbye:

@@ -63,6 +63,15 @@ public static class Snet2BodyPose
         return copy;
     }
 
+    /// <summary>The same posture, said at another moment.</summary>
+    public static byte[] At(ReadOnlySpan<byte> pose, uint seq, uint stampMs)
+    {
+        byte[] copy = pose.ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(copy.AsSpan(2), seq);
+        BinaryPrimitives.WriteUInt32LittleEndian(copy.AsSpan(6), stampMs);
+        return copy;
+    }
+
     private static double ReadPlace(ReadOnlySpan<byte> b, int axis)
     {
         int at = PlaceAt + 3 * axis;

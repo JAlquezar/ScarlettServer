@@ -66,6 +66,7 @@ public sealed partial class BotSimulatorService : IDisposable
         public string? PendingControlPacket { get; set; }
         /// <summary>The movement of the double, which is the one of the player and has more in it than the usual text.</summary>
         public Snet2Tlv? Exact { get; set; }
+        public BotReplay? Replay { get; init; }
     }
 
     private readonly ConcurrentDictionary<string, BotWorker> _workers = new(StringComparer.OrdinalIgnoreCase);
@@ -154,6 +155,7 @@ public sealed partial class BotSimulatorService : IDisposable
                 OwnVehicleNetId = 0xB0700000u | (uint)slot,
                 Cts = new CancellationTokenSource(),
                 Driver = new BotEntityDriver(botId, cleanName, text => apiHost.EmitLog("INFO", "bot", text)),
+                Replay = req.Replay,
             };
             _workers[botId] = worker;
         }

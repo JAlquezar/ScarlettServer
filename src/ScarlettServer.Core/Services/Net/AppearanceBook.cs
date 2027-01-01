@@ -25,6 +25,12 @@ public sealed class AppearanceBook(long againMs = 60_000)
         }
     }
 
+    /// <summary>What that player wears, as its game said it.</summary>
+    public byte[]? Of(string playerId)
+    {
+        lock (_gate) return _looks.TryGetValue(playerId, out Entry? e) && e.Version != 0 ? e.Payload : null;
+    }
+
     /// <summary>The player left, or opened another connection and has to hear everything again.</summary>
     public void Forget(string playerId, bool left)
     {

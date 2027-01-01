@@ -1,6 +1,21 @@
 namespace ScarlettServer.Services;
 
-public readonly record struct TrailPoint(double X, double Y, double Z, double Yaw, double Pitch, double Roll);
+/// <param name="Yaw">In radians. The other two, in degrees.</param>
+public readonly record struct TrailPoint(double X, double Y, double Z, double Yaw, double Pitch, double Roll)
+{
+    /// <summary>Part of the way from one to the other, turning by the short side.</summary>
+    public static TrailPoint Between(TrailPoint a, TrailPoint b, double t) => new(
+        a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t,
+        Turn(a.Yaw, b.Yaw, t, Math.PI * 2), Turn(a.Pitch, b.Pitch, t, 360), Turn(a.Roll, b.Roll, t, 360));
+
+    private static double Turn(double from, double to, double t, double full)
+    {
+        double d = (to - from) % full;
+        if (d > full / 2) d -= full;
+        if (d < -full / 2) d += full;
+        return from + d * t;
+    }
+}
 
 /// <summary>
 /// The path that a player has just covered. A bot that follows it always has ground under its feet or road under
@@ -75,10 +90,7 @@ public sealed class BotTrail(double jumpMeters = 60)
             }
             (double a0, TrailPoint a) = _points[lo];
             (double b0, TrailPoint b) = _points[hi];
-            double t = (arc - a0) / Math.Max(1e-6, b0 - a0);
-            return new TrailPoint(
-                a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t,
-                Turn(a.Yaw, b.Yaw, t, Math.PI * 2), Turn(a.Pitch, b.Pitch, t, 360), Turn(a.Roll, b.Roll, t, 360));
+            return TrailPoint.Between(a, b, (arc - a0) / Math.Max(1e-6, b0 - a0));
         }
     }
 
@@ -108,14 +120,6 @@ public sealed class BotTrail(double jumpMeters = 60)
 
     private static double Distance(TrailPoint a, TrailPoint b) =>
         Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
-
-    private static double Turn(double from, double to, double t, double full)
-    {
-        double d = (to - from) % full;
-        if (d > full / 2) d -= full;
-        if (d < -full / 2) d += full;
-        return from + d * t;
-    }
 }
 
 /// <summary>A car on a trail: keeps its distance, accelerates and brakes like a car, and never goes back.</summary>

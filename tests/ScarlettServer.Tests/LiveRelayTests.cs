@@ -8,7 +8,7 @@ using static ScarlettServer.Tests.UdpTestServer;
 namespace ScarlettServer.Tests;
 
 /// <summary>The full synchronization inside the real server: encrypted UDP, console and the bot that repeats the player.</summary>
-public sealed class LiveRelayTests
+public sealed partial class LiveRelayTests
 {
     private static bool IsLive(Snet2Tlv t) => Snet2LiveWire.IsLive(t.Tag);
 

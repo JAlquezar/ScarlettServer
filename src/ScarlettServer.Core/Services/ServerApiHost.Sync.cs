@@ -48,14 +48,16 @@ public sealed partial class ServerApiHost
     {
         if (UdpRelay is not null)
         {
-            UdpRelay.PlayerLeft -= AnnouncePlayerLeft;
+            UdpRelay.PlayerLeft -= OnPlayerLeft;
+            UdpRelay.RouteEnded -= OnRouteEnded;
             if (!ReferenceEquals(UdpRelay, relay)) UdpRelay.Authority = null;
         }
         UdpRelay = relay;
         if (relay is not null)
         {
             relay.Authority = this;
-            relay.PlayerLeft += AnnouncePlayerLeft;
+            relay.PlayerLeft += OnPlayerLeft;
+            relay.RouteEnded += OnRouteEnded;
         }
         ApplyRelayPolicy();
         if (relay is not null && VoiceBlocks is not null)

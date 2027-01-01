@@ -16,6 +16,8 @@ public sealed class ConsoleSources
     public Func<bool, IEnumerable<ConsoleOption>> Resources { get; init; } = _ => [];
     public Func<IEnumerable<ConsoleOption>> Approvals { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> Shifts { get; init; } = () => [];
+    /// <summary>The ones that /bot record made.</summary>
+    public Func<IEnumerable<ConsoleOption>> Routes { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> Bans { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> WebPlaces { get; init; } = () => [];
     public Func<IEnumerable<ConsoleOption>> NameWords { get; init; } = () => [];
@@ -40,6 +42,7 @@ public sealed class ConsoleSources
         Bans = () => host.Moderation.GetActiveBans().Select(b => new ConsoleOption(b.Id, Note: $"{b.Username ?? b.PlayerId ?? b.IpAddress}: {b.Reason}")),
         OwnModels = () => Services.OwnModels.OwnModelFolder.Names(host.Resources.DirectoryPath).Select(n => new ConsoleOption(n)),
         Bazaar = installed => host.KnownBazaar.Where(r => r.Installed is not null == installed).Select(r => new ConsoleOption(r.Item.Id, Note: r.Item.Title)),
+        Routes = () => host.Routes.All().Select(r => new ConsoleOption(r.Name)),
         Shifts = () => host.Staff.GetActiveShifts().Select(s => new ConsoleOption(s.PlayerId, Note: s.Role)),
     };
 }

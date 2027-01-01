@@ -312,6 +312,7 @@ public static partial class ConsoleCommandProcessor
         }
 
         string mode = (sub ?? "foot").Trim().ToLowerInvariant();
+        if (TryRouteCommand(mode, vehicleOrName, apiHost, config)) { onUiRefresh?.Invoke(); return; }
         if (mode == "clear")
         {
             apiHost.Bot.Stop(apiHost);

@@ -1004,6 +1004,7 @@ ffmpeg -i song.mp3 -c:a libopus -b:a 96k song.ogg
 | `ScarlettChangeSound(number, options)` | Cambia lo que digas de un sonido que está puesto, y lo demás se queda |
 | `ScarlettStopSound(number, ms)` | Lo acaba, despacio si dices en cuántos milisegundos |
 | `ScarlettSoundState(number)` | Su `state` (loading, playing o paused), `seconds`, `length`, `volume` y si se oye desde aquí (`heard`). `nil` cuando ha acabado |
+| `ScarlettGetSounds([recurso])` | En el servidor: los sonidos de un recurso, o los tuyos, con lo que dura cada uno: `{ { file = 'sounds/bell.ogg', seconds = 1.5 }, ... }` |
 | `ScarlettFindSound(name)` | Qué recurso tiene un sonido con ese nombre, sin su carpeta ni su terminación |
 
 - Para que lo oigan todos, el servidor manda un evento a todos y cada juego lo pone.

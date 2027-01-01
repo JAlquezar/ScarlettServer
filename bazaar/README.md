@@ -1,6 +1,6 @@
 # Scripts oficiales de Scarlett
 
-Se instalan desde la página "Recursos" del servidor, o con `/bazaar install <nombre>`. No hace falta copiar nada a mano. Todos menos `scarlett-lab`, `scarlett-try`, `scarlett-escort` y `scarlett-daily` ya vienen con el servidor.
+Se instalan desde la página "Recursos" del servidor, o con `/bazaar install <nombre>`. No hace falta copiar nada a mano. Todos menos `scarlett-lab`, `scarlett-try`, `scarlett-escort`, `scarlett-daily` y `scarlett-radio` ya vienen con el servidor.
 
 Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los que hayas instalado desde ahí.
 
@@ -22,6 +22,7 @@ Desde Scarlett Server v2.12.0, al actualizar el servidor se actualizan solos los
 | `scarlett-try` | Escribes una línea de Lua y ves al momento lo que contesta, en tu juego o en el servidor. Para mirar una función antes de ponerla en un recurso. Solo para administradores: se instala | `/try GetEntityCoords(me)`, `/tryserver` y `/tryat` |
 | `scarlett-escort` | Alguien que va contigo por la ciudad, sube a tu coche y pelea con quien te ataque. Es un ejemplo de personajes con tareas: se instala | `/escort` |
 | `scarlett-daily` | Tres cosas que hacer cada día, con premio. Como da dinero, no viene encendido: se instala | `/daily` |
+| `scarlett-radio` | Las emisoras de tu servidor: dejas canciones en una carpeta y todos oyen la misma, en el mismo segundo. En el coche, alrededor de él y en los altavoces que pongas. Se instala | `/radio` o F10 en el coche, `/speaker add plaza` |
 | `scarlett-groups` | Grupos con invitación, chat propio, mapa y sin daño entre compañeros | `/group` y `/g` |
 
 Cada uno tiene un `config.lua` (`config.js` en la pantalla de carga). Si lo cambias, tu archivo se queda al actualizar.
@@ -71,6 +72,20 @@ Ve al sitio y escribe la orden: el círculo queda a tu alrededor y sale en el ma
 - `/event add plaza`: desde el primer sitio hay un evento cada media hora si juegan dos o más. `/event now` empieza uno ya, y `/event stop` lo termina.
 
 `remove` y el nombre quita uno, y `list` los enseña. Los premios, los tiempos y los metros están en el `config.lua` de cada uno. `/base zones off` apaga los tres; `/base scarlett-events off`, solo uno.
+
+## Tu emisora
+
+1. Instala `scarlett-radio` y deja tus canciones en su carpeta `songs`, en `.ogg` (Opus) o WAV. Un mp3 se cambia con `ffmpeg -i song.mp3 -c:a libopus -b:a 64k "Artista - Canción.ogg"`. Usa música que puedas emitir.
+2. Cada carpeta dentro de `songs` es otra emisora: `songs/rock`. Su nombre se pone en `config.lua`.
+3. Escribe `restart scarlett-radio` en la consola.
+
+Delante, en el coche, F10 o `/radio` abre la lista, y `/radio off` la quita. La oyen todos los que van dentro, y quien pasa cerca, más floja. Si el conductor pone la radio del juego, se queda la del juego.
+
+`/speaker add plaza` deja un altavoz donde estás, `/speaker next plaza` le cambia la emisora, `/speaker remove plaza` lo quita y `/speaker list` los enseña. Solo los ponen los administradores.
+
+Entre todas las canciones caben 64 MB, más de hora y media. Cada jugador las baja una vez, al entrar.
+
+Para otros recursos, en el servidor: `exports['scarlett-radio']:Stations()` da las emisoras, y `Tune(coche, emisora)` pone una en un coche. En el juego, `Now()` dice lo que suena en el tuyo.
 
 ## Cambiar la pantalla de carga
 

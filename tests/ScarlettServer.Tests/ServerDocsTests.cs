@@ -101,7 +101,7 @@ public sealed class ServerDocsTests
     private static readonly string[] OfFrameworks = ["giveaccountmoney", "giveitem", "givemoney", "setgang", "setjob"];
 
     /// <summary>The game of Scarlett answers them by itself (VoiceOrders.h, ScriptWorldPlaces.h and ScarlettNet.cpp of ScarlettLauncher).</summary>
-    private static readonly string[] OfTheGame = ["mic", "clean", "pad", "names", "limits", "maps", "piece", "sounds", "photos", "screens", "models"];
+    private static readonly string[] OfTheGame = ["mic", "clean", "pad", "wheel", "names", "limits", "maps", "piece", "sounds", "photos", "screens", "models"];
 
     /// <summary>An order of the console that changes its name or goes away is not left in a guide.</summary>
     [Fact]

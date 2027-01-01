@@ -1004,6 +1004,7 @@ ffmpeg -i song.mp3 -c:a libopus -b:a 96k song.ogg
 | `ScarlettChangeSound(number, options)` | Changes what you say of a sound that is on, and the rest stays |
 | `ScarlettStopSound(number, ms)` | Ends it, slowly if you say in how many milliseconds |
 | `ScarlettSoundState(number)` | Its `state` (loading, playing or paused), `seconds`, `length`, `volume`, and whether it is `heard` from here. `nil` once it is over |
+| `ScarlettGetSounds([resource])` | On the server: the sounds of a resource, or yours, with how long each one is: `{ { file = 'sounds/bell.ogg', seconds = 1.5 }, ... }` |
 | `ScarlettFindSound(name)` | Which resource has a sound with that name, without its folder nor its ending |
 
 - So that everybody hears it, the server sends an event to all of them and each game plays it.

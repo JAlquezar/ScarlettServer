@@ -1,6 +1,7 @@
 -- Scarlett Races (Apache-2.0). The side of the player: the points on the map, what the screen says and when one is passed.
 local track          -- { points, laps, total, passed, place, racers, began }
 local marks = {}
+local light           -- the point that comes, standing in the street, with the metres that are left
 local counting = 0
 -- What is said because something could not be done. The page writes it in another colour.
 local NO = {}
@@ -17,25 +18,48 @@ local function say(what) TriggerEvent('chat:addMessage', { args = { text('title'
 local function unmark()
     for _, mark in ipairs(marks) do RemoveBlip(mark) end
     marks = {}
+    if light then DeleteCheckpoint(light) light = nil end
 end
 
 local function pointAfter(passed) return track.points[passed % #track.points + 1] end
 
--- On the map, the point that comes and the one after it, that is smaller.
+-- On the map with its name, and the way there if it is somewhere to go.
+local function onMap(at, name, sprite, colour, go)
+    local mark = AddBlipForCoord(at.x, at.y, at.z)
+    if sprite then SetBlipSprite(mark, sprite) end
+    SetBlipColour(mark, colour)
+    BeginTextCommandSetBlipName('STRING')
+    AddTextComponentSubstringPlayerName(name)
+    EndTextCommandSetBlipName(mark)
+    if go then SetBlipRoute(mark, true) end
+    return mark
+end
+
+-- On the map, the point that comes, with the way to it, and the one after it, that is smaller.
 local function mark()
     unmark()
     if not track then return end
     for ahead = 1, 2 do
         if track.passed + ahead <= track.total then
             local point = pointAfter(track.passed + ahead)
-            marks[ahead] = AddBlipForCoord(point[1], point[2], point[3])
-            if ahead == 2 then SetBlipScale(marks[ahead], 0.6) end
+            local last = track.passed + ahead == track.total
+            marks[ahead] = onMap(vector3(point[1], point[2], point[3]), ('%s %d/%d'):format(text('title'), track.passed + ahead, track.total), last and 38 or nil, 5, ahead == 1)
+            if ahead == 2 then SetBlipScale(marks[ahead], 0.6)
+            -- A launcher from before v2.17.0 does not have it: the map is enough.
+            elseif CreateCheckpoint then
+                light = CreateCheckpoint(last and 4 or 0, point[1], point[2], point[3] - 1.0, point[1], point[2], point[3], Config.reach * 1.0, 255, 205, 90, 200, 0)
+                if light == 0 then light = nil end
+            end
         end
     end
 end
 
 RegisterNetEvent('scarlett-races:tell', function(key, ...)
-    if key == 'go' and track then track.began = GetGameTimer() mark() end
+    if key == 'go' and track then
+        track.began = GetGameTimer()
+        mark()
+        if ScarlettGameNotice then ScarlettGameNotice('big', text('go'), nil, 1.5) end
+    end
     -- With the page open it is said there: who is looking at it does not look at the chat.
     if not PhoneAppSay('notice', { key = key, text = text(key, ...), good = not NO[key] }) then say(text(key, ...)) end
 end)
@@ -43,7 +67,7 @@ end)
 RegisterNetEvent('scarlett-races:track', function(points, laps, total)
     track = { points = points, laps = laps, total = total, passed = 0, place = 1, racers = 1 }
     unmark()
-    marks[1] = AddBlipForCoord(points[1][1], points[1][2], points[1][3])
+    marks[1] = onMap(vector3(points[1][1], points[1][2], points[1][3]), text('title'), 38, 5, true)
 end)
 
 RegisterNetEvent('scarlett-races:state', function(passed, place, racers)
@@ -60,6 +84,11 @@ RegisterNetEvent('scarlett-races:count', function(seconds)
         Wait(1000)
     end
     counting = 0
+end)
+
+-- In big, as the game says it. Everybody reads it in the chat too.
+RegisterNetEvent('scarlett-races:arrived', function(place, time)
+    if ScarlettGameNotice then ScarlettGameNotice('big', text('arrived', place), time, 5.0) end
 end)
 
 RegisterNetEvent('scarlett-races:end', function()

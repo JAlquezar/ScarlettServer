@@ -65,7 +65,7 @@ local function callsMenu(player, id)
         local options, me = {}, Scarlett.where(player)
         for _, call in ipairs(calls[id] or {}) do
             options[#options + 1] = { label = call.name, note = call.text, value = T('%d min ago', 'hace %d min', (os.time() - call.when) // 60), action = function()
-                TriggerClientEvent('scarlett-roleplay:mark', player, call.at.x, call.at.y, call.at.z)
+                TriggerClientEvent('scarlett-roleplay:mark', player, call.at.x, call.at.y, call.at.z, call.name)
                 notify(player, T('It is on your map, at %d m', 'Está en tu mapa, a %d m', math.floor(#((Scarlett.where(player) or call.at) - call.at))), 'good')
                 return false
             end }

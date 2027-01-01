@@ -150,7 +150,10 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Las calles de una dimensión | `ScarlettSetPopulation(dimensión, tráfico, gente, policía)` | Servidor |
 | El clima de todos | `ScarlettSetWeather('rain', segundos)`, `ScarlettGetWeather()` | Servidor |
 | La hora de todos | `ScarlettSetTime(hora, minuto, ritmo)`, `GetClockHours()` | Servidor |
-| Mapa | `AddBlipForCoord`, `RemoveBlip` | Jugador |
+| Mapa | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `RemoveBlip` | Jugador |
+| Cómo es una marca | `SetBlipSprite`, `SetBlipColour`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `SetBlipAsShortRange`, `SetBlipFlashes` | Jugador |
+| Destino y ruta | `SetNewWaypoint`, `SetWaypointOff`, `SetBlipRoute` | Jugador |
+| Una marca en el suelo | `DrawMarker` en cada fotograma; `CreateCheckpoint` y `DeleteCheckpoint` para un punto de carrera con su luz | Jugador |
 | Páginas | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Jugador |
 | La web | `PerformHttpRequest`, `SetHttpHandler` | Servidor |
 | Idioma del jugador | `GetPlayerLanguage` | Jugador |
@@ -170,6 +173,8 @@ En un servidor no empieza ninguna misión de la historia. Lo que la historia dej
 `ScarlettSetPopulation` dice cuánto tráfico y cuánta gente hay en una dimensión, de 0 a 1,5, y si hay policía. Con `nil` es lo que diga el servidor, y con los tres en `nil`, o al parar tu recurso, queda como antes. Para un interior o una carrera, lleva al jugador a una dimensión suya con `SetPlayerRoutingBucket(jugador, 5)` y déjala vacía con `ScarlettSetPopulation(5, 0, 0, false)`: la calle de los demás sigue igual de llena. Sin policía tampoco hay estrellas. `SetRoutingBucketPopulationEnabled(5, false)`, de FiveM, quita el tráfico y la gente.
 `ScarlettSetWeather` cambia el clima de todos, poco a poco en los segundos que digas (10 si no dices nada, 0 de golpe). Con `'cycle'` cambia solo, y sin nombre, o al parar tu recurso, vuelve el del dueño. `ScarlettGetWeather` da dos valores: el clima que hay o que está llegando, y si cambia solo. Cada cambio se avisa al servidor con `scarlett:weatherChanged` (ahora, antes). El ritmo de `ScarlettSetTime` es cuántos minutos del juego hay en uno real, de 0 a 60. Para un solo jugador usa las funciones de FiveM en los scripts del jugador: mientras uno de ellos dice el clima (`SetWeatherTypeNowPersist`) o la hora (`NetworkOverrideClockTime`), lo que diga el servidor espera.
 `ScarlettLockDoors` cierra con llave las puertas de los edificios que hay alrededor de un sitio, para todos (-1) o para un jugador. Lo que digas de un jugador cuenta más: cierra una comisaría para todos y ábrela para cada agente con `false`. Sin el último valor, o al parar tu recurso, quedan como las tenía el juego. La puerta que abre un jugador está abierta para los demás, y cuando alguien rompe una el servidor recibe `scarlett:doorForced` con (jugador, x, y, z). En los scripts del jugador, `ScarlettGetDoors(metros)` da las puertas de alrededor con su `id`, `x`, `y`, `z`, `distance`, `locked` y `open`. `AddDoorToSystem`, `DoorSystemSetDoorState` y las demás funciones de puertas de FiveM actúan sobre la puerta de este juego que esté a menos de 1,5 metros del sitio que des, así que hay que cambiar los sitios de un recurso hecho para GTA V.
+`DrawMarker` con un círculo (tipo 1) o una flecha (2, 20, 21 y 22) es un objeto del juego, con su luz y tapado por las paredes, si su color se parece a rojo, azul, verde, amarillo o blanco y no se mueve. Los demás se dibujan encima de la imagen, como antes. Con `setr scarlett_markers drawn` en `server.cfg`, todos.
+`ScarlettGameNotice(tipo, título, línea, segundos)` dice algo con el aspecto del juego. El tipo es `'big'`, `'band'`, `'card'`, `'tip'` o `'line'`, y devuelve `false` si el juego no lo acepta: entonces dilo de otra forma. Uno cada medio segundo por recurso.
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 
@@ -235,7 +240,7 @@ Arranca el servidor, entra en el juego, ve a donde quieras la tienda y escribe `
 | `Scarlett.data.get`, `.set` | Lo que guardas de cada jugador | Servidor |
 | `Scarlett.item(id, item)` | Declara un objeto de la mochila | Servidor |
 | `Scarlett.bag.count`, `.give`, `.take`, `.all` | Lo que lleva cada uno | Servidor |
-| `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place` | Servidor |
+| `Scarlett.place(kind, place)` | Declara un tipo de sitio, que el dueño pone con `/place`. Con `colour = { 90, 215, 110 }` e `icon = 52` (el número de un icono del mapa de GTA V) eliges cómo sale en el mapa | Servidor |
 | `Scarlett.command(name, about, act)` | Una orden que se explica en el chat y llega ya comprobada | Servidor |
 | `Scarlett.hold(player, on)` | Deja a un jugador quieto y con las manos atadas, o lo suelta | Servidor |
 | `Scarlett.near(player, metres)`, `.find`, `.where`, `.name`, `.owner` | Quién está cerca, y quién es quién | Servidor |

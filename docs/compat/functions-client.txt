@@ -5,8 +5,10 @@ AddAmbientAvoidanceRestriction
 AddAmbientSpawnRestriction
 AddAmmoToPed
 AddAudioSubmixOutput
+AddBlipForArea
 AddBlipForCoord
 AddBlipForEntity
+AddBlipForRadius
 AddBloodPool
 AddBloodPool2
 AddBloodPoolsForPed
@@ -98,6 +100,7 @@ BeginTextCommandGetScreenWidthOfDisplayText
 BeginTextCommandGetWidth
 BeginTextCommandLineCount
 BeginTextCommandPrint
+BeginTextCommandSetBlipName
 BeginTextCommandThefeedPost
 BlipAddForCoords
 BlipAddForEntity
@@ -106,6 +109,7 @@ BlipAddForStyle
 BlipAddForVolume
 BlipAddModifier
 BlipAddStyle
+BlipOverrideColour
 BlipRemoveModifier
 BlipSetStyle
 BlipSiren
@@ -151,6 +155,7 @@ Citizen.ReturnResultAnyway
 Citizen.SetTimeout
 Citizen.Trace
 Citizen.Wait
+ClearAllBlipRoutes
 ClearAllHelpMessages
 ClearAllSeatPreferenceSlots
 ClearAreaOfPeds
@@ -221,6 +226,7 @@ CreateCam
 CreateCamWithParams
 CreateCamera
 CreateCameraWithParams
+CreateCheckpoint
 CreateColshapeCircle
 CreateColshapeCuboid
 CreateColshapeCylinder
@@ -278,6 +284,7 @@ DecorSetInt
 DecorSetString
 DecorSetTime
 DeleteAllTrains
+DeleteCheckpoint
 DeleteColshape
 DeleteEntity
 DeleteFunctionReference
@@ -329,6 +336,7 @@ DoScreenFadeIn
 DoScreenFadeOut
 DoesAnimDictExist
 DoesBlipExist
+DoesBlipHaveGpsRoute
 DoesCamExist
 DoesColshapeExist
 DoesContextExistForThisPed
@@ -403,6 +411,7 @@ EndTextCommandGetScreenWidthOfDisplayText
 EndTextCommandGetWidth
 EndTextCommandLineCount
 EndTextCommandPrint
+EndTextCommandSetBlipName
 EndTextCommandThefeedPostMessagetext
 EndTextCommandThefeedPostTicker
 EndTextCommandThefeedPostTickerForced
@@ -468,9 +477,11 @@ GetAspectRatio
 GetAttributeRank
 GetBestPedWeapon
 GetBestPedWeaponInGroup
+GetBlipColour
 GetBlipCoords
 GetBlipFromEntity
 GetBlipInfoIdCoord
+GetBlipSprite
 GetBlockingOfNonTemporaryEvents
 GetBreakableVehicleLockObject
 GetCamCoord
@@ -1471,6 +1482,7 @@ ProcessEntityAttachments
 ProfilerEnterScope
 ProfilerExitScope
 ProfilerIsRecording
+PulseBlip
 RaiseConvertibleRoof
 RconLog
 RconPrint
@@ -1648,9 +1660,17 @@ SetAudioSubmixEffectRadioFx
 SetAudioSubmixOutputVolumes
 SetBikeOnStand
 SetBinkMovieAudioFrontend
+SetBlipAlpha
+SetBlipAsShortRange
+SetBlipColour
 SetBlipCoords
+SetBlipDisplay
+SetBlipFlashTimer
+SetBlipFlashes
+SetBlipNameFromTextFile
 SetBlipNameToPlayerName
 SetBlipPriority
+SetBlipRoute
 SetBlipScale
 SetBlipScale2d
 SetBlipSprite
@@ -1828,6 +1848,8 @@ SetMissionTrainCoords
 SetMobilePhoneStateForPed
 SetModelAsNoLongerNeeded
 SetMountedWeaponTarget
+SetNewWaypoint
+SetNewWaypointAtCoord
 SetNextDesiredMoveState
 SetNightvision
 SetNoLoadingScreen

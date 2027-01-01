@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett-lab'
 author 'Scarlett'
 description 'Goes with you through what has to be looked at inside of the game, one thing after another, and writes a report'
-version '1.4.0'
+version '1.6.0'
 license 'Apache-2.0'
 
 shared_scripts { 'config.lua', 'tests.lua', 'texts.lua' }

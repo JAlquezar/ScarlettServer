@@ -1,6 +1,6 @@
 -- Scarlett (Apache-2.0). The places of the map: shops, garages, and what each resource offers with Scarlett.place. There are none until the
 -- owner of the server puts them, going to each one and writing /place: nobody knows better where they want them.
-local kinds = {}  -- kind -> { label, note, reach, colour, resource }
+local kinds = {}  -- kind -> { label, note, reach, colour, icon, resource }
 local points = json.decode(GetResourceKvpString('places') or '[]') or {}  -- { id, kind, x, y, z }
 local KEY = 'places'
 
@@ -10,7 +10,7 @@ local function seen()
     local all = {}
     for _, p in ipairs(points) do
         local kind = kinds[p.kind]
-        if kind then all[#all + 1] = { id = p.id, label = kind.label, note = kind.note, reach = kind.reach, colour = kind.colour, x = p.x, y = p.y, z = p.z } end
+        if kind then all[#all + 1] = { id = p.id, label = kind.label, note = kind.note, reach = kind.reach, colour = kind.colour, icon = kind.icon, x = p.x, y = p.y, z = p.z } end
     end
     return all
 end
@@ -28,7 +28,7 @@ local function tellAll()
 end
 
 exports('declarePlace', function(kind, place)
-    kinds[tostring(kind)] = { label = place.label or tostring(kind), note = place.note, reach = tonumber(place.reach) or 2.0, colour = place.colour, resource = GetInvokingResource() }
+    kinds[tostring(kind)] = { label = place.label or tostring(kind), note = place.note, reach = tonumber(place.reach) or 2.0, colour = place.colour, icon = math.tointeger(tonumber(place.icon)), resource = GetInvokingResource() }
     tellAll()
 end)
 AddEventHandler('onResourceStop', function(name)

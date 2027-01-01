@@ -86,6 +86,8 @@ public sealed partial class ServerApiHost
             if (Resources.Find(m.Id) is { } found) yield return found;
     }
 
+    private void TellWorld() => UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
+
     private ScriptWorld OpenWorld()
     {
         var world = new ScriptWorld(new ScriptWorldServices
@@ -96,6 +98,9 @@ public sealed partial class ServerApiHost
             Send = (id, message) => UdpRelay?.SendScript(id, message) ?? false,
             FindPlayer = id => UdpRelay?.FindPlayer(id),
             Clock = () => WorldSync.ClockAt(),
+            SetClock = (hour, minute, scale) => { WorldSync.SetClock(hour, minute, scale); TellWorld(); },
+            Weather = () => WorldSync.WeatherNow,
+            LendWeather = (setting, ms) => { WorldSync.LendWeather(setting, ms); TellWorld(); },
             RoleOf = Access.GetRole,
             Drop = (id, reason) => KickPlayer(id, reason),
             SetBucket = (id, bucket) => UdpRelay?.SetPlayerRoutingBucket(id, bucket),

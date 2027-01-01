@@ -160,7 +160,6 @@ function IsNetworkLoadingScene() return false end
 -- What GTA V has and this game does not would never be loaded, and scripts wait for it without an end. Its animations do nothing here.
 when("HasAnimDictLoaded DoesAnimDictExist", "HasAnimDictLoaded", (function(loaded, exists) return function(name) return not exists(name) or loaded(name) end end)(G.HasAnimDictLoaded, G.DoesAnimDictExist))
 for _, name in ipairs({ "HasAnimSetLoaded", "HasClipSetLoaded" }) do rawset(G, name, function() return true end) end
-when("SetClockTime", "NetworkOverrideClockTime", function(hour, minute, second) return SetClockTime(hour, minute, second or 0, false) end)
 when("SetFocusPosAndVel", "SetFocusArea", function(x, y, z, vx, vy, vz) return SetFocusPosAndVel(x, y, z, vx or 0.0, vy or 0.0, vz or 0.0) end)
 -- 2 is that the player closed it: there is no box of the game to write in.
 function UpdateOnscreenKeyboard() return 2 end

@@ -266,3 +266,6 @@ Cars that stay (2027):
   that a door has the same number in every game, that only a player next to it may say that it is open, and that a broken one lasts while there is
   somebody around. The rules by place and by player, the shared states and the limits are ours. `ScriptWorld.Doors.cs` is original Apache-2.0
   work. No code or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (`apps/sixm-server/src/weather.rs`, GPL-3.0) for the weather that changes by itself. Taken: the idea
+  of a cycle of the server and of a change that is told with where it is, for whoever comes in halfway. The steps from fine to storm, the fog of the
+  dawn and the times are ours. `LiveWeather.cs` is original Apache-2.0 work. No code or text of it is included.

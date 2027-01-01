@@ -234,11 +234,12 @@ public sealed partial class ServerApiHost
         {
             AdminWorldUpdateInput? req = JsonSerializer.Deserialize<AdminWorldUpdateInput>(body, JsonOptions);
             WorldStateSnapshot cur = WorldSync.GetSnapshot();
-            string weather = req?.Weather ?? cur.Weather;
+            string weather = req?.Weather ?? cur.WeatherSetting;
             int hour = req?.GameHour ?? cur.GameHour;
             int minute = req?.GameMinute ?? cur.GameMinute;
             int scale = req?.TimeScale ?? cur.TimeScale;
 
+            if (req?.Weather is not null) WorldSync.SetWeather(weather);
             WorldSync.SetEnvironment(weather, hour, minute, scale);
             if (req?.GameMode is not null || req?.FriendlyFire is not null || req?.ScopeRadiusMeters is not null)
             {

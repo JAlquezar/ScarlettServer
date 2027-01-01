@@ -1384,6 +1384,7 @@ NetToObj
 NetToPed
 NetToVeh
 NetworkCanBail
+NetworkClearClockTimeOverride
 NetworkClearVoiceChannel
 NetworkDoesEntityExistWithNetworkId
 NetworkDoesNetworkIdExist

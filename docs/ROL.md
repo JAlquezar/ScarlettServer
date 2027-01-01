@@ -155,7 +155,7 @@ Están hechos para GTA V, y GTA VI es otro juego. No es algo que se arregle inst
 - **Ropa y cara.** Los menús salen, pero la ropa de GTA V no existe aquí. Tu personaje es Jason o Lucia.
 - **Animaciones, interiores, puertas y dibujos** de GTA V no están. El recurso sigue sin ellos.
 - **Vehículos y personas.** Un vehículo de GTA V no aparece. Una persona se cambia por otra de este juego.
-- **El tiempo atmosférico.** Lo lleva el juego.
+- **La nieve.** Este juego no tiene. Cada clima de GTA V se cambia por el de aquí que más se le parece.
 
 Cuando un recurso pide algo que aquí no hace nada, el registro lo dice una vez, con el motivo. Para saberlo antes de instalar cualquier recurso de FiveM, escribe `/import <carpeta>` en la consola: lo lee sin ejecutarlo y deja un informe.
 

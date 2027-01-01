@@ -78,6 +78,7 @@ public static class WebAdminPanel
             <option value="fog">Fog</option><option value="sunset">Sunset</option>
             <option value="sunny">Sunny</option><option value="overcast">Overcast</option>
             <option value="drizzle">Drizzle</option><option value="hurricane">Hurricane</option>
+            <option value="cycle">Changes by itself</option>
           </select>
           <input id="wHour" type="number" min="0" max="23" value="12" class="w-sm" />
           <input id="wMin" type="number" min="0" max="59" value="0" class="w-sm" />

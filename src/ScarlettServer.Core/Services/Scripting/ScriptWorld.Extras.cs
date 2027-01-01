@@ -60,6 +60,7 @@ public sealed partial class ScriptWorld
         DefineShops();
         DefineStory();
         DefineDoors();
+        DefineSky();
         DefineSeats();
         DefineSight();
     }
@@ -71,6 +72,7 @@ public sealed partial class ScriptWorld
         ShopsWithout(resource);
         StoryWithout(resource);
         DoorsWithoutResource(resource);
+        SkyWithout(resource);
     }
     private void ForgetWorldOf(int number)
     {
@@ -79,7 +81,11 @@ public sealed partial class ScriptWorld
         ForgetSystemsOf(number);
         ForgetDoorsOf(number);
     }
-    private ulong WorldTurn() => Math.Min(ParkingTurn(), DoorsTurn());
+    private ulong WorldTurn()
+    {
+        TellWeather();
+        return Math.Min(ParkingTurn(), DoorsTurn());
+    }
 
     private byte[] EntitiesNow()
     {

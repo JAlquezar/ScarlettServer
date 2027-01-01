@@ -886,6 +886,7 @@
                                 <ComboBoxItem Content="{DynamicResource str.srv.wx_overcast}" Tag="overcast"/>
                                 <ComboBoxItem Content="{DynamicResource str.srv.wx_drizzle}" Tag="drizzle"/>
                                 <ComboBoxItem Content="{DynamicResource str.srv.wx_hurricane}" Tag="hurricane"/>
+                                <ComboBoxItem Content="{DynamicResource str.srv.wx_cycle}" Tag="cycle"/>
                               </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="2">

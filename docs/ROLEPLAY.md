@@ -155,7 +155,7 @@ They are made for GTA V, and GTA VI is another game. Installing more things does
 - **Clothes and faces.** The menus show, but the clothes of GTA V do not exist here. Your character is Jason or Lucia.
 - **Animations, interiors, doors and drawings** of GTA V are not here. The resource goes on without them.
 - **Vehicles and people.** A vehicle of GTA V does not appear. A person is changed for one of this game.
-- **The weather.** The game decides it.
+- **The snow.** This game has none. Each weather of GTA V is changed for the one of here that looks most like it.
 
 When a resource asks for something that does nothing here, the log says it once, with the reason. To know it before installing any resource of FiveM, write `/import <folder>` in the console: it reads it without running it and leaves a report.
 

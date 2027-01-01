@@ -253,6 +253,7 @@ button.accent:hover { filter:brightness(1.08); }
       const w = await wRes.json();
       const resJson = await rRes.json();
       byId("stWorld").textContent = `${w.weather.toUpperCase()} ${String(w.gameHour).padStart(2, "0")}:${String(w.gameMinute).padStart(2, "0")}`;
+      if (w.weatherSetting && document.activeElement !== byId("wWeather")) byId("wWeather").value = w.weatherSetting;
       if (typeof w.trafficDensity === "number") byId("wTraffic").value = w.trafficDensity.toFixed(1);
       if (typeof w.pedDensity === "number") byId("wPeds").value = w.pedDensity.toFixed(1);
       if (typeof w.randomCops === "boolean") byId("wCops").checked = w.randomCops;

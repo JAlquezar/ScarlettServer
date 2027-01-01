@@ -29,7 +29,7 @@ public static class ConsoleCatalog
     [
         new("help", [From("command", _ => Commands!.Where(c => !c.TerminalOnly).Select(c => new ConsoleOption(c.Name, c.HelpKey))).Maybe()]),
         new("announce", [Rest("message")]),
-        new("weather", [Choice("weather", WorldSyncService.ValidWeathers)]),
+        new("weather", [Choice("weather", WorldSyncService.WeatherSettings), Number("seconds", 0, 600).Maybe()]),
         new("time", [Number("hour", 0, 23), Number("minute", 0, 59).Maybe()]),
         new("mode", [Choice("mode", WorldSyncService.ValidGameModes)]),
         new("preset", [Choice("preset", WorldPresetService.Presets.Select(p => new ConsoleOption(p.Id, Note: p.Name)).ToArray())]),

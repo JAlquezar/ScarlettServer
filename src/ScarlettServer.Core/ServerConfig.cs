@@ -55,7 +55,7 @@ public sealed class ServerConfig
     public int AutoAnnounceIntervalMinutes { get; set; } = 15;
     public List<string> AutoAnnounceMessages { get; set; } = new();
     public int ScheduledRestartMinutes { get; set; }
-    public string Weather { get; set; } = "clear";
+    public string Weather { get; set; } = LiveWeather.Cycle;
     public int GameHour { get; set; } = 12;
     public int GameMinute { get; set; }
     public int TimeScale { get; set; } = 12;

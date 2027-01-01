@@ -5,7 +5,7 @@ using ScarlettServer.Services.State;
 namespace ScarlettServer.Services.Scripting;
 
 /// <summary>What the scripts need from the rest of the server. The defaults make a world on its own, for tests.</summary>
-public sealed record ScriptWorldServices
+public sealed partial record ScriptWorldServices
 {
     public required Action<string, string, string> Log { get; init; }
     public required AcePermissionService Ace { get; init; }

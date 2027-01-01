@@ -61,7 +61,7 @@ public static class ServerConfigCheck
     {
         [nameof(ServerConfig.Visibility)] = ["public", "private"],
         [nameof(ServerConfig.TransportMode)] = ["native-udp", "external-relay"],
-        [nameof(ServerConfig.Weather)] = WorldSyncService.ValidWeathers,
+        [nameof(ServerConfig.Weather)] = WorldSyncService.WeatherSettings,
         [nameof(ServerConfig.GameMode)] = WorldSyncService.ValidGameModes,
         [nameof(ServerConfig.EntityAuthority)] = Enum.GetValues<EntityAuthorityMode>().Select(EntityAuthorityOption.Format).ToArray(),
         [nameof(ServerConfig.Cipher)] = [CipherOption.ChaCha, CipherOption.Aes],
@@ -123,7 +123,7 @@ public static class ServerConfigCheck
 
     private static string? Wrong(string name, object value)
     {
-        if (name == nameof(ServerConfig.Weather) && WorldSyncService.WeatherOf((string)value) is not null) return null;  // also by the names of GTA V
+        if (name == nameof(ServerConfig.Weather) && WorldSyncService.WeatherSettingOf((string)value) is not null) return null;  // also by the names of GTA V
         if (Words.TryGetValue(name, out string[]? words))
             return words.Contains(((string)value).Trim(), StringComparer.OrdinalIgnoreCase) ? null : $"'{name}' is \"{value}\", and it can be: {string.Join(", ", words)}.";
         if (!Ranges.TryGetValue(name, out (double Least, double Most) range)) return null;

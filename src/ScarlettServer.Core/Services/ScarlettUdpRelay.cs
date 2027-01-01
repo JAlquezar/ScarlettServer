@@ -231,6 +231,7 @@ public sealed partial class ScarlettUdpRelay : IDisposable
                 PruneStalePeers();
                 SweepSessions();
                 _worldSync?.AdvanceClockIfDue();
+                _worldSync?.AdvanceWeatherIfDue();
 
                 if (_worldSync is not null && _udp is { } udp && !_peers.IsEmpty)
                 {

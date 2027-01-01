@@ -15,10 +15,12 @@ ScarlettDetachPlayer
 ScarlettDialect
 ScarlettDoor
 ScarlettEntitiesNow
+ScarlettFreeStreetCar
 ScarlettGetParkedVehicle
 ScarlettGetPedTask
 ScarlettGetPlaced
 ScarlettGetPlayerCarrier
+ScarlettGetStreetCars
 ScarlettGetWeather
 ScarlettGiveVehicleKey
 ScarlettHasVehicleKey
@@ -48,6 +50,8 @@ ScarlettSetTime
 ScarlettSetWeather
 ScarlettSetWorldSystem
 ScarlettStartFire
+ScarlettStopStreetCar
 ScarlettTakeVehicleKey
 ScarlettUnparkVehicle
 ScarlettWatchConvars
+ScarlettWatchStreet

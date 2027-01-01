@@ -29,6 +29,8 @@ public interface IScriptEntities
     EntityOrphanMode OrphanModeOf(uint netId);
     /// <summary>Its fuel, its plate and its doors, as the one who moves it says. Null when nobody has said it.</summary>
     LiveVehicleAct? StateOf(uint netId) => null;
+    /// <summary>Also what is in the street of a player who has nobody near, which otherwise only their game knows.</summary>
+    void ShareAlone(bool on) { }
     /// <summary>Which player should move it while they are near, or nobody in particular.</summary>
     void SetCompany(uint netId, string? playerId);
 }
@@ -112,7 +114,9 @@ public sealed partial class ScriptWorld
             return MpWriter.One(vm.Dialect == ScriptDialect.Gta6 ? turn : turn * 180 / Math.PI);
         });
         Define("GetEntityModel", (ResourceVm _, ref MpReader a) => MpWriter.One(EntityAt(ref a) is { } e ? (long)e.ModelHash : 0L));
-        Define("GetEntityHealth", (ResourceVm _, ref MpReader a) => { MpReader again = a; return MpWriter.One((long)(OfPed(again.ReadInt())?.Health ?? EntityAt(ref a)?.Health ?? 0)); });
+        Define("GetEntityHealth", (ResourceVm _, ref MpReader a) => { MpReader again = a; return MpWriter.One((long)(OfPed(again.ReadInt())?.Health ?? (EntityAt(ref a) is { } e ? e.Dead ? Math.Min(0, e.Health) : e.Health : 0))); });
+        // As in FiveM: 5 what a game made by itself for the street, 7 what somebody asked for.
+        Define("GetEntityPopulationType", (ResourceVm _, ref MpReader a) => { MpReader again = a; return MpWriter.One(OfPed(again.ReadInt()) is not null ? 7L : EntityAt(ref a) is { } e ? e.Origin == Snet2EntityOrigin.Ambient ? 5 : 7 : 0); });
         // As in FiveM: 1 a person, 2 a vehicle.
         Define("GetEntityType", (ResourceVm _, ref MpReader a) =>
         {

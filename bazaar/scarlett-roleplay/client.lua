@@ -66,6 +66,21 @@ RegisterNetEvent('scarlett-roleplay:cuffs', function(on)
 end)
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() and cuffed then cuffed = false free() end end)
 
+-- On one knee while they search somebody. What the character does, the others already see.
+local KNEEL = 0x0A7E6674
+RegisterNetEvent('scarlett-roleplay:searching', function(on)
+    local me = PlayerPedId()
+    if on then TaskStartScenarioInPlaceHash(me, KNEEL, -1, true) elseif IsPedUsingScenarioHash(me, KNEEL) then ClearPedTasks(me) end
+end)
+
+-- Only who works as police is offered to stop a car by looking at it. What can be done with it, the server says.
+RegisterNetEvent('scarlett-roleplay:police', function(reach)
+    Scarlett.target('pullover', reach and { kind = 'vehicle', reach = reach, label = T('Stop this car', 'Dar el alto a este coche'), use = function(what)
+        local net = what.entity and NetworkGetEntityIsNetworked(what.entity) and NetworkGetNetworkIdFromEntity(what.entity) or 0
+        if net > 0 then TriggerServerEvent('scarlett-roleplay:pullover', net) end
+    end } or nil)
+end)
+
 local mark
 RegisterNetEvent('scarlett-roleplay:mark', function(x, y, z, name)
     if mark then RemoveBlip(mark) end

@@ -1,6 +1,6 @@
 -- Scarlett Gestures (Apache-2.0). What a character can do here: the word of /e, the group, how it is called, and the scene of the game.
 -- The numbers of the scenes come from the list of Kerosene (MIT, Copyright (c) 2026 ACDevkit and the Kerosene contributors). "m" is one that only
--- men do in this game, and "f" one that only women do.
+-- men do in this game, and "f" one that only women do. "map:" is not a scene: it goes to a place of those that the city already has.
 Groups = {
     { id = 'stand', en = 'Standing', es = 'De pie' }, { id = 'sit', en = 'Sitting', es = 'Sentarse' }, { id = 'lie', en = 'Lying down', es = 'Tumbarse' },
     { id = 'lean', en = 'Leaning', es = 'Apoyarse' }, { id = 'dance', en = 'Dancing', es = 'Bailar' }, { id = 'phone', en = 'Phone and camera', es = 'Móvil y cámara' },
@@ -19,6 +19,7 @@ local ALL = {
         { 'cower', 'encogerse', 'Cower', 'Encogerse de miedo', 0x087CD49C }, { 'ball', 'balon', 'Hold a basketball', 'Con un balón de baloncesto', 0xF37E3366, 'm' },
     },
     sit = {
+        { 'seat', 'asiento', 'In the nearest free seat', 'En el asiento libre más cercano', 'map:sit' },
         { 'sit', 'sentarse', 'On the ground', 'En el suelo', 0xA1D77BBF }, { 'meditate', 'meditar', 'Meditate', 'Meditar', 0x49A7A885 }, { 'sitwall', 'sentarsepared', 'Back against the wall', 'Con la espalda en la pared', 0x928D0B65 },
         { 'sitread', 'sentarseleer', 'Read on the ground', 'Leer en el suelo', 0x407C522C }, { 'sad', 'triste', 'Sad', 'Con tristeza', 0xA7F95286, 'm' }, { 'sittired', 'agotado', 'Worn out', 'Sin fuerzas', 0xF27A5834 },
         { 'beg', 'pedir', 'Ask for money', 'Pedir limosna', 0x007211B5 }, { 'chair', 'silla', 'On a chair', 'En una silla', 0x3168E410 }, { 'bench', 'banco', 'On a bench', 'En un banco', 0xD764A948 },
@@ -31,6 +32,7 @@ local ALL = {
         { 'sunback', 'solespalda', 'Sunbathe, face down', 'Tomar el sol boca abajo', 0xE2BCA31D },
     },
     lean = {
+        { 'rest', 'apoyo', 'In the nearest free place for it', 'En el sitio libre más cercano', 'map:lean' },
         { 'lean', 'apoyarse', 'Back against the wall', 'Con la espalda en la pared', 0xC5B2C76A }, { 'leangang', 'apoyarsebanda', 'Back against the wall, tough', 'En la pared, con chulería', 0xE1D399AD },
         { 'leanleft', 'apoyarseizquierda', 'On the left side', 'Sobre el lado izquierdo', 0x8B90CC21 }, { 'leanright', 'apoyarsederecha', 'On the right side', 'Sobre el lado derecho', 0xCFCF7AA5 },
         { 'railing', 'barandilla', 'On a railing', 'En una barandilla', 0xE947F606 }, { 'bar', 'barra', 'On the bar', 'En la barra', 0x22244739 }, { 'counter', 'mostrador', 'On a counter', 'En un mostrador', 0xE713B2CA },
@@ -73,7 +75,10 @@ Gestures = {}
 for _, group in ipairs(Groups) do
     for _, g in ipairs(ALL[group.id]) do
         local scene, other = g[5], g[7]
-        Gestures[#Gestures + 1] = { id = g[1], es_id = g[2], group = group.id, en = g[3], es = g[4], scene = scene, only = not other and g[6] or nil, other = other }
+        local seat = type(scene) == 'string' and scene:match('^map:(%a+)$')
+        if not seat or Config.seats ~= false then
+            Gestures[#Gestures + 1] = { id = g[1], es_id = g[2], group = group.id, en = g[3], es = g[4], scene = scene, seat = seat or nil, only = not other and g[6] or nil, other = other }
+        end
     end
 end
 for _, mine in ipairs(Config.more or {}) do

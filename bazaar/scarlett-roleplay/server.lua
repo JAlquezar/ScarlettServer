@@ -95,6 +95,11 @@ local function callsMenu(player, id)
     end
 end
 
+-- ---------------------------------------------------------------- the people of the street: street.lua
+
+command('pullover', { help = T('Police: stops the car of the street in front, and says what its driver has to do', 'Policía: para el coche de la calle que tienes delante, y dice qué tiene que hacer quien lo lleva') }, function(player) StopAhead(player) end)
+command('search', { help = T('Searches somebody of the street who is dead or gave up', 'Registra a alguien de la calle que está muerto o se ha rendido') }, function(player) SearchNear(player) end)
+
 -- ---------------------------------------------------------------- /job and /gang
 
 local function with(options, more) for _, option in ipairs(more) do options[#options + 1] = option end return options end

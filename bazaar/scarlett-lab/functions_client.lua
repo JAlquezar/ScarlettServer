@@ -206,6 +206,11 @@ end
 
 function run.CreatePed(test) comesAndGoes(test, function() return newPerson(3.0) end, DeletePed, 'the person') end
 
+function run.ScarlettUseSeat(test)
+    test.later(function() ScarlettLeaveSeat(true) end)
+    turns(test, 10000, function() ScarlettUseSeat(ScarlettFindSeat()) end, function() ScarlettLeaveSeat() end)
+end
+
 function run.TaskHandsUp(test)
     local who = person(test)
     turns(test, 5000, function() TaskHandsUp(who, -1, me(), -1, false) end, function() ClearPedTasks(who) end)

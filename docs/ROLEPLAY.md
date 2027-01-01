@@ -52,6 +52,10 @@ A bill is accepted by who pays it. A fine is taken at once.
 
 Anybody can carry somebody else: with `/carry`, or by looking at them and choosing **Carry**. The other one says yes or no; who is dead is not asked. `/carry` again puts them down, and who is carried gets down in the same way. Where the body goes is changed in `config.lua`: `carry` and `lead`.
 
+Who works as police stops the cars of the street: with `/pullover` the one in front, up to 40 metres, or by looking at it with **Alt**. It goes to the side of the street and waits. Beside it, `/pullover` opens what can be done: out of the car, hands up, on the ground, search, and let them go. Going more than 120 metres away lets it go.
+
+Anybody can search who is dead in the street, or who gave up when the police told them to: near them, with `/search` or by looking at them. It takes four seconds, each one is searched only once, and there is little: up to $60, and sometimes water, food or a bandage. Each player gets $250 and eight searches every twenty minutes at most. It is changed in `config.lua`: `stops` and `bodies`.
+
 When the police of the game arrests somebody, they lose their stars, pay a fine to the fund of the police and stay in handcuffs: one minute and $200 for each star. Who works as police is told, and the police of the game does not look for them. It is changed in `config.lua`: `arrest_fine`, `arrest_cuffs` and `police_safe`.
 
 ### The money of the game is the one of the server
@@ -75,7 +79,7 @@ The money is always on the screen, at the top right. This was tried on a simulat
 - If they die or leave, the bag falls and somebody else can pick it up. Who works as police takes it back, for a reward.
 - The same shop rests 15 minutes, and the same player waits 5.
 
-It is there in every mode of the server: with no `/place register` there is nothing to rob. In roleplay, looking at a dead player offers **Search the body**: half of the cash, up to $1,000, and two things of their bag. Each player, once every ten minutes. What people of the street have is a business of the game, with `scarlett_loot`.
+It is there in every mode of the server: with no `/place register` there is nothing to rob. In roleplay, looking at a dead player offers **Search the body**: half of the cash, up to $1,000, and two things of their bag. Each player, once every ten minutes. The dead of the street are searched in another way: see [Jobs and gangs](#jobs-and-gangs).
 
 Everything is changed in the `config.lua` that `/base heists copy` leaves you. It passes automatic tests: **nobody has played it in GTA VI yet**, and where the bag goes on the back may need changing (`bag.at` and `bag.turn`).
 
@@ -95,7 +99,7 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 } })
 ```
 
-`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)`, `IsCuffed(player)`, `IsPolice(player)` and `CountPolice()` tell how everything is, `CallPolice(text, at)` tells who is working as police, and the events `scarlett:job` and `scarlett:gang` tell each change. How a resource is made is in [RESOURCES.md](RESOURCES.md).
+`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)`, `IsCuffed(player)`, `IsPolice(player)` and `CountPolice()` tell how everything is, `CallPolice(text, at)` tells who is working as police, and the events `scarlett:job` and `scarlett:gang` tell each change. `SearchBody(player, character)` searches somebody of the street: `true`, or `false` and why (`'who'`, `'far'`, `'searched'`, `'enough'`, `'busy'` or `'off'`), and at the end the server fires `scarlett:bodySearched` (player, character, cash, things). How a resource is made is in [RESOURCES.md](RESOURCES.md).
 
 ### Turning a part off
 
@@ -105,6 +109,8 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 | Shops, clothes and garage | `/base city off` |
 | Robberies and searching the dead | `/base heists off` |
 | The page of the bank in the cash machines | `machines = false` in the `config.lua` of `/base scarlett-bank copy` |
+| The police stopping cars of the street | `set scarlett_street_stops off` |
+| Searching the dead of the street | `set scarlett_street_bodies off` |
 | Hunger and thirst | `set scarlett_needs off`. With `on` they are always there |
 | Wounds | `setr scarlett_injuries off` |
 | The circles and the points of the map | `setr scarlett_places off` |

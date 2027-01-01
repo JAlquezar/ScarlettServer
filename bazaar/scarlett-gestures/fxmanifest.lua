@@ -4,8 +4,8 @@ scarlett_dialect 'fivem'
 
 name 'scarlett-gestures'
 author 'Scarlett'
-description 'Sit, smoke, dance, work out: what your character does when you ask for it, and everybody sees it. A menu with F3, or /e and its name'
-version '1.1.0'
+description 'Sit in the benches of the city, smoke, dance, work out: what your character does when you ask for it, and everybody sees it. A menu with F3, or /e and its name'
+version '1.2.0'
 license 'Apache-2.0'
 
 dependency 'scarlett'

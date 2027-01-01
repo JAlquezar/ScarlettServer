@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2748 | 356 |
+| Not seen | 2758 | 361 |
 | Does nothing | 349 | 11 |
 
 ## Every function
@@ -410,6 +410,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `DoesPopMultiplierSphereExist` | Not seen |  |
 | `DoesRelationshipGroupExist` | Does nothing |  |
 | `DoesScenarioGroupExistHash` | Not seen |  |
+| `DoesScenarioPointExist` | Not seen |  |
 | `DoesScriptExist` | Not seen |  |
 | `DoesScriptWithNameHashExist` | Not seen |  |
 | `DoesScriptedCoverPointExistAtCoords` | Not seen |  |
@@ -669,7 +670,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetEntityOrphanMode` |  | Not seen |
 | `GetEntityPitch` | Not seen |  |
 | `GetEntityPlayerIsFreeAimingAt` | Not seen |  |
-| `GetEntityPopulationType` | Not seen |  |
+| `GetEntityPopulationType` | Not seen | Not seen |
 | `GetEntityProofs` | Not seen |  |
 | `GetEntityRoll` | Not seen |  |
 | `GetEntityRotation` | Not seen | Not seen |
@@ -900,6 +901,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetPedTimeOfDeath` | Not seen |  |
 | `GetPedToPlayerWeaponDamageModifier` | Not seen |  |
 | `GetPedToPlayerWeaponDamageModifierF51d` | Not seen |  |
+| `GetPedUsingScenarioPoint` | Not seen |  |
 | `GetPedWaypointProgress` | Not seen |  |
 | `GetPedWeaponTintIndex` | Does nothing |  |
 | `GetPedheadshotTxdString` | Does nothing |  |
@@ -981,7 +983,10 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `GetScaleformMovieMethodReturnValueBool` | Does nothing |  |
 | `GetScaleformMovieMethodReturnValueInt` | Does nothing |  |
 | `GetScaleformMovieMethodReturnValueString` | Does nothing |  |
+| `GetScenarioPointCoords` | Not seen |  |
+| `GetScenarioPointHeading` | Not seen |  |
 | `GetScenarioPointPedIsUsing` | Not seen |  |
+| `GetScenarioPointType` | Not seen |  |
 | `GetScenarioPointTypePedIsUsing` | Not seen |  |
 | `GetScreenCoordFromWorldCoord` | Not seen |  |
 | `GetScreenEffectIsActive` | Not seen |  |
@@ -1451,6 +1456,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `IsPedUsingAnyScenario` | Not seen |  |
 | `IsPedUsingScenario` | Not seen |  |
 | `IsPedUsingScenarioHash` | Not seen |  |
+| `IsPedUsingThisScenario` | Not seen |  |
 | `IsPedVaulting` | Not seen |  |
 | `IsPedVisibilityTracked` | Not seen |  |
 | `IsPedWalking` | Not seen |  |
@@ -2017,9 +2023,11 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettDuiState` | Not seen |  |
 | `ScarlettEntitiesNow` | Not seen | Not seen |
 | `ScarlettFindMapModel` | Not seen |  |
+| `ScarlettFindSeat` | Not seen |  |
 | `ScarlettFindShopItems` | Not seen |  |
 | `ScarlettFindSound` | Not seen |  |
 | `ScarlettFindStreetSpot` | Not seen |  |
+| `ScarlettFreeStreetCar` |  | Not seen |
 | `ScarlettGameMoney` | Not seen |  |
 | `ScarlettGameNotice` | Not seen |  |
 | `ScarlettGetCameraOwner` | Not seen |  |
@@ -2031,6 +2039,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGetPlayerCarrier` |  | Not seen |
 | `ScarlettGetShopPrice` | Not seen |  |
 | `ScarlettGetStreet` | Not seen |  |
+| `ScarlettGetStreetCars` |  | Not seen |
 | `ScarlettGetWeather` |  | Not seen |
 | `ScarlettGiveVehicleKey` |  | Not seen |
 | `ScarlettHasVehicleKey` |  | Not seen |
@@ -2038,6 +2047,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettHidePlayer` |  | Not seen |
 | `ScarlettIsPlayerHidden` |  | Not seen |
 | `ScarlettIsPlayerSafe` |  | Not seen |
+| `ScarlettLeaveSeat` | Not seen |  |
 | `ScarlettListFolder` |  | Not seen |
 | `ScarlettLockDoors` |  | Not seen |
 | `ScarlettLockVehicle` |  | Not seen |
@@ -2093,13 +2103,16 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettSoundState` | Not seen |  |
 | `ScarlettStartFire` |  | Not seen |
 | `ScarlettStopSound` | Not seen |  |
+| `ScarlettStopStreetCar` |  | Not seen |
 | `ScarlettTakePhoto` | Not seen |  |
 | `ScarlettTakeVehicleKey` |  | Not seen |
 | `ScarlettTellLoadingScreen` | Not seen |  |
 | `ScarlettUnparkVehicle` |  | Not seen |
+| `ScarlettUseSeat` | Not seen |  |
 | `ScarlettVoiceVolume` | Not seen |  |
 | `ScarlettWatchConvars` | Not seen | Not seen |
 | `ScarlettWatchKey` | Not seen |  |
+| `ScarlettWatchStreet` |  | Not seen |
 | `ScheduleResourceTick` | Not seen | Not seen |
 | `ScriptOverrideEntityLootTablePermanent` | Not seen |  |
 | `ScriptThreadIteratorGetNextThreadId` | Not seen |  |
@@ -3087,6 +3100,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `TaskUseNearestScenarioChainToCoord` | Not seen |  |
 | `TaskUseNearestScenarioToCoord` | Not seen |  |
 | `TaskUseNearestScenarioToCoordWarp` | Not seen |  |
+| `TaskUseScenarioPoint` | Not seen |  |
 | `TaskVehicleAddNextDestination` | Not seen |  |
 | `TaskVehicleAimAtCoord` | Not seen |  |
 | `TaskVehicleAimAtPed` | Not seen |  |

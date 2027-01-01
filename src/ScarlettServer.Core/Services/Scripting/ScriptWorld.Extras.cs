@@ -91,11 +91,12 @@ public sealed partial class ScriptWorld
         ForgetDoorsOf(number);
         ForgetWornBy(PlayerBag + number.ToString(CultureInfo.InvariantCulture));
         ForgetTiesOf(number);
+        ForgetSeatOf(number);
     }
     private ulong WorldTurn()
     {
         TellWeather();
-        return new[] { FiresTurn(), TiesTurn(), TasksTurn(), ParkingTurn(), DoorsTurn() }.Min();
+        return new[] { FiresTurn(), TiesTurn(), TasksTurn(), ParkingTurn(), DoorsTurn(), SeatsTurn() }.Min();
     }
 
     private byte[] EntitiesNow()

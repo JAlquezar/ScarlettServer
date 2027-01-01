@@ -52,6 +52,10 @@ Una factura la acepta quien la paga. La multa se cobra en el momento.
 
 Cualquiera puede llevar en brazos a otro: con `/carry`, o mirándolo y eligiendo **Llevar en brazos**. El otro dice sí o no; a quien está muerto no se le pregunta. Con `/carry` otra vez se le baja, y quien va en brazos se baja igual. Dónde va el cuerpo se cambia en `config.lua`: `carry` y `lead`.
 
+Quien trabaja de policía para los coches de la calle: con `/pullover` el que tiene delante, hasta 40 metros, o mirándolo con **Alt**. Va al lado de la calle y espera. Junto a él, `/pullover` abre lo que se puede hacer: que salga del coche, manos arriba, al suelo, registrar, y dejar que siga. Si se aleja más de 120 metros, el coche sigue su camino.
+
+Cualquiera puede registrar a quien está muerto en la calle, o a quien se rindió porque se lo dijo la policía: cerca de él, con `/search` o mirándolo. Tarda cuatro segundos, a cada uno se le registra una sola vez, y hay poco: hasta 60 $, y a veces agua, comida o una venda. Cada jugador saca 250 $ y ocho registros cada veinte minutos como mucho. Se cambia en `config.lua`: `stops` y `bodies`.
+
 Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía y se queda esposado: un minuto y 200 $ por cada estrella. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_cuffs` y `police_safe`.
 
 ### El dinero del juego es el del servidor
@@ -75,7 +79,7 @@ El dinero está siempre en pantalla, arriba a la derecha. Es una prueba sobre un
 - Si muere o se va, la bolsa cae y la puede coger otro. Quien trabaja de policía la recupera, por una recompensa.
 - La misma tienda descansa 15 minutos, y el mismo jugador espera 5.
 
-Está en todos los modos del servidor: sin ningún `/place register` no hay nada que robar. En el modo Rol, al mirar a un jugador muerto sale **Registrar el cuerpo**: la mitad del efectivo, hasta 1.000 $, y dos cosas de su mochila. A cada jugador, una vez cada diez minutos. Lo que lleva la gente de la calle es cosa del juego, con `scarlett_loot`.
+Está en todos los modos del servidor: sin ningún `/place register` no hay nada que robar. En el modo Rol, al mirar a un jugador muerto sale **Registrar el cuerpo**: la mitad del efectivo, hasta 1.000 $, y dos cosas de su mochila. A cada jugador, una vez cada diez minutos. A los muertos de la calle se les registra de otra forma: mira [Trabajos y bandas](#trabajos-y-bandas).
 
 Todo se cambia en el `config.lua` que te deja `/base heists copy`. Pasa pruebas automáticas: **nadie lo ha jugado todavía en GTA VI**, y puede que haya que cambiar dónde va la bolsa en la espalda (`bag.at` y `bag.turn`).
 
@@ -95,7 +99,7 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 } })
 ```
 
-`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)`, `IsCuffed(player)`, `IsPolice(player)` y `CountPolice()` cuentan cómo está todo, `CallPolice(text, at)` avisa a quien trabaja de policía, y los eventos `scarlett:job` y `scarlett:gang` avisan de cada cambio. Cómo se hace un recurso, en [RECURSOS.md](RECURSOS.md).
+`GetJob(player)`, `GetGang(player)`, `GetWorking(job)`, `GetFund('job', id)`, `MoveFund('job', id, amount)`, `IsCuffed(player)`, `IsPolice(player)` y `CountPolice()` cuentan cómo está todo, `CallPolice(text, at)` avisa a quien trabaja de policía, y los eventos `scarlett:job` y `scarlett:gang` avisan de cada cambio. `SearchBody(player, personaje)` registra a alguien de la calle: `true`, o `false` y por qué (`'who'`, `'far'`, `'searched'`, `'enough'`, `'busy'` u `'off'`), y al acabar el servidor lanza `scarlett:bodySearched` (jugador, personaje, efectivo, cosas). Cómo se hace un recurso, en [RECURSOS.md](RECURSOS.md).
 
 ### Apagar una parte
 
@@ -105,6 +109,8 @@ exports['scarlett-roleplay']:AddJob('baker', { label = 'Baker', open = true, ran
 | Las tiendas, la ropa y el garaje | `/base city off` |
 | Los robos y registrar a los muertos | `/base heists off` |
 | La página del banco en los cajeros | `machines = false` en el `config.lua` de `/base scarlett-bank copy` |
+| Que la policía pare coches de la calle | `set scarlett_street_stops off` |
+| Registrar a los muertos de la calle | `set scarlett_street_bodies off` |
 | El hambre y la sed | `set scarlett_needs off`. Con `on` las hay siempre |
 | Las heridas | `setr scarlett_injuries off` |
 | Los círculos y los puntos del mapa | `setr scarlett_places off` |

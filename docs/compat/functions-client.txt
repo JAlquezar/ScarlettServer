@@ -373,6 +373,7 @@ DoesPlayerVehHaveRadio
 DoesPopMultiplierAreaExist
 DoesPopMultiplierSphereExist
 DoesScenarioGroupExistHash
+DoesScenarioPointExist
 DoesScriptExist
 DoesScriptWithNameHashExist
 DoesScriptedCoverPointExistAtCoords
@@ -802,6 +803,7 @@ GetPedStamina
 GetPedTimeOfDeath
 GetPedToPlayerWeaponDamageModifier
 GetPedToPlayerWeaponDamageModifierF51d
+GetPedUsingScenarioPoint
 GetPedWaypointProgress
 GetPedsJacker
 GetPerscharIndexFromPedIndex
@@ -855,7 +857,10 @@ GetResourceState
 GetRoomKeyForGameViewport
 GetSafeCoordForPed
 GetSafeZoneSize
+GetScenarioPointCoords
+GetScenarioPointHeading
 GetScenarioPointPedIsUsing
+GetScenarioPointType
 GetScenarioPointTypePedIsUsing
 GetScreenCoordFromWorldCoord
 GetScreenEffectIsActive
@@ -1275,6 +1280,7 @@ IsPedUsingActionMode2
 IsPedUsingAnyScenario
 IsPedUsingScenario
 IsPedUsingScenarioHash
+IsPedUsingThisScenario
 IsPedVaulting
 IsPedVisibilityTracked
 IsPedWalking
@@ -2545,6 +2551,7 @@ TaskTurnToFaceClosestPed
 TaskUseNearestScenarioChainToCoord
 TaskUseNearestScenarioToCoord
 TaskUseNearestScenarioToCoordWarp
+TaskUseScenarioPoint
 TaskVehicleAddNextDestination
 TaskVehicleAimAtCoord
 TaskVehicleAimAtPed

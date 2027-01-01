@@ -89,6 +89,7 @@ public sealed partial class ServerApiHost : ISnet2SessionAuthority
         UdpRelay.Entities.SetTrafficLimit(_config.TrafficLimit);
         UdpRelay.Entities.AllowCarTheft = _config.CarTheft;
         UdpRelay.Entities.SetKeepCars(_config.KeepCarsMinutes);
+        UdpRelay.Entities.ShareAlone = _world?.StreetWatched ?? false;
         UdpRelay.SetFullSync(_config.FullSync, FullSyncParts.Off(_config.FullSyncWithout));
         UdpRelay.Recording = AntiCheatOption.IsRecording(_config.AntiCheat);
     }

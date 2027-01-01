@@ -199,7 +199,11 @@ public sealed class OfficialLabTests
         await Say(a, "lab yes", "server:CreatePed");
         await Say(a, "lab yes", "server:ScarlettPedTasks");
         Assert.Equal(2, s.Server.Relay.Entities.GetAll().Count);  // the guard, and the car that they go to
+        await Say(a, "lab yes", "server:ScarlettStopStreetCar");
+        Assert.Empty(s.Server.Relay.Entities.GetAll());
+        await a.Until(() => s.Server.Host.ScriptWorld!.StreetWatched, "the street is not looked at");
         await Say(a, "lab yes", "server:TaskCombatPed");
+        Assert.False(s.Server.Host.ScriptWorld!.StreetWatched);
         Assert.Equal(2, s.Server.Relay.Entities.GetAll().Count);
         await s.Ask(a, "lab yes", "saved");  // that was the last one
         Assert.Empty(s.Server.Relay.Entities.GetAll());

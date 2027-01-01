@@ -10,6 +10,7 @@ ScarlettDuiOnObject
 ScarlettDuiState
 ScarlettEntitiesNow
 ScarlettFindMapModel
+ScarlettFindSeat
 ScarlettFindShopItems
 ScarlettFindSound
 ScarlettFindStreetSpot
@@ -21,6 +22,7 @@ ScarlettGetHudParts
 ScarlettGetShopPrice
 ScarlettGetStreet
 ScarlettHideHud
+ScarlettLeaveSeat
 ScarlettMade
 ScarlettMake
 ScarlettMapPut
@@ -55,6 +57,7 @@ ScarlettSoundState
 ScarlettStopSound
 ScarlettTakePhoto
 ScarlettTellLoadingScreen
+ScarlettUseSeat
 ScarlettVoiceVolume
 ScarlettWatchConvars
 ScarlettWatchKey

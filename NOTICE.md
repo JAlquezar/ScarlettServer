@@ -377,3 +377,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - `PlayerNames`, `/w` and `/r`, and hiding words in the chat: the idea that a server needs them, from the same reading. The rules are ours.
 - 2027-01-01: entering by IPv6 (`Ipv6.cs`, `ScarlettUdpRelay.Six.cs`). FasterMP (GPL-3.0) can connect to an address of IPv6 written by hand. Ours also finds it
   with the code, the hub checks it, and it goes through the launcher so that the plugin does not change. The ranges are the ones of RFC 4291, 3056 and 4380.
+- `ScriptWorld.StreetPeople.cs`, `ScriptWorld.CitySeats.cs`, and `street.lua` of `bazaar/scarlett-roleplay`: from reading FasterMP (`traffic.*`, `traffic_ops.rs`, `body_search.rs`,
+  `sit_watch.rs`; GPL-3.0), the ideas that a resource asks for the cars of the street near a place, that one is held only for a while, that a body is searched once, and that a
+  place of the map has one owner. The lists of steps, who arbitrates, the limits and the code are ours.

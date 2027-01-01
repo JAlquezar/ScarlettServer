@@ -115,7 +115,7 @@ public sealed partial class EntityRegistry
         List<Peer> people = _peers.Values.Where(o => o.Capable && o.Bucket == p.Bucket).ToList();
         double limit = Math.Max(_opt.AmbientUnseenMeters, people.Min(o => Soon(req.X, req.Y, req.Z, 0, 0, o)) + _opt.AmbientReplaceMeters);
         return _entities.Values
-            .Where(e => e.IsAmbient && !e.IsPursuit && e.Kind == req.Kind && e.Parent == 0 && e.Players.Count == 0 && Same(e.Owner, p.Id)
+            .Where(e => e.IsAmbient && !e.IsPursuit && !Waits(e) && e.Kind == req.Kind && e.Parent == 0 && e.Players.Count == 0 && Same(e.Owner, p.Id)
                 && (cell is null || CellOf(e.Bucket, e.X, e.Y) == cell))
             .Select(e => (Entity: e, Soon: people.Min(o => Soon(e, o)), Meters: people.Min(o => Distance(e, o))))
             .Where(c => c.Soon > limit && c.Meters > (c.Soon > c.Meters + _opt.AmbientReplaceMeters ? _opt.AmbientPassedMeters : _opt.AmbientUnseenMeters))

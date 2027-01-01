@@ -300,6 +300,7 @@ They are `.zip` files in the folder `backups`, with everything in `data` and the
 - The databases are copied whole although the resources are writing, and the copy is checked. If one is damaged, the console says so with an ERROR and the old backups are not deleted.
 - To restore one, press "Restore" in the Security page of the panel. It can be done with the server open, and before that it keeps how everything was. A database that is damaged inside the backup is not restored: the one of now stays.
 - A MySQL database of your own is not in them: it has its own programs for that.
+- `data/server_identity.key` is the key by which the launcher and the game of each player know your server. If you move the server to another PC or install it again, bring the folder `data` or restore a backup: without that file it is another server for them, and the launcher asks each player before joining. Do not give that file to anybody.
 
 A list that cannot be read, as `bans.json`, is kept beside it with `.bad` at the end, and the console says it. To get it back, close the server, correct that file and give it its name again.
 

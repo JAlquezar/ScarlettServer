@@ -300,6 +300,7 @@ Son archivos `.zip` en la carpeta `backups`, con todo lo que hay en `data` y los
 - Las bases de datos se copian enteras aunque los recursos estén escribiendo, y la copia se comprueba. Si una está dañada, la consola lo dice con un ERROR y no se borran las copias antiguas.
 - Para restaurar una, pulsa "Restaurar" en la página Seguridad del panel. Se puede hacer con el servidor abierto, y antes se guarda cómo estaba todo. Una base de datos que esté dañada dentro de la copia no se restaura: se queda la de ahora.
 - Una base de datos MySQL tuya no va en ellas: tiene sus propios programas para eso.
+- `data/server_identity.key` es la clave por la que el launcher y el juego de cada jugador conocen tu servidor. Si lo cambias de PC o lo instalas de nuevo, llévate la carpeta `data` o restaura una copia: sin ese archivo es otro servidor para ellos, y el launcher pregunta a cada jugador antes de entrar. No le des ese archivo a nadie.
 
 Una lista que no se puede leer, como `bans.json`, se guarda a su lado con `.bad` al final, y la consola lo dice. Para recuperarla, cierra el servidor, corrige ese archivo y devuélvele su nombre.
 

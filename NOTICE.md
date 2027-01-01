@@ -238,3 +238,5 @@ Whether people can enter (2027):
   the owner opened by hand, and knowing CGNAT by the outside address. The ranges are of RFC 1918, 3927, 6333 and 6598. Original Apache-2.0 work.
 - `Services/Downloads`: pieces of a file as RFC 9110 describes them (Range, If-Range). From reading FasterMP (GPL-3.0), the idea of a limit for each
   player and another for the whole server, with the big files going on from where they were cut. The numbers are ours. Original Apache-2.0 work.
+- One key for each server: from comparing with FasterMP (GPL-3.0), the idea that the directory gives the key by which the game knows the server, and that
+  who joins signs for which server it is. The text that is signed and the way to go on with the versions from before are ours. Original Apache-2.0 work.

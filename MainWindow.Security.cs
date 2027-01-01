@@ -182,6 +182,7 @@ public partial class MainWindow
                     _apiHost.Players.Load();
                     _apiHost.Moderation.Load();
                     _apiHost.Access.Load();
+                    _apiHost.TellDamagedFiles();
                     _apiHost.Logs.WriteAudit("HostUI", "backup_restore", b.FileName);
                     PopulateFields();
                     RefreshSecurityViews();

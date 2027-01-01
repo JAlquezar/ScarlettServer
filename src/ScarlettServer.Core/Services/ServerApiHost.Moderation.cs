@@ -3,6 +3,12 @@ namespace ScarlettServer.Services;
 /// <summary>Kicks and bans. Both end the HTTP session and the UDP one.</summary>
 public sealed partial class ServerApiHost
 {
+    /// <summary>A list that starts empty because its file is damaged lets in who was banned, or leaves out who had a role: it is not done in silence.</summary>
+    public void TellDamagedFiles()
+    {
+        foreach (string notice in DataFile.TakeNotices(BaseDirectory)) EmitLog("ERROR", "data", notice);
+    }
+
     public void KickPlayer(string playerId, string reason = "Expulsado por administración.", string actor = "HostUI")
     {
         foreach (var kv in _sessions)

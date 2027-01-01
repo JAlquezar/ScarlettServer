@@ -257,12 +257,10 @@ public static class ServerConfigStore
                 return cfg;
             }
         }
-        catch (JsonException)
-        {
-            // Fresh defaults. The next save writes over it, so the damaged one is kept to recover the name, the id and the password.
-            try { File.Copy(target, target + ".bad", overwrite: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the defaults still work */ }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException) { /* defaults */ }
+        // Fresh defaults. The next save writes over it, so the damaged one is kept to recover the name, the id and the password.
+        catch (JsonException ex) { DataFile.Damaged(target, DataFile.Where(ex), copy: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DataFile.NotOpened(target, ex.Message); }
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException) { /* defaults */ }
 
         return new ServerConfig();
     }
@@ -277,6 +275,7 @@ public static class ServerConfigStore
 
         lock (SaveGate)
         {
+            DataFile.BeforeWriting(target);
             string json = JsonSerializer.Serialize(config, JsonOptions), tmp = target + ".tmp";
             File.WriteAllText(tmp, json);
             try { File.Move(tmp, target, overwrite: true); }

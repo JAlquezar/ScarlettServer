@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace ScarlettServer.Services.Scripting;
 
@@ -19,12 +18,6 @@ internal sealed class AceStoreFile
 /// </summary>
 public sealed class AcePermissionService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _filePath;
     private readonly List<AceRule> _rules = new();
@@ -146,22 +139,9 @@ public sealed class AcePermissionService
         {
             _rules.Clear();
             _principals.Clear();
-            if (!File.Exists(_filePath))
-            {
-                SeedDefaultsUnlocked();
-                return;
-            }
-            try
-            {
-                AceStoreFile? loaded = JsonSerializer.Deserialize<AceStoreFile>(File.ReadAllText(_filePath), JsonOptions);
-                if (loaded is null) { SeedDefaultsUnlocked(); return; }
-                _rules.AddRange(loaded.Rules);
-                _principals.AddRange(loaded.Principals);
-            }
-            catch
-            {
-                SeedDefaultsUnlocked();
-            }
+            if (DataFile.Read<AceStoreFile>(_filePath) is not { } loaded) { SeedDefaultsUnlocked(); return; }
+            _rules.AddRange((loaded.Rules ?? []).OfType<AceRule>());
+            _principals.AddRange((loaded.Principals ?? []).OfType<PrincipalLink>());
         }
     }
 
@@ -222,14 +202,7 @@ public sealed class AcePermissionService
         return -1;
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(new AceStoreFile { Rules = _rules, Principals = _principals }, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, new AceStoreFile { Rules = _rules, Principals = _principals });
 
     private static string Normalize(string? raw) => (raw ?? string.Empty).Trim().ToLowerInvariant();
 }

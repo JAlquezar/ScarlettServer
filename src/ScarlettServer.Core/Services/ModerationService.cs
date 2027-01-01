@@ -1,6 +1,3 @@
-using System.IO;
-using System.Text.Json;
-
 namespace ScarlettServer.Services;
 
 public sealed class BanRecord
@@ -22,12 +19,6 @@ public sealed class BanRecord
 /// </summary>
 public sealed class ModerationService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private string _filePath;
     private List<BanRecord> _bans = new();
@@ -149,25 +140,8 @@ public sealed class ModerationService
     private void LoadUnlocked()
     {
         _bans.Clear();
-        try
-        {
-            if (!File.Exists(_filePath)) return;
-            List<BanRecord>? list = JsonSerializer.Deserialize<List<BanRecord>>(File.ReadAllText(_filePath), JsonOptions);
-            if (list is not null)
-                _bans.AddRange(list.Where(b => !b.IsExpired));
-        }
-        catch
-        {
-            // Ignore corrupt ban list.
-        }
+        _bans.AddRange((DataFile.Read<List<BanRecord>>(_filePath) ?? []).OfType<BanRecord>().Where(b => !b.IsExpired));
     }
 
-    private void SaveUnlocked()
-    {
-        string? dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        string tmp = _filePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_bans, JsonOptions));
-        File.Move(tmp, _filePath, overwrite: true);
-    }
+    private void SaveUnlocked() => DataFile.Write(_filePath, _bans);
 }

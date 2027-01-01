@@ -2,7 +2,6 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
 
 namespace ScarlettServer.Services.Storage;
 
@@ -22,12 +21,6 @@ internal sealed class FallbackStorageFile
 /// </summary>
 public sealed class StructuredStorageService : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-    };
-
     private readonly object _gate = new();
     private readonly string _dbPath;
     private readonly string _fallbackPath;
@@ -365,19 +358,12 @@ public sealed class StructuredStorageService : IDisposable
 
     private void LoadFallbackUnlocked()
     {
-        try
-        {
-            if (File.Exists(_fallbackPath))
-                _fallback = JsonSerializer.Deserialize<FallbackStorageFile>(File.ReadAllText(_fallbackPath), JsonOptions) ?? new();
-        }
-        catch { _fallback = new(); }
+        _fallback = DataFile.Read<FallbackStorageFile>(_fallbackPath) ?? new();
     }
 
     private void SaveFallbackUnlocked()
     {
-        string tmp = _fallbackPath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_fallback, JsonOptions));
-        File.Move(tmp, _fallbackPath, overwrite: true);
+        DataFile.Write(_fallbackPath, _fallback);
     }
 
     public void Dispose() => Close();

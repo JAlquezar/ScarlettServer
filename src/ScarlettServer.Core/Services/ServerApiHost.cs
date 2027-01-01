@@ -179,6 +179,7 @@ public sealed partial class ServerApiHost : IDisposable
         Access.Load();
         World.Load();
         StartPlatformServices();
+        TellDamagedFiles();
 
         _listener = new HttpListener();
         string lanPrefix = $"http://+:{config.InfoPort}/";

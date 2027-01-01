@@ -161,7 +161,7 @@ public sealed partial class ScarlettUdpRelay
                 case Snet2Tag.ScriptHello or Snet2Tag.ScriptPart:
                     HandleScriptMessage(peer, tlv);
                     break;
-                case >= Snet2Tag.LiveHello and <= Snet2Tag.ObjectMove:
+                case (>= Snet2Tag.LiveHello and <= Snet2Tag.ObjectMove) or Snet2Tag.Posture:
                     HandleLiveMessage(peer, tlv);
                     break;
             }

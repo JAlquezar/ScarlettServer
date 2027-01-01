@@ -98,7 +98,7 @@ public sealed record EntityRegistryOptions
 public sealed record EntityPeerUpdate(
     string PlayerId, int Bucket, double X, double Y, double Z, int Seat, uint VehicleNetId, bool Capable, bool IsBot = false, bool Offer = false, uint Sequence = 0, int Wanted = 0);
 
-/// <param name="PoseOf">Entity of a pose that the next one makes useless. Zero for what nobody repeats.</param>
+/// <param name="PoseOf">Entity of a pose, or player of a posture, that the next one makes useless. Zero for what nobody repeats.</param>
 /// <param name="Meters">From that entity to the player that receives it.</param>
 public sealed record EntityOutboundMessage(string PlayerId, byte Tag, byte[] Payload, bool Reliable, uint PoseOf = 0, double Meters = 0);
 
@@ -113,6 +113,9 @@ public sealed class EntityOutboundBatch
 
     internal void AddPose(string playerId, uint netId, double meters, byte[] payload) =>
         Messages.Add(new EntityOutboundMessage(playerId, (byte)Snet2Tag.EntitySnapshot, payload, Reliable: false, netId, meters));
+
+    internal void AddPosture(string playerId, ushort slot, double meters, byte[] payload) =>
+        Messages.Add(new EntityOutboundMessage(playerId, (byte)Snet2Tag.Posture, payload, Reliable: false, slot, meters));
 }
 
 public sealed record EntityView(

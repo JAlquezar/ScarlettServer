@@ -55,7 +55,7 @@ public static class EntityMessagePump
         foreach (EntityOutboundMessage m in batch.Messages)
         {
             if (m.Reliable) reliable.Messages.Add(m);
-            else if (m.PoseOf != 0) pacer.OfferPose(m.PlayerId, m.PoseOf, m.Meters, m.Payload);
+            else if (m.PoseOf != 0) pacer.OfferPose(m.PlayerId, m.PoseOf, m.Meters, m.Payload, m.Tag);
             else pacer.OfferDetail(m.PlayerId, new Snet2Tlv(m.Tag, m.Payload));
         }
         return reliable;

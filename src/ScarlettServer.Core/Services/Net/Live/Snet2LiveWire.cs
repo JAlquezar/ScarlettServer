@@ -2,10 +2,13 @@ namespace ScarlettServer.Services.Net;
 
 /// <summary>Parts that can be switched off one by one, for when one of them misbehaves in the game.</summary>
 [Flags]
-public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256 }
+public enum LiveParts : uint { None = 0, Dents = 1, Blows = 2, Objects = 4, Riding = 8, Marks = 16, Rooms = 32, Crashes = 64, Glass = 128, Running = 256, Posture = 512 }
 
 /// <summary>Offer of the server, and the answer of the client. Without the answer nothing else is sent.</summary>
 public readonly record struct LiveHello(bool On, uint Generation, LiveParts Off = LiveParts.None, byte Version = Snet2LiveWire.Version);
+
+/// <summary>The short number of a player. What a later version adds goes behind, and the earlier ones do not look at it.</summary>
+public readonly record struct LivePlayerCard(ushort Slot, string Player);
 
 /// <summary>What the body of a player does. Only one at a time.</summary>
 public enum LiveMove : byte { Normal, Jump, Climb, Ladder, Fall, Ragdoll, Swim, Dive, FreeFall, Parachute, Cover }
@@ -115,7 +118,14 @@ public static partial class Snet2LiveWire
 {
     public const byte Version = 3;
 
-    public static bool IsLive(byte tag) => tag is >= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove;
+    public static bool IsLive(byte tag) => tag is (>= (byte)Snet2Tag.LiveHello and <= (byte)Snet2Tag.ObjectMove) or (byte)Snet2Tag.Posture or (byte)Snet2Tag.PlayerCard;
+
+    public static byte[] Encode(LivePlayerCard m)
+    {
+        var w = new Snet2EntityCodecs.Writer();
+        w.U16(m.Slot); w.PeerId(m.Player);
+        return w.ToArray();
+    }
 
     public static byte[] Encode(LiveHello m)
     {
@@ -240,6 +250,14 @@ public static partial class Snet2LiveWire
         bool ok = r.U32(out uint netId) & r.PeerId(out string victim) & r.U32(out uint weapon) & r.U16(out ushort amount);
         m = new LiveNpcHit(netId, victim, weapon, amount);
         return ok;
+    }
+
+    public static bool TryDecode(ReadOnlySpan<byte> b, out LivePlayerCard m)
+    {
+        var r = new Snet2EntityCodecs.Reader(b);
+        bool ok = r.U16(out ushort slot) & r.PeerId(out string player);
+        m = new LivePlayerCard(slot, player);
+        return ok && slot != 0 && player.Length > 0;
     }
 
     public static bool TryDecode(ReadOnlySpan<byte> b, out LiveVehicleAct m)

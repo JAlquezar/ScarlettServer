@@ -140,6 +140,37 @@ public sealed class LiveRelayTests
     }
 
     [Fact]
+    public async Task TheRealPostureOfAPlayerArrives_AndTheDoubleHasItToo()
+    {
+        await using var srv = new UdpTestServer(c => { c.FullSync = true; c.EntityAuthority = "all"; });
+        var me = new Person("me", await srv.EnterAsync("me", "Me"));
+        var near = new Person("near", await srv.EnterAsync("near", "Near", 5)) { X = 5 };
+        var old = new Person("old", await srv.EnterAsync("old", "Old", 6, caps: Snet2Caps.AllImplemented & ~Snet2Caps.Posture)) { X = 6 };
+        await Task.WhenAll(me.Until(() => me.Offer is { On: true }), near.Until(() => near.Offer is { On: true }), old.Until(() => old.Offer is { On: true }));
+        Assert.True(ConsoleCommandProcessor.TryExecute("/bot double 6", srv.Host, srv.Config));
+        string bot = srv.Host.Bot.GetActiveBots().Single().BotId;
+        await me.Until(() => me.Moves(bot).Count > 0);
+
+        static ushort SlotOf(Person who, string of) => who.Seen.Where(t => t.Tag == (byte)Snet2Tag.PlayerCard)
+            .Select(t => { Assert.True(Snet2LiveWire.TryDecode(t.Payload, out LivePlayerCard c)); return c; }).LastOrDefault(c => c.Player == of).Slot;
+        static List<BodyPoseHeader> Poses(Person who, string of) => who.Seen.Where(t => t.Tag == (byte)Snet2Tag.Posture)
+            .Select(t => { Assert.True(Snet2BodyPose.TryRead(t.Payload, out BodyPoseHeader h)); return h; }).Where(h => h.Slot == SlotOf(who, of) && h.Slot != 0).ToList();
+
+        uint seq = 0;
+        for (int i = 0; i < 40; i++)
+        {
+            await me.Say(Snet2Tag.Posture, BodyPoseTests.Pose(++seq, 0.5, 0, 1.25), reliable: false);
+            await Task.WhenAll(me.For(25), near.For(25), old.For(25));
+        }
+        Assert.InRange(Poses(near, "me").Count, 25, 40);
+        Assert.Equal((0.5, 1.25), (Math.Round(Poses(near, "me")[^1].X, 2), Math.Round(Poses(near, "me")[^1].Z, 2)));
+        Assert.InRange(Poses(me, bot).Count, 20, 40);   // on the double one sees oneself
+        Assert.Equal(6.5, Poses(me, bot)[^1].X, 0.01);
+        Assert.Empty(Poses(me, "me"));
+        Assert.DoesNotContain(old.Seen, t => t.Tag is (byte)Snet2Tag.Posture or (byte)Snet2Tag.PlayerCard);
+    }
+
+    [Fact]
     public async Task TheCarOfTheDoubleHasTheSameStateAsMine()
     {
         await using var srv = new UdpTestServer(c => { c.FullSync = true; c.EntityAuthority = "all"; });

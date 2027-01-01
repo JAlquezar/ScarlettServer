@@ -42,6 +42,7 @@ public sealed partial class LiveHub
         {
             if (nowMs < _nextTickMs) return batch;
             _nextTickMs = nowMs + 500;
+            ForgetOldPoses(nowMs);
             foreach ((uint netId, Car car) in _cars.ToList())
             {
                 if (!entities.TryGetAudience(netId, out EntityAudience who))

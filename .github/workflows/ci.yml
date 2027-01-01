@@ -62,6 +62,9 @@ jobs:
           dotnet build src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release --nologo
           dotnet build ScarlettServer.csproj -c Release --nologo
 
+      - name: Build the tool that signs the releases
+        run: dotnet build tools/signing/signing.csproj -c Release --nologo
+
       - name: Test the pages (no browser needed)
         if: needs.what-changed.outputs.code == 'true'
         run: node --test tests/pages/chat-complete.test.mjs

@@ -64,7 +64,7 @@ El dinero está siempre en pantalla, arriba a la derecha. Es una prueba sobre un
 
 ### Hambre, sed y heridas
 
-El hambre y la sed empiezan cuando hay una tienda de comida en el mapa. Un golpe fuerte hace sangrar hasta usar una venda o encontrar a un médico. Ninguna de las tres mata: quitan vida hasta un punto y ahí se quedan.
+El hambre y la sed empiezan cuando hay una tienda de comida en el mapa. Lo que se come y se bebe en las tiendas del juego también cuenta, bocado a bocado (`bite` y `sip` en `config.lua`). Un golpe fuerte hace sangrar hasta usar una venda o encontrar a un médico. Ninguna de las tres mata: quitan vida hasta un punto y ahí se quedan.
 
 ### Cambiarlo a tu gusto
 

@@ -11,6 +11,9 @@ Config = {
     -- Minutes until somebody who eats and drinks nothing has nothing left. At zero they lose health, and never die of it.
     food = 120,
     drink = 80,
+    -- What each bite and each sip of the food of the game takes away, from 0 to 100.
+    bite = 15,
+    sip = 15,
     -- A hit that leaves somebody under this part of their health makes them bleed until a bandage or a doctor. They never die of it.
     bleeds_under = 0.4,
     -- Minutes that handcuffs last if nobody takes them off.

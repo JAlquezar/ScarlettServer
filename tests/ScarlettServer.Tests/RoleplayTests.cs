@@ -272,6 +272,23 @@ public sealed class RoleplayTests
     }
 
     [Fact]
+    public async Task TheFoodOfTheGame_TakesHungerAndThirstAway()
+    {
+        const string bench = "RegisterCommand('hungry', function(_, a) TriggerEvent('scarlett:consumed', tonumber(a[1]), { food = -50, drink = -60 }) end) " +
+            "RegisterCommand('eat', function(_, a) TriggerEvent('scarlett:itemConsumed', tonumber(a[1]), a[2], '000000ab') end)";
+        await using CoreBench s = Open(files: [("bench/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'"), ("bench/s.lua", bench)]);
+        s.Do("/set scarlett_needs on");
+        CoreBench.Person ana = await s.EnterAsync("ana", "Ana", 10);
+        async Task Has(int food, int drink) => await ana.Client.Until(() => ana.Client.Got.LastOrDefault(m => m.Name == "scarlett-roleplay:needs") is { } m && ScriptClient.Show(m.Data) == $"92{food:x2}{drink:x2}", $"it is not {food} and {drink}");
+        s.Do("/hungry " + ana.Number);
+        await Has(50, 40);
+        s.Do($"/eat {ana.Number} food");
+        await Has(65, 40);
+        s.Do($"/eat {ana.Number} alcohol");
+        await Has(65, 55);
+    }
+
+    [Fact]
     public async Task WithEsx_ItStaysQuiet()
     {
         await using CoreBench s = Open(Rp, "", ("es_extended/fxmanifest.lua", "fx_version 'cerulean'\ngame 'gta6'\nserver_script 's.lua'\n"), ("es_extended/s.lua", "exports('getSharedObject', function() return { GetPlayerFromId = function() end } end)"));

@@ -256,3 +256,6 @@ Cars that stay (2027):
   taken: keeping them only in memory, and for half an hour. How long they stay, how many fit together, the file, telling the new owner how the
   car was before believing it and what happens to one that is taken are ours. `EntityRegistry.Parked.cs`, `ParkedCar.cs`, `LiveHub.Kept.cs` and
   `ScriptWorld.Parking.cs` are original Apache-2.0 work. No code or text of it is included.
+- 2027-01-01: conceptual review of **FasterMP** (GPL-3.0) for the shops of the game. One idea was taken: that a server closes them, sets prices and hears
+  about each bite. Who may set what, the limits, and how hunger counts it are ours. `ScriptWorld.Shops.cs` is original Apache-2.0 work. No code
+  or text of it is included.

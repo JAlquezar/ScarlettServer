@@ -64,7 +64,7 @@ The money is always on the screen, at the top right. This was tried on a simulat
 
 ### Hunger, thirst and wounds
 
-Hunger and thirst begin when there is a food shop on the map. A hard hit makes the player bleed until they use a bandage or find a doctor. None of the three kills: they take health away up to a point and stay there.
+Hunger and thirst begin when there is a food shop on the map. What is eaten and drunk in the shops of the game counts too, bite by bite (`bite` and `sip` in `config.lua`). A hard hit makes the player bleed until they use a bandage or find a doctor. None of the three kills: they take health away up to a point and stay there.
 
 ### Making it yours
 

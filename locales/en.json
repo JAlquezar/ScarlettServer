@@ -710,6 +710,7 @@
     "str.cmd.fullsync.guards": "The game looks first in places where it used to close by itself with more people near",
     "str.cmd.fullsync.lights": "The traffic lights of every junction follow the clock of the server, the same for everybody",
     "str.cmd.fullsync.police": "what the resources say about the police of the game, and the arrests",
+    "str.cmd.fullsync.shops": "shops of the game: closed by a resource, their prices, and what is eaten",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

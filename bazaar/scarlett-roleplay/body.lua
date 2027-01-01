@@ -61,4 +61,8 @@ AddEventHandler('scarlett:consumed', function(player, what)
     tell(player)
     if what.stops then TriggerClientEvent('scarlett-roleplay:closed', player) end
 end)
+-- And what is bought in the shops of the game: it says each bite and each sip.
+AddEventHandler('scarlett:itemConsumed', function(player, kind)
+    TriggerEvent('scarlett:consumed', player, { food = kind == 'food' and Config.bite or 0, drink = kind ~= 'food' and Config.sip or 0 })
+end)
 AddEventHandler('scarlett:healed', function(player) if not Aside() then TriggerClientEvent('scarlett-roleplay:closed', tonumber(player)) end end)

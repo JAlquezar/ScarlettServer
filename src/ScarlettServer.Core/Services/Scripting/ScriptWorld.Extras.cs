@@ -57,8 +57,21 @@ public sealed partial class ScriptWorld
         DefineCars();
         DefineParking();
         DefinePolice();
+        DefineShops();
         DefineSeats();
         DefineSight();
+    }
+
+    /// <summary>A resource stopped, and what it said about the world of the game goes with it.</summary>
+    private void WorldWithout(string resource)
+    {
+        PoliceWithout(resource);
+        ShopsWithout(resource);
+    }
+    private void ForgetWorldOf(int number)
+    {
+        ForgetStarsOf(number);
+        ForgetShopsOf(number);
     }
 
     private byte[] EntitiesNow()

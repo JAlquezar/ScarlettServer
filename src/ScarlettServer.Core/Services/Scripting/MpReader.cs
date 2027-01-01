@@ -35,6 +35,7 @@ public ref struct MpReader
         return n <= _d.Length - _at ? n : throw Wrong("a list");
     }
 
+    public readonly bool NextIsText => !End && ((_d[_at] & 0xE0) == 0xA0 || _d[_at] is 0xD9 or 0xDA or 0xDB);
     public readonly bool NextIsArray => !End && ((_d[_at] & 0xF0) == 0x90 || _d[_at] is 0xDC or 0xDD);
 
     /// <summary>False, and nothing read, when it is not a map: an empty table of Lua arrives as a list.</summary>

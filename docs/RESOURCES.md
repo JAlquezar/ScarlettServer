@@ -144,6 +144,7 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Fuel, from 0 to 100 | `GetVehicleFuelLevel`, `SetVehicleFuelLevel` | Both |
 | Wanted stars, from 0 to 6 | `GetPlayerWantedLevel(player)`, `SetPlayerWantedLevel(player, stars, false)`, `ClearPlayerWantedLevel(player)` | Both |
 | How many stars there may be | `ScarlettSetMaxStars(player, stars)`, `ScarlettAddPoliceArea(x, y, z, metres, stars)`, `ScarlettRemovePoliceArea(area)` | Server |
+| The shops of the game | `ScarlettCloseGameShops(player, true)`, `ScarlettSetShopPrice(thing, dollars)` | Server |
 | Map | `AddBlipForCoord`, `RemoveBlip` | Player |
 | Pages | `SendNUIMessage`, `RegisterNUICallback`, `SetNuiFocus`, `SetNuiZindex` | Player |
 | The web | `PerformHttpRequest`, `SetHttpHandler` | Server |
@@ -158,6 +159,8 @@ Each movement made by a resource fires the event of server `scarlett:moneyMoved`
 `ScarlettParkVehicle` leaves a car in a place. It appears when a player is within 300 metres and goes when nobody is within 400, so you can have hundreds: up to 1024 for each resource. The options are `{ plate = 'ABC 123', fuel = 60, locked = true, refill = 600 }`, where `refill` is how many seconds pass until there is another one once somebody takes it (0, never). The one that is taken belongs to the player, and the event of server `scarlett:parkedVehicleTaken` says the place, the car and the player.
 In `ScarlettSetMaxStars`, the player -1 is everybody, and without stars it takes away what your resource had put. An area without stars has no police. The lowest number always wins, and when your resource stops what it put goes away.
 The server fires `scarlett:starsChanged` (player, stars, the ones before) and `scarlett:playerArrested` (player, the stars that they had) when the police of the game arrests them: the game lets them go without stars, and your resource decides what it costs. `scarlett-roleplay` fines them and puts them in handcuffs.
+`ScarlettCloseGameShops` closes every shop of the game, and the pumps of its petrol stations with them, for a player or for everybody (-1). It opens them again with `false`, or when your resource stops; whoever is at the door has to go away and come back. To change one price, look at it in the shop and ask, in a script of the player, for what costs that with `ScarlettFindShopItems(45)`: the numbers that it gives are the ones for `ScarlettSetShopPrice('1a2b3c4d', 150)`. Without the dollars it costs what the game says. The armouries also have a list of their own, which does not change.
+Each bite and each sip of the food of the game fires `scarlett:itemConsumed`: in the server with the player, `'food'`, `'drink'` or `'alcohol'`, and the number of the thing; in the game without the player. It comes from the game of that player, so use it for hunger and not to give money. `scarlett-roleplay` counts it for hunger and thirst.
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 

@@ -75,7 +75,7 @@ internal sealed class CoreBench : IAsyncDisposable
 
     public ValueTask DisposeAsync() => Server.DisposeAsync();
 
-    /// <summary>What a script sent, as JSON. A text in two languages is the English one.</summary>
+    /// <summary>What a script sent, as JSON. Of a text in several languages, the English one.</summary>
     public static JsonNode? Read(byte[] data) { var a = new MpReader(data); return Read(ref a); }
 
     private static JsonNode? Read(ref MpReader a)
@@ -85,7 +85,7 @@ internal sealed class CoreBench : IAsyncDisposable
         {
             var map = new JsonObject();
             for (int i = 0; i < pairs; i++) { string key = a.ReadAsText(); map[key] = Read(ref a); }
-            return map.Count == 2 && map.ContainsKey("en") && map.ContainsKey("es") ? map["en"]!.DeepClone() : map;
+            return map.ContainsKey("en") && map.ContainsKey("es") ? map["en"]!.DeepClone() : map;
         }
         if (a.NextIsArray)
         {

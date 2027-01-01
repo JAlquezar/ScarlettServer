@@ -24,7 +24,7 @@ public sealed partial class ServerApiHost
             ("scarlett_language", I18n.CurrentCode, true),
             // ESX and QBCore speak the language of the server.
             ("esx:locale", I18n.CurrentCode, true),
-            ("qb_locale", I18n.CurrentCode, true),
+            ("qb_locale", QbLanguage, true),
             ("scarlett_version", CurrentServerVersion, true),
             (GameFunctionOption.Convar, GameFunctionOption.Normalize(_config.Natives), true),
             (GameFunctionOption.OffConvar, _config.NativesOff, true),
@@ -32,6 +32,9 @@ public sealed partial class ServerApiHost
         ];
         return all.Where(c => !_serverConvars.ContainsKey(c.Item1));
     }
+
+    /// <summary>The Portuguese of QBCore that is like ours is the one of Brazil, and it has another name.</summary>
+    internal static string QbLanguage => I18n.CurrentCode == "pt" ? "pt-br" : I18n.CurrentCode;
 
     /// <summary>Tells the players inside which functions of the game are open now.</summary>
     public void ApplyGameFunctions()

@@ -149,12 +149,12 @@ public sealed partial class FunctionStatusTests
         Assert.Equal(Written(had), Written(Read(Written(had))));
     }
 
-    [GeneratedRegex(@"^        \{ \{ (?<names>'\w+'(?:, '\w+')*) \}, '(?<en>[^']{5,})', '(?<es>[^']{5,})' \},$", RegexOptions.Multiline)] private static partial Regex Look();
+    [GeneratedRegex(@"^        \{ \{ (?<names>'\w+'(?:, '\w+')*) \}, '(?<en>[^']{5,})', '(?<es>[^']{5,})', '(?<pt>[^']{5,})' \},$", RegexOptions.Multiline)] private static partial Regex Look();
     [GeneratedRegex(@"^    (?<group>\w+) = \{\n(?<looks>.*?)^    \},$", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex Group();
     [GeneratedRegex(@"functions = \{ (?<names>[^}]+) \}")] private static partial Regex OfTest();
     private static string[] Names(Match m) => [.. m.Groups["names"].Value.Split(", ").Select(n => n.Trim('\''))];
 
-    /// <summary>The Lab only asks about functions that exist, in the two languages, and does each one in front of the player.</summary>
+    /// <summary>The Lab only asks about functions that exist, in the three languages, and does each one in front of the player.</summary>
     [Fact]
     public void EachLook_IsOfFunctionsThatExist_AndDoesThem()
     {

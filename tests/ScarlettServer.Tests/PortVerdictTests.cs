@@ -91,6 +91,7 @@ public sealed class PortVerdictTests
     [Theory]
     [InlineData("en")]
     [InlineData("es")]
+    [InlineData("pt")]
     public void EachVerdict_HasItsWords_AndNeverTheAddressOfTheOwner(string language)
     {
         string file = Path.Combine(OfficialScript.Repo, "locales", language + ".json");

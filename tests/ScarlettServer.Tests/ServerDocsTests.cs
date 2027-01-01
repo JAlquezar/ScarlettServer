@@ -8,7 +8,7 @@ using Xunit;
 namespace ScarlettServer.Tests;
 
 /// <summary>
-/// docs/SERVER.md and docs/SERVIDOR.md have each order, setting and option of the server, and nothing that it does not have. With
+/// docs/SERVER.md, docs/SERVIDOR.md and docs/SERVIDOR_PT.md have each order, setting and option of the server, and nothing that it does not have. With
 /// SCARLETT_WRITE_LISTS=1 the rows of the orders are written again, each one where it is.
 /// </summary>
 public sealed class ServerDocsTests
@@ -23,7 +23,7 @@ public sealed class ServerDocsTests
     /// <summary>Settings that the server makes up the first time, so they have no usual value.</summary>
     private static readonly string[] Random = [nameof(ServerConfig.ServerId), nameof(ServerConfig.RoomCode)];
 
-    public static TheoryData<string, string> Guides => new() { { "SERVER.md", "en" }, { "SERVIDOR.md", "es" } };
+    public static TheoryData<string, string> Guides => new() { { "SERVER.md", "en" }, { "SERVIDOR.md", "es" }, { "SERVIDOR_PT.md", "pt" } };
 
     [Theory]
     [MemberData(nameof(Guides))]
@@ -84,13 +84,16 @@ public sealed class ServerDocsTests
     }
 
     [Fact]
-    public void TheTwoLanguages_HaveTheSameParts()
+    public void TheThreeLanguages_HaveTheSameParts()
     {
-        string en = Read("SERVER.md"), es = Read("SERVIDOR.md");
+        string en = Read("SERVER.md"), es = Read("SERVIDOR.md"), pt = Read("SERVIDOR_PT.md");
         static string[] Names(string guide) => [.. Rows(guide, "| `").Select(r => Regex.Match(r, "^\\| `([/A-Za-z_-]+)").Groups[1].Value)];
-        Assert.Equal(Names(en), Names(es));
-        Assert.Equal(Regex.Count(en, "^###? ", RegexOptions.Multiline), Regex.Count(es, "^###? ", RegexOptions.Multiline));
-        foreach (string guide in new[] { en, es })
+        foreach (string other in new[] { es, pt })
+        {
+            Assert.Equal(Names(en), Names(other));
+            Assert.Equal(Regex.Count(en, "^###? ", RegexOptions.Multiline), Regex.Count(other, "^###? ", RegexOptions.Multiline));
+        }
+        foreach (string guide in new[] { en, es, pt })
             foreach (Match link in Regex.Matches(guide, @"\]\((?!https?:)([^)#]+)\)")) Assert.True(Path.Exists(PathOf(link.Groups[1].Value)), link.Value);
     }
 
@@ -98,7 +101,7 @@ public sealed class ServerDocsTests
     private static readonly string[] OfFrameworks = ["giveaccountmoney", "giveitem", "givemoney", "setgang", "setjob"];
 
     /// <summary>The game of Scarlett answers them by itself (VoiceOrders.h, ScriptWorldPlaces.h and ScarlettNet.cpp of ScarlettLauncher).</summary>
-    private static readonly string[] OfTheGame = ["mic", "clean", "names", "limits", "maps", "piece", "sounds", "photos", "screens"];
+    private static readonly string[] OfTheGame = ["mic", "clean", "pad", "names", "limits", "maps", "piece", "sounds", "photos", "screens"];
 
     /// <summary>An order of the console that changes its name or goes away is not left in a guide.</summary>
     [Fact]

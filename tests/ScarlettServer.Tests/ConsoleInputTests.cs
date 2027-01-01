@@ -169,7 +169,7 @@ public sealed class ConsoleInputTests
 
         string repo = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(repo, "locales", "en.json")) || !Directory.Exists(Path.Combine(repo, "src"))) repo = Path.GetDirectoryName(repo)!;
-        foreach (string code in new[] { "en", "es" })
+        foreach (string code in new[] { "en", "es", "pt" })
         {
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(repo, "locales", code + ".json")));
             JsonElement strings = doc.RootElement.GetProperty("strings");

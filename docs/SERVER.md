@@ -1,6 +1,6 @@
 # The console and the settings of the server
 
-Everything that can be written in the console, each setting of `server-config.json` and how to start the server without a window. En español: [SERVIDOR.md](SERVIDOR.md).
+Everything that can be written in the console, each setting of `server-config.json` and how to start the server without a window. En español: [SERVIDOR.md](SERVIDOR.md). Em português: [SERVIDOR_PT.md](SERVIDOR_PT.md).
 
 To make resources, see [RESOURCES.md](RESOURCES.md). For roleplay, [ROLEPLAY.md](ROLEPLAY.md).
 
@@ -133,7 +133,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `DiscordUrl` | `""` | Link to your Discord. |
 | `WebsiteUrl` | `""` | Link to your website. |
 | `Visibility` | `"private"` | `public`: in the list of servers. `private`: only with its address. |
-| `Language` | `"auto"` | Language of the server and of its console: `auto`, `en`, `es`, or the code of another pack in `locales`. |
+| `Language` | `"auto"` | Language of the server and of its console: `auto`, `en`, `es`, `pt`, or the code of another pack in `locales`. |
 
 ### Who can join
 
@@ -318,12 +318,12 @@ The launcher of each player has to stay open while they play in a server that th
 
 ## The voice
 
-Each player speaks with V and uses the radio with B, the keys of their launcher. With the resource `voice`, that comes with the server:
+Each player speaks with V and uses the radio with B, the keys of their launcher. With a gamepad, holding RB (R1) and down on the cross. With the resource `voice`, that comes with the server:
 
 - F9 goes from a whisper to a normal voice and to a shout. A normal voice reaches `VoiceProximityMeters` metres, or the ones of `setr voice_range 20` in `server.cfg`. A whisper is a quarter and a shout the double.
 - `/radio 25` changes the channel, from 1 to 899, and `/radio off` turns it off. Who is not in a channel does not receive what is said there. Everybody starts in 1; with `set voice_radio 0` in `server.cfg`, in none.
 - `/volume ana 50` turns one person down, only for who writes it. It is remembered.
-- `/mic` chooses the microphone and `/clean off` stops taking its noise away. These two work in any server.
+- `/mic` chooses the microphone and `/clean off` stops taking its noise away. `/pad` says which PlayStation or Switch gamepad is being read, and `/pad off` leaves it only for the game. These three work in any server.
 
 Each player also decides how the names over the heads are: `/names off`, `/names 40` (metres) or `/names walls off`, which shows them through walls again. It stays from one day to the next.
 

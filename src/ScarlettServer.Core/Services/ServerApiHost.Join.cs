@@ -50,9 +50,8 @@ public sealed partial class ServerApiHost
         BanRecord? ban = Moderation.FindActiveBan(playerId, clientIp);
         if (ban is not null)
         {
-            string exp = ban.ExpiresUtc.HasValue ? $" (hasta {ban.ExpiresUtc:g} UTC)" : " (permanente)";
             EmitLog("WARN", "auth", $"Acceso denegado a '{player}' por ban {ban.Id}");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Baneado: {ban.Reason}{exp}" });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = ban.ForThePlayer() });
             return;
         }
 

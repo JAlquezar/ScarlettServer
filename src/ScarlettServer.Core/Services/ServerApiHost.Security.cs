@@ -173,6 +173,8 @@ public sealed partial class ServerApiHost
             return;
         }
 
+        if (await HandleAdminBansAsync(ctx, method, path, body))
+            return;
         if (await HandleAdminWorldOrResourceAsync(ctx, method, path, body))
             return;
         if (await HandleAdminPlatformOpsAsync(ctx, method, path, body))

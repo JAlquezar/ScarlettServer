@@ -249,7 +249,7 @@ public sealed class PortKeeperTests
         string root = OfficialScript.Repo;
         string[] users = [.. Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}"))
-            .Where(f => File.ReadAllText(f).Contains("Ports.Ways = NetworkWay.OfThisComputer")).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal)];
+            .Where(f => File.ReadAllText(f).Contains("NetworkWay.OfThisComputer")).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal)];
         Assert.Equal(["App.xaml.cs", "MainWindow.xaml.cs", "Program.cs"], users);
     }
 }

@@ -211,7 +211,7 @@ public sealed partial class ScriptWorld
             if (id >= PlayerPeds && OfPlayers.TryGetValue(name, out int bodies)) { Order(name, bodies, ref again); return Nothing; }
             string? no = id >= PlayerPeds ? "it is only for the characters that are not of a player" : null;
             if (no is null && _s.Entities?.Find((uint)Math.Clamp(id, 0, uint.MaxValue)) is not { Kind: Snet2EntityKind.Ped }) return Nothing;  // nil or one that is gone, as in FiveM
-            if (no is null && read(ref a) is { } step && (no = WhyNotStep(step, (uint)id)) is null && _s.Entities.Find((uint)id) is { } e) GiveTasks(vm.Name, e, [step], 0);
+            if (no is null && read(ref a) is { } step && (no = WhyNotStep(step, (uint)id)) is null && _s.Entities?.Find((uint)id) is { } e) GiveTasks(vm.Name, e, [step], 0);
             if (no is not null) _s.Log("WARN", $"script:{vm.Name}", $"{name}: {no}");
             return Nothing;
         });

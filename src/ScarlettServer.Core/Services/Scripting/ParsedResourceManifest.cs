@@ -45,6 +45,8 @@ public sealed class ParsedResourceManifest
     public List<string> Sounds { get; set; } = new();
     /// <summary>The same with its drawings: see PictureFile.</summary>
     public List<string> Pictures { get; set; } = new();
+    /// <summary>The models that it makes, each one called as its file: see ModelFile.</summary>
+    public List<string> Models { get; set; } = new();
     public List<string> Exports { get; set; } = new();
     public List<string> ServerExports { get; set; } = new();
     public List<StreamAssetEntry> StreamAssets { get; set; } = new();

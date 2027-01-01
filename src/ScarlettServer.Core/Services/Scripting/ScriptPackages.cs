@@ -19,7 +19,7 @@ public sealed class ScriptPackages
     public const long MaxBytes = 64L << 20, MaxScriptBytes = 16L << 20;
 
     /// <summary>Of the manifest, and already in the list of files.</summary>
-    private static readonly HashSet<string> Listed = new(StringComparer.OrdinalIgnoreCase) { "file", MapFile.Setting, SoundFile.Setting, PictureFile.Setting };
+    private static readonly HashSet<string> Listed = new(StringComparer.OrdinalIgnoreCase) { "file", MapFile.Setting, SoundFile.Setting, PictureFile.Setting, ModelFile.Setting };
 
     private sealed record Blob(byte[]? Bytes, string? Path);
     private readonly ConcurrentDictionary<string, Dictionary<string, Blob>> _blobs = new(StringComparer.OrdinalIgnoreCase);
@@ -38,7 +38,10 @@ public sealed class ScriptPackages
         List<string> files = m.Files.Where(f => !scripts.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
         foreach (string? page in new[] { ManifestParser.PageFile(m), ManifestParser.LoadScreenFile(m) })
             if (page is not null && !files.Contains(page, StringComparer.OrdinalIgnoreCase)) files.Add(page);
-        files.AddRange(m.Maps.Concat(m.Sounds).Concat(m.Pictures).Except(files, StringComparer.OrdinalIgnoreCase).ToList());
+        ModelsToSend models = ModelsToSend.Of(m, directory, warn);
+        files.AddRange(m.Maps.Concat(m.Sounds).Concat(m.Pictures).Concat(models.Pictures).Except(files, StringComparer.OrdinalIgnoreCase).ToList());
+        files.RemoveAll(f => m.Models.Contains(f, StringComparer.OrdinalIgnoreCase));
+        files.AddRange(models.Good);
         if (scripts.Count == 0 && files.Count == 0) return null;
 
         var blobs = new Dictionary<string, Blob>(StringComparer.Ordinal);
@@ -62,11 +65,13 @@ public sealed class ScriptPackages
             bool map = !script && m.Maps.Contains(path, StringComparer.OrdinalIgnoreCase);
             if (map && !IsMap(path, data)) continue;
             string why = script ? "" : m.Sounds.Contains(path, StringComparer.OrdinalIgnoreCase) ? SoundFile.Check(data).Why : m.Pictures.Contains(path, StringComparer.OrdinalIgnoreCase) ? PictureFile.Why(data) : "";
+            if (why.Length == 0 && !script && models.Pictures.Contains(path, StringComparer.OrdinalIgnoreCase)) why = ModelFile.WhyPicture(data);
             if (why.Length > 0) { warn($"{path}: {why}. It is not sent"); continue; }
             // Scripts and maps are kept as they were when the resource started: editing the file must not leave the players that join halfway.
             blobs[sha] = script || map ? new Blob(data, null) : new Blob(null, full);
             Line(script ? "script" : "file", $"{sha} {data.Length} {path.Replace('\\', '/')}");
             if (map) Line("meta", $"{MapFile.Setting} {path.Replace('\\', '/')}");
+            if (!script && models.Good.Contains(path, StringComparer.OrdinalIgnoreCase)) Line("meta", $"{ModelFile.Setting} {path.Replace('\\', '/')}");
             any |= script;
         }
         foreach (string name in m.Exports) Line("export", name);
@@ -96,7 +101,8 @@ public sealed class ScriptPackages
             (ParsedResourceManifest Manifest, string Directory)? owner = foreign is { } f ? others?.Invoke(f.Resource) : (m, directory);
             string file = foreign?.File ?? path;
             if (owner is null) { warn($"{path}: there is no resource '{foreign!.Value.Resource}'"); return null; }
-            if (!ManifestParser.IsForClient(owner.Value.Manifest, file))
+            bool ofModel = foreign is null && models.Pictures.Contains(file, StringComparer.OrdinalIgnoreCase);  // no list names it: its model does
+            if (!ofModel && !ManifestParser.IsForClient(owner.Value.Manifest, file))
             {
                 warn(foreign is null ? $"{path}: it is a server file and is not sent" : $"{path}: '{foreign.Value.Resource}' does not have it in its files, and it is not sent");
                 return null;

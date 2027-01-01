@@ -68,7 +68,7 @@ public static class PictureFile
     }
 
     private static readonly uint[] Table = [.. Enumerable.Range(0, 256).Select(i => { uint c = (uint)i; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1; return c; })];
-    private static uint Crc(ReadOnlySpan<byte> data)
+    internal static uint Crc(ReadOnlySpan<byte> data)
     {
         uint c = uint.MaxValue;
         foreach (byte b in data) c = Table[(c ^ b) & 0xFF] ^ (c >> 8);

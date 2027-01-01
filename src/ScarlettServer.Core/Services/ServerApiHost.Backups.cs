@@ -43,7 +43,7 @@ public sealed partial class ServerApiHost
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
 
             if (!_config.AutoBackupEnabled) continue;
-            try { MakeBackup("Auto-backup programado", "server"); }
+            try { MakeBackup(I18n.T("str.backup.note_auto"), "server"); }
             catch (Exception ex) { EmitLog("WARN", "backup", $"Auto-backup error: {ex.Message}"); }
         }
     }

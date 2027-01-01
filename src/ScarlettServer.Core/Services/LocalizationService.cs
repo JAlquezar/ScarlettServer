@@ -135,6 +135,10 @@ public static class I18n
             ? v
             : (FallbackStrings.TryGetValue(key, out string? fb) || BuiltIn.Value.TryGetValue(key, out fb) ? fb : key);
 
+    /// <summary>A text in another language than the one in use, without changing it. No language is the one of this computer.</summary>
+    public static string TextIn(string? code, string key) =>
+        TryLoadEmbedded(ResolveCode(code), out LocalePack? pack) && pack?.Strings?.TryGetValue(key, out string? text) == true ? text : T(key);
+
     public static string F(string key, params object?[] args)
     {
         string fmt = T(key);

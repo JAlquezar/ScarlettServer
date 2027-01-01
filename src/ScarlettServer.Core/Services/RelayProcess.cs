@@ -35,7 +35,7 @@ public sealed class RelayProcess : IDisposable
                 return;
 
             if (!File.Exists(relayExe))
-                throw new FileNotFoundException("No se encontró menyoo-relay.exe.", relayExe);
+                throw new FileNotFoundException(I18n.T("str.err.no_relay"), relayExe);
 
             var info = new ProcessStartInfo(relayExe)
             {
@@ -65,7 +65,7 @@ public sealed class RelayProcess : IDisposable
             if (!proc.Start())
             {
                 proc.Dispose();
-                throw new InvalidOperationException("No se pudo iniciar menyoo-relay.exe.");
+                throw new InvalidOperationException(I18n.T("str.err.relay_start"));
             }
 
             proc.BeginOutputReadLine();

@@ -216,7 +216,7 @@ public sealed partial class ServerApiHost : IDisposable
         _ = Task.Run(() => AutoAnnounceLoopAsync(ct));
         _ = Task.Run(() => RestartLoopAsync(ct));
         _ = Task.Run(() => ParkedCarsLoopAsync(ct));
-        EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
+        EmitLog("INFO", "http", I18n.F("str.log.listening_fmt", BoundPrefix, _config.TransportMode));
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
         StartPorts();
         ApplyInvite();

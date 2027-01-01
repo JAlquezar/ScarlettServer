@@ -8,7 +8,7 @@ public sealed class BanRecord
     public string? PlayerId { get; set; }
     public string? Username { get; set; }
     public string? IpAddress { get; set; }
-    public string Reason { get; set; } = "Baneado por un administrador.";
+    public string Reason { get; set; } = I18n.T("str.ban.by_staff");
     public string BannedBy { get; set; } = "Admin";
     public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ExpiresUtc { get; set; }
@@ -16,7 +16,7 @@ public sealed class BanRecord
     public bool IsExpired => ExpiresUtc.HasValue && ExpiresUtc.Value <= DateTimeOffset.UtcNow;
 
     /// <summary>What the player reads, when they are taken out and each time that they try to come in.</summary>
-    public string ForThePlayer() => $"Baneado: {Reason} {(ExpiresUtc.HasValue ? $"(hasta {ExpiresUtc:g} UTC)" : "(permanente)")}";
+    public string ForThePlayer() => I18n.F("str.ban.line_fmt", Reason, ExpiresUtc is { } end ? I18n.F("str.ban.until_fmt", end) : I18n.T("str.ban.forever"));
 }
 
 /// <summary>
@@ -112,7 +112,7 @@ public sealed class ModerationService
                 PlayerId = string.IsNullOrWhiteSpace(playerId) ? null : playerId.Trim(),
                 Username = string.IsNullOrWhiteSpace(username) ? null : username.Trim(),
                 IpAddress = includeIp && !string.IsNullOrWhiteSpace(ip) ? ip.Trim() : null,
-                Reason = string.IsNullOrWhiteSpace(reason) ? "Baneado por administración." : reason.Trim(),
+                Reason = string.IsNullOrWhiteSpace(reason) ? I18n.T("str.ban.by_staff") : reason.Trim(),
                 BannedBy = bannedBy,
                 CreatedUtc = DateTimeOffset.UtcNow,
                 ExpiresUtc = duration.HasValue ? DateTimeOffset.UtcNow.Add(duration.Value) : null,

@@ -124,9 +124,9 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 
 | Ajuste | De fábrica | Qué es |
 |---|---|---|
-| `ServerName` | `"Mi Servidor Scarlett"` | Nombre del servidor. |
-| `Description` | `"Servidor dedicado alojado con Scarlett Server."` | De qué va, en la lista de servidores. |
-| `Motd` | `"¡Bienvenidos! Disfruta del servidor."` | Saludo para quien entra. |
+| `ServerName` | `"My Scarlett Server"` | Nombre del servidor. |
+| `Description` | `"Dedicated server hosted with Scarlett Server."` | De qué va, en la lista de servidores. |
+| `Motd` | `"Welcome! Enjoy the server."` | Saludo para quien entra. |
 | `Region` | `"EU"` | Dónde está, para quien elige servidor. |
 | `Tags` | `"scarlett,freeroam,coop"` | Palabras para encontrarlo, separadas por comas. |
 | `BannerUrl` | `""` | Dirección de una imagen para su ficha. |

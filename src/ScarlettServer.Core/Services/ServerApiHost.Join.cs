@@ -17,12 +17,12 @@ public sealed partial class ServerApiHost
         (bool allowedRate, int retrySec) = Gate.TryConsumeJoinAttempt(clientIp, _config.RateLimitPerMinute);
         if (!allowedRate)
         {
-            EmitLog("WARN", "security", $"Rate limit excedido desde {clientIp}");
+            EmitLog("WARN", "security", I18n.F("str.log.rate_limit_fmt", clientIp));
             await WriteJsonAsync(ctx.Response, 429, new
             {
                 ok = false,
                 retryAfterSeconds = retrySec,
-                message = $"Demasiados intentos. Reintenta en {retrySec} s.",
+                message = I18n.F("str.join.too_many_fmt", retrySec),
             });
             return;
         }
@@ -36,21 +36,21 @@ public sealed partial class ServerApiHost
 
         if (!IsAcceptablePlayerId(playerId))
         {
-            await WriteJsonAsync(ctx.Response, 400, new { ok = false, code = "invalid_player_id", message = "PlayerId no válido." });
+            await WriteJsonAsync(ctx.Response, 400, new { ok = false, code = "invalid_player_id", message = I18n.T("str.join.bad_player_id") });
             return;
         }
 
         if (_config.HasPassword && !PasswordHasher.Verify(_config.PasswordSalt, _config.PasswordHash, req?.Password ?? ""))
         {
-            EmitLog("WARN", "auth", $"Contraseña incorrecta para '{player}' ({clientIp})");
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "wrong_password", message = "Contraseña incorrecta." });
+            EmitLog("WARN", "auth", I18n.F("str.log.wrong_password_fmt", player, clientIp));
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "wrong_password", message = I18n.T("str.join.wrong_password") });
             return;
         }
 
         BanRecord? ban = Moderation.FindActiveBan(playerId, clientIp);
         if (ban is not null)
         {
-            EmitLog("WARN", "auth", $"Acceso denegado a '{player}' por ban {ban.Id}");
+            EmitLog("WARN", "auth", I18n.F("str.log.banned_fmt", player, ban.Id));
             await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = SessionEnd.Banned, message = ban.ForThePlayer() });
             return;
         }
@@ -60,7 +60,7 @@ public sealed partial class ServerApiHost
             GlobalBanCacheEntry? gban = HubIntegration.FindGlobalBan(playerId, req?.PublicKeyHex);
             if (gban is not null)
             {
-                EmitLog("WARN", "auth", $"Global Hub Ban bloqueó a '{player}' ({playerId}): {gban.Reason}");
+                EmitLog("WARN", "auth", I18n.F("str.log.hub_ban_fmt", player, playerId, gban.Reason));
                 await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = $"Global Hub Ban: {gban.Reason}" });
                 return;
             }
@@ -71,7 +71,7 @@ public sealed partial class ServerApiHost
                 playerId, player, req?.PublicKeyHex, req?.HubAttestationIssuedUtc ?? 0,
                 req?.HubAttestationSignatureHex, _config.HubPublicKeyHex))
         {
-            EmitLog("WARN", "auth", $"Bloqueado '{player}' ({playerId}): identidad global no verificada por el Hub.");
+            EmitLog("WARN", "auth", I18n.F("str.log.not_attested_fmt", player, playerId));
             await WriteJsonAsync(ctx.Response, 403, new { ok = false, message = "Hub-verified Ed25519 identity attestation is required." });
             return;
         }
@@ -82,8 +82,8 @@ public sealed partial class ServerApiHost
 
         if (_config.EnableWhitelist && !Access.IsWhitelisted(playerId))
         {
-            EmitLog("WARN", "whitelist", $"Bloqueado '{player}' ({playerId}) por no estar en whitelist.");
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "not_whitelisted", message = "Servidor en modo Whitelist: tu PlayerId no está autorizado." });
+            EmitLog("WARN", "whitelist", I18n.F("str.log.not_whitelisted_fmt", player, playerId));
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "not_whitelisted", message = I18n.T("str.join.not_whitelisted") });
             return;
         }
 
@@ -96,7 +96,7 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 428, new
                 {
                     ok = false,
-                    message = $"Faltan {missing.Count} mods obligatorios del servidor.",
+                    message = I18n.F("str.join.mods_missing_fmt", missing.Count),
                     missingMods = missing,
                 });
                 return;
@@ -141,12 +141,12 @@ public sealed partial class ServerApiHost
                     queuePosition = pos,
                     queueLength = total,
                     role,
-                    message = $"Servidor lleno ({online}/{_config.MaxPlayers}). Posición en cola: {pos}/{total} (rol {role}).",
+                    message = I18n.F("str.join.queue_fmt", online, _config.MaxPlayers, pos, total, role),
                 });
                 return;
             }
 
-            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "server_full", message = $"Servidor lleno ({online}/{_config.MaxPlayers})." });
+            await WriteJsonAsync(ctx.Response, 403, new { ok = false, code = "server_full", message = I18n.F("str.join.full_fmt", online, _config.MaxPlayers) });
             return;
         }
 
@@ -172,7 +172,7 @@ public sealed partial class ServerApiHost
 
         string host = ResolveHostFromRequest(ctx.Request);
         string relayAddress = $"{host}:{_config.RelayPort}";
-        EmitLog("INFO", "join", $"'{rec.Username}' ({rec.PlayerId}, {role}) conectado -> {relayAddress}");
+        EmitLog("INFO", "join", I18n.F("str.log.joined_fmt", rec.Username, rec.PlayerId, role, relayAddress));
         BroadcastEvent("join", rec.Username);
         Webhooks.Enqueue(_config, "join", "Player Joined", $"**{rec.Username}** (`{role}`) joined via `{_config.TransportMode}`.", 0x3B82F6);
 
@@ -180,7 +180,7 @@ public sealed partial class ServerApiHost
         await WriteJsonAsync(ctx.Response, 200, new
         {
             ok = true,
-            message = "Acceso concedido.",
+            message = I18n.T("str.join.welcome"),
             sessionToken,
             role,
             transportMode = _config.TransportMode,
@@ -208,8 +208,8 @@ public sealed partial class ServerApiHost
         string named = req?.ServerKeyHex?.Trim().ToLowerInvariant() ?? "";
         if (named.Length > 0 && named != HubIntegration.ServerPublicKeyHex)
         {
-            EmitLog("WARN", "auth", $"'{player}' ({playerId}) pedía entrar en otro servidor.");
-            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "other_server", message = "Esta petición de entrada es para otro servidor." });
+            EmitLog("WARN", "auth", I18n.F("str.log.other_server_fmt", player, playerId));
+            await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "other_server", message = I18n.T("str.join.other_server") });
             return (false, false);
         }
         JoinProofResult proof = _joinProofs.Verify(
@@ -221,7 +221,7 @@ public sealed partial class ServerApiHost
                 await WriteLauncherTooOldAsync(ctx, player, playerId);
                 return (false, false);
             }
-            EmitLog("INFO", "auth", $"'{player}' ({playerId}) entra con un launcher anterior, que no dice a qué servidor. Ver /oldlaunchers.");
+            EmitLog("INFO", "auth", I18n.F("str.log.old_launcher_fmt", player, playerId));
         }
         switch (proof)
         {
@@ -231,11 +231,11 @@ public sealed partial class ServerApiHost
                 await WriteIdentityMismatchAsync(ctx, player, playerId);
                 return (false, false);
             case JoinProofResult.Expired:
-                await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "challenge_expired", message = "La petición de entrada ha caducado. Vuelve a intentarlo." });
+                await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "challenge_expired", message = I18n.T("str.join.expired") });
                 return (false, false);
             case JoinProofResult.Invalid:
-                EmitLog("WARN", "auth", $"Prueba de identidad no válida para '{player}' ({playerId}).");
-                await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "identity_invalid", message = "No se ha podido comprobar tu identidad." });
+                EmitLog("WARN", "auth", I18n.F("str.log.identity_wrong_fmt", player, playerId));
+                await WriteJsonAsync(ctx.Response, 401, new { ok = false, code = "identity_invalid", message = I18n.T("str.join.identity_wrong") });
                 return (false, false);
         }
 
@@ -255,7 +255,7 @@ public sealed partial class ServerApiHost
 
     private async Task WriteLauncherTooOldAsync(HttpListenerContext ctx, string player, string playerId)
     {
-        EmitLog("WARN", "auth", $"'{player}' ({playerId}) no entra: su launcher es anterior a lo que pide este servidor.");
+        EmitLog("WARN", "auth", I18n.F("str.log.too_old_fmt", player, playerId));
         await WriteJsonAsync(ctx.Response, 426, new
         {
             ok = false,
@@ -266,12 +266,12 @@ public sealed partial class ServerApiHost
 
     private async Task WriteIdentityMismatchAsync(HttpListenerContext ctx, string player, string playerId)
     {
-        EmitLog("WARN", "auth", $"'{player}' intentó entrar como {playerId} con otra identidad.");
+        EmitLog("WARN", "auth", I18n.F("str.log.other_identity_fmt", player, playerId));
         await WriteJsonAsync(ctx.Response, 403, new
         {
             ok = false,
             code = "identity_mismatch",
-            message = "Ese jugador pertenece a otra identidad. Si has perdido tu clave, pide a la administración que la restablezca.",
+            message = I18n.T("str.join.other_identity"),
         });
     }
 }

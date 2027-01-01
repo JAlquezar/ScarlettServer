@@ -16,103 +16,103 @@ Os comandos dos recursos são escritos no mesmo lugar, e também as permissões 
 
 | Comando | O que faz |
 |---|---|
-| `/players` | Dice quién está jugando y dónde, con el número que piden las órdenes de los recursos |
-| `/kick <jugador> [motivo]` | Expulsa a un jugador del servidor |
-| `/ban <jugador> [tiempo: 30m, 2h, 7d] [motivo]` | Echa a un jugador, que no puede volver. Con un tiempo antes del motivo (30m, 2h, 7d) vuelve cuando pase |
-| `/unban <ban>` | Deja volver a un jugador baneado: por el número del ban, el id del jugador o la dirección |
-| `/bans` | Lista los bans con sus números |
-| `/warn <jugador> [motivo]` | Envía un aviso a un jugador |
-| `/mute <jugador>` | Silencia la voz de un jugador |
-| `/unmute <jugador>` | Devuelve la voz a un jugador |
-| `/tp <jugador> <x> <y> <z>` | Lleva a un jugador a unas coordenadas |
-| `/bring <jugador>` | Lleva a un jugador al punto de aparición |
-| `/god <jugador> [on\|off]` | A ese jugador nada le hace daño, hasta que escribas off |
-| `/heal <jugador>` | Cura del todo a un jugador |
-| `/nopolice <jugador> [on\|off]` | La policía del juego no busca a ese jugador, hasta que escribas off |
-| `/wanted <jugador> <estrellas: 0..6>` | Pone estrellas de búsqueda a ese jugador, de 0 a 6 |
-| `/fix <jugador>` | Repara el vehículo donde va un jugador |
-| `/car <jugador> <modelo de vehículo>` | Da un vehículo a un jugador, con él dentro |
-| `/give <jugador> <objeto> [cantidad: 1..9999]` | Da a un jugador un arma, munición, un botiquín o un chaleco |
-| `/bucket <jugador> <número de mundo: 0..2147483647>` | Pasa a un jugador a un mundo aparte |
-| `/creator <on\|off>`<br>`/creator <jugador>` | Abre el creador de personaje a un jugador, o lo hace obligatorio |
-| `/resetkey <jugador>` | Olvida la clave de identidad de un jugador |
+| `/players` | Diz quem está jogando e onde, com o número que os comandos dos recursos pedem |
+| `/kick <jogador> [motivo]` | Expulsa um jogador do servidor |
+| `/ban <jogador> [tempo: 30m, 2h, 7d] [motivo]` | Bane um jogador, que não pode voltar. Com um tempo antes do motivo (30m, 2h, 7d) ele volta quando passar |
+| `/unban <ban>` | Deixa voltar um jogador banido: pelo número do ban, pelo id do jogador ou pelo endereço |
+| `/bans` | Lista os bans com os números |
+| `/warn <jogador> [motivo]` | Envia um aviso a um jogador |
+| `/mute <jogador>` | Silencia a voz de um jogador |
+| `/unmute <jogador>` | Devolve a voz a um jogador |
+| `/tp <jogador> <x> <y> <z>` | Leva um jogador a umas coordenadas |
+| `/bring <jogador>` | Leva um jogador ao ponto de spawn |
+| `/god <jogador> [on\|off]` | Nada machuca esse jogador, até você escrever off |
+| `/heal <jogador>` | Cura um jogador por completo |
+| `/nopolice <jogador> [on\|off]` | A polícia do jogo não procura esse jogador, até você escrever off |
+| `/wanted <jogador> <estrelas: 0..6>` | Coloca estrelas de procurado nesse jogador, de 0 a 6 |
+| `/fix <jogador>` | Conserta o veículo em que um jogador está |
+| `/car <jogador> <modelo de veículo>` | Dá um veículo a um jogador, com ele dentro |
+| `/give <jogador> <item> [quantidade: 1..9999]` | Dá a um jogador uma arma, munição, um kit médico ou um colete |
+| `/bucket <jogador> <número do mundo: 0..2147483647>` | Passa um jogador para um mundo à parte |
+| `/creator <on\|off>`<br>`/creator <jogador>` | Abre o criador de personagem para um jogador, ou o torna obrigatório |
+| `/resetkey <jogador>` | Esquece a chave de identidade de um jogador |
 
 ### O mundo e suas regras
 
 | Comando | O que faz |
 |---|---|
-| `/announce <mensaje>` | Muestra un mensaje a todos |
-| `/weather <clima> [segundos: 0..600]` | Cambia el clima. Con cycle cambia solo |
-| `/time <hora: 0..23> [minuto: 0..59]` | Cambia la hora del juego |
-| `/mode <freeroam\|roleplay\|deathmatch\|race>` | Cambia el modo de juego |
-| `/preset <freeroam\|rp-starter\|sandbox>` | Aplica un conjunto de reglas del mundo |
-| `/ff <on\|off>` | Daño entre jugadores |
-| `/pvp [on\|opt-in\|teams\|off]` | Quién puede hacer daño a quién. Sin valor, muestra el estado |
-| `/keepcars [on\|off]`<br>`/keepcars <minutos: 0..43200>` | Cuántos minutos se queda un coche donde lo dejó su jugador, también al cerrar y abrir el servidor. Con off, se van al momento de no haber nadie cerca. Sin valor, muestra el estado |
-| `/carsteal [on\|off]` | Mantener la tecla de subir junto al coche de otro jugador lo saca y se lo quita. Sin PvP nadie puede. Sin valor, muestra el estado |
-| `/traffic <0..1.5\|off\|low\|normal>` | Cantidad de coches en la calle |
-| `/peds <0..1.5\|off\|low\|normal>` | Cantidad de peatones |
-| `/cops <on\|off>` | Patrullas de policía del juego |
-| `/sharedtraffic <on\|off>` | Todos ven el mismo tráfico |
-| `/livemenus [on\|off]` | Abrir el menú del juego no detiene el mundo, y nada lo ralentiza. Sin valor, muestra el estado |
-| `/voice <on\|off>` | Chat de voz del servidor |
+| `/announce <mensagem>` | Mostra uma mensagem para todos |
+| `/weather <clima> [segundos: 0..600]` | Muda o clima. Com cycle ele muda sozinho |
+| `/time <hora: 0..23> [minuto: 0..59]` | Muda a hora do jogo |
+| `/mode <freeroam\|roleplay\|deathmatch\|race>` | Muda o modo de jogo |
+| `/preset <freeroam\|rp-starter\|sandbox>` | Aplica um conjunto de regras do mundo |
+| `/ff <on\|off>` | Dano entre jogadores |
+| `/pvp [on\|opt-in\|teams\|off]` | Quem pode machucar quem. Sem valor, mostra o estado |
+| `/keepcars [on\|off]`<br>`/keepcars <minutos: 0..43200>` | Quantos minutos um carro fica onde o jogador o deixou, também ao fechar e abrir o servidor. Com off, some assim que não há ninguém perto. Sem valor, mostra o estado |
+| `/carsteal [on\|off]` | Segurar a tecla de entrar junto ao carro de outro jogador tira a pessoa e fica com o carro. Sem PvP ninguém pode. Sem valor, mostra o estado |
+| `/traffic <0..1.5\|off\|low\|normal>` | Quantidade de carros na rua |
+| `/peds <0..1.5\|off\|low\|normal>` | Quantidade de pedestres |
+| `/cops <on\|off>` | Patrulhas de polícia do jogo |
+| `/sharedtraffic <on\|off>` | Todos veem o mesmo trânsito |
+| `/livemenus [on\|off]` | Abrir o menu do jogo não para o mundo, e nada o deixa em câmera lenta. Sem valor, mostra o estado |
+| `/voice <on\|off>` | Chat de voz do servidor |
 
 ### Recursos
 
 | Comando | O que faz |
 |---|---|
-| `/resource [reload]`<br>`/resource start <recurso>`<br>`/resource restart <recurso>`<br>`/resource stop <recurso>`<br>`/resource test <recurso>`<br>`/resource usage`<br>`/resource new <empty\|page\|phone> <nombre> [js]` | Recarga, inicia o detiene recursos |
-| `/bazaar [find] [texto]`<br>`/bazaar info <recurso del bazar>`<br>`/bazaar install <recurso del bazar>`<br>`/bazaar update <recurso del bazar>`<br>`/bazaar remove <recurso del bazar>`<br>`/bazaar trust` | Recursos revisados del hub: se instalan aquí y los jugadores los reciben al entrar |
-| `/base [on\|off]`<br>`/base <recurso> <on\|off\|copy>` | Los recursos que vienen con el servidor, como la base de datos o el chat. Con 'off' funciona sin ellos |
-| `/import <carpeta>` | Lee la carpeta de un servidor de FiveM o VI-MP y dice qué funcionaría aquí. No ejecuta nada |
-| `/clientscripts [on\|off]` | Ejecuta los recursos en el motor nuevo, también en el juego de cada jugador. Sin valor, muestra el estado |
-| `/js [on\|off]` | Permite scripts en JavaScript en los recursos, aquí y en los jugadores |
-| `/nui [on\|window\|off]` | Páginas de los recursos (NUI) en el juego de cada jugador. Sin valor, muestra el estado |
-| `/web [on\|off]`<br>`/web allow <sitio, como nas.lan:8080>`<br>`/web forget <sitio, como nas.lan:8080>` | Web de los recursos: preguntan a otros sitios y contestan en la dirección del servidor |
-| `/db [on\|off]`<br>`/db import <archivo.sql>`<br>`/db tables [on\|off]` | La base de datos de los recursos: cuál es y cuántas consultas lleva |
-| `/frameworks [on\|off]` | Da a ESX y QBCore los permisos que necesitan al arrancar |
-| `/natives [all\|checked]`<br>`/natives <on\|off> <función>` | Funciones del juego que pueden usar los recursos. Con 'off' y un nombre cierra una, por ejemplo si cuelga el juego. 'off fivem' cierra las que imitan a FiveM |
-| `/dialect [fivem\|gta6\|auto]`<br>`/dialect <recurso> <fivem\|gta6\|auto>` | Unidades en las que hablan los recursos. Sin valor, muestra la de cada uno |
-| `/test_ace <jugador> <permiso, como command.kick>` | Dice si un jugador puede hacer algo en los recursos, y qué regla lo decide |
-| `/set <ajuste> [valor]` | Lee o cambia un ajuste de los recursos hasta cerrar el servidor |
-| `/setr <ajuste> [valor]` | Igual que /set, y además lo saben los jugadores: es el que usan los recursos que lo leen en el juego |
-| `/kvp <recurso> <clave o clave=valor>` | Lee o guarda un valor de un recurso |
-| `/statebag <estado> <clave o clave=valor>` | Lee o guarda un estado compartido |
+| `/resource [reload]`<br>`/resource start <recurso>`<br>`/resource restart <recurso>`<br>`/resource stop <recurso>`<br>`/resource test <recurso>`<br>`/resource usage`<br>`/resource new <empty\|page\|phone> <nome> [js]` | Recarrega, inicia ou para recursos |
+| `/bazaar [find] [texto]`<br>`/bazaar info <recurso do bazar>`<br>`/bazaar install <recurso do bazar>`<br>`/bazaar update <recurso do bazar>`<br>`/bazaar remove <recurso do bazar>`<br>`/bazaar trust` | Recursos revisados do hub: são instalados aqui e os jogadores os recebem ao entrar |
+| `/base [on\|off]`<br>`/base <recurso> <on\|off\|copy>` | Os recursos que vêm com o servidor, como o banco de dados ou o chat. Com 'off' ele funciona sem eles |
+| `/import <pasta>` | Lê a pasta de um servidor de FiveM ou VI-MP e diz o que funcionaria aqui. Não executa nada |
+| `/clientscripts [on\|off]` | Executa os recursos no motor novo, também no jogo de cada jogador. Sem valor, mostra o estado |
+| `/js [on\|off]` | Permite scripts em JavaScript nos recursos, aqui e nos jogadores |
+| `/nui [on\|window\|off]` | Páginas dos recursos (NUI) no jogo de cada jogador. Sem valor, mostra o estado |
+| `/web [on\|off]`<br>`/web allow <lugar, como nas.lan:8080>`<br>`/web forget <lugar, como nas.lan:8080>` | Web dos recursos: perguntam a outros sites e respondem no endereço do servidor |
+| `/db [on\|off]`<br>`/db import <arquivo.sql>`<br>`/db tables [on\|off]` | O banco de dados dos recursos: qual é e quantas consultas já fez |
+| `/frameworks [on\|off]` | Dá ao ESX e ao QBCore as permissões de que precisam ao iniciar |
+| `/natives [all\|checked]`<br>`/natives <on\|off> <função>` | Funções do jogo que os recursos podem usar. Com 'off' e um nome fecha uma, por exemplo se ela trava o jogo. 'off fivem' fecha as que imitam o FiveM |
+| `/dialect [fivem\|gta6\|auto]`<br>`/dialect <recurso> <fivem\|gta6\|auto>` | Unidades em que os recursos falam. Sem valor, mostra a de cada um |
+| `/test_ace <jogador> <permissão, como command.kick>` | Diz se um jogador pode fazer algo nos recursos, e qual regra decide |
+| `/set <ajuste> [valor]` | Lê ou muda um ajuste dos recursos até fechar o servidor |
+| `/setr <ajuste> [valor]` | Igual a /set, e os jogadores também ficam sabendo: é o que usam os recursos que o leem no jogo |
+| `/kvp <recurso> <chave ou chave=valor>` | Lê ou guarda um valor de um recurso |
+| `/statebag <estado> <chave ou chave=valor>` | Lê ou guarda um estado compartilhado |
 
 ### O que os jogos contam uns aos outros
 
 | Comando | O que faz |
 |---|---|
-| `/fullsync [on\|off]`<br>`/fullsync <parte> <on\|off>` | Todos ven los mismos saltos, peleas, policía, explosiones y estado de los vehículos. Sin valor, muestra el estado |
-| `/entities [off\|vehicles\|traffic\|all]` | Qué entidades registra el servidor. Sin valor, muestra el estado |
-| `/synchz [low\|normal\|high\|max]`<br>`/synchz <foot\|cars\|traffic> <veces por segundo: 5..60>` | Cuántas veces por segundo cuenta cada juego cómo va. Más es más fluido y gasta más red; nunca pasa de los FPS de cada jugador. Sin valor, muestra el estado |
-| `/trafficlimit [coches: 16..110]` | Cuántos coches del tráfico comparte cada juego, de 16 a 110. Con menos se gastan menos FPS. Sin valor, muestra el estado |
-| `/netbatch [on\|off]` | Agrupa los movimientos por turnos, primero los cercanos. Sin valor, muestra el estado |
-| `/netsave [on\|off]` | Envía los movimientos en un tercio de los bytes, y tanto como aguante la línea de cada jugador. Sin valor, muestra el estado |
-| `/cipher [chacha\|aes]` | Cifrado de los datos del juego. Sin valor, muestra el estado |
-| `/netstats` | Estado del protocolo de red |
-| `/areahost` | Quién se ocupa de cada zona |
-| `/worldlog [on\|off]` | Escribe lo que aparece, cambia de dueño y desaparece en logs/world-*.jsonl. Sin valor, muestra el estado y el archivo |
-| `/oldlaunchers [on\|off]` | Deja entrar a los launchers que firman la entrada a la manera de antes. Con off, a quien tenga uno se le pide que lo actualice. Sin valor, muestra el estado |
-| `/anticheat [off\|record]` | Antitrampas. Sin valor, muestra el estado y lo último que anotó |
-| `/bot <tipo> [modelo de vehículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Añade un bot de prueba junto al jugador |
-| `/ports [on\|off]`<br>`/ports check` | Abre los puertos en el router y dice si se puede entrar desde Internet |
-| `/invite [on\|off]` | El código con el que entran tus amigos, sin dirección y sin abrir puertos. Sin valor lo enseña y dice si funciona |
-| `/oneport [on\|off]` | Entrar y descargar también por el puerto de la partida, cifrado, para que no haga falta abrir otro. Sin valor enseña el estado |
-| `/downloads [on\|off]`<br>`/downloads <Mbps entre todos: 1..10000> [Mbps cada uno: 1..10000]` | A qué velocidad descargan los jugadores los recursos, en megabits por segundo: entre todos, y cada uno. Con gente jugando es menos. Sin valor enseña el estado |
-| `/netcut [segundos: 1..120]` | Simula un corte de red durante unos segundos |
+| `/fullsync [on\|off]`<br>`/fullsync <parte> <on\|off>` | Todos veem os mesmos saltos, lutas, polícia, explosões e estado dos veículos. Sem valor, mostra o estado |
+| `/entities [off\|vehicles\|traffic\|all]` | Quais entidades o servidor registra. Sem valor, mostra o estado |
+| `/synchz [low\|normal\|high\|max]`<br>`/synchz <foot\|cars\|traffic> <vezes por segundo: 5..60>` | Quantas vezes por segundo cada jogo conta como está. Mais é mais fluido e gasta mais rede; nunca passa dos FPS de cada jogador. Sem valor, mostra o estado |
+| `/trafficlimit [carros: 16..110]` | Quantos carros do trânsito cada jogo compartilha, de 16 a 110. Com menos se gastam menos FPS. Sem valor, mostra o estado |
+| `/netbatch [on\|off]` | Agrupa os movimentos por turnos, primeiro os próximos. Sem valor, mostra o estado |
+| `/netsave [on\|off]` | Envia os movimentos em um terço dos bytes, e tanto quanto a conexão de cada jogador aguentar. Sem valor, mostra o estado |
+| `/cipher [chacha\|aes]` | Criptografia dos dados do jogo. Sem valor, mostra o estado |
+| `/netstats` | Estado do protocolo de rede |
+| `/areahost` | Quem cuida de cada zona |
+| `/worldlog [on\|off]` | Escreve o que aparece, muda de dono e desaparece em logs/world-*.jsonl. Sem valor, mostra o estado e o arquivo |
+| `/oldlaunchers [on\|off]` | Deixa entrar os launchers que assinam a entrada do jeito antigo. Com off, quem tiver um recebe o pedido de atualizar. Sem valor, mostra o estado |
+| `/anticheat [off\|record]` | Antitrapaça. Sem valor, mostra o estado e a última coisa que anotou |
+| `/bot <tipo> [modelo de veículo]`<br>`/bot double [metros: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adiciona um bot de teste ao lado do jogador |
+| `/ports [on\|off]`<br>`/ports check` | Abre as portas no roteador e diz se dá para entrar pela internet |
+| `/invite [on\|off]` | O código com que os seus amigos entram, sem endereço e sem abrir portas. Sem valor mostra o código e diz se funciona |
+| `/oneport [on\|off]` | Entrar e baixar também pela porta da partida, com criptografia, para não precisar abrir outra. Sem valor mostra o estado |
+| `/downloads [on\|off]`<br>`/downloads <Mbps entre todos: 1..10000> [Mbps cada um: 1..10000]` | A que velocidade os jogadores baixam os recursos, em megabits por segundo: entre todos, e cada um. Com gente jogando é menos. Sem valor mostra o estado |
+| `/netcut [segundos: 1..120]` | Simula uma queda de rede por alguns segundos |
 
 ### O próprio servidor
 
 | Comando | O que faz |
 |---|---|
-| `/help [comando]` | Lista los comandos o explica uno |
-| `/webhooks` | Estado de los avisos a Discord |
-| `/staffshift [jugador] [rol] [minutos: 1..1440]`<br>`/staffshift end <jugador>` | Turnos del equipo. Sin jugador, los cuenta |
-| `/approve <solicitud> [nota o reject]` | Resuelve una solicitud pendiente |
-| `/clear` | Vacía esta consola |
-| `/restart [segundos: 0..86400]`<br>`/restart now`<br>`/restart cancel`<br>`/restart every <minutos: 0..1440>` | Reinicia el servidor y avisa a los jugadores, que vuelven a entrar solos. Sin valor, dice cuándo es el próximo |
-| `/stop` | Detiene el servidor |
+| `/help [comando]` | Lista os comandos ou explica um |
+| `/webhooks` | Estado dos avisos no Discord |
+| `/staffshift [jogador] [cargo] [minutos: 1..1440]`<br>`/staffshift end <jogador>` | Turnos da equipe. Sem jogador, conta os turnos |
+| `/approve <pedido> [nota ou reject]` | Resolve um pedido pendente |
+| `/clear` | Limpa este console |
+| `/restart [segundos: 0..86400]`<br>`/restart now`<br>`/restart cancel`<br>`/restart every <minutos: 0..1440>` | Reinicia o servidor e avisa os jogadores, que voltam a entrar sozinhos. Sem valor, diz quando é o próximo |
+| `/stop` | Para o servidor |
 
 ## As configurações
 
@@ -124,9 +124,9 @@ Um nome com uma letra errada não faz nada. O servidor avisa ao ligar, com o nom
 
 | Configuração | De fábrica | O que é |
 |---|---|---|
-| `ServerName` | `"Mi Servidor Scarlett"` | Nome do servidor. |
-| `Description` | `"Servidor dedicado alojado con Scarlett Server."` | Do que se trata, na lista de servidores. |
-| `Motd` | `"¡Bienvenidos! Disfruta del servidor."` | Saudação para quem entra. |
+| `ServerName` | `"My Scarlett Server"` | Nome do servidor. |
+| `Description` | `"Dedicated server hosted with Scarlett Server."` | Do que se trata, na lista de servidores. |
+| `Motd` | `"Welcome! Enjoy the server."` | Saudação para quem entra. |
 | `Region` | `"EU"` | Onde ele fica, para quem escolhe um servidor. |
 | `Tags` | `"scarlett,freeroam,coop"` | Palavras para encontrá-lo, separadas por vírgulas. |
 | `BannerUrl` | `""` | Endereço de uma imagem para a ficha dele. |

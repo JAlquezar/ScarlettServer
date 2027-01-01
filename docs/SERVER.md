@@ -124,9 +124,9 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 
 | Setting | Usual value | What it is |
 |---|---|---|
-| `ServerName` | `"Mi Servidor Scarlett"` | Name of the server. |
-| `Description` | `"Servidor dedicado alojado con Scarlett Server."` | What it is about, in the list of servers. |
-| `Motd` | `"¡Bienvenidos! Disfruta del servidor."` | Greeting for who joins. |
+| `ServerName` | `"My Scarlett Server"` | Name of the server. |
+| `Description` | `"Dedicated server hosted with Scarlett Server."` | What it is about, in the list of servers. |
+| `Motd` | `"Welcome! Enjoy the server."` | Greeting for who joins. |
 | `Region` | `"EU"` | Where it is, for who chooses a server. |
 | `Tags` | `"scarlett,freeroam,coop"` | Words to find it, separated by commas. |
 | `BannerUrl` | `""` | Address of an image for its page. |

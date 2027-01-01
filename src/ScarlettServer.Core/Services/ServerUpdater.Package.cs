@@ -69,7 +69,7 @@ public static partial class ServerUpdater
             if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase)
                 && !target.Equals(root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException($"Entrada zip fuera de destino: {entry.FullName}");
+                throw new InvalidDataException(I18n.F("str.err.zip_outside_fmt", entry.FullName));
             }
 
             if (string.IsNullOrEmpty(entry.Name))
@@ -97,7 +97,7 @@ public static partial class ServerUpdater
         if (candidates.Count == 1 && candidates[0] is string dir)
             return dir;
 
-        throw new InvalidDataException($"El paquete de actualización no contiene {ExeFileName}.");
+        throw new InvalidDataException(I18n.F("str.err.package_without_fmt", ExeFileName));
     }
 
     private static void SwapDirectoryWithRollback(string payloadRoot, string installDir, IProgress<string>? log)
@@ -130,7 +130,7 @@ public static partial class ServerUpdater
         }
         catch (Exception ex)
         {
-            log?.Report($"[updater] error aplicando actualización ({ex.Message}); revirtiendo...");
+            log?.Report(I18n.F("str.log.update_undone_fmt", ex.Message));
             Rollback(created, renamed);
             throw;
         }

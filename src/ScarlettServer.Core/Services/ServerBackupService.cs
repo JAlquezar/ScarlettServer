@@ -173,7 +173,7 @@ public static class ServerBackupService
                     if (string.IsNullOrEmpty(entry.Name) || (!config && !norm.StartsWith("data/", StringComparison.OrdinalIgnoreCase))) continue;
                     string dest = config ? targetConfig : Path.GetFullPath(Path.Combine(fullBase, norm)), from = Path.GetFullPath(Path.Combine(apart, norm));
                     if (!config && !dest.StartsWith(basePrefix, StringComparison.OrdinalIgnoreCase) || !from.StartsWith(apart + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException($"Entrada insegura bloqueada: {entry.FullName}");
+                        throw new InvalidDataException(I18n.F("str.err.zip_outside_fmt", entry.FullName));
                     Directory.CreateDirectory(Path.GetDirectoryName(from)!);
                     entry.ExtractToFile(from);
                     files.Add((from, dest));

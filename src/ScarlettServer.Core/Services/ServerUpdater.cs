@@ -113,7 +113,7 @@ public static partial class ServerUpdater
         http ??= DownloadHttp;
         installDir ??= InstallDir;
         if (string.IsNullOrWhiteSpace(release.ExpectedSha256))
-            throw new InvalidDataException($"La release {release.Tag} no incluye checksum SHA-256 verificable.");
+            throw new InvalidDataException(I18n.F("str.err.release_no_hash_fmt", release.Tag));
 
         string tempZip = Path.Combine(Path.GetTempPath(), $"scarlett-srv-upd-{Guid.NewGuid():N}.zip");
         try
@@ -140,20 +140,20 @@ public static partial class ServerUpdater
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(expectedSha256))
-            throw new InvalidDataException("Falta el hash SHA-256 esperado para verificar el paquete.");
+            throw new InvalidDataException(I18n.T("str.err.no_hash"));
 
         if (expectedSize > 0)
         {
             long actualSize = new FileInfo(zipPath).Length;
             if (actualSize != expectedSize)
-                throw new InvalidDataException($"Tamaño inesperado del paquete ({actualSize} bytes frente a {expectedSize}).");
+                throw new InvalidDataException(I18n.F("str.err.package_size_fmt", actualSize, expectedSize));
         }
 
         string actualSha = await ComputeSha256Async(zipPath, ct);
         if (!actualSha.Equals(expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("El archivo descargado no coincide con el SHA-256 oficial.");
+            throw new InvalidDataException(I18n.T("str.err.package_hash"));
 
-        log?.Report("[updater] SHA-256 del servidor verificado.");
+        log?.Report(I18n.T("str.log.update_checked"));
 
         string stageDir = Path.Combine(Path.GetTempPath(), $"scarlett-srv-stage-{Guid.NewGuid():N}");
         Directory.CreateDirectory(stageDir);
@@ -162,9 +162,9 @@ public static partial class ServerUpdater
         {
             ExtractSafely(zipPath, stageDir);
             string payloadRoot = FindPayloadRoot(stageDir);
-            log?.Report("[updater] aplicando archivos con respaldo (.update-old)...");
+            log?.Report(I18n.T("str.log.update_applying"));
             SwapDirectoryWithRollback(payloadRoot, installDir, log);
-            log?.Report("[updater] actualización aplicada correctamente.");
+            log?.Report(I18n.T("str.log.update_done"));
         }
         finally
         {

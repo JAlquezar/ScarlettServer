@@ -722,6 +722,8 @@
     "str.cmd.fullsync.jams": "the traffic that got stuck goes away by itself where nobody is near",
     "str.cmd.fullsync.population": "each dimension has its own traffic, people and police, as the resources say",
     "str.cmd.fullsync.placed": "the objects, people and fires that the resources place, and what the players and vehicles carry",
+    "str.cmd.fullsync.ties": "who a resource hangs from another player or from a vehicle, as when somebody is carried",
+    "str.cmd.fullsync.arms": "the weapons that each player has put away are seen on them",
     "str.cmd.netstats": "State of the network protocol",
     "str.cmd.areahost": "Who takes care of each area",
     "str.cmd.anticheat": "Anti-cheat. Without a value it shows the state and the last records",

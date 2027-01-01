@@ -240,6 +240,8 @@ SetNetEventLimit
 SetPedAmmo
 SetPedArmour
 SetPedIntoVehicle
+SetPedToRagdoll
+SetPedToRagdollWithFall
 SetPlayerCall
 SetPlayerChatMuted
 SetPlayerCullingRadius

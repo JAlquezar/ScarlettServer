@@ -317,3 +317,6 @@ What the resources may ask for (2027):
 - 2027-01-01: `ScarlettPlaceObject`, `ScarlettPlacePed`, `ScarlettAttachObject` and `ScarlettStartFire`: from reading FasterMP (GPL-3.0), the ideas that each game makes
   its own copy of what is near, that those people do not move and cannot be hurt, and a limit for each resource and for all. How it is shared (state by
   squares of 128 metres), the names and the code are original Apache-2.0 work.
+- 2027-01-01: `ScarlettAttachPlayer` and the `/carry` of `scarlett-roleplay`: from reading FasterMP (GPL-3.0), the ideas that the other one is asked first,
+  that who is carried hangs from the body and not from a bone, and that it ends by itself if they get apart. The rules, the names, the places and the code
+  are original Apache-2.0 work.

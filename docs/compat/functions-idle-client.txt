@@ -271,8 +271,6 @@ SetPedPropIndex: the clothes and the face of GTA V are not in this game: SetPlay
 SetPedRandomComponentVariation: the clothes and the face of GTA V are not in this game: SetPlayerOutfitPiece changes the ones of this
 SetPedStealthMovement: the animations of GTA V are not in this game
 SetPedStrafeClipset: the animations of GTA V are not in this game
-SetPedToRagdoll: nobody has verified this function in this game
-SetPedToRagdollWithFall: nobody has verified this function in this game
 SetPedWeaponTintIndex: the parts of the weapons have no function that is verified
 SetPlayerCanDoDriveBy: the parts of the weapons have no function that is verified
 SetPlayerHealthRechargeLimit: nobody has verified this function in this game

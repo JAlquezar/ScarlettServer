@@ -83,10 +83,7 @@ public sealed partial class ScriptWorld
                 : to > 0 && _s.Entities?.Find((uint)to) is { } e ? BagOf(e) : null;
             ulong model = ModelAt(ref a);
             string bone = a.ReadAsText();
-            Span<double> at = stackalloc double[6];
-            for (int i = 0; i < at.Length && !a.End; )
-                if (IsVector(a)) { (double x, double y, double z) = a.ReadVector(); at[i] = x; at[i + 1] = y; at[i + 2] = z; i += 3; }
-                else at[i++] = a.NextIsNil ? NilIsZero(ref a) : a.ReadNumber();
+            double[] at = ReadPlace(ref a);
             foreach (double one in at) if (!double.IsFinite(one)) return MpWriter.One(0L);
             if (bag is null || bone.Length > 64 || Away(at[0], at[1], at[2]) > WornReach) return MpWriter.One(0L);
             if (_worn.Count >= MostWorn || _worn.Values.Count(w => w.Bag == bag) >= WornByOne)
@@ -127,22 +124,16 @@ public sealed partial class ScriptWorld
     }
 
     /// <summary>A few things near the body, or nothing. The games of the others make them, so nothing else is passed on.</summary>
-    private static bool IsHeld(byte[] data)
+    private static bool IsHeld(ref MpReader a)
     {
-        try
+        int many = a.ReadArrayHeader();
+        if (many > MostHeld) return false;
+        for (int i = 0; i < many; i++)
         {
-            var a = new MpReader(data);
-            if (a.NextIsNil) return true;
-            int many = a.ReadArrayHeader();
-            if (many > MostHeld) return false;
-            for (int i = 0; i < many; i++)
-            {
-                if (a.ReadArrayHeader() != 8 || (ulong)a.ReadInt() <= uint.MaxValue || a.ReadAsText().Length > 64) return false;
-                if (!(Away(a.ReadNumber(), a.ReadNumber(), a.ReadNumber()) <= WornReach) || !double.IsFinite(a.ReadNumber() + a.ReadNumber() + a.ReadNumber())) return false;
-            }
-            return true;
+            if (a.ReadArrayHeader() != 8 || (ulong)a.ReadInt() <= uint.MaxValue || a.ReadAsText().Length > 64) return false;
+            if (!(Away(a.ReadNumber(), a.ReadNumber(), a.ReadNumber()) <= WornReach) || !double.IsFinite(a.ReadNumber() + a.ReadNumber() + a.ReadNumber())) return false;
         }
-        catch (FormatException) { return false; }
+        return true;
     }
 
     private static double NilIsZero(ref MpReader a) { if (!a.End) a.ReadRaw(); return 0; }

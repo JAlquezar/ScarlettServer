@@ -2082,6 +2082,8 @@ SetPedSweat
 SetPedTargetActionDisableFlag
 SetPedTargetLossResponse
 SetPedToPlayerWeaponDamageModifier
+SetPedToRagdoll
+SetPedToRagdollWithFall
 SetPedUpperBodyDamageOnly
 SetPedUseTransportSeatPreference
 SetPedUsingActionMode

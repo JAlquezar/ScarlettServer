@@ -21,6 +21,9 @@ Config = {
     -- When the police of the game arrests somebody: what they pay for each star, for the fund of the police, and the minutes in handcuffs for each one.
     arrest_fine = 200,
     arrest_cuffs = 1,
+    -- Where somebody hangs from who carries them, across the shoulders, and from who leads them by the arm: right, ahead and up in metres, and the turn in degrees.
+    carry = { at = vector3(0.0, -0.05, 0.65), turn = vector3(0.0, 90.0, 0.0) },
+    lead = { at = vector3(0.35, 0.35, 0.0), turn = vector3(0.0, 0.0, 0.0) },
     -- Whether the police of the game leaves alone the players who are working as police.
     police_safe = true,
 

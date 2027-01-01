@@ -42,12 +42,14 @@ Con `/place` a secas sale un menú con todos. Los jugadores los usan con **E**, 
 
 | Trabajo | Qué puede hacer con quien tiene cerca |
 |---|---|
-| Policía | Multar, esposar, y registrar a quien esté esposado |
+| Policía | Multar, esposar, y registrar o llevar del brazo a quien esté esposado |
 | Ambulancia | Curar, y pasar la factura |
 | Mecánico | Reparar el vehículo, y pasar la factura |
 | Taxi | Cobrar el viaje |
 
 Una factura la acepta quien la paga. La multa se cobra en el momento.
+
+Cualquiera puede llevar en brazos a otro: con `/carry`, o mirándolo y eligiendo **Llevar en brazos**. El otro dice sí o no; a quien está muerto no se le pregunta. Con `/carry` otra vez se le baja, y quien va en brazos se baja igual. Dónde va el cuerpo se cambia en `config.lua`: `carry` y `lead`.
 
 Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía y se queda esposado: un minuto y 200 $ por cada estrella. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_cuffs` y `police_safe`.
 

@@ -42,12 +42,14 @@ The map starts empty: you decide where each thing goes. Join with the game as an
 
 | Job | What it can do to who is near |
 |---|---|
-| Police | Fine, put in handcuffs, and search who is in them |
+| Police | Fine, put in handcuffs, and search or lead by the arm who is in them |
 | Ambulance | Heal, and send the bill |
 | Mechanic | Repair the vehicle, and send the bill |
 | Taxi | Charge for the ride |
 
 A bill is accepted by who pays it. A fine is taken at once.
+
+Anybody can carry somebody else: with `/carry`, or by looking at them and choosing **Carry**. The other one says yes or no; who is dead is not asked. `/carry` again puts them down, and who is carried gets down in the same way. Where the body goes is changed in `config.lua`: `carry` and `lead`.
 
 When the police of the game arrests somebody, they lose their stars, pay a fine to the fund of the police and stay in handcuffs: one minute and $200 for each star. Who works as police is told, and the police of the game does not look for them. It is changed in `config.lua`: `arrest_fine`, `arrest_cuffs` and `police_safe`.
 

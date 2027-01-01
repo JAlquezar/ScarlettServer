@@ -372,3 +372,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - `bazaar/scarlett-try`: from reading FasterMP (GPL-3.0), the idea of calling a function of the game from the console of an author. Ours takes a line of
   Lua, in the game or in the server, and only from an admin.
 - `PlayerNames`, `/w` and `/r`, and hiding words in the chat: the idea that a server needs them, from the same reading. The rules are ours.
+- `ScriptWorld.StreetPeople.cs`, `ScriptWorld.CitySeats.cs`, and `street.lua` of `bazaar/scarlett-roleplay`: from reading FasterMP (`traffic.*`, `traffic_ops.rs`, `body_search.rs`,
+  `sit_watch.rs`; GPL-3.0), the ideas that a resource asks for the cars of the street near a place, that one is held only for a while, that a body is searched once, and that a
+  place of the map has one owner. The lists of steps, who arbitrates, the limits and the code are ours.

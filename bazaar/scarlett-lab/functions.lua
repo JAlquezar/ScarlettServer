@@ -35,6 +35,7 @@ Looks = {
     },
     people = {
         { { 'CreatePed', 'DeletePed' }, 'Somebody like you is in front of you for five seconds, then they go away, and come back', 'Alguien como tú está delante de ti cinco segundos, se va, y vuelve', 'Alguém como você está na sua frente por cinco segundos, some, e volta' },
+        { { 'ScarlettUseSeat', 'ScarlettFindSeat', 'ScarlettLeaveSeat' }, 'Stand beside a bench or a chair of the city. Your character goes there and sits, and ten seconds later gets up', 'Ponte al lado de un banco o una silla de la ciudad. Tu personaje va y se sienta, y a los diez segundos se levanta', 'Fique ao lado de um banco ou de uma cadeira da cidade. O seu personagem vai até lá e se senta, e dez segundos depois se levanta' },
         { { 'TaskHandsUp', 'ClearPedTasks' }, 'They put their hands up, and five seconds later they put them down', 'Levanta las manos, y a los cinco segundos las baja', 'Levanta as mãos, e cinco segundos depois abaixa' },
         { { 'TaskTurnPedToFaceEntity' }, 'They have their back to you, and turn to look at you', 'Está de espaldas a ti, y se gira para mirarte', 'Está de costas para você, e se vira para olhar você' },
         { { 'TaskGoToEntity' }, 'They come walking to you from ten meters away', 'Viene andando hacia ti desde diez metros', 'Vem andando até você desde dez metros' },
@@ -98,6 +99,7 @@ Looks = {
         { { 'SetPedIntoVehicle' }, 'You are in the seat of the driver of a car, without having opened the door', 'Estás en el asiento del conductor de un coche, sin haber abierto la puerta', 'Você está no banco do motorista de um carro, sem ter aberto a porta' },
         { { 'CreatePed', 'TaskGoToCoordAnyMeans' }, 'A guard comes walking to you from twelve meters ahead, and stands still beside you', 'Un guardia viene andando hacia ti desde doce metros delante, y se queda quieto a tu lado', 'Um guarda vem andando até você de doze metros à frente, e fica parado ao seu lado' },
         { { 'ScarlettPedTasks' }, 'A guard runs to the car at your right, drives it some eighty meters ahead, gets out, puts their hands up for five seconds, and goes for a walk', 'Un guardia corre al coche de tu derecha, lo lleva unos ochenta metros delante, se baja, levanta las manos cinco segundos, y se va a dar una vuelta', 'Um guarda corre até o carro à sua direita, leva-o uns oitenta metros à frente, sai, levanta as mãos por cinco segundos, e vai dar uma volta' },
+        { { 'ScarlettStopStreetCar', 'ScarlettGetStreetCars', 'ScarlettFreeStreetCar' }, 'Stand beside a street with traffic. The nearest car goes to the side of the street and stops, and twelve seconds later it goes on its way', 'Ponte al lado de una calle con tráfico. El coche más cercano va al lado de la calle y se para, y a los doce segundos sigue su camino', 'Fique ao lado de uma rua com trânsito. O carro mais próximo vai para o lado da rua e para, e doze segundos depois segue o seu caminho' },
         { { 'TaskCombatPed' }, 'Two guards fight each other, twelve meters ahead', 'Dos guardias se pelean, doce metros delante', 'Dois guardas brigam um com o outro, doze metros à frente' },
     },
 }

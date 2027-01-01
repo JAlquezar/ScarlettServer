@@ -89,15 +89,12 @@ local function load(set)
 end
 
 local NO_SEAT = {
-    none = { 'There is no free place for that near you', 'No hay ningún sitio libre para eso cerca de ti' },
-    taken = { 'Somebody has just taken it', 'Alguien acaba de ocuparlo' },
-    off = { 'This is off in this server', 'Esto está apagado en este servidor' },
-    other = { 'Your character cannot get there', 'Tu personaje no puede llegar hasta ahí' },
+    none = T('There is no free place for that near you', 'No hay ningún sitio libre para eso cerca de ti'),
+    taken = T('Somebody has just taken it', 'Alguien acaba de ocuparlo'),
+    off = T('This is off in this server', 'Esto está apagado en este servidor'),
+    other = T('Your character cannot get there', 'Tu personaje no puede llegar hasta ahí'),
 }
-local function noSeat(why)
-    local words = NO_SEAT[why] or NO_SEAT.other
-    Scarlett.notify(T(words[1], words[2]), 'bad')
-end
+local function noSeat(why) Scarlett.notify(NO_SEAT[why] or NO_SEAT.other, 'bad') end
 -- It is over by itself: a hit, somebody else who was quicker, or the server.
 AddEventHandler('scarlett:seat', function(what, _, why)
     if what == 'using' or why == 'another' or not (now and now.seat) then return end

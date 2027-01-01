@@ -260,6 +260,7 @@ DoesPickupExist(entity) -> yes/no
 DoesPickupObjectExist(entity) -> yes/no
 DoesPlayerVehHaveRadio() -> yes/no
 DoesScenarioGroupExistHash(hash = 0) -> yes/no
+DoesScenarioPointExist(scenario point) -> yes/no
 DoesScriptExist(whole or name = 0) -> yes/no
 DoesScriptWithNameHashExist(hash = 0) -> yes/no
 DoesScriptedCoverPointExistAtCoords(entity, entity, yes/no = 0, yes/no = 0) -> yes/no
@@ -568,6 +569,7 @@ GetPedStamina(entity) -> number
 GetPedTimeOfDeath(entity) -> whole
 GetPedToPlayerWeaponDamageModifier(entity) -> number
 GetPedToPlayerWeaponDamageModifierF51d(entity) -> number
+GetPedUsingScenarioPoint(scenario point) -> entity
 GetPedWaypointProgress(entity) -> whole
 GetPedsJacker(entity) -> entity
 GetPerscharIndexFromPedIndex(entity) -> entity
@@ -593,7 +595,10 @@ GetRelationshipBetweenPeds(entity, entity) -> hash
 GetRenderTargetHashOfEntity(entity, whole = 0) -> hash
 GetRoomKeyForGameViewport() -> whole
 GetSafeCoordForPed(x, y, z, yes/no = 0, whole = 0) -> yes/no, vector3
+GetScenarioPointCoords(scenario point, yes/no = 1) -> vector3
+GetScenarioPointHeading(scenario point, yes/no = 1) -> heading
 GetScenarioPointPedIsUsing(entity, yes/no = 0) -> entity
+GetScenarioPointType(scenario point) -> hash
 GetScenarioPointTypePedIsUsing(entity) -> whole
 GetScreenCoordFromWorldCoord(x, y, z) -> yes/no, number, number
 GetScriptTaskActionTime(entity, hash = 0) -> number
@@ -939,6 +944,7 @@ IsPedUsingActionMode(entity) -> yes/no
 IsPedUsingActionMode2(entity) -> yes/no
 IsPedUsingAnyScenario(entity, yes/no = 0) -> yes/no
 IsPedUsingScenarioHash(entity, hash = 0) -> yes/no
+IsPedUsingThisScenario(entity, scenario point) -> yes/no
 IsPedVaulting(entity) -> yes/no
 IsPedVisibilityTracked(entity) -> yes/no
 IsPedWalking(entity) -> yes/no
@@ -1973,6 +1979,7 @@ TaskTurnToFaceClosestPed(entity, number = 0, number = 0, whole or name = 0)
 TaskUseNearestScenarioChainToCoord(entity, entity, number = 0, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0)
 TaskUseNearestScenarioToCoord(entity, x, y, z = 0, number = 0, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0)
 TaskUseNearestScenarioToCoordWarp(entity, x, y, z = 0, number = 0, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0)
+TaskUseScenarioPoint(entity, scenario point, hash = 0, whole = -1, yes/no = 1, yes/no = 0, hash = 0, yes/no = 0, number = -1, yes/no = 0, yes/no = 0)
 TaskVehicleAddNextDestination(entity, x, y, z = 0)
 TaskVehicleAimAtCoord(entity, x, y, z = 0)
 TaskVehicleAimAtPed(entity, entity)

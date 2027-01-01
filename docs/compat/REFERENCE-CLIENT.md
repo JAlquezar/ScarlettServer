@@ -2,11 +2,11 @@
 
 A test writes this page: do not change it by hand. Una prueba escribe esta página: no se cambia a mano.
 
-How each one is called comes from the table with which Scarlett calls the game: 2120 of 2748. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
+How each one is called comes from the table with which Scarlett calls the game: 2127 of 2758. The others have the arguments that they have in FiveM, and the ones that begin with `Scarlett` are for our own resources. `= 0` is what is used when you do not say it. Instead of `x, y, z` a `vector3` also goes.
 
-80 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
+83 have an example, from `/lab functions` ([scarlett-lab](../../bazaar/scarlett-lab/functions_client.lua)), that runs every time that Scarlett changes with a game that is not the real one. Whether somebody has seen them work in the real one is in [FUNCTIONS.md](FUNCTIONS.md).
 
-En español: cómo se llama cada función sale de la tabla con la que Scarlett llama al juego. Las que están en blanco llevan los mismos argumentos que en FiveM. 80 tienen un ejemplo, que se ejecuta cada vez que Scarlett cambia con un juego que no es el de verdad. Si alguien las ha visto funcionar en el de verdad está en [FUNCTIONS.md](FUNCTIONS.md).
+En español: cómo se llama cada función sale de la tabla con la que Scarlett llama al juego. Las que están en blanco llevan los mismos argumentos que en FiveM. 83 tienen un ejemplo, que se ejecuta cada vez que Scarlett cambia con un juego que no es el de verdad. Si alguien las ha visto funcionar en el de verdad está en [FUNCTIONS.md](FUNCTIONS.md).
 
 | Function | How it is called, and what it answers | Example |
 |---|---|---|
@@ -364,6 +364,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `DoesPopMultiplierAreaExist` |  |  |
 | `DoesPopMultiplierSphereExist` |  |  |
 | `DoesScenarioGroupExistHash` | `(hash = 0) -> yes/no` |  |
+| `DoesScenarioPointExist` | `(scenario point) -> yes/no` |  |
 | `DoesScriptExist` | `(whole or name = 0) -> yes/no` |  |
 | `DoesScriptWithNameHashExist` | `(hash = 0) -> yes/no` |  |
 | `DoesScriptedCoverPointExistAtCoords` | `(entity, entity, yes/no = 0, yes/no = 0) -> yes/no` |  |
@@ -793,6 +794,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetPedTimeOfDeath` | `(entity) -> whole` |  |
 | `GetPedToPlayerWeaponDamageModifier` | `(entity) -> number` |  |
 | `GetPedToPlayerWeaponDamageModifierF51d` | `(entity) -> number` |  |
+| `GetPedUsingScenarioPoint` | `(scenario point) -> entity` |  |
 | `GetPedWaypointProgress` | `(entity) -> whole` |  |
 | `GetPedsJacker` | `(entity) -> entity` |  |
 | `GetPerscharIndexFromPedIndex` | `(entity) -> entity` |  |
@@ -846,7 +848,10 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `GetRoomKeyForGameViewport` | `() -> whole` |  |
 | `GetSafeCoordForPed` | `(x, y, z, yes/no = 0, whole = 0) -> yes/no, vector3` |  |
 | `GetSafeZoneSize` |  |  |
+| `GetScenarioPointCoords` | `(scenario point, yes/no = 1) -> vector3` |  |
+| `GetScenarioPointHeading` | `(scenario point, yes/no = 1) -> heading` |  |
 | `GetScenarioPointPedIsUsing` | `(entity, yes/no = 0) -> entity` |  |
+| `GetScenarioPointType` | `(scenario point) -> hash` |  |
 | `GetScenarioPointTypePedIsUsing` | `(entity) -> whole` |  |
 | `GetScreenCoordFromWorldCoord` | `(x, y, z) -> yes/no, number, number` |  |
 | `GetScreenEffectIsActive` |  |  |
@@ -1266,6 +1271,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `IsPedUsingAnyScenario` | `(entity, yes/no = 0) -> yes/no` |  |
 | `IsPedUsingScenario` |  |  |
 | `IsPedUsingScenarioHash` | `(entity, hash = 0) -> yes/no` |  |
+| `IsPedUsingThisScenario` | `(entity, scenario point) -> yes/no` |  |
 | `IsPedVaulting` | `(entity) -> yes/no` |  |
 | `IsPedVisibilityTracked` | `(entity) -> yes/no` |  |
 | `IsPedWalking` | `(entity) -> yes/no` |  |
@@ -1737,6 +1743,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettDuiState` |  |  |
 | `ScarlettEntitiesNow` |  |  |
 | `ScarlettFindMapModel` |  |  |
+| `ScarlettFindSeat` |  | `turns(test, 10000, function() ScarlettUseSeat(ScarlettFindSeat()) end, function() ScarlettLeaveSeat() end)` |
 | `ScarlettFindShopItems` |  |  |
 | `ScarlettFindSound` |  |  |
 | `ScarlettFindStreetSpot` |  |  |
@@ -1748,6 +1755,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettGetShopPrice` |  |  |
 | `ScarlettGetStreet` |  |  |
 | `ScarlettHideHud` |  |  |
+| `ScarlettLeaveSeat` |  | `test.later(function() ScarlettLeaveSeat(true) end)` |
 | `ScarlettMade` |  |  |
 | `ScarlettMake` |  |  |
 | `ScarlettMapPut` |  |  |
@@ -1782,6 +1790,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `ScarlettStopSound` |  |  |
 | `ScarlettTakePhoto` |  |  |
 | `ScarlettTellLoadingScreen` |  |  |
+| `ScarlettUseSeat` |  | `turns(test, 10000, function() ScarlettUseSeat(ScarlettFindSeat()) end, function() ScarlettLeaveSeat() end)` |
 | `ScarlettVoiceVolume` |  |  |
 | `ScarlettWatchConvars` |  |  |
 | `ScarlettWatchKey` |  |  |
@@ -2596,6 +2605,7 @@ En español: cómo se llama cada función sale de la tabla con la que Scarlett l
 | `TaskUseNearestScenarioChainToCoord` | `(entity, entity, number = 0, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0)` |  |
 | `TaskUseNearestScenarioToCoord` | `(entity, x, y, z = 0, number = 0, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0)` |  |
 | `TaskUseNearestScenarioToCoordWarp` | `(entity, x, y, z = 0, number = 0, whole or name = 0, yes/no = 0, yes/no = 0, yes/no = 0, yes/no = 0)` |  |
+| `TaskUseScenarioPoint` | `(entity, scenario point, hash = 0, whole = -1, yes/no = 1, yes/no = 0, hash = 0, yes/no = 0, number = -1, yes/no = 0, yes/no = 0)` |  |
 | `TaskVehicleAddNextDestination` | `(entity, x, y, z = 0)` |  |
 | `TaskVehicleAimAtCoord` | `(entity, x, y, z = 0)` |  |
 | `TaskVehicleAimAtPed` | `(entity, entity)` |  |

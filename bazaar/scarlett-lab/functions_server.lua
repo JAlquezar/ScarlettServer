@@ -131,6 +131,24 @@ run['server:ScarlettPedTasks'] = function(player, later)
     ScarlettPedTasks(ped, { { enter = it, seat = -1, run = true }, { drive = vector3(x, y, z), car = it, speed = 8.0 }, { leave = true }, { hands = 5000 }, { wander = true } })
 end
 
+-- The street of a player alone is not known until somebody asks for it: it looks again until there is a car.
+run['server:ScarlettStopStreetCar'] = function(player, later)
+    local car, over
+    local function free() if car then ScarlettFreeStreetCar(car) car = nil end end
+    later(function() over = true free() ScarlettWatchStreet(false) end)
+    local function look(left)
+        if over or not GetPlayerName(player) then return end
+        for _, one in ipairs(ScarlettGetStreetCars(GetEntityCoords(GetPlayerPed(player)), 40.0)) do
+            if not one.busy and ScarlettStopStreetCar(one.car) then
+                car = one.car
+                return SetTimeout(12000, free)
+            end
+        end
+        if left > 0 then SetTimeout(1000, function() look(left - 1) end) end
+    end
+    look(30)
+end
+
 run['server:TaskCombatPed'] = function(player, later)
     local one, other = guard(player, later, 12.0, -3.0), guard(player, later, 12.0, 3.0)
     if not one or not other then return 'person_failed' end

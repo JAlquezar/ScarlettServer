@@ -170,13 +170,7 @@ public sealed partial class ServerApiHost
             return;
         }
 
-        ctx.Response.StatusCode = 200;
-        ctx.Response.ContentType = "application/octet-stream";
-        ctx.Response.AddHeader("Content-Disposition", $"attachment; filename=\"{Path.GetFileName(safePath)}\"");
-        await using FileStream fs = File.OpenRead(safePath);
-        ctx.Response.ContentLength64 = fs.Length;
-        await fs.CopyToAsync(ctx.Response.OutputStream);
-        ctx.Response.Close();
+        await SendFileAsync(ctx, safePath, fileName: Path.GetFileName(safePath));
     }
 
     private async Task HandleHeartbeatAsync(HttpListenerContext ctx)

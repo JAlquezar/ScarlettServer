@@ -221,12 +221,7 @@ public sealed partial class ServerApiHost
                 return true;
             }
 
-            ctx.Response.StatusCode = 200;
-            ctx.Response.ContentType = "application/octet-stream";
-            await using FileStream fs = File.OpenRead(fullPath);
-            ctx.Response.ContentLength64 = fs.Length;
-            await fs.CopyToAsync(ctx.Response.OutputStream);
-            ctx.Response.Close();
+            await SendFileAsync(ctx, fullPath);
             return true;
         }
 

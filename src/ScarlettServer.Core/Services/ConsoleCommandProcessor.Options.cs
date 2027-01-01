@@ -43,6 +43,16 @@ public static partial class ConsoleCommandProcessor
                 if (apiHost.IsRunning) { Report(apiHost.PortVerdict.Title); Report(apiHost.PortVerdict.Advice); }
                 return true;
 
+            case "downloads":
+                var usual = new ServerConfig();
+                if (arg.Equals("off", StringComparison.OrdinalIgnoreCase)) Change(() => (config.DownloadTotalMbps, config.DownloadClientMbps) = (0, 0));
+                else if (arg.Equals("on", StringComparison.OrdinalIgnoreCase)) Change(() => (config.DownloadTotalMbps, config.DownloadClientMbps) = (usual.DownloadTotalMbps, usual.DownloadClientMbps));
+                else if (int.TryParse(arg, out int all) && all > 0)
+                    Change(() => (config.DownloadTotalMbps, config.DownloadClientMbps) = (Math.Min(all, 10000), int.TryParse(value, out int each) && each > 0 ? Math.Min(each, 10000) : Math.Min(all, config.DownloadClientMbps is > 0 and var had ? had : usual.DownloadClientMbps)));
+                else if (arg.Length > 0) { apiHost.EmitLog("WARN", "cmd", "Usage: /downloads [on|off]  or  /downloads <Mbps in all> [Mbps each]"); return true; }
+                Report($"Downloads -> {apiHost.DownloadStatus}");
+                return true;
+
             case "trafficlimit":
                 if (int.TryParse(arg, out int cars)) Change(() => config.TrafficLimit = Math.Clamp(cars, 16, 110));
                 Report($"TrafficLimit -> {config.TrafficLimit} shared cars for each game");

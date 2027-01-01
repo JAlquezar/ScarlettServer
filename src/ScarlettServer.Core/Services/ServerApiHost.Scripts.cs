@@ -230,19 +230,14 @@ public sealed partial class ServerApiHost
 
     private async Task SendBlobAsync(HttpListenerContext ctx, string sha)
     {
-        byte[]? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Read(sha) : null;
+        await using Stream? data = sha.Length == 64 && sha.All(char.IsAsciiHexDigitLower) ? _world?.Packages.Open(sha, _digests) : null;
         if (data is null)
         {
             await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Nothing with that digest." });
             return;
         }
-        ctx.Response.StatusCode = 200;
-        ctx.Response.ContentType = "application/octet-stream";
-        ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
         ctx.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-        ctx.Response.ContentLength64 = data.Length;
-        await ctx.Response.OutputStream.WriteAsync(data);
-        ctx.Response.Close();
+        await SendContentAsync(ctx, data, sha);
     }
 
     /// <summary>The registry of the relay, for the scripts.</summary>

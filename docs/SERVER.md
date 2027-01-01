@@ -94,6 +94,7 @@ The orders of the resources are written in the same place, and so are the permis
 | `/anticheat [off\|record]` | Anti-cheat. Without a value it shows the state and the last records |
 | `/bot <type> [vehicle model]`<br>`/bot double [meters: 1..20]`<br>`/bot squad`<br>`/bot clear` | Adds a test bot next to the player |
 | `/ports [on\|off]`<br>`/ports check` | Opens the ports in the router, and says whether people can enter from the Internet |
+| `/downloads [on\|off]`<br>`/downloads <Mbps in all: 1..10000> [Mbps each: 1..10000]` | How fast the players download the resources, in megabits each second: in all, and each one. While people play it is less. Without a value it shows the state |
 | `/netcut [seconds: 1..120]` | Simulates that the network goes down for some seconds |
 
 ### The server itself
@@ -234,6 +235,9 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `InfoPort` | `27020` | TCP port of the web of the server, from 1 to 65535. |
 | `RelayPort` | `27019` | UDP port of the game, from 1 to 65535. |
 | `OpenPorts` | `true` | Asks the router to let those two ports in (UPnP), and takes it back when the server closes. See `/ports`. |
+| `DownloadTotalMbps` | `200` | Megabits each second for the downloads of all the players together, from 0 to 10000. `0` is no limit. See `/downloads`. |
+| `DownloadClientMbps` | `80` | The same for each player, from 0 to 10000. `0` is no limit. |
+| `DownloadPlayingPercent` | `25` | How much of both is left while somebody plays, from 5 to 100. The downloads and the game share the line. |
 | `TransportMode` | `"native-udp"` | `native-udp`, the one of Scarlett, or `external-relay`, another program. |
 | `RelayExePath` | `""` | That program. |
 | `EnableLanDiscovery` | `true` | The launchers of the same network find it alone. |

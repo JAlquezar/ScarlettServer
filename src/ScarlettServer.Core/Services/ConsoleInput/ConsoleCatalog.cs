@@ -82,6 +82,7 @@ public static class ConsoleCatalog
             [Literal("remove", "str.cmd.bazaar.remove"), From("bazaaritem", s => s.Bazaar(true))],
             [Literal("trust", "str.cmd.bazaar.trust")]),
         new("ports", [OnOff().Maybe()], [Literal("check", "str.cmd.ports.check")]),
+        new("downloads", [OnOff().Maybe()], [Number("mbps", 1, 10000), Number("mbpseach", 1, 10000).Maybe()]),
         new("netcut", [Number("seconds", 1, ScarlettUdpRelay.MaxNetCutSeconds).Maybe()]),
         new("cipher", [Choice("cipher", Explained("cipher", "chacha", "aes")).Maybe()]),
         new("netbatch", [OnOff().Maybe()]),

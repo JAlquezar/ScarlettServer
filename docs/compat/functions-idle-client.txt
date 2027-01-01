@@ -168,8 +168,8 @@ ScaleformMovieMethodAddParamInt: the drawings of GTA V (scaleform and textures) 
 ScaleformMovieMethodAddParamPlayerNameString: the drawings of GTA V (scaleform and textures) are not in this game
 ScaleformMovieMethodAddParamTextureNameString: the drawings of GTA V (scaleform and textures) are not in this game
 SetAbilityBarVisibility: the panels of the screen of this game have no function that is verified
-SetArtificialLightsState: the weather of this game has other names, and nobody has checked them
-SetArtificialLightsStateAffectsVehicles: the weather of this game has other names, and nobody has checked them
+SetArtificialLightsState: the rain by itself, the wind and the lights of the city have no function that is verified
+SetArtificialLightsStateAffectsVehicles: the rain by itself, the wind and the lights of the city have no function that is verified
 SetAudioFlag: the sounds of GTA V are not in this game: a page (NUI) can sound
 SetBigmapActive: the panels of the screen of this game have no function that is verified
 SetBlipAlpha: the colour, the name and the group of a mark of the map have no function that is verified
@@ -194,8 +194,8 @@ SetEntityDrawOutlineShader: the particles and the effects of the screen of GTA V
 SetFlash: the particles and the effects of the screen of GTA V are not in this game
 SetFloatingHelpTextStyle: the panels of the screen of this game have no function that is verified
 SetFloatingHelpTextWorldPosition: the panels of the screen of this game have no function that is verified
-SetForcePedFootstepsTracks: the weather of this game has other names, and nobody has checked them
-SetForceVehicleTrails: the weather of this game has other names, and nobody has checked them
+SetForcePedFootstepsTracks: the rain by itself, the wind and the lights of the city have no function that is verified
+SetForceVehicleTrails: the rain by itself, the wind and the lights of the city have no function that is verified
 SetFrontendActive: the panels of the screen of this game have no function that is verified
 SetGameplayCamRelativeHeading: nobody has verified this function in this game
 SetGameplayCamRelativePitch: nobody has verified this function in this game
@@ -237,7 +237,7 @@ SetPlayerCanDoDriveBy: taking a weapon away, and its parts, have no function tha
 SetPlayerHealthRechargeLimit: nobody has verified this function in this game
 SetPlayerSprint: nobody has verified this function in this game
 SetPtfxAssetNextCall: the particles and the effects of the screen of GTA V are not in this game
-SetRainLevel: the weather of this game has other names, and nobody has checked them
+SetRainLevel: the rain by itself, the wind and the lights of the city have no function that is verified
 SetRunSprintMultiplierForPlayer: nobody has verified this function in this game
 SetScaleformMovieAsNoLongerNeeded: the drawings of GTA V (scaleform and textures) are not in this game
 SetScenarioGroupEnabled: the police, the traffic and the scenes of GTA V are not the ones of this game
@@ -274,12 +274,7 @@ SetVehicleXenonLightsColor: the colours and the parts of the vehicles have no fu
 SetVehicleXenonLightsCustomColor: the colours and the parts of the vehicles have no function that is verified
 SetWeaponObjectTintIndex: taking a weapon away, and its parts, have no function that is verified
 SetWeaponsNoAutoswap: taking a weapon away, and its parts, have no function that is verified
-SetWeatherTypeNow: the weather of this game has other names, and nobody has checked them
-SetWeatherTypeNowPersist: the weather of this game has other names, and nobody has checked them
-SetWeatherTypeOverTime: the weather of this game has other names, and nobody has checked them
-SetWeatherTypeOvertimePersist: the weather of this game has other names, and nobody has checked them
-SetWeatherTypePersist: the weather of this game has other names, and nobody has checked them
-SetWind: the weather of this game has other names, and nobody has checked them
+SetWind: the rain by itself, the wind and the lights of the city have no function that is verified
 ShowHeadingIndicatorOnBlip: the colour, the name and the group of a mark of the map have no function that is verified
 ShowHudComponentThisFrame: the panels of the screen of this game have no function that is verified
 ShowNumberOnBlip: the colour, the name and the group of a mark of the map have no function that is verified

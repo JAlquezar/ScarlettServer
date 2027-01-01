@@ -66,7 +66,7 @@ public sealed class ConfigCheckTests : IDisposable
     [InlineData("{ \"TrafficDensity\": 2.5 }", "'TrafficDensity' is 2.5, and it must be from 0 to 1.5.")]
     [InlineData("{ \"SyncHzFoot\": 2 }", "'SyncHzFoot' is 2, and it must be from 5 to 60, or 0.")]
     [InlineData("{ \"MaxPlayers\": 0 }", "'MaxPlayers' is 0, and it must be 1 or more.")]
-    [InlineData("{ \"Weather\": \"snow\" }", "'Weather' is \"snow\", and it can be: clear, ")]
+    [InlineData("{ \"Weather\": \"lava\" }", "'Weather' is \"lava\", and it can be: clear, ")]
     [InlineData("{ \"Pvp\": \"maybe\" }", "and it can be: off, opt-in, on, teams.")]
     [InlineData("{ \"MaxPlayers\": 8, \"MaxPlayers\": 9 }", "'MaxPlayers' is there more than once")]
     [InlineData("{ \"RconEnabled\": true, \"RconPassword\": \"x\", \"RconPort\": 27020 }", "'RconPort' and 'InfoPort' are both 27020.")]

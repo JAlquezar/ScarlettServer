@@ -16,6 +16,8 @@ Config = {
     weather = {
         { value = 'clear', label = { en = 'Clear', es = 'Despejado' } }, { value = 'clouds', label = { en = 'Clouds', es = 'Nubes' } }, { value = 'rain', label = { en = 'Rain', es = 'Lluvia' } },
         { value = 'thunder', label = { en = 'Storm', es = 'Tormenta' } }, { value = 'fog', label = { en = 'Fog', es = 'Niebla' } }, { value = 'sunset', label = { en = 'Sunset', es = 'Atardecer' } },
+        { value = 'sunny', label = { en = 'Sunny', es = 'Soleado' } }, { value = 'overcast', label = { en = 'Overcast', es = 'Cubierto' } }, { value = 'drizzle', label = { en = 'Drizzle', es = 'Llovizna' } },
+        { value = 'hurricane', label = { en = 'Hurricane', es = 'Huracán' } },
     },
     -- The key that opens the menu of /admin. Each one may change it in the settings of their game.
     key = 'F4',

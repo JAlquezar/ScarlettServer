@@ -143,7 +143,7 @@ public sealed partial class EntityRegistry
             }
             // Somebody at the wheel never loses the vehicle, not even with the game paused or lagging.
             if (e.Players.TryGetValue(0, out string? driver) && Same(driver, e.Owner)) continue;
-            if (nowMs - e.OwnerSinceMs < _opt.TransferCooldownMs) continue;
+            if (nowMs - e.OwnerSinceMs < _opt.TransferCooldownMs || JoinCompany(e, nowMs, batch)) continue;
 
             long silence = nowMs - e.LastPoseMs;
             if (silence >= _opt.OwnerSilentMs)
@@ -193,7 +193,7 @@ public sealed partial class EntityRegistry
                 && (evenIfGivenUp || !GaveUp(e, p)))
             .Select(p => (Peer: p, Meters: p.SeatNetId == e.NetId ? 0 : Distance(e, p)))
             .Where(c => c.Meters <= reachMeters)
-            .OrderBy(c => c.Peer.SilentUntilMs > nowMs).ThenBy(c => GaveUp(e, c.Peer)).ThenBy(c => c.Meters).ThenBy(c => c.Peer.Id, StringComparer.Ordinal)
+            .OrderBy(c => c.Peer.SilentUntilMs > nowMs).ThenBy(c => GaveUp(e, c.Peer)).ThenBy(c => !Same(c.Peer.Id, e.Company)).ThenBy(c => c.Meters).ThenBy(c => c.Peer.Id, StringComparer.Ordinal)
             .Select(c => c.Peer).FirstOrDefault();
 
     private static bool GaveUp(Entity e, Peer p) => e.IsAmbient && p.SeatNetId != e.NetId && e.GivenUpBy.Contains(p.Id);

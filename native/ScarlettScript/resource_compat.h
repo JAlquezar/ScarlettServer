@@ -427,6 +427,40 @@ function PerformHttpRequestAwait(url, method, data, headers, options)
     return table.unpack(r, 1, r.n)
 end
 
+-- A line that stays open. options: headers, protocols, open(socket), message(socket, text, binary) and close(socket, code, why).
+local lines, lastLine = {}, 0
+core.own("#socket", function(ticket, what, number, text)
+    local line = lines[ticket]
+    if not line then return end
+    local socket, options = line.socket, line.options
+    if what == "open" then
+        socket.state, socket.protocol = "open", text
+        if options.open then options.open(socket) end
+    elseif what == "message" then
+        if options.message then options.message(socket, text, number == 1) end
+    else
+        lines[ticket], socket.state = nil, "closed"
+        if options.close then options.close(socket, number, text) end
+    end
+end)
+function ConnectWebSocket(url, options)
+    expect(url, "string", 1, "ConnectWebSocket")
+    lastLine = lastLine + 1
+    local ticket, socket = lastLine, { url = url, state = "connecting" }
+    -- With a colon or without it: a script of JavaScript has none.
+    function socket.send(a, b, c)
+        if a == socket then a, b = b, c end
+        return G.ScarlettSendSocket(ticket, type(a) == "table" and json.encode(a) or tostring(a), b == true)
+    end
+    function socket.close(a, b, c)
+        if a == socket then a, b = b, c end
+        G.ScarlettCloseSocket(ticket, a, b)
+    end
+    lines[ticket] = { socket = socket, options = options or {} }
+    G.ScarlettOpenSocket(ticket, url, options and options.headers or {}, options and options.protocols or {})
+    return socket
+end
+
 -- Who asks for http://<server>:<port>/<this resource>/...
 function SetHttpHandler(fn)
     expect(fn, "function", 1, "SetHttpHandler")

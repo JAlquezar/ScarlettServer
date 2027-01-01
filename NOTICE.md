@@ -245,3 +245,12 @@ Whether people can enter (2027):
   the owner opened by hand, and knowing CGNAT by the outside address. The ranges are of RFC 1918, 3927, 6333 and 6598. Original Apache-2.0 work.
 - `Services/Downloads`: pieces of a file as RFC 9110 describes them (Range, If-Range). From reading FasterMP (GPL-3.0), the idea of a limit for each
   player and another for the whole server, with the big files going on from where they were cut. The numbers are ours. Original Apache-2.0 work.
+
+What the resources may ask for (2027):
+- 2027-01-01: Conceptual review of FasterMP (GPL-3.0). Ideas considered: texts in files for each language, a limit for each event that the resource
+  puts, state that only its player receives, and what each resource spends. `ScriptWorld.Tools.cs`, `resource_helpers.h` and `Scarlett.t` are
+  original Apache-2.0 work. Which helpers of FiveM were missing, and what they answer, comes from its public documentation.
+- `MySqlToSqlite.Columns.cs`, `SqliteSession.Columns.cs` and `SqliteFunctions.More.cs`: what each order and each function does follows the reference
+  manual of MySQL 8.0, and how a table is made again with other columns, the public documentation of SQLite. Original Apache-2.0 work.
+- `ScriptWorld.Sockets.cs`: RFC 6455. In JavaScript, the names are the ones of the WebSocket of the browsers (WHATWG) and of the `ws` package (MIT),
+  that is not included. Original Apache-2.0 work.

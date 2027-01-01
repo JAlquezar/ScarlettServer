@@ -135,6 +135,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Dinero, el mismo del panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Servidor |
 | Dinero de un jugador a otro, y entre su efectivo y su banco | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Servidor |
 | Guardar cosas | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Los dos, cada uno lo suyo |
+| Tablas de una base de datos | `MySQL.query.await`, `MySQL.insert.await` y las demás de oxmysql, con `server_script '@oxmysql/lib/MySQL.lua'` | Servidor |
 | Archivos de la carpeta del recurso | `LoadResourceFile`, `SaveResourceFile`, `ListResourceFiles`, `RenameResourceFile`, `DeleteResourceFile` | Servidor; leer, los dos |
 | Partir el código en archivos | `require 'carpeta.archivo'`; con los de otro recurso, `require '@otro/archivo'` | Los dos |
 | Quién es quién | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Servidor |
@@ -157,6 +158,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 `TakePlayerMoney` devuelve si había bastante y lo cobra de una vez: no hace falta comprobarlo antes. `SendPlayerMoney(de, a, cantidad, motivo)` va de banco a banco, entero o nada.
 Cada movimiento que hace un recurso lanza el evento de servidor `scarlett:moneyMoved`, con el jugador, lo que ha cambiado en el efectivo, lo que ha cambiado en el banco, el motivo, el recurso y el otro jugador si lo hay.
 Cambiar el tiempo, la hora o la calle de todos necesita el permiso del dueño, en `server.cfg`: `add_ace resource.mi-tormenta command.weather allow`, y lo mismo con `time`, `traffic`, `peds` y `cops`. Dura hasta que se cierra el servidor; los ajustes del dueño no se tocan.
+La base de datos se escribe en MySQL. Si el dueño no tiene un MySQL, el servidor la guarda en un archivo suyo y traduce: cambiar una columna, las funciones de fechas, textos y JSON, `SHOW` y `DESCRIBE` también funcionan. Lo que deja fuera, porque ese archivo no puede: un `FOREIGN KEY` o un `CHECK` añadido a una tabla que ya existe, y el sitio de una columna (`FIRST`, `AFTER`).
 Todos los nombres están en [functions-server.txt](compat/functions-server.txt) y [functions-client.txt](compat/functions-client.txt). Si un nombre está ahí, existe; algunos hacen menos que en FiveM, y lo dicen en el registro la primera vez.
 Si un recurso de FiveM lleva al personaje a más de 30 metros, Scarlett lo deja en el suelo de ese sitio, o lo devuelve si no hay suelo. Con `scarlett_dialect 'gta6'` no: ahí los sitios son tuyos.
 

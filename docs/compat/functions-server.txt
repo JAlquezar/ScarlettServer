@@ -31,6 +31,7 @@ ClearInterval
 ClearPedTasks
 ClearPedTasksImmediately
 ClearTimeout
+ConnectWebSocket
 CreateColshapeCircle
 CreateColshapeCuboid
 CreateColshapeCylinder

@@ -17,7 +17,8 @@ public static class SqliteSchema
         // The type keeps its size: varchar(60). What MySQL calls DATA_TYPE is that without the size.
         """
         CREATE TEMP VIEW scarlett_schema_columns AS
-        SELECT 'def' AS TABLE_CATALOG, 'scarlett' AS TABLE_SCHEMA, m.name AS TABLE_NAME, c.name AS COLUMN_NAME, c.cid + 1 AS ORDINAL_POSITION, c.dflt_value AS COLUMN_DEFAULT,
+        SELECT 'def' AS TABLE_CATALOG, 'scarlett' AS TABLE_SCHEMA, m.name AS TABLE_NAME, c.name AS COLUMN_NAME, c.cid + 1 AS ORDINAL_POSITION,
+            CASE WHEN upper(c.dflt_value) = 'NULL' THEN NULL WHEN c.dflt_value LIKE '''%''' THEN replace(substr(c.dflt_value, 2, length(c.dflt_value) - 2), '''''', '''') ELSE c.dflt_value END AS COLUMN_DEFAULT,
             CASE WHEN c."notnull" OR c.pk THEN 'NO' ELSE 'YES' END AS IS_NULLABLE,
             CASE WHEN c.type LIKE 'integer%' THEN 'int' ELSE lower(replace(CASE WHEN instr(c.type, '(') THEN substr(c.type, 1, instr(c.type, '(') - 1) ELSE c.type END, '_text', '')) END AS DATA_TYPE,
             CASE WHEN c.type = 'INTEGER' THEN 'int' ELSE lower(replace(c.type, '_text', '')) END AS COLUMN_TYPE,

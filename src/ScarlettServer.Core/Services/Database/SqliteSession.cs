@@ -9,7 +9,7 @@ namespace ScarlettServer.Services.Database;
 /// The database that every server has without installing anything: one file for all the resources, as one MySQL database would be.
 /// The keys and bags of the server live in another file, so no query of a resource reaches them.
 /// </summary>
-public sealed class SqliteSession : ISqlSession
+public sealed partial class SqliteSession : ISqlSession
 {
     private const int LimitAttached = 7, ActionAttach = 24, ActionDetach = 25, ActionPragma = 19, ActionFunction = 31, Deny = 1;
     private const int MaxRows = 200_000;
@@ -61,6 +61,7 @@ public sealed class SqliteSession : ISqlSession
         {
             foreach (SqliteStatement s in all)
             {
+                if (s.Change is not null) { Change(s.Change); last = SqlAnswer.Nothing; continue; }
                 var values = new List<object?>();
                 string text = Write(s.Tokens, s.Made ? SqlParameters.None : parameters, values);
                 try

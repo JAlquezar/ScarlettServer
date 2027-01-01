@@ -113,10 +113,16 @@ public sealed partial class ScriptWorld
         Post(() =>
         {
             if (_asking.TryGetValue(owner, out int n)) { if (n > 1) _asking[owner] = n - 1; else _asking.Remove(owner); }
-            if (closed is not null && Find(owner) is { } r && _toldPlaces.Count < 256 && _toldPlaces.Add($"{r.Vm.Name} {closed}"))
-                _s.Log("WARN", $"script:{r.Vm.Name}", $"It asked for {closed}, that is inside the network of this server, and the request was not made. If you trust it: /web allow {closed}");
+            if (closed is not null) SayPlace(owner, closed);
             TellPage(owner, ticket, status, body, headers, problem);
         });
+    }
+
+    /// <summary>For the owner, once for each place.</summary>
+    private void SayPlace(uint owner, string place)
+    {
+        if (Find(owner) is { } r && _toldPlaces.Count < 256 && _toldPlaces.Add($"{r.Vm.Name} {place}"))
+            _s.Log("WARN", $"script:{r.Vm.Name}", $"It asked for {place}, that is inside the network of this server, and the request was not made. If you trust it: /web allow {place}");
     }
 
     /// <summary>Null when there is more than what is allowed.</summary>
@@ -176,6 +182,7 @@ public sealed partial class ScriptWorld
     {
         _serving.Remove(instance);
         _asking.Remove(instance);
+        SocketsWithout(instance);
         foreach ((long number, var q) in _questions.Where(q => q.Value.Owner == instance).ToArray())
         {
             _questions.Remove(number);

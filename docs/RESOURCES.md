@@ -135,6 +135,7 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 | Money, the same of the panel | `GetPlayerMoney`, `TakePlayerMoney`, `GivePlayerMoney` | Server |
 | Money from one player to another, and between their cash and their bank | `SendPlayerMoney`, `DepositPlayerMoney`, `WithdrawPlayerMoney` | Server |
 | Keeping things | `SetResourceKvp`, `GetResourceKvpString`, `DeleteResourceKvp` | Both, each one its own |
+| Tables of a database | `MySQL.query.await`, `MySQL.insert.await` and the others of oxmysql, with `server_script '@oxmysql/lib/MySQL.lua'` | Server |
 | Files in the folder of the resource | `LoadResourceFile`, `SaveResourceFile`, `ListResourceFiles`, `RenameResourceFile`, `DeleteResourceFile` | Server; reading, both |
 | Splitting the code in files | `require 'folder.file'`; for those of another resource, `require '@other/file'` | Both |
 | Who is who | `GetPlayers`, `GetPlayerName`, `GetPlayerIdentifierByType` | Server |
@@ -157,6 +158,7 @@ Open the `html/index.html` of `page` or `phone` in a browser to see it with samp
 `TakePlayerMoney` returns whether there was enough, and takes it all at once: it needs no check before. `SendPlayerMoney(from, to, amount, why)` goes from bank to bank, whole or not at all.
 Each movement made by a resource fires the event of server `scarlett:moneyMoved`, with the player, what changed in the cash, what changed in the bank, why, the resource and the other player if there is one.
 Changing the weather, the hour or the street of everybody needs the leave of the owner, in `server.cfg`: `add_ace resource.my-storm command.weather allow`, and the same with `time`, `traffic`, `peds` and `cops`. It lasts until the server closes; the settings of the owner are not touched.
+The database is written in MySQL. Without a MySQL of the owner, the server keeps it in a file of its own and translates: changing a column, the functions of dates, texts and JSON, `SHOW` and `DESCRIBE` work too. What it leaves out, because that file cannot do it: a `FOREIGN KEY` or a `CHECK` that is added to a table that already exists, and the place of a column (`FIRST`, `AFTER`).
 All the names are in [functions-server.txt](compat/functions-server.txt) and [functions-client.txt](compat/functions-client.txt). A name that is there exists; some do less than in FiveM, and say so in the log the first time.
 When a resource of FiveM takes the character more than 30 metres away, Scarlett leaves it on the ground of that place, or brings it back if there is no ground. Not with `scarlett_dialect 'gta6'`: there the places are yours.
 

@@ -320,6 +320,52 @@ define("Player", (number) => {
 define("Entity", (handle) => holder(() => G.GetStateBagNameForEntity(handle)));
 if (!server) define("LocalPlayer", G.Player(-1));
 
+// ---------------------------------------------------------------- a line that stays open, only in the server
+
+// As the one of the browsers, and with on() as the one that the scripts of Node.js use.
+if (server) {
+    const STATES = { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 };
+    class WebSocket {
+        #heard = new Map();
+        #line;
+        constructor(url, protocols, options) {
+            if (protocols && typeof protocols === "object" && !Array.isArray(protocols)) [protocols, options] = [[], protocols];
+            this.url = String(url);
+            this.readyState = 0;
+            this.protocol = "";
+            const tell = (type, event, ...plain) => {
+                this[`on${type}`]?.({ type, target: this, ...event });
+                for (const [fn, bare] of [...(this.#heard.get(type) ?? [])]) bare ? fn(...plain) : fn({ type, target: this, ...event });
+            };
+            this.#line = library("ConnectWebSocket")(this.url, {
+                protocols: [protocols ?? []].flat().map(String), headers: options?.headers ?? {},
+                open: (line) => { this.readyState = 1; this.protocol = line?.protocol ?? ""; tell("open", {}); },
+                message: (_, data, binary) => tell("message", { data }, data, binary),
+                close: (_, code, reason) => {
+                    this.readyState = 3;
+                    if (code === 1006) tell("error", { message: reason }, new Error(reason || "the connection was lost"));
+                    tell("close", { code, reason, wasClean: code !== 1006 }, code, reason);
+                },
+            });
+        }
+        #hear(type, fn, bare) { if (!this.#heard.has(type)) this.#heard.set(type, new Map()); this.#heard.get(type).set(wanted(fn, "on"), bare); return this; }
+        on(type, fn) { return this.#hear(type, fn, true); }
+        once(type, fn) { const one = (...a) => { this.#heard.get(type).delete(one); fn(...a); }; return this.#hear(type, one, true); }
+        off(type, fn) { this.#heard.get(type)?.delete(fn); return this; }
+        addEventListener(type, fn) { this.#hear(type, fn, false); }
+        removeEventListener(type, fn) { this.off(type, fn); }
+        send(data) {
+            if (this.readyState === 0) throw new Error("WebSocket: it is not open yet");
+            this.#line.send(typeof data === "string" || ArrayBuffer.isView(data) ? data : String(data), typeof data !== "string" && ArrayBuffer.isView(data));
+        }
+        close(code, reason) { if (this.readyState < 2) { this.readyState = 2; this.#line.close(code, reason); } }
+        terminate() { this.close(); }
+    }
+    Object.assign(WebSocket, STATES, { WebSocket });
+    Object.assign(WebSocket.prototype, STATES);
+    define("WebSocket", WebSocket);
+}
+
 // ---------------------------------------------------------------- the page of the resource
 
 if (!server) {

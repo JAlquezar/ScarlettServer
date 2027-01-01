@@ -96,10 +96,10 @@ public static partial class MySqlToSqlite
     }
 
     /// <summary>ON UPDATE CURRENT_TIMESTAMP: a change that does not write that column writes the time in it.</summary>
-    private static SqliteStatement Touch(SqlToken table, SqlToken column)
+    internal static SqliteStatement Touch(SqlToken table, SqlToken column)
     {
         SqlToken t = table with { Kind = SqlKind.Name, Gap = true }, c = column with { Kind = SqlKind.Name, Gap = false };
-        SqlToken trigger = new(SqlKind.Name, "", $"{table.Value}_{column.Value}_touched", true);
+        SqlToken trigger = new(SqlKind.Name, "", TouchName(table.Value, column.Value), true);
         return new SqliteStatement([.. Words("CREATE TRIGGER IF NOT EXISTS"), trigger, .. Words(" AFTER UPDATE ON"), t, .. Words(" FOR EACH ROW WHEN NEW."), c, .. Words(" IS OLD."), c, .. Words(" BEGIN UPDATE"), t,
             .. Words(" SET"), c with { Gap = true }, .. Words(" = now() WHERE rowid = NEW.rowid; END")], Made: true);
     }
@@ -205,18 +205,23 @@ public static partial class MySqlToSqlite
                 bool may = Next("IF") && Next("EXISTS");
                 all.Add(new SqliteStatement([.. head, .. Words(" DROP COLUMN"), l[i] with { Gap = true, Kind = SqlKind.Name }], MayExist: may));
             }
-            else if (verb == "CHANGE")
+            else if (verb is "CHANGE" or "MODIFY")
             {
                 Next("COLUMN");
-                if (Next("IF")) i++;
-                if (i + 1 < l.Count && !Same(l[i], l[i + 1])) all.Add(new SqliteStatement([.. head, .. Words(" RENAME COLUMN"), l[i] with { Gap = true }, SqlToken.Word("TO"), l[i + 1] with { Gap = true }]));
+                bool may = Next("IF") && Next("EXISTS");
+                if (i >= l.Count) continue;
+                SqlToken was = l[i];
+                if (verb == "CHANGE") i++;
+                if (i >= l.Count) continue;
+                if (!was.Value.Equals(l[i].Value, StringComparison.Ordinal)) all.Add(new SqliteStatement([.. head, .. Words(" RENAME COLUMN"), was with { Gap = true }, SqlToken.Word("TO"), l[i] with { Gap = true }], MayExist: may));
+                if (i + 1 < l.Count) all.Add(new SqliteStatement([.. head, .. l], Change: new ColumnChange(table, was.Value, l.Skip(i).ToList(), may)));
             }
             else if (verb == "RENAME")
             {
                 if (l.Count > 1 && (l[1].Is("INDEX") || l[1].Is("KEY"))) continue;
                 all.Add(new SqliteStatement([.. head, .. l.Count > 1 && !l[1].Is("COLUMN") && !l[1].Is("TO") ? [l[0], SqlToken.Word("TO"), .. l.Skip(l[1].Is("AS") ? 2 : 1)] : l]));
             }
-            // MODIFY, ENGINE, AUTO_INCREMENT, CONVERT TO...: SQLite keeps any value in any column, and has none of the others.
+            // ENGINE, AUTO_INCREMENT, CONVERT TO...: SQLite has none of them.
         }
         return all;
     }

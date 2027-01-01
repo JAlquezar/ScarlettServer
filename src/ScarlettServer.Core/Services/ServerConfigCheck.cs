@@ -17,15 +17,15 @@ public static class ServerConfigCheck
     /// <summary>They were settings once. Who has them from then did nothing wrong, and the next save leaves them out.</summary>
     private static readonly HashSet<string> Retired = new(StringComparer.OrdinalIgnoreCase)
     {
-        "AmbientMaxPedsPerArea", "AmbientMaxVehiclesPerArea", "AntiCheatEnabled", "AntiCheatStrikeKickThreshold", "EntitySpawnPedRequestsPerSecondPerPeer",
+        "AmbientMaxPedsPerArea", "AmbientMaxVehiclesPerArea", "AntiCheatEnabled", "AntiCheatStrikeKickThreshold", "EnableStaffGovernance", "EntitySpawnPedRequestsPerSecondPerPeer",
         "EntitySpawnRequestsPerSecondPerPeer", "EntitySpawnVehicleRequestsPerSecondPerPeer", "MaxEntityCoordinateMeters", "MaxOrphanPlayerVehiclesPerPeer",
-        "OwnerHysteresisSeconds", "PlayerVehicleOrphanTimeoutSeconds", "ScopeEnterMeters", "ScopeExitMeters",
+        "OwnerHysteresisSeconds", "PlayerVehicleOrphanTimeoutSeconds", "RequireApprovalForPermBans", "ScopeEnterMeters", "ScopeExitMeters",
     };
 
     public static IReadOnlyDictionary<string, PropertyInfo> Settings { get; } = typeof(ServerConfig).GetProperties()
         .Where(p => p.GetCustomAttribute<JsonExtensionDataAttribute>() is null).ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
 
-    private static readonly Dictionary<string, (double Least, double Most)> Ranges = new()
+    public static readonly IReadOnlyDictionary<string, (double Least, double Most)> Ranges = new Dictionary<string, (double, double)>
     {
         [nameof(ServerConfig.InfoPort)] = (1, 65535),
         [nameof(ServerConfig.RelayPort)] = (1, 65535),
@@ -53,7 +53,7 @@ public static class ServerConfigCheck
     /// <summary>In these, zero has a meaning of its own: everybody, or the usual ones.</summary>
     private static readonly string[] MayBeZero = [nameof(ServerConfig.ScopeRadiusMeters), nameof(ServerConfig.SyncHzFoot), nameof(ServerConfig.SyncHzCars), nameof(ServerConfig.SyncHzTraffic)];
 
-    private static readonly Dictionary<string, string[]> Words = new()
+    public static readonly IReadOnlyDictionary<string, string[]> Words = new Dictionary<string, string[]>
     {
         [nameof(ServerConfig.Visibility)] = ["public", "private"],
         [nameof(ServerConfig.TransportMode)] = ["native-udp", "external-relay"],

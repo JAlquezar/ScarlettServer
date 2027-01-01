@@ -136,8 +136,6 @@ public sealed class ServerConfig
     public string RconPassword { get; set; } = "";
     /// <summary>Accepts old clients over unencrypted UDP without key proof. Only for private testing.</summary>
     public bool AllowLegacyTextProtocol { get; set; }
-    public bool EnableStaffGovernance { get; set; }
-    public bool RequireApprovalForPermBans { get; set; }
     /// <summary>off, or record to write suspicious things to the log. It never acts on anybody. See /anticheat.</summary>
     public string AntiCheat { get; set; } = AntiCheatOption.Record;
 

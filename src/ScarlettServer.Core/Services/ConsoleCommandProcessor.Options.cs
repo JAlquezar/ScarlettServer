@@ -45,6 +45,11 @@ public static partial class ConsoleCommandProcessor
                 Report($"TrafficLimit -> {config.TrafficLimit} shared cars for each game");
                 return true;
 
+            case "keepcars":
+                if (arg.Length > 0) Change(() => config.KeepCarsMinutes = int.TryParse(arg, out int minutes) ? Math.Clamp(minutes, 0, EntityRegistryOptions.MostKeepMinutes) : IsOn(arg) ? EntityRegistryOptions.NormalKeepMinutes : 0);
+                Report($"KeepCars -> {(config.KeepCarsMinutes == 0 ? "OFF" : $"{config.KeepCarsMinutes} minutes")} {apiHost.UdpRelay?.ParkedCars().Count ?? 0} cars");
+                return true;
+
             case "carsteal":
                 if (arg.Length > 0) Change(() => config.CarTheft = IsOn(arg));
                 Report($"CarTheft -> {(config.CarTheft ? "ON" : "OFF")}");

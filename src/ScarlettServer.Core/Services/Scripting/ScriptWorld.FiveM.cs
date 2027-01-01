@@ -36,7 +36,7 @@ public sealed partial class ScriptWorld
         foreach ((string name, int entities) in new[]
         {
             ("SetEntityCoords", 1), ("SetEntityHeading", 1), ("FreezeEntityPosition", 1), ("SetPedArmour", 1), ("GiveWeaponToPed", 1), ("SetPedAmmo", 1), ("ClearPedTasks", 1),
-            ("ClearPedTasksImmediately", 1), ("TaskWarpPedIntoVehicle", 2), ("SetPedIntoVehicle", 2), ("SetVehicleDoorsLocked", 1), ("SetVehicleFuelLevel", 1),
+            ("ClearPedTasksImmediately", 1), ("TaskWarpPedIntoVehicle", 2), ("SetPedIntoVehicle", 2), ("SetVehicleDoorsLocked", 1),
         })
             Define(name, (ResourceVm _, ref MpReader a) => { Order(name, entities, ref a); return Nothing; });
 

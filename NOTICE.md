@@ -237,3 +237,10 @@ The care of a server (2027):
 - The copy of a database in use follows the public documentation of SQLite (Online Backup API, `PRAGMA quick_check`), and which orders end a
   transaction, the one of MySQL (statements that cause an implicit commit). `SqliteCopy.cs` and `SqlImport.cs` are original Apache-2.0 work.
 - `WebGate.cs`: the reserved ranges are the ones that IANA publishes (RFC 6890 and the registries of IPv4 and IPv6). Original Apache-2.0 work.
+
+Cars that stay (2027):
+- 2027-01-01: Conceptual review of FasterMP (GPL-3.0): cars that are nobody's wait for whoever comes, and a resource may keep cars that only
+  exist while somebody is near. Taken: both ideas, and its limits of 256 left cars, and of 1024 places for a resource and 4096 in all. Not
+  taken: keeping them only in memory, and for half an hour. How long they stay, how many fit together, the file, telling the new owner how the
+  car was before believing it and what happens to one that is taken are ours. `EntityRegistry.Parked.cs`, `ParkedCar.cs`, `LiveHub.Kept.cs` and
+  `ScriptWorld.Parking.cs` are original Apache-2.0 work. No code or text of it is included.

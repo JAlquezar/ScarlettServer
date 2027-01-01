@@ -42,7 +42,13 @@ end
 local function takeBack(player)
     local mine = outside[player]
     outside[player] = nil
-    if mine and DoesEntityExist(mine.car) then DeleteEntity(mine.car) end
+    if not mine or not DoesEntityExist(mine.car) then return end
+    local cars = load(player)
+    if cars[mine.number] then  -- with the fuel that it has left, and always enough to get somewhere
+        cars[mine.number].fuel = math.max(5, math.floor(GetVehicleFuelLevel(mine.car)))
+        save(player, cars)
+    end
+    DeleteEntity(mine.car)
 end
 
 local function distance(player, car) return #(GetEntityCoords(GetPlayerPed(player)) - GetEntityCoords(car)) end
@@ -114,6 +120,7 @@ function orders.out(player, which)
     local made = CreateVehicle(car.model, at.x + math.cos(side) * 3.5, at.y + math.sin(side) * 3.5, at.z + 0.5, heading, true, true)
     if made == 0 then return tell(player, 'failed') end
     SetVehicleNumberPlateText(made, car.plate)
+    if car.fuel then SetVehicleFuelLevel(made, car.fuel) end
     ScarlettGiveVehicleKey(made, player)
     outside[player] = { car = made, number = number, name = car.name, locked = false }
     Entity(made).state:set('garage', { owner = tonumber(player), locked = false }, true)

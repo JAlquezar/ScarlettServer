@@ -115,6 +115,7 @@ public sealed partial class ServerApiHost : IDisposable
         Directory.CreateDirectory(dataDir);
         Directory.CreateDirectory(_modsDir);
 
+        _parkedPath = Path.Combine(dataDir, "parked-cars.json");
         Players = new PlayerDatabase(Path.Combine(dataDir, "players.json"));
         Moderation = new ModerationService(Path.Combine(dataDir, "bans.json"));
         Access = new AccessControlService(dataDir);
@@ -179,6 +180,7 @@ public sealed partial class ServerApiHost : IDisposable
         Access.Load();
         World.Load();
         StartPlatformServices();
+        TendParkedCars();
         TellDamagedFiles();
         foreach (string wrong in ServerConfigCheck.UnknownKeys(config)) EmitLog("WARN", "config", $"server-config.json: {wrong}");
 
@@ -208,6 +210,7 @@ public sealed partial class ServerApiHost : IDisposable
         _ = Task.Run(() => HeartbeatLoopAsync(ct));
         _ = Task.Run(() => AutoBackupLoopAsync(ct));
         _ = Task.Run(() => AutoAnnounceLoopAsync(ct));
+        _ = Task.Run(() => ParkedCarsLoopAsync(ct));
         EmitLog("INFO", "http", $"API HTTP escuchando en {BoundPrefix} (transporte={_config.TransportMode})");
         Webhooks.Enqueue(_config, "start", "Server Started", $"Listening on {BoundPrefix} · {_config.Region}", 0x2EA043);
         StateChanged?.Invoke();
@@ -216,8 +219,9 @@ public sealed partial class ServerApiHost : IDisposable
     public void Stop()
     {
         Bot.Stop(this);
-        StopPlatformServices();
         bool wasRunning = IsRunning;
+        if (wasRunning) TendParkedCars();
+        StopPlatformServices();
         _cts?.Cancel();
         try { _listener?.Stop(); } catch { /* closing */ }
         try { _listener?.Close(); } catch { /* closing */ }

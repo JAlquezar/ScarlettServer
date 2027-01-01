@@ -81,6 +81,8 @@ public sealed class ServerConfig
     public int SyncHzTraffic { get; set; } = ScarlettServer.Services.Net.SyncRates.Normal.Traffic;
     /// <summary>Cars of the traffic that one game gives to the others, at most. See /trafficlimit.</summary>
     public int TrafficLimit { get; set; } = ScarlettServer.Services.Net.EntityRegistryOptions.NormalTraffic;
+    /// <summary>Minutes that a car stays where its player left it, also with the server closed. Zero: a moment. See /keepcars.</summary>
+    public int KeepCarsMinutes { get; set; } = ScarlettServer.Services.Net.EntityRegistryOptions.NormalKeepMinutes;
     /// <summary>Holding the key to get in beside the car of another player takes it from them. See /carsteal.</summary>
     public bool CarTheft { get; set; } = true;
     /// <summary>Resources run in the new engine, also in the game of each player. See /clientscripts.</summary>
@@ -241,6 +243,7 @@ public static class ServerConfigStore
                 cfg.TrafficDensity = Math.Clamp(cfg.TrafficDensity, 0.0, 1.5);
                 cfg.PedDensity = Math.Clamp(cfg.PedDensity, 0.0, 1.5);
                 cfg.TrafficLimit = Math.Clamp(cfg.TrafficLimit, 16, 110);
+                cfg.KeepCarsMinutes = Math.Clamp(cfg.KeepCarsMinutes, 0, ScarlettServer.Services.Net.EntityRegistryOptions.MostKeepMinutes);
                 cfg.VoiceProximityMeters = Math.Clamp(double.IsFinite(cfg.VoiceProximityMeters) ? cfg.VoiceProximityMeters : 35.0, 10.0, 120.0);
                 if (Math.Abs(cfg.CreatorSpawnX - 1752.0) < 0.5 &&
                     Math.Abs(cfg.CreatorSpawnY - (-199.9)) < 0.5 &&

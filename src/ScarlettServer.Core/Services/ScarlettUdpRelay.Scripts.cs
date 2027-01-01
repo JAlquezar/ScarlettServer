@@ -109,12 +109,12 @@ public sealed partial class ScarlettUdpRelay
     }
 
     /// <summary>Zero when the registry is off or has no room.</summary>
-    public uint CreateScriptEntity(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double yaw, int bucket)
+    public uint CreateScriptEntity(string resource, Snet2EntityKind kind, ulong model, double x, double y, double z, double yaw, int bucket, bool parked = false)
     {
         uint id = 0;
         RunEntities(now =>
         {
-            (id, EntityOutboundBatch batch) = _entities.CreateScripted(resource, kind, model, x, y, z, yaw, bucket, now);
+            (id, EntityOutboundBatch batch) = _entities.CreateScripted(resource, kind, model, x, y, z, yaw, bucket, now, parked);
             return batch;
         });
         return id;

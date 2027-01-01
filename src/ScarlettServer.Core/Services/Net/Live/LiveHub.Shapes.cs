@@ -5,7 +5,7 @@ public sealed partial class LiveHub
 {
     private const int MaxBuilding = 8;
 
-    private sealed record Shape(int Version, uint Told, string Owner, byte[] Bytes);
+    private sealed record Shape(int Version, uint Told, string Owner, uint Epoch, byte[] Bytes);
 
     private sealed class Moved
     {
@@ -26,6 +26,7 @@ public sealed partial class LiveHub
     {
         if (!entities.TryGetAudience(piece.NetId, p.Id, out EntityAudience who) || who.Kind != Snet2EntityKind.Vehicle) return false;
         if (_shapes.TryGetValue(piece.NetId, out Shape? before) && before.Owner == p.Id && unchecked((int)(piece.Version - before.Told)) <= 0) return false;
+        if (before is not null && Unheard(who, before.Epoch, before.Version, p.Shapes.GetValueOrDefault(piece.NetId))) { Tell(p, piece.NetId, before, batch); return true; }
         if (!p.Building.TryGetValue(piece.NetId, out LiveShapeBuilder? builder) || builder.Version != piece.Version || builder.Parts != piece.Parts)
         {
             if (p.Building.Count >= MaxBuilding) p.Building.Clear();
@@ -34,8 +35,9 @@ public sealed partial class LiveHub
         if (builder.Add(piece) is not { } whole) return true;
         p.Building.Remove(piece.NetId);
         if (!LiveShape.IsValid(whole)) return false;
-        var shape = new Shape(++_versions, piece.Version, p.Id, whole);
+        var shape = new Shape(++_versions, piece.Version, p.Id, who.Epoch, whole);
         _shapes[piece.NetId] = shape;
+        p.Shapes[piece.NetId] = shape.Version;
         _shapesTold++;
         foreach (string id in who.Viewers) if (Hears(id, who.Bucket)) Tell(_peers[id], piece.NetId, shape, batch);
         return true;
@@ -60,7 +62,8 @@ public sealed partial class LiveHub
                 continue;
             }
             foreach (Peer p in _peers.Values)
-                if (p.Shapes.ContainsKey(netId) && !who.Viewers.Contains(p.Id, StringComparer.OrdinalIgnoreCase)) p.Shapes.Remove(netId);
+                if (p.Shapes.ContainsKey(netId) && !Has(who, p.Id)) p.Shapes.Remove(netId);
+            TellOwner(netId, who, batch);
             foreach (string id in who.Viewers)
                 if (Hears(id, who.Bucket) && _peers[id].Shapes.GetValueOrDefault(netId) != shape.Version) Tell(_peers[id], netId, shape, batch);
         }

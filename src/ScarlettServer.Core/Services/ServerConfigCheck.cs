@@ -43,6 +43,7 @@ public static class ServerConfigCheck
         [nameof(ServerConfig.TrafficDensity)] = (0, 1.5),
         [nameof(ServerConfig.PedDensity)] = (0, 1.5),
         [nameof(ServerConfig.TrafficLimit)] = (16, 110),
+        [nameof(ServerConfig.KeepCarsMinutes)] = (0, EntityRegistryOptions.MostKeepMinutes),
         [nameof(ServerConfig.ScopeRadiusMeters)] = (50, 5000),
         [nameof(ServerConfig.VoiceProximityMeters)] = (10, 120),
         [nameof(ServerConfig.SyncHzFoot)] = (SyncRates.Least, SyncRates.Most),

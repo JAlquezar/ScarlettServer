@@ -41,10 +41,16 @@ public sealed partial class ScriptWorld
         Define("SetVehicleNumberPlateText", (ResourceVm _, ref MpReader a) =>
         {
             if (CarAt(ref a) is not { } e) return MpWriter.One(false);
-            string text = a.ReadAsText();
-            BagSet(BagOf(e), PlateKey, new MpWriter().Text(text.Length > PlateLetters ? text[..PlateLetters] : text).ToArray(), replicated: true);
-            _platesOfServer.Add(BagOf(e));
+            SetPlate(BagOf(e), a.ReadAsText());
             return MpWriter.One(true);
+        });
+        // While nobody moves it there is no game to ask: it waits here for whoever comes.
+        Define("SetVehicleFuelLevel", (ResourceVm _, ref MpReader a) =>
+        {
+            MpReader again = a;
+            if (CarAt(ref again) is { Owner.Length: 0 } e) _s.Entities!.SetFuel(e.NetId, again.ReadNumber());
+            else Order("SetVehicleFuelLevel", 1, ref a);
+            return Nothing;
         });
         // A hundred is full. One that nobody has driven yet is as the game makes them.
         Define("GetVehicleFuelLevel", (ResourceVm _, ref MpReader a) =>
@@ -59,17 +65,17 @@ public sealed partial class ScriptWorld
         {
             if (CarAt(ref a) is not { } e) return MpWriter.One(false);
             bool closed = a.ReadTruth();
-            return Relock(e, l => l.Closed = closed);
+            return Relock(BagOf(e), l => l.Closed = closed);
         });
         Define("ScarlettGiveVehicleKey", (ResourceVm _, ref MpReader a) =>
         {
             EntityView? e = CarAt(ref a);
-            return e is not null && PlayerAt(ref a) is { } m ? Relock(e, l => { if (l.Keys.Count < MaxKeys) l.Keys.Add(m.Number); }) : MpWriter.One(false);
+            return e is not null && PlayerAt(ref a) is { } m ? Relock(BagOf(e), l => { if (l.Keys.Count < MaxKeys) l.Keys.Add(m.Number); }) : MpWriter.One(false);
         });
         Define("ScarlettTakeVehicleKey", (ResourceVm _, ref MpReader a) =>
         {
             EntityView? e = CarAt(ref a);
-            return e is not null && PlayerAt(ref a) is { } m ? Relock(e, l => l.Keys.Remove(m.Number)) : MpWriter.One(false);
+            return e is not null && PlayerAt(ref a) is { } m ? Relock(BagOf(e), l => l.Keys.Remove(m.Number)) : MpWriter.One(false);
         });
         Define("ScarlettHasVehicleKey", (ResourceVm _, ref MpReader a) =>
         {
@@ -78,9 +84,14 @@ public sealed partial class ScriptWorld
         });
     }
 
-    private byte[] Relock(EntityView car, Action<CarLock> change)
+    private void SetPlate(string bag, string text)
     {
-        string bag = BagOf(car);
+        BagSet(bag, PlateKey, new MpWriter().Text(text.Length > PlateLetters ? text[..PlateLetters] : text).ToArray(), replicated: true);
+        _platesOfServer.Add(bag);
+    }
+
+    private byte[] Relock(string bag, Action<CarLock> change)
+    {
         if (!_carLocks.TryGetValue(bag, out CarLock? l)) _carLocks[bag] = l = new CarLock();
         change(l);
         TellLock(bag, l);

@@ -53,7 +53,8 @@ public sealed partial class LiveHub
                 }
                 // Somebody whose copy went away and came back starts again from nothing.
                 foreach (Peer p in _peers.Values)
-                    if (p.Vehicles.ContainsKey(netId) && !who.Viewers.Contains(p.Id, StringComparer.OrdinalIgnoreCase)) p.Vehicles.Remove(netId);
+                    if (p.Vehicles.ContainsKey(netId) && !Has(who, p.Id)) p.Vehicles.Remove(netId);
+                TellOwner(netId, who, batch);
                 foreach (string id in who.Viewers)
                     if (Hears(id, who.Bucket) && _peers[id].Vehicles.GetValueOrDefault(netId) != car.Version) Tell(_peers[id], netId, car, batch);
             }

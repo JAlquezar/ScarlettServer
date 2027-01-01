@@ -48,6 +48,7 @@ Las órdenes de los recursos se escriben en el mismo sitio, y también los permi
 | `/preset <freeroam\|rp-starter\|sandbox>` | Aplica un conjunto de reglas del mundo |
 | `/ff <on\|off>` | Daño entre jugadores |
 | `/pvp [on\|opt-in\|teams\|off]` | Quién puede hacer daño a quién. Sin valor, muestra el estado |
+| `/keepcars [on\|off]`<br>`/keepcars <minutos: 0..43200>` | Cuántos minutos se queda un coche donde lo dejó su jugador, también al cerrar y abrir el servidor. Con off, se van al momento de no haber nadie cerca. Sin valor, muestra el estado |
 | `/carsteal [on\|off]` | Mantener la tecla de subir junto al coche de otro jugador lo saca y se lo quita. Sin PvP nadie puede. Sin valor, muestra el estado |
 | `/traffic <0..1.5\|off\|low\|normal>` | Cantidad de coches en la calle |
 | `/peds <0..1.5\|off\|low\|normal>` | Cantidad de peatones |
@@ -156,6 +157,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `TimeScale` | `12` | Minutos del juego en cada minuto real, de 0 a 60. Con 1 un día dura 24 horas, con 12 dos horas, con 30 dura 48 minutos, y con 0 la hora no pasa. |
 | `FriendlyFire` | `true` | Daño entre jugadores. Ver `/ff`. |
 | `Pvp` | `"on"` | Quién puede hacer daño a quién: `on`, `opt-in`, `teams` u `off`. Ver `/pvp`. |
+| `KeepCarsMinutes` | `1440` | Minutos que se queda un coche donde lo dejó su jugador, también con el servidor cerrado, de 0 a 43200. 0 lo apaga. Ver `/keepcars`. |
 | `CarTheft` | `true` | Quitarle el coche a otro jugador. Ver `/carsteal`. |
 | `TrafficDensity` | `1` | Cantidad de coches, de 0 a 1.5. Ver `/traffic`. |
 | `PedDensity` | `1` | Cantidad de peatones, de 0 a 1.5. Ver `/peds`. |

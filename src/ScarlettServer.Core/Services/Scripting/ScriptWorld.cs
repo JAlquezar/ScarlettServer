@@ -162,7 +162,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
                 _jobs.Clear();
             }
             foreach (Action job in jobs) Guard(job);
-            Guard(() => next = Frame());
+            Guard(() => next = Math.Min(Frame(), ParkingTurn()));
         }
         foreach (Running r in _running.ToArray().Reverse()) Guard(() => Remove(r, "the server is stopping"));
     }
@@ -328,6 +328,7 @@ public sealed partial class ScriptWorld : IResourceVmHost, IScriptChannelHandler
         ListChanged();
         ForgetMachine(r);
         DoorsWithout(id);
+        SpotsWithout(id);
         HoldsWithout(r.Vm.Instance);
         WebWithout(r.Vm.Instance);
         _readers.Remove(r.Vm.Instance);

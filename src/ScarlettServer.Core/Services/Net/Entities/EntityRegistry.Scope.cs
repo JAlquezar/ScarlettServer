@@ -25,6 +25,7 @@ public sealed partial class EntityRegistry
                 _nextScopeMs = nowMs + ScopePassMs;
                 CheckOwnership(nowMs, batch);
                 TrimOwners(batch);
+                TrimParked(nowMs, batch);
                 DropStrayPeds(nowMs, batch);
                 foreach (Peer p in _peers.Values)
                     if (p.Capable) UpdateScope(p, nowMs, batch);
@@ -148,5 +149,5 @@ public sealed partial class EntityRegistry
     }
 
     private static EntityAudience AudienceOf(Entity e) =>
-        new(e.Kind, e.Bucket, e.X, e.Y, e.Z, e.Owner, e.Ready.Where(id => !Same(id, e.Owner)).ToArray());
+        new(e.Kind, e.Bucket, e.X, e.Y, e.Z, e.Owner, e.Epoch, e.Ready.Where(id => !Same(id, e.Owner)).ToArray());
 }

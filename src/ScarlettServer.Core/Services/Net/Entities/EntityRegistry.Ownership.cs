@@ -130,7 +130,7 @@ public sealed partial class EntityRegistry
             if (!_entities.ContainsKey(e.NetId)) continue;
             if (e.Owner.Length == 0)
             {
-                if (!TryAdopt(e, nowMs, batch) && !Waits(e) && e.Players.Count == 0 && nowMs - e.OrphanSinceMs >= _opt.PlayerOrphanMs)
+                if (!TryAdopt(e, nowMs, batch) && !Waits(e) && !IsKept(e) && e.Players.Count == 0 && nowMs - e.OrphanSinceMs >= _opt.PlayerOrphanMs)
                     DeleteGroup(e, Snet2EntityDespawnReason.AmbientNoScope, batch);
                 continue;
             }

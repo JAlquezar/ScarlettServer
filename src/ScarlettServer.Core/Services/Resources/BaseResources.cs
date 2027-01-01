@@ -22,7 +22,7 @@ public static class BaseResources
     public static IReadOnlyList<Module> Modules { get; } =
     [
         new("chat", ["chat"]), new("admin", ["admin"]), new("menus", [Core]), new("phone", [Phone, "scarlett-bank", "scarlett-contacts"]),
-        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("roleplay", [Roleplay]),
+        new("city", [City, "scarlett-garage"]), new("activities", ["scarlett-races", "scarlett-groups"]), new("builder", ["scarlett-builder"]), new("roleplay", [Roleplay]),
     ];
 
     /// <summary>The ones that have no place without another one.</summary>

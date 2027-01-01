@@ -35,6 +35,7 @@ public sealed class ScriptPackages
         List<string> files = m.Files.Where(f => !scripts.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
         foreach (string? page in new[] { ManifestParser.PageFile(m), ManifestParser.LoadScreenFile(m) })
             if (page is not null && !files.Contains(page, StringComparer.OrdinalIgnoreCase)) files.Add(page);
+        files.AddRange(m.Maps.Except(files, StringComparer.OrdinalIgnoreCase).ToList());
         if (scripts.Count == 0 && files.Count == 0) return null;
 
         var blobs = new Dictionary<string, Blob>(StringComparer.Ordinal);
@@ -55,21 +56,33 @@ public sealed class ScriptPackages
                 return null;
             }
             string sha = Sha(data);
-            // Scripts are kept as they were when the resource started: editing the file must not leave the players that join halfway.
-            blobs[sha] = script ? new Blob(data, null) : new Blob(null, full);
+            bool map = !script && m.Maps.Contains(path, StringComparer.OrdinalIgnoreCase);
+            if (map && !IsMap(path, data)) continue;
+            // Scripts and maps are kept as they were when the resource started: editing the file must not leave the players that join halfway.
+            blobs[sha] = script || map ? new Blob(data, null) : new Blob(null, full);
             Line(script ? "script" : "file", $"{sha} {data.Length} {path.Replace('\\', '/')}");
+            if (map) Line("meta", $"{MapFile.Setting} {path.Replace('\\', '/')}");
             any |= script;
         }
         foreach (string name in m.Exports) Line("export", name);
         Line("meta", $"{ResourceDialect.Setting} {ResourceDialect.NameOf(dialect)}");  // the first one is the one that counts
         // The names of the server scripts stay here, and the files are already in the list.
         foreach ((string key, string value) in m.Metadata)
-            if (!key.StartsWith("server_", StringComparison.OrdinalIgnoreCase) && !key.Equals("file", StringComparison.OrdinalIgnoreCase)) Line("meta", $"{key} {value}");
+            if (!key.StartsWith("server_", StringComparison.OrdinalIgnoreCase) && !key.Equals("file", StringComparison.OrdinalIgnoreCase) && !key.Equals(MapFile.Setting, StringComparison.OrdinalIgnoreCase)) Line("meta", $"{key} {value}");
 
         byte[] bytes = Encoding.UTF8.GetBytes(text.ToString());
         blobs[Sha(bytes)] = new Blob(bytes, null);
         _blobs[m.Id] = blobs;
         return new ScriptPackage(m.Id, bytes, SHA256.HashData(bytes), any);
+
+        // What is wrong in a map is told here, where its owner reads it. The lines that are right go on.
+        bool IsMap(string path, byte[] data)
+        {
+            MapFile.Found found = MapFile.Check(data);
+            foreach (MapFile.Wrong w in found.Wrong) warn($"{path}: {w}");
+            if (!found.IsMap) warn($"{path}: it is not sent");
+            return found.IsMap;
+        }
 
         // Another resource only lends what it already gives to the clients.
         string? Locate(string path)

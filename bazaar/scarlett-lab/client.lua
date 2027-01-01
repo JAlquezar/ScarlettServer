@@ -125,6 +125,28 @@ function shows.thing(test)
     made(test, CreateObject(Config.thing, x, y, z, false, false, false), 'thing_failed')
 end
 
+-- A map of objects, as the ones that a resource carries in a file. The last line is wrong on purpose.
+function shows.places(test)
+    if not ScarlettMapPut then return note(test, 'places_failed', 'this launcher is older than the test') end
+    local side, lines = GetEntityHeading(PlayerPedId()), { 'scarlett-map 1' }
+    local function put(what, meters, right, up, rest)
+        local x, y, z = ahead(meters)
+        local a = math.rad(side)
+        lines[#lines + 1] = ('%s %.2f %.2f %.2f %s'):format(what, x + math.cos(a) * right, y + math.sin(a) * right, z - 1.0 + up, rest)
+    end
+    for i = 0, 2 do put('object prop_am_roadcone_01a', 4.0, (i - 1) * 1.5, 0.0, '') end
+    put('object prop_am_bench_01a', 6.0, -2.0, 0.0, ('heading %.1f'):format(side % 360.0))
+    put('object prop_am_crate_wood_01a', 6.0, 2.0, 0.0, 'solid no')
+    put('light', 5.0, -2.0, 2.0, 'color 255 60 40 range 8 power 8')
+    put('light', 5.0, 2.0, 2.0, 'color 60 90 255 range 8 power 8')
+    put('object there_is_no_such_thing', 5.0, 0.0, 0.0, '')
+    later(test, function() ScarlettMapRemove('lab') end)
+    local ok, why = ScarlettMapPut('lab', table.concat(lines, '\n'))
+    if not ok then return note(test, 'places_failed', why) end
+    Wait(4000)
+    note(test, 'places_info', ('%d of %d, %d of %d'):format(ScarlettMapState()))
+end
+
 function shows.person(test)
     local x, y, z = ahead(3.0)
     made(test, CreatePed(4, GetEntityModel(PlayerPedId()), x, y, z, GetEntityHeading(PlayerPedId()) + 180.0, false, false), 'person_failed')

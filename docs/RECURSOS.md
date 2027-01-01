@@ -530,6 +530,62 @@ files { 'html/*' }
 
 Sin `loadscreen_manual_shutdown`, se va cuando el jugador ya está en el mundo.
 
+## Un mapa de objetos
+
+Bancos, vallas, una rampa, un mercado: cosas que el juego ya tiene, donde tú quieras. Es un archivo de texto. No necesita script y viaja con el recurso como cualquier otro archivo.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+scarlett_maps { 'maps/*.map' }
+```
+
+```
+scarlett-map 1
+# A bench, a table that is turned and two things that are only seen. Then, two lights.
+object prop_am_bench_01a 105.5 -220 30.2 heading 90
+object prop_am_table_picnic_01a 108 -220 30.2 turn 0 0 45
+object prop_am_flagpole_01a 110 -218 30.2 solid no distance 250
+object 0xE35F4C932B2E9C3F 112 -218 30.2 solid no
+light 105.5 -221 33
+light 108 -221 33 color 255 120 80 range 15 power 8 distance 120
+```
+
+| Lo que escribes | Lo que hace |
+|---|---|
+| `object` modelo x y z | Una cosa. El modelo es su nombre, o su número como `0x` y 16 cifras |
+| `heading` grados, o `turn` x y z | Cómo está girada, de -360 a 360 |
+| `solid no` | Se ve, y todos la atraviesan |
+| `distance` metros | Desde qué distancia está: 150 si no lo dices, y hasta 300 |
+| `light` x y z | Una luz. `color` lleva tres números de 0 a 255; `range` llega a 50 metros, `power` a 20 y `distance` a 200 |
+| `#` | El resto de la línea es para ti |
+
+- El servidor lee el mapa al arrancar el recurso y dice en su consola qué línea está mal y por qué. Esa línea se queda fuera y las demás siguen. De un nombre que el juego no tiene avisa el primer jugador que entra.
+- Cada jugador solo tiene las cosas que están cerca, hasta 300, y las 32 luces más cercanas. Llegan unas pocas en cada fotograma, y esperan cuando el juego no tiene sitio: `/limits` lo enseña.
+- Un archivo lleva hasta 4096 objetos, 1024 luces y 1 MB. Las cosas no se mueven: ni se caen ni las empuja nadie.
+- `setr scarlett_maps off` en la consola apaga todos los mapas a la vez, y `on` los devuelve. Cada jugador tiene `/maps`, `/maps off` y `/maps on`.
+
+Para hacer uno sin escribir números, siendo administrador usa `/build prop_am_bench_01a` dentro del juego: la cosa va delante de ti, `B` la pone y la ven todos. `/build light 255 120 80` pone una luz, `/build remove` quita lo más cercano y `/build save mercado` escribe el archivo para tu recurso. `/base builder off` lo quita.
+
+Un script también puede poner un mapa mientras funciona, para un evento o para la casa de un jugador:
+
+```lua
+-- client.lua
+local ok, why = ScarlettMapPut('stand', [[
+scarlett-map 1
+object prop_am_table_plastic_01a 105.5 -220 30.2
+light 105.5 -220 33
+]])
+if why then print(why) end
+```
+
+| Función | Lo que hace |
+|---|---|
+| `ScarlettMapPut(name, text)` | Pone un mapa. Con el mismo nombre ocupa el lugar del anterior, y lo que es igual en los dos no se mueve. Devuelve `true`, o `false` y por qué. Si solo fallan algunas líneas devuelve `true` y cuáles |
+| `ScarlettMapRemove(name)` | Lo quita. Al parar el recurso se van todos |
+| `ScarlettMapState()` | Cuántos objetos hay ahora y cuántos hay en todos los mapas, y lo mismo de las luces |
+
 ## Preguntar a la web
 
 `PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` pregunta a cualquier sitio de internet, y `SetHttpHandler` responde en `http://<servidor>:<puerto>/<tu recurso>/`. Si algo va mal, `status` es 0 o el error, y `problem` dice qué ha pasado.

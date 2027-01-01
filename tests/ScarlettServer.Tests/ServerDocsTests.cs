@@ -97,8 +97,8 @@ public sealed class ServerDocsTests
     /// <summary>They are of ESX and QBCore, that are not in this repository.</summary>
     private static readonly string[] OfFrameworks = ["giveaccountmoney", "giveitem", "givemoney", "setgang", "setjob"];
 
-    /// <summary>The game of Scarlett answers them by itself (VoiceOrders.h of ScarlettLauncher).</summary>
-    private static readonly string[] OfTheGame = ["mic", "clean", "names"];
+    /// <summary>The game of Scarlett answers them by itself (VoiceOrders.h, ScriptWorldOrders.h and ScriptWorldPlaces.h of ScarlettLauncher).</summary>
+    private static readonly string[] OfTheGame = ["mic", "clean", "names", "limits", "maps"];
 
     /// <summary>An order of the console that changes its name or goes away is not left in a guide.</summary>
     [Fact]

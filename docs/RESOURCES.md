@@ -530,6 +530,62 @@ files { 'html/*' }
 
 Without `loadscreen_manual_shutdown`, it goes away when the player is already in the world.
 
+## A map of objects
+
+Benches, barriers, a ramp, a market: things that the game already has, where you want them. It is a file of text. It needs no script, and it travels with the resource as any other file.
+
+```lua
+-- fxmanifest.lua
+fx_version 'cerulean'
+game 'gta6'
+scarlett_maps { 'maps/*.map' }
+```
+
+```
+scarlett-map 1
+# A bench, a table that is turned and two things that are only seen. Then, two lights.
+object prop_am_bench_01a 105.5 -220 30.2 heading 90
+object prop_am_table_picnic_01a 108 -220 30.2 turn 0 0 45
+object prop_am_flagpole_01a 110 -218 30.2 solid no distance 250
+object 0xE35F4C932B2E9C3F 112 -218 30.2 solid no
+light 105.5 -221 33
+light 108 -221 33 color 255 120 80 range 15 power 8 distance 120
+```
+
+| What you write | What it does |
+|---|---|
+| `object` model x y z | One thing. The model is its name, or its number as `0x` and 16 digits |
+| `heading` degrees, or `turn` x y z | How it is turned, from -360 to 360 |
+| `solid no` | It is seen, and everybody walks through it |
+| `distance` metres | From how far it is there: 150 if you do not say it, and up to 300 |
+| `light` x y z | A light. `color` has three numbers from 0 to 255; `range` goes up to 50 metres, `power` up to 20 and `distance` up to 200 |
+| `#` | The rest of the line is for you |
+
+- The server reads the map when the resource starts and says in its console which line is wrong and why. That line is left out and the others stay. A name that the game does not have is told by the first player who enters.
+- Each player only has the things that are near, up to 300, and the 32 nearest lights. They come a few in each frame, and they wait when the game has no room: `/limits` shows it.
+- A file has up to 4096 objects, 1024 lights and 1 MB. Things stay still: they do not fall and nobody pushes them.
+- `setr scarlett_maps off` in the console turns all the maps off at once, and `on` brings them back. Each player has `/maps`, `/maps off` and `/maps on`.
+
+To make one without writing numbers, be an admin and use `/build prop_am_bench_01a` inside the game: the thing goes in front of you, `B` puts it and everybody sees it. `/build light 255 120 80` puts a light, `/build remove` takes away the nearest one and `/build save market` writes the file for your resource. `/base builder off` removes it.
+
+A script can also put a map while it runs, for an event or for the house of one player:
+
+```lua
+-- client.lua
+local ok, why = ScarlettMapPut('stand', [[
+scarlett-map 1
+object prop_am_table_plastic_01a 105.5 -220 30.2
+light 105.5 -220 33
+]])
+if why then print(why) end
+```
+
+| Function | What it does |
+|---|---|
+| `ScarlettMapPut(name, text)` | Puts a map. With the same name, it takes the place of the one before, and what is the same in both does not move. Returns `true`, or `false` and why. If only some lines are wrong it returns `true` and which ones |
+| `ScarlettMapRemove(name)` | Takes it away. When the resource stops, they all go |
+| `ScarlettMapState()` | How many objects are there now and how many there are in all the maps, and the same for the lights |
+
 ## Asking the web
 
 `PerformHttpRequest(url, function(status, body, headers, problem) end, 'GET')` asks any site of the internet, and `SetHttpHandler` answers at `http://<server>:<port>/<your resource>/`. When something goes wrong, `status` is 0 or the error, and `problem` says what.

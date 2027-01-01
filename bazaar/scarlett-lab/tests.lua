@@ -18,6 +18,7 @@ Tests = {
     { id = 'screen' },
     { id = 'picture' },
     { id = 'ground' },
+    { id = 'places' },
     { id = 'notice' },
     { id = 'garage', needs = 'scarlett-garage' },
     { id = 'race', needs = 'scarlett-races' },

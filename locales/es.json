@@ -853,6 +853,8 @@
     "str.srv.mod_city_about": "Tiendas, ropa, armas, cajeros y garaje. Los pones en el mapa con /place.",
     "str.srv.mod_activities": "Actividades",
     "str.srv.mod_activities_about": "Carreras y grupos de amigos.",
+    "str.srv.mod_builder": "Constructor",
+    "str.srv.mod_builder_about": "Cosas del juego y luces que un administrador pone en la ciudad con /build.",
     "str.srv.mod_roleplay": "Rol",
     "str.srv.mod_roleplay_about": "Trabajos, bandas, nómina, hambre y heridas. Es lo mismo que elegir el modo Rol.",
     "str.srv.log_all": "TODO",

@@ -13,6 +13,7 @@ public static partial class ManifestParser
     {
         ["dependencies"] = "dependency", ["provides"] = "provide", ["files"] = "file", ["exports"] = "export", ["server_exports"] = "server_export",
         ["shared_scripts"] = "shared_script", ["server_scripts"] = "server_script", ["client_scripts"] = "client_script", ["games"] = "game",
+        ["scarlett_maps"] = MapFile.Setting,
     };
 
     public static ParsedResourceManifest? LoadFromFolder(string resourceDir)
@@ -36,6 +37,7 @@ public static partial class ManifestParser
         manifest.ServerScripts = ExpandSafeGlobs(resourceDir, manifest.ServerScripts);
         manifest.ClientScripts = ExpandSafeGlobs(resourceDir, manifest.ClientScripts);
         manifest.Files = ExpandSafeGlobs(resourceDir, manifest.Files);
+        manifest.Maps = ExpandSafeGlobs(resourceDir, manifest.Metadata.All(MapFile.Setting));
         manifest.StreamAssets = DiscoverStreamAssets(resourceDir);
         return manifest;
     }

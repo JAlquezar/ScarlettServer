@@ -83,7 +83,7 @@ public static partial class ManifestParser
         string p = path.Replace('\\', '/');
         if (Has(m.SharedScripts) || Has(m.ClientScripts)) return true;
         if (Has(m.ServerScripts)) return false;
-        return Has(m.Files) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
+        return Has(m.Files) || Has(m.Maps) || p.Equals(PageFile(m), StringComparison.OrdinalIgnoreCase)
             || p.Equals(LoadScreenFile(m), StringComparison.OrdinalIgnoreCase)
             || m.StreamAssets.Any(a => a.RelativePath.Equals(p, StringComparison.OrdinalIgnoreCase));
         bool Has(List<string> list) => list.Any(x => x.Replace('\\', '/').Equals(p, StringComparison.OrdinalIgnoreCase));

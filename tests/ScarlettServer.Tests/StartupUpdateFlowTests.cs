@@ -132,7 +132,7 @@ public sealed class StartupUpdateFlowTests
     public void ShouldRun(bool autoCheck, int waitPid, bool expected) =>
         Assert.Equal(expected, StartupUpdateFlow.ShouldRun(autoCheck, waitPid));
 
-    [Fact]
+    [WindowsFact("Linux lets anybody replace a file that is open")]
     public async Task LockedTarget_RollsBack()
     {
         string root = Path.Combine(Path.GetTempPath(), $"scarlett-srv-locked-{Guid.NewGuid():N}");

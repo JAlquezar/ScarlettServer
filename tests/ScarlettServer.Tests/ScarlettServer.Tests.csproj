@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <!-- The window only exists in Windows. In Linux the same tests run without it. -->
+    <WithWindow Condition="'$(WithWindow)' == ''">$([MSBuild]::IsOSPlatform('Windows'))</WithWindow>
+    <TargetFramework Condition="'$(WithWindow)' == 'true'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(WithWindow)' != 'true'">$(ScarlettFramework)</TargetFramework>
+    <UseWPF Condition="'$(WithWindow)' == 'true'">true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -18,9 +21,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\ScarlettServer.csproj" />
+    <ProjectReference Include="..\..\ScarlettServer.csproj" Condition="'$(WithWindow)' == 'true'" />
     <ProjectReference Include="..\..\src\ScarlettServer.Core\ScarlettServer.Core.csproj" />
     <ProjectReference Include="..\..\src\ScarlettServer.Headless\ScarlettServer.Headless.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(WithWindow)' != 'true'">
+    <Compile Remove="BuiltInArtworkTests.cs" />
   </ItemGroup>
 
 </Project>

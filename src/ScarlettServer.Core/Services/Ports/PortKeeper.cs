@@ -149,19 +149,25 @@ public sealed class PortKeeper : IDisposable
             if (!here) await router.RemoveAsync(port.Protocol, port.Port, ct);  // of this server, when its PC had another address
         }
 
-        RouterReply added = await router.AddAsync(port.Protocol, port.Port, name, LeaseSeconds, ct);
+        // From here to knowing what it answered nobody cuts it, not even the server that closes: a port that was opened and is not in the list would stay open.
+        ct.ThrowIfCancellationRequested();
+        RouterReply added = await router.AddAsync(port.Protocol, port.Port, name, LeaseSeconds, CancellationToken.None);
         if (added.Code == AlreadyThere && ours)
         {
-            await router.RemoveAsync(port.Protocol, port.Port, ct);
-            added = await router.AddAsync(port.Protocol, port.Port, name, LeaseSeconds, ct);
+            await router.RemoveAsync(port.Protocol, port.Port, CancellationToken.None);
+            added = await router.AddAsync(port.Protocol, port.Port, name, LeaseSeconds, CancellationToken.None);
         }
-        if (added.Code is OnlyForever or WrongArguments) added = await router.AddAsync(port.Protocol, port.Port, name, 0, ct);
+        if (added.Code is OnlyForever or WrongArguments) added = await router.AddAsync(port.Protocol, port.Port, name, 0, CancellationToken.None);
         if (!added.Ok) return (RouterState.Refused, $"{label}: {added.Code} {added.Words}");
+        if (!_mine.Contains(port)) _mine.Add(port);
 
         RouterReply now = await router.FindAsync(port.Protocol, port.Port, ct);
         if (now.Code == NothingThere) return (RouterState.Refused, $"{label}: {now.Code} {now.Words}");  // it said yes and did nothing
-        if (now.Ok && now["NewInternalClient"] is { Length: > 0 } who && who != local) return (RouterState.Taken, $"{label} > {who}");
-        if (!_mine.Contains(port)) _mine.Add(port);
+        if (now.Ok && now["NewInternalClient"] is { Length: > 0 } who && who != local)
+        {
+            _mine.Remove(port);
+            return (RouterState.Taken, $"{label} > {who}");
+        }
         return null;
     }
 

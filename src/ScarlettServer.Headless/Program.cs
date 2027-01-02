@@ -191,7 +191,7 @@ public static class Program
 
     private static void PrintHelp()
     {
-        Console.WriteLine("ScarlettServer.Headless — Multiplatform Dedicated Server (.NET 8)");
+        Console.WriteLine("ScarlettServer.Headless — Dedicated server without a window");
         Console.WriteLine("Options: --config <path> --profile <name> --mode <freeroam|roleplay|deathmatch|race> --preset <freeroam|rp-starter|sandbox>");
         Console.WriteLine("         --http-port <port> --udp-port <port> --admin-key <key>");
         Console.WriteLine("         --rcon-port <port> --rcon-password <pwd> --public-host <host>");

@@ -11,15 +11,21 @@ public sealed record LogEntry(DateTime Timestamp, string Level, string Category,
 /// <summary>
 /// Writes daily rotated server logs (<c>logs/server-yyyy-MM-dd.log</c>) and a persistent
 /// administrative audit trail (<c>logs/audit.log</c>), keeping a filtered in-memory ring buffer.
+/// What is older than a month is deleted, and a resource that writes without rest cannot fill the disk.
 /// </summary>
 public sealed class ServerLogService
 {
-    private const int MaxBufferedEntries = 1000;
+    private const int MaxBufferedEntries = 1000, DaysKept = 30;
+    private const string FilePattern = "server-*.log", AuditFile = "audit.log", OldAuditFile = "audit-old.log";
     private readonly object _gate = new();
     private readonly List<LogEntry> _buffer = new();
+    private readonly long _mostBytesOfAFile, _mostBytes;
+    private string _file = "";
+    private long _fileBytes;
 
-    public ServerLogService(string baseDir)
+    public ServerLogService(string baseDir, long mostBytesOfAFile = 32L << 20, long mostBytes = 256L << 20)
     {
+        (_mostBytesOfAFile, _mostBytes) = (mostBytesOfAFile, mostBytes);
         LogsDirectory = Path.Combine(baseDir, "logs");
         Directory.CreateDirectory(LogsDirectory);
     }
@@ -40,8 +46,10 @@ public sealed class ServerLogService
             try
             {
                 Directory.CreateDirectory(LogsDirectory);
-                string file = Path.Combine(LogsDirectory, $"server-{entry.Timestamp:yyyy-MM-dd}.log");
-                File.AppendAllText(file, $"[{entry.Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{normLevel}] [{category}] {message}{Environment.NewLine}", Encoding.UTF8);
+                MakeRoom(Path.Combine(LogsDirectory, $"server-{entry.Timestamp:yyyy-MM-dd}.log"));
+                string line = $"[{entry.Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{normLevel}] [{category}] {message}{Environment.NewLine}";
+                File.AppendAllText(_file, line, Encoding.UTF8);
+                _fileBytes += Encoding.UTF8.GetByteCount(line);
             }
             catch
             {
@@ -50,6 +58,33 @@ public sealed class ServerLogService
         }
 
         return entry;
+    }
+
+    /// <summary>Another day, or a file that is full: what was written is set aside, and the oldest goes away.</summary>
+    private void MakeRoom(string file)
+    {
+        bool another = file != _file;
+        if (another) (_file, _fileBytes) = (file, File.Exists(file) ? new FileInfo(file).Length : 0);
+        if (_fileBytes >= _mostBytesOfAFile)
+        {
+            _fileBytes = 0;  // if somebody is reading it and it cannot be moved, it goes on in the same one and tries again after as many bytes
+            another = true;
+            string day = Path.GetFileNameWithoutExtension(file);
+            int last = Directory.EnumerateFiles(LogsDirectory, $"{day}_*.log").Select(f => int.TryParse(Path.GetFileNameWithoutExtension(f)[(day.Length + 1)..], out int n) ? n : 0).DefaultIfEmpty().Max();
+            TryTo(() => File.Move(file, Path.Combine(LogsDirectory, $"{day}_{last + 1:00000}.log")));
+        }
+        if (!another) return;
+
+        long kept = 0;
+        foreach (FileInfo old in new DirectoryInfo(LogsDirectory).EnumerateFiles(FilePattern).Where(f => f.Name != Path.GetFileName(file))
+            .OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name, StringComparer.Ordinal).ToList())
+            if ((kept += old.Length) > _mostBytes || old.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-DaysKept)) TryTo(old.Delete);
+    }
+
+    private static void TryTo(Action work)
+    {
+        try { work(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* somebody is reading it: the next time */ }
     }
 
     public void WriteAudit(string actor, string action, string target, string details = "")
@@ -62,7 +97,9 @@ public sealed class ServerLogService
             try
             {
                 Directory.CreateDirectory(LogsDirectory);
-                File.AppendAllText(Path.Combine(LogsDirectory, "audit.log"), line + Environment.NewLine, Encoding.UTF8);
+                string file = Path.Combine(LogsDirectory, AuditFile);
+                if (File.Exists(file) && new FileInfo(file).Length >= _mostBytesOfAFile) TryTo(() => File.Move(file, Path.Combine(LogsDirectory, OldAuditFile), overwrite: true));
+                File.AppendAllText(file, line + Environment.NewLine, Encoding.UTF8);
             }
             catch
             {
@@ -102,7 +139,7 @@ public sealed class ServerLogService
 
     public string ReadRecentAudit(int maxLines = 120)
     {
-        string path = Path.Combine(LogsDirectory, "audit.log");
+        string path = Path.Combine(LogsDirectory, AuditFile);
         lock (_gate)
         {
             if (!File.Exists(path))

@@ -393,3 +393,6 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - 2027-01-01: `money_client.lua` of the base resource and `bazaar/scarlett-garage`: from reading FasterMP (GPL-3.0, `money_hud.rs`, `owned_cars.rs`, `docs/dev/game-money.md`), the ideas
   that the counter of the game is covered while ours is there and that what the game changes by itself when it loads is not a purchase. What is kept of a car, who may say
   it, the mark on the map and all the code are our own.
+- 2027-01-02: the image of Docker is made on `mcr.microsoft.com/dotnet/runtime:10.0` (Microsoft, MIT; Ubuntu 24.04 inside) and adds the packages `libsqlite3-0` (public domain), `curl`,
+  `tzdata` and `ca-certificates` of Ubuntu. The package for Linux brings the runtime of .NET 10 (MIT) inside of the program. The engine of the scripts has the C++ library of GCC inside,
+  with its runtime library exception.

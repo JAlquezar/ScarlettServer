@@ -2,6 +2,10 @@
 bazaar/** text=auto eol=lf
 src/ScarlettServer.Core/BaseResources/** text=auto eol=lf
 templates/** text=auto eol=lf
+# They run inside of Linux, also when the image is built from Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.service text eol=lf
 *.wav binary
 *.ogg binary
 *.png binary

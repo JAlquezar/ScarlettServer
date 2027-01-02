@@ -1,72 +1,66 @@
-# Scarlett Server Host — Multiplatform Headless Deployment (`v2.1.0+`)
+# Scarlett Server without a window
 
-`ScarlettServer.Headless` runs natively on **.NET 8** with **0 NuGet dependencies** and **0 WPF/Win32 dependencies** on:
-- **Linux:** `linux-x64`, `linux-arm64` (Debian/Ubuntu/Alpine/VPS/Oracle Cloud/Docker/Pterodactyl)
-- **Windows:** `win-x64` (`ScarlettServer.Headless.exe` or `ScarlettServer.exe --headless`)
-- **macOS:** `osx-arm64` (Apple Silicon), `osx-x64`
+The same server as the one of the panel, for a PC that is always on. It needs neither GTA VI nor a graphics card. Each way keeps everything in one folder: settings, resources, database and logs.
 
----
+Open UDP `27019` in the router. TCP `27020` is the web page of the server and its panel: open it only if you want to use them from outside.
 
-## 1. Quick Start from Source
+## Docker
 
 ```bash
-dotnet run --project src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -- --config ./data/server-config.json --preset freeroam
+curl -fsSLO https://raw.githubusercontent.com/JAlquezar/ScarlettServer/main/docker-compose.yml
+echo "SCARLETT_ADMIN_KEY=$(openssl rand -hex 24)" > .env
+docker compose up -d --no-build
+docker compose logs -f
 ```
 
-Publish self-contained single-file for Linux/macOS/Windows:
-```bash
-dotnet publish src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o dist/linux-x64
-dotnet publish src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -o dist/linux-arm64
-dotnet publish src/ScarlettServer.Headless/ScarlettServer.Headless.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o dist/osx-arm64
-```
+The panel is in `http://<address>:27020/admin`, with the key of `.env`.
 
-Open Web Admin anywhere at `http://<host>:27020/admin` (strict CSP `default-src 'self'`).
+| To | Write |
+|---|---|
+| Update | `docker compose pull && docker compose up -d --no-build` |
+| Put a resource | `docker compose cp ./my-resource scarlett-server:/data/resources/`. If it does not start by itself, `/resource start my-resource` in the panel |
+| Take the settings out | `docker compose cp scarlett-server:/data/server-config.json .` |
+| Use the code of this folder | `docker compose up -d --build` |
 
----
+The image is `ghcr.io/jalquezar/scarlett-server`, for Linux x64, with a tag for each version. It runs without privileges, as the user 10001, and writes only in `/data`. If you use a folder instead of the volume, give it to that user first: `sudo chown -R 10001:10001 <folder>`.
 
-## 2. Docker & Docker Compose
+Until v2.28.1 the file `docker-compose.yml` used the folder `./scarlett-data`. If you have a server there, write `- ./scarlett-data:/data` in `volumes` before you start the new one.
 
-```bash
-docker compose up -d --build
-docker compose logs -f scarlett-server
-```
+## Linux without Docker
 
----
-
-## 3. Linux `systemd` Hardened Service
+It brings .NET inside. It needs two libraries of the system: without the one of SQLite, the data is kept in files of text.
 
 ```bash
-sudo useradd --system --home /var/lib/scarlett-server --shell /usr/sbin/nologin scarlett
-sudo mkdir -p /opt/scarlett-server /var/lib/scarlett-server
-sudo chown -R scarlett:scarlett /var/lib/scarlett-server
-sudo cp deploy/scarlett-server.service /etc/systemd/system/scarlett-server.service
+sudo apt install libsqlite3-0 libicu-dev
+tag=$(basename "$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/JAlquezar/ScarlettServer/releases/latest)")
+curl -fsSLO "https://github.com/JAlquezar/ScarlettServer/releases/download/$tag/ScarlettServer-$tag-linux-x64.tar.gz"
+curl -fsSL "https://github.com/JAlquezar/ScarlettServer/releases/download/$tag/SHA256SUMS.txt" | sha256sum --check --ignore-missing
+sudo useradd --system --home /var/lib/scarlett-server --create-home --shell /usr/sbin/nologin scarlett
+sudo mkdir -p /opt/scarlett-server
+sudo tar -xzf "ScarlettServer-$tag-linux-x64.tar.gz" -C /opt/scarlett-server --strip-components=1
+sudo cp /opt/scarlett-server/scarlett-server.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now scarlett-server
+journalctl -u scarlett-server -f
 ```
 
----
+To update, stop the service, unpack the new version in the same folder and start it. What the server keeps is in `/var/lib/scarlett-server`.
 
-## 4. Pterodactyl Panel
+## Pterodactyl and Pelican
 
-Import `deploy/pterodactyl-egg-scarlett.json` as a `PTDL_v2` Egg, allocate TCP `27020` + UDP `27019`, and optionally set `SCARLETT_ADMIN_KEY`, `SCARLETT_RCON_PASSWORD`, `SCARLETT_PRESET`, and `SCARLETT_MODE`.
+Import `pterodactyl-egg-scarlett.json`. The installation downloads the last version and checks it. The server needs its port and another one of UDP: write the second in `UDP_PORT`.
 
----
+## From the code
 
-## 5. CLI Flags & Environment Variables
+With the SDK of .NET 8 or later, and a C++ compiler for the engine of the scripts:
 
-| CLI Flag | Env Variable | Description |
-|---|---|---|
-| `--config <path>` | `SCARLETT_CONFIG` | Path to `server-config.json` |
-| `--profile <name>` | `SCARLETT_PROFILE` | Multi-instance profile under `profiles/<name>/` |
-| `--preset <id>` | `SCARLETT_PRESET` | Apply `freeroam`, `rp-starter`, or `sandbox` |
-| `--mode <mode>` | `SCARLETT_MODE` | `freeroam` or `roleplay`. Without it, a server that already exists keeps the one it has |
-| `--http-port <port>` | `SCARLETT_HTTP_PORT` | HTTP API & `/admin` port (default `27020`) |
-| `--udp-port <port>` | `SCARLETT_UDP_PORT` | UDP SNET2 relay port (default `27019`) |
-| `--admin-key <key>` | `SCARLETT_ADMIN_KEY` | Enables `/api/admin/*` and `/admin` login |
-| `--rcon-port <port>` | `SCARLETT_RCON_PORT` | TCP RCON port (default `27021`) |
-| `--rcon-password <pwd>` | `SCARLETT_RCON_PASSWORD` | Password enabling TCP RCON listener |
-| `--public-host <host>` | `SCARLETT_PUBLIC_HOST` | Public IP/hostname advertised to clients & master |
-| `--server-name <name>` | `SCARLETT_SERVER_NAME` | Display server name |
-| — | `SCARLETT_SUPERVISED` | `1` when something opens the program again after it ends (the service, the compose file and the script of the panel already say it). Then `/restart` and `ScheduledRestartMinutes` end it with code 75. Without it, the server closes and opens inside the same program |
-| `--with-bot` | — | Spawn 3D test bot immediately on boot |
-| `--stress-test [N]` | — | Run encrypted SNET2 load harness (2..128 clients) |
+```bash
+bash native/ScarlettScript/build_script.sh
+dotnet run --project src/ScarlettServer.Headless -c Release -- --config ./data/server-config.json
+```
+
+`tools/image-test/run.sh <image>` starts an image closed from every side and checks that it runs a resource in Lua and another in JavaScript, that it restarts and that it keeps its data.
+
+## Options
+
+All of them are in [SERVER.md](../docs/SERVER.md#without-a-window). There is no build for ARM or macOS yet: there it is used from the code, and we do not test it.

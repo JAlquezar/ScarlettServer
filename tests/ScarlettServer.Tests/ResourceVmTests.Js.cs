@@ -277,7 +277,9 @@ public sealed partial class ResourceVmTests
         {
             using var bench = new Bench();
             var limits = memory ? new ResourceVmLimits(MemoryBytes: 1_000_000 + i * 250_000UL, SliceMs: 2000, LoadMs: 4000) : new ResourceVmLimits(SliceMs: 2000, LoadMs: i);
-            ResourceVm vm = bench.Add("long", limits: limits);
+            ResourceVm vm;
+            try { vm = bench.Add("long", limits: limits); }
+            catch (InvalidOperationException) when (!memory) { cut++; continue; }  // in a slow PC one millisecond is not enough for what comes before the script
             if (bench.Run(vm, code, out string error, "test.js")) { ended++; Assert.Contains("done 3", bench.Log); }
             else { cut++; Assert.NotEmpty(error); Assert.DoesNotContain("done 3", bench.Log); }
             if (memory) most = Math.Max(most, vm.Stats().PeakMemoryBytes * 100 / limits.MemoryBytes);

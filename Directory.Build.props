@@ -1,0 +1,6 @@
+<Project>
+  <!-- The framework of everything that also runs on Linux. The images and the Linux packages ask for net10.0: .NET 8 stopped receiving patches on 2026-11-10. -->
+  <PropertyGroup>
+    <ScarlettFramework Condition="'$(ScarlettFramework)' == ''">net8.0</ScarlettFramework>
+  </PropertyGroup>
+</Project>

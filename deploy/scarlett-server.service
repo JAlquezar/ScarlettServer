@@ -1,5 +1,5 @@
 [Unit]
-Description=Scarlett Server Host (Headless .NET 8)
+Description=Scarlett Server
 Documentation=https://github.com/JAlquezar/ScarlettServer
 After=network-online.target
 Wants=network-online.target
@@ -11,10 +11,10 @@ Group=scarlett
 WorkingDirectory=/opt/scarlett-server
 # To restart, the server ends with code 75 and systemd opens it again. /stop ends with 0, and then it stays closed.
 Environment=SCARLETT_SUPERVISED=1
-ExecStart=/usr/bin/dotnet /opt/scarlett-server/ScarlettServer.Headless.dll --config /var/lib/scarlett-server/server-config.json
+ExecStart=/opt/scarlett-server/ScarlettServer.Headless --config /var/lib/scarlett-server/server-config.json
 Restart=on-failure
 RestartSec=5
-TimeoutStopSec=20
+TimeoutStopSec=30
 KillSignal=SIGTERM
 
 # Security hardening

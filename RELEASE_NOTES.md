@@ -1,23 +1,37 @@
-# Scarlett Server v2.28.1
+# Scarlett Server v2.29.0
 
-Los recursos en JavaScript que se pasan de memoria o de tiempo se paran mejor. Úsalo con Scarlett Launcher v2.23.1, que se actualiza a la vez. Si vienes de una versión anterior a la v2.28.0, lee también sus notas: tu coche, su tuneo, el dinero y el móvil.
+El servidor completo, también en Linux: con Docker o con un paquete que no necesita instalar nada más. En Windows cambia poco. Úsalo con Scarlett Launcher v2.23.1 o posterior: no hay cambios en la red.
+
+## Nuevo
+
+- **Imagen de Docker:** `ghcr.io/jalquezar/scarlett-server`. Lleva el motor de scripts, los recursos de serie y el bazar, igual que en Windows. Funciona sin privilegios y solo escribe en su carpeta de datos.
+- **Paquete para Linux x64** en cada versión publicada, con .NET dentro, para quien no usa Docker.
+- **Pterodactyl y Pelican:** el archivo de instalación descarga y comprueba la última versión.
+- Los pasos de cada forma están en `deploy/README.md`.
+
+## Cambiado
+
+- **Los registros ya no crecen sin fin.** Se guardan los de los últimos 30 días, y como máximo 256 MB. Si quieres conservar alguno más antiguo, cópialo antes de actualizar.
 
 ## Arreglado
 
-- **Un recurso en JavaScript que gasta su memoria o su tiempo se para solo él.** El servidor y el juego siguen, aunque ocurra mientras se lee un archivo muy largo.
-- **Después de pararlo por la memoria, lo que ya no usa se limpia,** y el recurso puede seguir si queda sitio. La consola lo dice con un aviso propio: antes solo hablaba del tiempo.
+- La imagen de Docker que había en el repositorio no se podía construir.
+- Si el servidor se cerraba justo mientras pedía un puerto al router, ese puerto podía quedarse abierto hasta una hora.
 
 ## English
 
-- A JavaScript resource that uses up its memory or its time is stopped without affecting the server or the game, also while a very long file is read.
-- After it is stopped for its memory, what it does not use any more is cleaned, and the console says why it was stopped.
-- It includes everything of v2.28.0: the car of the garage, its paint and parts, the money and the phone.
-- Not played in GTA VI yet. Use it with Scarlett Launcher v2.23.1.
+- The whole server now runs on Linux: a Docker image, `ghcr.io/jalquezar/scarlett-server`, with the script engine, the built-in resources and the bazaar.
+- There is also a Linux x64 package in each release that needs no .NET installed, and a working Pterodactyl egg.
+- Logs older than 30 days are deleted, and they never take more than 256 MB.
+- Closing the server while it was asking the router for a port no longer leaves that port open.
+- Nobody has joined a Linux server from GTA VI yet. The network did not change: use it with Scarlett Launcher v2.23.1 or later.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
-| Compilado | Sí |
-| Tests automáticos | 1617 de 1617, y las comprobaciones en un juego simulado |
+| Compilado | Sí, en Windows y en Linux |
+| Tests automáticos | 1620 de 1620 en Windows; 1618 de 1619 en Linux, y el que falta solo tiene sentido en Windows |
+| Imagen de Docker | Arranca, ejecuta un recurso en Lua y otro en JavaScript, se reinicia y conserva sus datos |
+| Pterodactyl y Pelican | Sin probar en un panel real |
 | Jugado en GTA VI | Pendiente |

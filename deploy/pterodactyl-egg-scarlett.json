@@ -7,13 +7,13 @@
   "exported_at": "2026-12-14T14:00:00+00:00",
   "name": "Scarlett Server Host",
   "author": "scarlett@jalquezar.com",
-  "description": "Cross-platform .NET 8 clean-room dedicated multiplayer server (SNET2 UDP, HTTP API + /admin web panel, RCON, SQLite, resource system).",
+  "description": "Dedicated server for Scarlett: resources in Lua and JavaScript, web panel in /admin and the whole game by one UDP port.",
   "features": null,
   "docker_images": {
-    ".NET 8": "ghcr.io/parkervcp/yolks:dotnet_8"
+    "Debian": "ghcr.io/parkervcp/yolks:dotnet_8"
   },
   "file_denylist": [],
-  "startup": "dotnet ScarlettServer.Headless.dll --config /home/container/server-config.json --http-port {{SERVER_PORT}} --udp-port {{UDP_PORT}}",
+  "startup": "./ScarlettServer.Headless --config /home/container/server-config.json --http-port {{SERVER_PORT}} --udp-port {{UDP_PORT}}",
   "config": {
     "files": "{}",
     "startup": "{\r\n    \"done\": \"ready on http://\"\r\n}",
@@ -22,8 +22,8 @@
   },
   "scripts": {
     "installation": {
-      "script": "#!/bin/bash\nset -e\ncd /mnt/server\necho 'ScarlettServer Headless egg ready. Upload ScarlettServer.Headless publish artifacts or build with dotnet publish -c Release.'\nmkdir -p /mnt/server/data /mnt/server/resources\n",
-      "container": "mcr.microsoft.com/dotnet/sdk:8.0",
+      "script": "#!/bin/bash\nset -euo pipefail\napt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null\ncd /mnt/server\nrepo=https://github.com/JAlquezar/ScarlettServer/releases\ntag=$(basename \"$(curl -fsSLI -o /dev/null -w '%{url_effective}' \"$repo/latest\")\")\nfile=\"ScarlettServer-$tag-linux-x64.tar.gz\"\ncurl -fsSLO \"$repo/download/$tag/$file\"\ncurl -fsSL \"$repo/download/$tag/SHA256SUMS.txt\" | grep -F \"  $file\" | sha256sum --check\ntar -xzf \"$file\" --strip-components=1\nrm -f \"$file\"\necho \"Scarlett Server $tag is ready.\"\n",
+      "container": "debian:12",
       "entrypoint": "bash"
     }
   },

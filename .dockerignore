@@ -1,0 +1,19 @@
+# Only what the server needs to be built goes to Docker: nothing of this computer, no data of a server and no keys.
+**/bin
+**/obj
+**/out
+**/third_party
+**/*.user
+.git
+.github
+.vs
+assets
+data
+deploy/*
+!deploy/scarlett-server.service
+dist
+logs
+profiles
+scarlett-data
+server-config.json
+tests

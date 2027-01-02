@@ -323,6 +323,10 @@ The launcher of each player has to stay open while they play in a server that th
 
 `/restart` and `ScheduledRestartMinutes` close the server and open it again inside the same program. When something else opens the program each time that it ends, as systemd, Docker or the script that the panel makes, it is better to end it: with the variable `SCARLETT_SUPERVISED` at `1` it ends with code 75. The files of this repository already say it. `/stop` ends with 0.
 
+In Linux it comes in two ways, for x64: an image of Docker, `ghcr.io/jalquezar/scarlett-server`, and a package with everything inside in each release. The steps are in [deploy/README.md](../deploy/README.md).
+
+The log of each day is in `logs/server-<day>.log`. They are kept for 30 days, and never more than 256 MB of them: the oldest go first. What the administrators do is in `logs/audit.log`.
+
 ## The voice
 
 Each player speaks with V and uses the radio with B, the keys of their launcher. With a gamepad, holding RB (R1) and down on the cross. With the resource `voice`, that comes with the server:

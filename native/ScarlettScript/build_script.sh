@@ -81,5 +81,5 @@ done
 
 EXT="so"
 if [ "$(uname -s)" = "Darwin" ]; then EXT="dylib"; fi
-c++ -shared -o "$OUT/libscarlett_script.$EXT" "$OBJ"/*.o -lm -lpthread
+c++ -shared ${LDFLAGS:-} -o "$OUT/libscarlett_script.$EXT" "$OBJ"/*.o -lm -lpthread
 echo "Built $OUT/libscarlett_script.$EXT"

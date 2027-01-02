@@ -34,6 +34,12 @@ public sealed class HeadlessLaunchOptions
     /// <summary>It talks with an assistant by its input and its output, and the console is a list of tools.</summary>
     public bool Mcp { get; init; }
 
+    /// <summary>It lives in the computer of somebody else. See <see cref="Hosting.HostedMode"/>.</summary>
+    public Hosting.HostedMode? Hosted { get; init; }
+
+    /// <summary>Only for its administration, without a game.</summary>
+    public bool Maintenance { get; init; }
+
     /// <summary>The panel opens with the server already started, as it was before updating.</summary>
     public bool StartServer { get; init; }
 }
@@ -50,7 +56,7 @@ public sealed class HeadlessServerHost : IDisposable
     public ScarlettUdpRelay UdpRelay { get; }
     public RelayProcess ExternalRelay { get; }
 
-    private readonly bool _tellMode;
+    private readonly bool _tellMode, _maintenance;
     private bool _withBot;
 
     /// <summary>systemd, Docker or the script of the panel open the program again when it ends. They say so, because ending without them would leave no server.</summary>
@@ -70,7 +76,9 @@ public sealed class HeadlessServerHost : IDisposable
         ApplyOverrides(Config, opts);
         _tellMode = !Config.ModeChosen && opts.Mode is null && opts.Preset is null;
         Config.ModeChosen = true;  // nobody is here to answer: it is free, and the console says how to change it
-        ApiHost = new ServerApiHost(resolvedConfig);
+        ApiHost = new ServerApiHost(resolvedConfig) { Hosted = opts.Hosted };
+        opts.Hosted?.Apply(Config);
+        _maintenance = opts.Maintenance;
         UdpRelay = new ScarlettUdpRelay();
         ExternalRelay = new RelayProcess();
         ApiHost.AttachUdpRelay(UdpRelay);
@@ -83,7 +91,7 @@ public sealed class HeadlessServerHost : IDisposable
             ApiHost.WorldSync.SetRules(mode, Config.FriendlyFire, Config.ScopeRadiusMeters);
         }
 
-        if (isNew || !string.IsNullOrWhiteSpace(opts.Preset))
+        if (isNew || opts.Hosted is not null || !string.IsNullOrWhiteSpace(opts.Preset))
             ServerConfigStore.Save(Config, resolvedConfig);
     }
 
@@ -178,6 +186,8 @@ public sealed class HeadlessServerHost : IDisposable
             ForceTour = forceTour,
             StartServer = startServer,
             Mcp = mcp,
+            Hosted = Hosting.HostedMode.FromEnvironment(),
+            Maintenance = Hosting.HostedMode.IsMaintenance(),
         };
     }
 
@@ -213,6 +223,11 @@ public sealed class HeadlessServerHost : IDisposable
 
     private void Open()
     {
+        if (_maintenance)
+        {
+            ApiHost.StartForMaintenance(Config);
+            return;
+        }
         ApiHost.Start(Config);
         if (string.Equals(Config.TransportMode, "external-relay", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(Config.RelayExePath)

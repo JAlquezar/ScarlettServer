@@ -46,8 +46,7 @@ public sealed partial class ServerApiHost
 
         if (method == "POST" && path == "/api/economy/buy")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            EconomyBuyInput? req = JsonSerializer.Deserialize<EconomyBuyInput>(await reader.ReadToEndAsync(), JsonOptions);
+            EconomyBuyInput? req = JsonSerializer.Deserialize<EconomyBuyInput>(await BodyOf(ctx), JsonOptions);
             if (!TryResolveSession(req?.SessionToken, ctx, out ActiveSession? session))
             {
                 await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Invalid session token." });
@@ -95,8 +94,7 @@ public sealed partial class ServerApiHost
 
         if (method == "POST" && path == "/api/economy/bank")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            EconomyBankInput? req = JsonSerializer.Deserialize<EconomyBankInput>(await reader.ReadToEndAsync(), JsonOptions);
+            EconomyBankInput? req = JsonSerializer.Deserialize<EconomyBankInput>(await BodyOf(ctx), JsonOptions);
             if (!TryResolveSession(req?.SessionToken, ctx, out ActiveSession? session))
             {
                 await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Invalid session token." });
@@ -121,8 +119,7 @@ public sealed partial class ServerApiHost
 
         if (method == "POST" && path == "/api/player/live")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            LiveProgressInput? req = JsonSerializer.Deserialize<LiveProgressInput>(await reader.ReadToEndAsync(), JsonOptions);
+            LiveProgressInput? req = JsonSerializer.Deserialize<LiveProgressInput>(await BodyOf(ctx), JsonOptions);
             if (!TryResolveSession(req?.SessionToken, ctx, out ActiveSession? session))
             {
                 await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Invalid session token." });

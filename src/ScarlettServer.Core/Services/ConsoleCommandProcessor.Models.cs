@@ -37,7 +37,7 @@ public static partial class ConsoleCommandProcessor
             try
             {
                 (string path, bool solid) = ModelConverter.Asked(typed);
-                ConvertedModel model = ModelConverter.Convert(FileOf(path, host.Resources.DirectoryPath), solid: solid);
+                ConvertedModel model = ModelConverter.Convert(host.MayRead(FileOf(path, host.Resources.DirectoryPath)) ?? throw new ModelException("not_here"), solid: solid);
                 string file = OwnModelFolder.Save(host.Resources.DirectoryPath, model);
                 host.EmitLog("ADMIN", "cmd", I18n.F("str.model.made", model.Name, ModelConverter.Metres(model.Size), model.Faces, model.Boxes, file));
                 foreach (string note in model.Notes) host.EmitLog("WARN", "cmd", "  " + note);

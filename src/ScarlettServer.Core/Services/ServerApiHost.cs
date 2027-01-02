@@ -39,7 +39,7 @@ public sealed record ServerInfoPayload(
     string SaveTemplateSha256 = "",
     long SaveTemplateSize = 0,
     string SaveTemplateName = "",
-    string ServerVersion = "2.29.0",
+    string ServerVersion = "2.30.0",
     int ProtocolVersion = ServerApiHost.CurrentProtocolVersion,
     bool RequireRulesAcceptance = false);
 
@@ -86,7 +86,7 @@ internal sealed class DirectoryEntry
 /// </summary>
 public sealed partial class ServerApiHost : IDisposable
 {
-    public const string CurrentServerVersion = "2.29.0";
+    public const string CurrentServerVersion = "2.30.0";
     public const int CurrentProtocolVersion = 8;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -183,34 +183,13 @@ public sealed partial class ServerApiHost : IDisposable
         Moderation.Load();
         Access.Load();
         World.Load();
+        ForgetUploads();
         StartPlatformServices();
         TendParkedCars();
         TellDamagedFiles();
         foreach (string wrong in ServerConfigCheck.UnknownKeys(config)) EmitLog("WARN", "config", $"server-config.json: {wrong}");
 
-        _listener = new HttpListener();
-        string lanPrefix = $"http://+:{config.InfoPort}/";
-        string localPrefix = $"http://localhost:{config.InfoPort}/";
-
-        try
-        {
-            _listener.Prefixes.Add(lanPrefix);
-            _listener.Start();
-            BoundPrefix = lanPrefix;
-        }
-        catch (HttpListenerException)
-        {
-            _listener.Close();
-            _listener = new HttpListener();
-            _listener.Prefixes.Add(localPrefix);
-            _listener.Start();
-            BoundPrefix = localPrefix;
-            EmitHttpBindWarning(lanPrefix, localPrefix);
-        }
-
-        _cts = new CancellationTokenSource();
-        CancellationToken ct = _cts.Token; // as in the relay: never on the thread of the window
-        _ = Task.Run(() => AcceptLoopAsync(ct));
+        CancellationToken ct = OpenWeb(config.InfoPort);
         _ = Task.Run(() => HeartbeatLoopAsync(ct));
         _ = Task.Run(() => AutoBackupLoopAsync(ct));
         _ = Task.Run(() => AutoAnnounceLoopAsync(ct));
@@ -229,7 +208,7 @@ public sealed partial class ServerApiHost : IDisposable
         _invite?.Dispose();
         _invite = null;
         Bot.Stop(this);
-        bool wasRunning = IsRunning;
+        bool wasRunning = IsRunning && !InMaintenance;
         if (wasRunning) TendParkedCars();
         StopPlatformServices();
         _cts?.Cancel();
@@ -241,6 +220,7 @@ public sealed partial class ServerApiHost : IDisposable
         _sessions.Clear();
         Gate.ClearQueue();
         WorldLog.Close();
+        InMaintenance = false;
         if (wasRunning)
             Webhooks.Enqueue(_config, "stop", "Server Stopped", "Graceful server shutdown.", 0x949BA4);
         StateChanged?.Invoke();
@@ -249,6 +229,7 @@ public sealed partial class ServerApiHost : IDisposable
     public void UpdateConfig(ServerConfig config)
     {
         _config = config;
+        KeepHosted();
         ApplyRelayPolicy();
     }
 

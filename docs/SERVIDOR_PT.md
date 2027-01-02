@@ -323,6 +323,8 @@ O launcher de cada jogador precisa continuar aberto enquanto ele joga em um serv
 
 `/restart` e `ScheduledRestartMinutes` fecham o servidor e o abrem de novo dentro do mesmo programa. Quando algo abre o programa outra vez sempre que ele termina, como systemd, Docker ou o script que o painel cria, é melhor terminá-lo: com a variável `SCARLETT_SUPERVISED` em `1` ele termina com o código 75. Os arquivos deste repositório já dizem isso. `/stop` termina com 0.
 
+De outro programa, ou de um painel seu, tudo se pede por HTTP com a chave: [ADMIN_API.md](ADMIN_API.md), em inglês. Quem hospeda servidores de outros tem ali `SCARLETT_HOSTED` e `SCARLETT_MAINTENANCE`.
+
 No Linux ele vem de duas formas, para x64: uma imagem do Docker, `ghcr.io/jalquezar/scarlett-server`, e um pacote com tudo dentro em cada versão publicada. Os passos estão em [deploy/README.md](../deploy/README.md).
 
 O registro de cada dia está em `logs/server-<dia>.log`. Eles são guardados por 30 dias, e nunca mais de 256 MB: os mais antigos são apagados primeiro. O que os administradores fazem está em `logs/audit.log`.
@@ -367,7 +369,7 @@ O servidor não traz os códigos: eles saem de onde o jogo dos seus jogadores te
 
 ## Backups
 
-São arquivos `.zip` na pasta `backups`, com tudo o que há em `data` e as configurações. O servidor faz um a cada hora, e o painel faz um quando você pede.
+São arquivos `.zip` na pasta `backups`, com tudo o que há em `data`, as configurações, `server.cfg` e as pastas `resources` e `server-mods`. Se uma dessas duas passar de 256 MB ela fica de fora, e o console avisa. O servidor faz um a cada hora, e o painel faz um quando você pede.
 
 - Os bancos de dados são copiados inteiros mesmo que os recursos estejam escrevendo, e a cópia é conferida. Se algum estiver danificado, o console avisa com um ERROR e os backups antigos não são apagados.
 - Para restaurar um, clique em "Restaurar" na página Segurança do painel. Dá para fazer com o servidor aberto, e antes é salvo como tudo estava. Um banco de dados que esteja danificado dentro do backup não é restaurado: fica o de agora.

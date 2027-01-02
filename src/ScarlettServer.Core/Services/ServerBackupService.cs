@@ -15,17 +15,24 @@ public sealed record ServerBackupEntry(
 {
     /// <summary>What is in it but did not pass its check, because it is damaged in the server too.</summary>
     public IReadOnlyList<string> Problems { get; init; } = [];
+
+    /// <summary>The folders that did not go in, because of their size.</summary>
+    public IReadOnlyList<string> TooBig { get; init; } = [];
 }
 
 internal sealed record ServerBackupMeta(DateTimeOffset CreatedUtc, string Note);
 
 /// <summary>
 /// Creates, rotates, lists, and safely restores dated <c>.zip</c> backups of server
-/// <c>data/</c> (players, bans, roles, whitelist) and <c>server-config.json</c>.
+/// <c>data/</c> (players, bans, roles, whitelist), <c>server-config.json</c>, <c>server.cfg</c>, <c>resources/</c> and <c>server-mods/</c>.
 /// </summary>
 public static class ServerBackupService
 {
-    private const string MetaEntryName = "_backup_meta.json";
+    private const string MetaEntryName = "_backup_meta.json", CfgFile = "server.cfg", ModsFolder = "server-mods";
+    /// <summary>They go in the backup while they are not too big: one each hour of several gigabytes would fill the disk.</summary>
+    private static readonly string[] Content = ["resources", ModsFolder];
+    public const long MostContentBytes = 256L << 20;
+    private const long MostRestoredBytes = 8L << 30;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -39,7 +46,8 @@ public static class ServerBackupService
         string baseDir,
         string? configPath,
         string? note = null,
-        int retentionCount = 14)
+        int retentionCount = 14,
+        Func<string, string>? settings = null)
     {
         string backupsDir = BackupsDir(baseDir);
         Directory.CreateDirectory(backupsDir);
@@ -62,6 +70,7 @@ public static class ServerBackupService
         string cleanNote = (note ?? string.Empty).Trim();
         string tmp = zipPath + ".tmp", database = zipPath + ".db.tmp";
         var problems = new List<string>();
+        var tooBig = new List<string>();
 
         try
         {
@@ -84,8 +93,12 @@ public static class ServerBackupService
                     }
                 }
 
-                if (File.Exists(cfgFile))
+                if (File.Exists(cfgFile) && settings is not null)
+                    using (var to = new StreamWriter(archive.CreateEntry("server-config.json", CompressionLevel.Fastest).Open(), new UTF8Encoding(false))) to.Write(settings(File.ReadAllText(cfgFile)));
+                else if (File.Exists(cfgFile))
                     AddOpenFile(archive, cfgFile, "server-config.json");
+                if (File.Exists(Path.Combine(baseDir, CfgFile))) AddOpenFile(archive, Path.Combine(baseDir, CfgFile), CfgFile);
+                foreach (string folder in Content) if (!AddContent(archive, baseDir, folder)) tooBig.Add(folder);
 
                 ZipArchiveEntry metaEntry = archive.CreateEntry(MetaEntryName, CompressionLevel.Fastest);
                 using var writer = new StreamWriter(metaEntry.Open(), new UTF8Encoding(false));
@@ -104,7 +117,40 @@ public static class ServerBackupService
         // One with something damaged does not take the place of the good ones of before.
         if (problems.Count == 0) EnforceRetention(backupsDir, retentionCount);
         var fi = new FileInfo(zipPath);
-        return new ServerBackupEntry(zipPath, fi.Name, fi.LastWriteTime, fi.Length, cleanNote) { Problems = problems };
+        return new ServerBackupEntry(zipPath, fi.Name, fi.LastWriteTime, fi.Length, cleanNote) { Problems = problems, TooBig = tooBig };
+    }
+
+    private static bool AddContent(ZipArchive archive, string baseDir, string folder)
+    {
+        string from = Path.Combine(baseDir, folder);
+        if (!Directory.Exists(from)) return true;
+        List<FileInfo> files = [.. new DirectoryInfo(from).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }).Where(f => f.Extension != ".tmp")];
+        if (files.Sum(f => f.Length) > MostContentBytes) return false;
+        foreach (FileInfo file in files)
+        {
+            try { AddOpenFile(archive, file.FullName, Path.GetRelativePath(baseDir, file.FullName).Replace('\\', '/')); }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { /* somebody deleted it meanwhile */ }
+        }
+        return true;
+    }
+
+    /// <summary>Whether a ZIP that somebody brings is one of these.</summary>
+    public static bool IsBackup(string zipPath)
+    {
+        try
+        {
+            using ZipArchive archive = ZipFile.OpenRead(zipPath);
+            return archive.Entries.Any(e => PlaceOf(e.FullName, mods: true) is not null);
+        }
+        catch (InvalidDataException) { return false; }
+    }
+
+    /// <summary>Where something of a backup goes, or null for what is not of a server.</summary>
+    private static string? PlaceOf(string name, bool mods)
+    {
+        string norm = name.Replace('\\', '/').TrimStart('/');
+        bool Is(string folder) => norm.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase);
+        return norm.EndsWith('/') ? null : norm.Equals("server-config.json", StringComparison.OrdinalIgnoreCase) || norm.Equals(CfgFile, StringComparison.OrdinalIgnoreCase) || Is("data") || Is("resources") || (mods && Is(ModsFolder)) ? norm : null;
     }
 
     /// <summary>Also what the server has open for writing: the database is open from the start, and one refusal lost the whole backup.</summary>
@@ -144,14 +190,15 @@ public static class ServerBackupService
     /// It is all taken out before anything changes, and a database that does not pass its check stays as the server has it: what it
     /// gives back is which ones, and why.
     /// </summary>
-    public static IReadOnlyList<string> RestoreBackup(string zipPath, string baseDir, string? configPath)
+    /// <param name="mods">Whether the mods that the players download also come back.</param>
+    public static IReadOnlyList<string> RestoreBackup(string zipPath, string baseDir, string? configPath, bool mods = true, Func<string, string>? settings = null)
     {
         if (!File.Exists(zipPath))
             throw new FileNotFoundException("Backup no encontrado.", zipPath);
 
         string dataDir = Path.Combine(baseDir, "data");
         if (Directory.Exists(dataDir) && Directory.EnumerateFiles(dataDir, "*", SearchOption.AllDirectories).Any())
-            CreateBackup(baseDir, configPath, "Auto-backup pre-restore", retentionCount: 0);
+            CreateBackup(baseDir, configPath, "Auto-backup pre-restore", retentionCount: 0, settings);
 
         string fullBase = Path.GetFullPath(baseDir);
         string basePrefix = fullBase.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
@@ -165,17 +212,18 @@ public static class ServerBackupService
         try
         {
             var files = new List<(string From, string To)>();
+            long left = MostRestoredBytes;
             using (ZipArchive archive = ZipFile.OpenRead(zipPath))
                 foreach (ZipArchiveEntry entry in archive.Entries)
                 {
-                    string norm = entry.FullName.Replace('\\', '/').TrimStart('/');
+                    if (PlaceOf(entry.FullName, mods) is not { } norm) continue;
                     bool config = norm.Equals("server-config.json", StringComparison.OrdinalIgnoreCase);
-                    if (string.IsNullOrEmpty(entry.Name) || (!config && !norm.StartsWith("data/", StringComparison.OrdinalIgnoreCase))) continue;
                     string dest = config ? targetConfig : Path.GetFullPath(Path.Combine(fullBase, norm)), from = Path.GetFullPath(Path.Combine(apart, norm));
                     if (!config && !dest.StartsWith(basePrefix, StringComparison.OrdinalIgnoreCase) || !from.StartsWith(apart + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException(I18n.F("str.err.zip_outside_fmt", entry.FullName));
                     Directory.CreateDirectory(Path.GetDirectoryName(from)!);
-                    entry.ExtractToFile(from);
+                    using (Stream zipped = entry.Open())
+                    using (var file = new FileStream(from, FileMode.CreateNew)) left = ServerFiles.Pour(zipped, file, left);
                     files.Add((from, dest));
                 }
 

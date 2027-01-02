@@ -37,7 +37,7 @@ public sealed partial class ServerApiHost
         Resources.ScanAndReload();
         foreach (ResourceInfo r in ResourcesOf(set)) KeepWanted(r.Id, true);
         StartSet(set);
-        return I18n.F(IsRunning ? "str.bz.set_installed_fmt" : "str.bz.set_installed_closed_fmt", set.Title, ResourcesOf(set).Count);
+        return I18n.F(IsRunning && !InMaintenance ? "str.bz.set_installed_fmt" : "str.bz.set_installed_closed_fmt", set.Title, ResourcesOf(set).Count);
     }
 
     private async Task<string> UpdateSetAsync(FrameworkSet set, IProgress<double>? progress, CancellationToken ct)

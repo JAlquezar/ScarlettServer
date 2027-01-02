@@ -55,10 +55,10 @@ The official resources are in [bazaar](bazaar).
 | `GET /api/mods` | Required/optional mods manifest and enforcement flag |
 | `GET /api/mods/download/{fileName}` | Path-traversal-safe binary mod download |
 | `POST /api/join` | Password SHA-256 auth, ban check, required mod enforcement, player upsert, session token |
-| `GET /api/player/profile?playerId=...` | Synced player stats for this server (no IPs exposed) |
+| `GET /api/player/profile?token=...` | Own stats of the player in this server, with their session |
 | `POST /api/player/sync` | Token-authenticated stats persistence |
 | `GET /api/commands/poll?token=...` | Polls queued admin actions (kick, money, items, teleport, spawn, announce) |
-| `GET/POST /api/admin/{status,role,whitelist,kick,ban,bans,unban,backup,bot}` | Token-protected (`X-Admin-Key`) remote administration & 3D test bot endpoints |
+| `GET/POST /api/admin/...` | All that the window does, with `X-Admin-Key`: [docs/ADMIN_API.md](docs/ADMIN_API.md) |
 | `GET /api/directory` / `POST /api/heartbeat` | FiveM-style public community directory |
 
 > **Built-in 3D Test Bot:** Pass `--headless --with-bot` on CLI or click **Spawn 3D Test Bot** in the **World** tab / `/admin` panel to simulate a live second player orbiting your coordinates at 20 Hz for solo 3D testing with `ScarlettNet.asi`.

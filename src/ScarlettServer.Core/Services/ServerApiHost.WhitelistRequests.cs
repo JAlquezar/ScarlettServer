@@ -36,15 +36,15 @@ public sealed partial class ServerApiHost
                 whitelistEnabled = _config.EnableWhitelist,
                 whitelisted,
                 status = whitelisted ? "approved" : (latest?.Status ?? "none"),
-                request = latest,
+                // Anybody may ask with the id of another one: what they wrote is for the staff.
+                request = latest is null ? null : new { latest.Id, latest.PlayerId, latest.PlayerName, latest.Status, latest.ReviewReason },
             });
             return true;
         }
 
         if (method == "POST" && path == "/api/whitelist/request")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            WhitelistSubmitInput? req = JsonSerializer.Deserialize<WhitelistSubmitInput>(await reader.ReadToEndAsync(), JsonOptions);
+            WhitelistSubmitInput? req = JsonSerializer.Deserialize<WhitelistSubmitInput>(await BodyOf(ctx), JsonOptions);
             string pid = (req?.PlayerId ?? "").Trim();
             if (string.IsNullOrEmpty(pid))
             {
@@ -86,7 +86,7 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Missing request id." });
                 return true;
             }
-            WhitelistRequestRecord? resolved = WhitelistRequests.Resolve(req.Id, req.Approve, req.Actor ?? "Admin", req.Reason);
+            WhitelistRequestRecord? resolved = WhitelistRequests.Resolve(req.Id, req.Approve, req.Actor ?? _remoteActor.Value ?? "Admin", req.Reason);
             if (resolved is null)
             {
                 await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Whitelist request not found." });

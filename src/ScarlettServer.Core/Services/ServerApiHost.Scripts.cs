@@ -25,7 +25,7 @@ public sealed partial class ServerApiHost
     public string ExplainPermission(string name, string? playerId, string ace)
     {
         AceDecision d = Ace.Explain(playerId is null ? [name]
-            : ScriptWorld.PrincipalsOf(_world?.NumberOf(playerId) ?? 0, playerId, UdpRelay?.FindPlayer(playerId)?.Address, Access.GetRole(playerId)), ace);
+            : ScriptWorld.PrincipalsOf(_world?.NumberOf(playerId) ?? 0, playerId, InGame(playerId)?.Address, Access.GetRole(playerId)), ace);
         string answer = $"{name} {(d.Allowed ? "may" : "may NOT")} {ace}";
         if (d.Rule is { } rule)
             return $"{answer}: add_ace {rule.Principal} {rule.AceObject} {(rule.Allow ? "allow" : "deny")}{(d.Through.Count > 1 ? $"  (through {string.Join(" > ", d.Through)})" : "")}";
@@ -98,7 +98,7 @@ public sealed partial class ServerApiHost
             Log = (level, source, text) => EmitLog(level, source, $"[{source}] {text}"),
             Ace = Ace, Kvp = Kvp, Limiter = EventLimiter, Database = Database,
             Send = (id, message) => UdpRelay?.SendScript(id, message) ?? false,
-            FindPlayer = id => UdpRelay?.FindPlayer(id),
+            FindPlayer = InGame,
             Clock = () => WorldSync.ClockAt(),
             SetClock = (hour, minute, scale) => { WorldSync.SetClock(hour, minute, scale); TellWorld(); },
             Weather = () => WorldSync.WeatherNow,

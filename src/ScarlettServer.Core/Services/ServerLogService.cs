@@ -20,6 +20,7 @@ public sealed class ServerLogService
     private readonly object _gate = new();
     private readonly List<LogEntry> _buffer = new();
     private readonly long _mostBytesOfAFile, _mostBytes;
+    private long _forgotten;  // the ones that are not in the buffer any more: with it each line has a number
     private string _file = "";
     private long _fileBytes;
 
@@ -41,7 +42,10 @@ public sealed class ServerLogService
         {
             _buffer.Add(entry);
             if (_buffer.Count > MaxBufferedEntries)
+            {
                 _buffer.RemoveAt(0);
+                _forgotten++;
+            }
 
             try
             {
@@ -132,9 +136,25 @@ public sealed class ServerLogService
         }
     }
 
+    /// <summary>The ones after that number, and the number of the last one. One from before the server opened again is as none.</summary>
+    public (IReadOnlyList<LogEntry> Lines, long Last) Since(long after, int most)
+    {
+        lock (_gate)
+        {
+            long last = _forgotten + _buffer.Count;
+            if (after > last) after = 0;
+            int from = (int)Math.Clamp(Math.Max(after - _forgotten, _buffer.Count - most), 0, _buffer.Count);
+            return (_buffer.GetRange(from, _buffer.Count - from), last);
+        }
+    }
+
     public void ClearBuffer()
     {
-        lock (_gate) _buffer.Clear();
+        lock (_gate)
+        {
+            _forgotten += _buffer.Count;
+            _buffer.Clear();
+        }
     }
 
     public string ReadRecentAudit(int maxLines = 120)

@@ -323,6 +323,8 @@ The launcher of each player has to stay open while they play in a server that th
 
 `/restart` and `ScheduledRestartMinutes` close the server and open it again inside the same program. When something else opens the program each time that it ends, as systemd, Docker or the script that the panel makes, it is better to end it: with the variable `SCARLETT_SUPERVISED` at `1` it ends with code 75. The files of this repository already say it. `/stop` ends with 0.
 
+From another program, or from a panel of your own, everything is asked by HTTP with the key: [ADMIN_API.md](ADMIN_API.md). Who runs servers for others has there `SCARLETT_HOSTED` and `SCARLETT_MAINTENANCE`.
+
 In Linux it comes in two ways, for x64: an image of Docker, `ghcr.io/jalquezar/scarlett-server`, and a package with everything inside in each release. The steps are in [deploy/README.md](../deploy/README.md).
 
 The log of each day is in `logs/server-<day>.log`. They are kept for 30 days, and never more than 256 MB of them: the oldest go first. What the administrators do is in `logs/audit.log`.
@@ -367,7 +369,7 @@ The server does not bring the codes: they come from where the game of your playe
 
 ## Backups
 
-They are `.zip` files in the folder `backups`, with everything in `data` and the settings. The server makes one each hour, and the panel makes one when you ask.
+They are `.zip` files in the folder `backups`, with everything in `data`, the settings, `server.cfg`, and the folders `resources` and `server-mods`. A folder of these two that takes more than 256 MB stays out, and the console says so. The server makes one each hour, and the panel makes one when you ask.
 
 - The databases are copied whole although the resources are writing, and the copy is checked. If one is damaged, the console says so with an ERROR and the old backups are not deleted.
 - To restore one, press "Restore" in the Security page of the panel. It can be done with the server open, and before that it keeps how everything was. A database that is damaged inside the backup is not restored: the one of now stays.

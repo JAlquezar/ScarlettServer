@@ -42,12 +42,8 @@ public sealed partial class ServerApiHost
 
     private async Task HandlePlayerProfileAsync(HttpListenerContext ctx)
     {
-        string? playerId = ctx.Request.QueryString["playerId"];
-        if (string.IsNullOrWhiteSpace(playerId) &&
-            TryResolveSession(null, ctx, out ActiveSession? active))
-        {
-            playerId = active.PlayerId;
-        }
+        // Only the one of whoever asks: with the id of another one anybody saw their money and when they play.
+        string? playerId = TryResolveSession(null, ctx, out ActiveSession? active) ? active.PlayerId : null;
         PlayerRecord? rec = string.IsNullOrWhiteSpace(playerId) ? null : Players.GetById(playerId);
         if (rec is null)
         {
@@ -94,8 +90,7 @@ public sealed partial class ServerApiHost
 
     private async Task HandleSavePlayerAppearanceAsync(HttpListenerContext ctx)
     {
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        PlayerAppearanceInput? body = JsonSerializer.Deserialize<PlayerAppearanceInput>(await reader.ReadToEndAsync(), JsonOptions);
+        PlayerAppearanceInput? body = JsonSerializer.Deserialize<PlayerAppearanceInput>(await BodyOf(ctx), JsonOptions);
         string? token = body?.SessionToken ?? ctx.Request.QueryString["token"];
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
@@ -178,7 +173,7 @@ public sealed partial class ServerApiHost
             ["z"] = _config.CreatorSpawnZ.ToString(System.Globalization.CultureInfo.InvariantCulture),
         });
         UdpRelay?.ExpectTeleport(req.PlayerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "admin_creator");
-        Logs.WriteAudit("RemoteAPI", "open_creator", req.PlayerId, req.ResetCompleted ? "reset" : "open");
+        Logs.WriteAudit(RemoteActor, "open_creator", req.PlayerId, req.ResetCompleted ? "reset" : "open");
         StateChanged?.Invoke();
         await WriteJsonAsync(ctx.Response, 200, new { ok = true, playerId = req.PlayerId });
     }

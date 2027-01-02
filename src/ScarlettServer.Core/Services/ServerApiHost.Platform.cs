@@ -131,7 +131,7 @@ public sealed partial class ServerApiHost
 
     private async Task<bool> HandlePlatformPublicRoutesAsync(HttpListenerContext ctx, string method, string path)
     {
-        if (method == "GET" && (path == "/admin" || path == "/admin/app.css" || path == "/admin/app.js" || path == "/admin/icon.svg"))
+        if (method == "GET" && Hosted is null && (path == "/admin" || path == "/admin/app.css" || path == "/admin/app.js" || path == "/admin/icon.svg"))
         {
             (string content, string contentType) = path switch
             {
@@ -155,8 +155,7 @@ public sealed partial class ServerApiHost
 
         if (method == "POST" && path == "/api/rules/accept")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            RulesAcceptInput? req = JsonSerializer.Deserialize<RulesAcceptInput>(await reader.ReadToEndAsync(), JsonOptions);
+            RulesAcceptInput? req = JsonSerializer.Deserialize<RulesAcceptInput>(await BodyOf(ctx), JsonOptions);
             string? playerId = req?.PlayerId?.Trim();
             if (string.IsNullOrWhiteSpace(playerId) && TryResolveSession(req?.SessionToken, ctx, out ActiveSession active))
                 playerId = active.PlayerId;
@@ -183,6 +182,11 @@ public sealed partial class ServerApiHost
 
         if (method == "GET" && path == "/api/statebags")
         {
+            if (!TryResolveSession(null, ctx, out _) && !(_config.AdminApiKey is { Length: > 0 } key && ConstantTimeMatch(key, ctx.Request.Headers["X-Admin-Key"] ?? "")))
+            {
+                await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = I18n.T("str.api.session_invalid") });
+                return true;
+            }
             string bag = ctx.Request.QueryString["bag"] ?? "global";
             await WriteJsonAsync(ctx.Response, 200, new
             {

@@ -22,8 +22,6 @@ public sealed partial class ServerApiHost
                 ctx.Response.Close();
                 return;
             }
-            if (await HandlePlatformPublicRoutesAsync(ctx, method, path))
-                return;
             if (path.StartsWith("/api/admin/", StringComparison.Ordinal))
             {
                 await HandleAdminApiAsync(ctx, method, path);
@@ -34,6 +32,13 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 200, BuildInfo(ResolveHostFromRequest(ctx.Request)));
                 return;
             }
+            if (InMaintenance)
+            {
+                await WriteJsonAsync(ctx.Response, 503, new { ok = false, code = "maintenance", message = I18n.T("str.hosted.closed") });
+                return;
+            }
+            if (await HandlePlatformPublicRoutesAsync(ctx, method, path))
+                return;
             if (await HandleWorldRoutesAsync(ctx, method, path))
                 return;
             if (await HandleSyncAndResourceRoutesAsync(ctx, method, path))
@@ -98,16 +103,22 @@ public sealed partial class ServerApiHost
         }
         catch (Exception ex)
         {
-            EmitLog("ERROR", "http", $"Request error ({path}): {ex.Message}");
-            try { await WriteJsonAsync(ctx.Response, 500, new { ok = false, message = ex.Message }); }
-            catch { /* response closed */ }
+            // What went wrong inside is for the owner: it may have a path or a name of this computer.
+            (int code, string said) = ex switch
+            {
+                TooBigException => (413, I18n.T("str.api.too_big")),
+                JsonException => (400, I18n.T("str.api.payload_wrong")),
+                _ => (500, I18n.T("str.api.failed")),
+            };
+            if (code == 500) EmitLog("ERROR", "http", $"Request error ({path}): {ex.Message}");
+            try { await WriteJsonAsync(ctx.Response, code, new { ok = false, message = said }); }
+            catch (Exception gone) when (gone is HttpListenerException or InvalidOperationException or IOException) { /* they are not listening any more */ }
         }
     }
 
     private async Task HandlePlayerSyncAsync(HttpListenerContext ctx)
     {
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        SyncStatsPayload? body = JsonSerializer.Deserialize<SyncStatsPayload>(await reader.ReadToEndAsync(), JsonOptions);
+        SyncStatsPayload? body = JsonSerializer.Deserialize<SyncStatsPayload>(await BodyOf(ctx), JsonOptions);
         string? token = body?.SessionToken ?? ctx.Request.QueryString["token"];
 
         if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
@@ -175,8 +186,7 @@ public sealed partial class ServerApiHost
 
     private async Task HandleHeartbeatAsync(HttpListenerContext ctx)
     {
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        ServerInfoPayload? info = JsonSerializer.Deserialize<ServerInfoPayload>(await reader.ReadToEndAsync(), JsonOptions);
+        ServerInfoPayload? info = JsonSerializer.Deserialize<ServerInfoPayload>(await BodyOf(ctx), JsonOptions);
         if (info is null || string.IsNullOrWhiteSpace(info.Id))
         {
             await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = I18n.T("str.api.payload_wrong") });

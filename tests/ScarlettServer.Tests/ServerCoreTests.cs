@@ -414,11 +414,11 @@ public sealed class ServerCoreTests
             });
             joinRes.EnsureSuccessStatusCode();
 
-            using JsonDocument prof = JsonDocument.Parse(await http.GetStringAsync("/api/player/profile?playerId=char-p1"));
-            Assert.Equal("0x3D4B2FC9141785F8", prof.RootElement.GetProperty("characterModel").GetString());
-
             using JsonDocument? joinDoc = await joinRes.Content.ReadFromJsonAsync<JsonDocument>();
             string tok = joinDoc!.RootElement.GetProperty("sessionToken").GetString()!;
+            using JsonDocument prof = JsonDocument.Parse(await http.GetStringAsync($"/api/player/profile?token={tok}"));
+            Assert.Equal("0x3D4B2FC9141785F8", prof.RootElement.GetProperty("characterModel").GetString());
+
             HttpResponseMessage bankDep = await http.PostAsJsonAsync("/api/economy/bank", new { sessionToken = tok, action = "deposit", amount = 2000 });
             bankDep.EnsureSuccessStatusCode();
             using JsonDocument depDoc = JsonDocument.Parse(await bankDep.Content.ReadAsStringAsync());

@@ -24,6 +24,8 @@ public static class ServerModsService
 {
     private static readonly string[] SupportedExts = [".zip", ".asi", ".dll", ".luau"];
 
+    public static bool IsMod(string fileName) => SupportedExts.Contains(Path.GetExtension(fileName).ToLowerInvariant());
+
     public static List<ServerModEntry> ScanLocalModsFolder(string modsDir, List<ServerModEntry> existing)
     {
         Directory.CreateDirectory(modsDir);

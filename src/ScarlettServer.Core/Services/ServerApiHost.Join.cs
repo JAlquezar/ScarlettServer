@@ -27,8 +27,7 @@ public sealed partial class ServerApiHost
             return;
         }
 
-        using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-        JoinRequestPayload? req = JsonSerializer.Deserialize<JoinRequestPayload>(await reader.ReadToEndAsync(), JsonOptions);
+        JoinRequestPayload? req = JsonSerializer.Deserialize<JoinRequestPayload>(await BodyOf(ctx), JsonOptions);
 
         string player = string.IsNullOrWhiteSpace(req?.PlayerName) ? "Player" : CleanUsername(req.PlayerName);
         string playerId = string.IsNullOrWhiteSpace(req?.PlayerId) ? $"anon-{player.ToLowerInvariant()}" : req.PlayerId.Trim();

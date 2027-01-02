@@ -43,7 +43,7 @@ public sealed partial class ServerApiHost
             }
             FollowGameMode();
             UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
-            Logs.WriteAudit("RemoteAPI", "apply_preset", preset.Id, preset.Name);
+            Logs.WriteAudit(RemoteActor, "apply_preset", preset.Id, preset.Name);
             EmitLog("INFO", "world", $"World preset applied: {preset.Name} ({preset.Id})");
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, preset, world = WorldSync.GetSnapshot() });
@@ -53,7 +53,7 @@ public sealed partial class ServerApiHost
         if (method == "POST" && path == "/api/admin/rcon")
         {
             AdminRconRequest? req = JsonSerializer.Deserialize<AdminRconRequest>(body, JsonOptions);
-            RconExecutionResult res = Rcon.ExecuteCommand(req?.Command ?? "", this, _config, ConfigFilePath, "WebAdminRCON");
+            RconExecutionResult res = Rcon.ExecuteCommand(req?.Command ?? "", this, _config, ConfigFilePath, _remoteActor.Value ?? "WebAdminRCON");
             await WriteJsonAsync(ctx.Response, 200, new { ok = res.Ok, command = res.Command, output = res.OutputLines });
             return true;
         }
@@ -68,7 +68,7 @@ public sealed partial class ServerApiHost
             }
             if (req.Running && req.Id.Equals(ScarlettCoreEconomyService.ResourceId, StringComparison.OrdinalIgnoreCase))
                 CoreEconomy.ReloadFromResources(Resources);
-            Logs.WriteAudit("RemoteAPI", req.Running ? "resource_start" : "resource_stop", req.Id.Trim());
+            Logs.WriteAudit(RemoteActor, req.Running ? "resource_start" : "resource_stop", req.Id.Trim());
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, id = req.Id.Trim(), running = req.Running });
             return true;
@@ -84,7 +84,7 @@ public sealed partial class ServerApiHost
             }
             string reason = string.IsNullOrWhiteSpace(req.Reason) ? "Staff warning" : req.Reason.Trim();
             Commands.Enqueue(req.PlayerId.Trim(), "announce", new Dictionary<string, string> { ["text"] = $"[WARN] {reason}" });
-            Logs.WriteAudit("RemoteAPI", "warn", req.PlayerId.Trim(), reason);
+            Logs.WriteAudit(RemoteActor, "warn", req.PlayerId.Trim(), reason);
             Webhooks.Enqueue(_config, "admin", "Player Warned", $"`{req.PlayerId.Trim()}` warned: {reason}", 0xE6A23C);
             await WriteJsonAsync(ctx.Response, 200, new { ok = true });
             return true;
@@ -109,8 +109,8 @@ public sealed partial class ServerApiHost
                 await WriteJsonAsync(ctx.Response, 200, new { ok = ended });
                 return true;
             }
-            StaffShiftEntry sh = Staff.StartShift(req.PlayerId, req.Role ?? "mod", req.DurationMinutes, "RemoteAPI");
-            Logs.WriteAudit("RemoteAPI", "staff_shift_start", sh.PlayerId, $"{sh.Role} ({req.DurationMinutes}m)");
+            StaffShiftEntry sh = Staff.StartShift(req.PlayerId, req.Role ?? "mod", req.DurationMinutes, RemoteActor);
+            Logs.WriteAudit(RemoteActor, "staff_shift_start", sh.PlayerId, $"{sh.Role} ({req.DurationMinutes}m)");
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, shift = sh });
             return true;
         }
@@ -135,7 +135,7 @@ public sealed partial class ServerApiHost
                     await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Missing requestId." });
                     return true;
                 }
-                var resolved = Staff.ResolveApproval(req.RequestId, req.Approve, req.ReviewerId ?? "RemoteAPI", req.Note ?? "", enforceDistinctReviewer: true);
+                var resolved = Staff.ResolveApproval(req.RequestId, req.Approve, req.ReviewerId ?? RemoteActor, req.Note ?? "", enforceDistinctReviewer: true);
                 if (!resolved.Ok)
                 {
                     await WriteJsonAsync(ctx.Response, resolved.Code == "not_found" ? 404 : 409, new { ok = false, code = resolved.Code });

@@ -83,6 +83,8 @@ internal static class TestTools
         var info = new ProcessStartInfo(self) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
         if (Path.GetFileNameWithoutExtension(self).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "ScarlettServer.Headless.dll"));
+        // In a container these say how its own server is, and this is another one.
+        foreach (string name in info.Environment.Keys.Where(k => k.StartsWith("SCARLETT_", StringComparison.OrdinalIgnoreCase)).ToList()) info.Environment.Remove(name);
         info.ArgumentList.Add("--config");
         info.ArgumentList.Add(configPath);
         Process p = Process.Start(info) ?? throw new InvalidOperationException("The server process did not start.");

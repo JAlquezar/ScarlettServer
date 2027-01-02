@@ -176,14 +176,15 @@ public sealed partial class ServerApiHost
     {
         if (method == "GET" && path == "/api/world/state")
         {
-            await WriteJsonAsync(ctx.Response, 200, WorldSync.GetSnapshot());
+            // Where each one is, only for who is inside.
+            WorldStateSnapshot world = WorldSync.GetSnapshot();
+            await WriteJsonAsync(ctx.Response, 200, TryResolveSession(null, ctx, out _) ? world : world with { Entities = [] });
             return true;
         }
 
         if (method == "POST" && path == "/api/world/sync")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            WorldSyncInput? input = JsonSerializer.Deserialize<WorldSyncInput>(await reader.ReadToEndAsync(), JsonOptions);
+            WorldSyncInput? input = JsonSerializer.Deserialize<WorldSyncInput>(await BodyOf(ctx), JsonOptions);
             string? token = input?.SessionToken ?? ctx.Request.QueryString["token"];
             if (string.IsNullOrWhiteSpace(token) || !_sessions.TryGetValue(token, out ActiveSession? session))
             {
@@ -281,7 +282,7 @@ public sealed partial class ServerApiHost
                 ServerConfigStore.Save(_config, ConfigFilePath);
             }
             UdpRelay?.BroadcastRaw($"WORLD:{WorldSync.SerializeCompactState()}");
-            Logs.WriteAudit("RemoteAPI", "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale} mode={WorldSync.GameMode} ff={WorldSync.FriendlyFire} trf={WorldSync.TrafficDensity:0.00} peds={WorldSync.PedDensity:0.00} cops={WorldSync.RandomCops} amb={WorldSync.SharedAmbient}");
+            Logs.WriteAudit(RemoteActor, "set_world", "*", $"{weather} {hour:00}:{minute:00} x{scale} mode={WorldSync.GameMode} ff={WorldSync.FriendlyFire} trf={WorldSync.TrafficDensity:0.00} peds={WorldSync.PedDensity:0.00} cops={WorldSync.RandomCops} amb={WorldSync.SharedAmbient}");
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, world = WorldSync.GetSnapshot(), areaHostSummary = UdpRelay?.AreaHost.FormatSummary() ?? "" });
             return true;
@@ -291,7 +292,7 @@ public sealed partial class ServerApiHost
         {
             IReadOnlyList<ResourceInfo> reloaded = Resources.ScanAndReload();
             CoreEconomy.ReloadFromResources(Resources);
-            Logs.WriteAudit("RemoteAPI", "resources_reload", "*", $"count={reloaded.Count}");
+            Logs.WriteAudit(RemoteActor, "resources_reload", "*", $"count={reloaded.Count}");
             EmitLog("INFO", "resources", $"Hot-reloaded {reloaded.Count} modular resources.");
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new { ok = true, count = reloaded.Count, resources = reloaded });
@@ -312,7 +313,7 @@ public sealed partial class ServerApiHost
             if (shouldRun) Bot.Start(this, _config, req?.Name);
             else Bot.Stop(this);
 
-            Logs.WriteAudit("RemoteAPI", "test_bot", Bot.BotPlayerId, shouldRun ? "started" : "stopped");
+            Logs.WriteAudit(RemoteActor, "test_bot", Bot.BotPlayerId, shouldRun ? "started" : "stopped");
             StateChanged?.Invoke();
             await WriteJsonAsync(ctx.Response, 200, new
             {
@@ -336,7 +337,7 @@ public sealed partial class ServerApiHost
             }
             string sender = string.IsNullOrWhiteSpace(req?.Sender) ? "[Admin]" : req.Sender.Trim();
             SendHostChat(sender, msg);
-            Logs.WriteAudit("RemoteAPI", "chat", sender, msg);
+            Logs.WriteAudit(RemoteActor, "chat", sender, msg);
             await WriteJsonAsync(ctx.Response, 200, new { ok = true });
             return true;
         }

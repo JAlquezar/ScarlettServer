@@ -36,8 +36,7 @@ public sealed partial class ServerApiHost
 
         if (method == "POST" && path == "/api/voice/block")
         {
-            using var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8);
-            VoiceBlockInput? req = JsonSerializer.Deserialize<VoiceBlockInput>(await reader.ReadToEndAsync(), JsonOptions);
+            VoiceBlockInput? req = JsonSerializer.Deserialize<VoiceBlockInput>(await BodyOf(ctx), JsonOptions);
             if (!TryResolveSession(req?.SessionToken, ctx, out ActiveSession session))
             {
                 await WriteJsonAsync(ctx.Response, 401, new { ok = false, message = "Invalid session token." });

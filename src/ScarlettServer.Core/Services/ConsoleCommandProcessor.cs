@@ -42,6 +42,12 @@ public static partial class ConsoleCommandProcessor
             return true;
         }
 
+        if (apiHost.Hosted is not null && Hosting.HostedMode.Refuses(cmd) is { } notHere)
+        {
+            apiHost.EmitLog("WARN", "cmd", notHere);
+            return true;
+        }
+
         switch (cmd)
         {
             case "help":

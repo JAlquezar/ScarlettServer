@@ -180,7 +180,8 @@ public static partial class ConsoleCommandProcessor
 
             case "import":
                 if (arg.Length == 0) apiHost.EmitLog("WARN", "cmd", "Usage: /import \"<folder of a FiveM or VI-MP server>\"");
-                else apiHost.AnalyzeServer(value.Length > 0 ? $"{arg} {value}" : arg);
+                else if (apiHost.MayRead(value.Length > 0 ? $"{arg} {value}" : arg) is { } other) apiHost.AnalyzeServer(other);
+                else apiHost.EmitLog("WARN", "cmd", I18n.T("str.files.not_here"));
                 return true;
 
             case "db":

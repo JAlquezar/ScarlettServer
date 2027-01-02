@@ -76,11 +76,12 @@ public sealed class ServerDocsTests
     {
         string code = File.ReadAllText(Path.Combine(Repo, "src", "ScarlettServer.Core", "Services", "HeadlessServerHost.cs"));
         string[] options = [.. Regex.Matches(code, "a\\.Equals\\(\"(--[a-z-]+)\"").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal)];
-        string[] variables = [.. Regex.Matches(code, "\"(SCARLETT_[A-Z_]+)\"").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal)];
+        string hosted = File.ReadAllText(Path.Combine(Repo, "src", "ScarlettServer.Core", "Services", "Hosting", "HostedMode.cs"));
+        string[] variables = [.. Regex.Matches(code + hosted, "\"(SCARLETT_[A-Z_]+)\"").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal)];
         Assert.True(options.Length > 15 && variables.Length > 8);
         string rows = string.Join('\n', Rows(Read(file), "| `--"));
         Assert.Equal(options, Regex.Matches(rows, "`(--[a-z-]+)").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal));
-        Assert.Equal(variables, Regex.Matches(Read(file), "`(SCARLETT_[A-Z_]+)`").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal(variables, Regex.Matches(Read(file) + Read("ADMIN_API.md"), "`(SCARLETT_[A-Z_]+)[`=]").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal));
     }
 
     [Fact]

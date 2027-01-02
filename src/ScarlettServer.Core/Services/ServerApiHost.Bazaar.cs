@@ -91,7 +91,7 @@ public sealed partial class ServerApiHost
     public async Task TrustBazaarAsync(CancellationToken ct)
     {
         _bazaarHub.ForgetKey(await HubUrlAsync(ct));
-        Logs.WriteAudit("Console", "bazaar_trust", "*", "");
+        Logs.WriteAudit(_remoteActor.Value ?? "Console", "bazaar_trust", "*", "");
     }
 
     /// <summary>One change at a time. What can go wrong is a result: it only throws when <paramref name="ct"/> is cancelled.</summary>
@@ -110,7 +110,7 @@ public sealed partial class ServerApiHost
                 BazaarAction.Update => await UpdateAsync(id, progress, ct),
                 _ => await InstallAsync(id, progress, ct),
             };
-            Logs.WriteAudit("Owner", "bazaar_" + action.ToString().ToLowerInvariant(), id, "");
+            Logs.WriteAudit(_remoteActor.Value ?? "Owner", "bazaar_" + action.ToString().ToLowerInvariant(), id, "");
             EmitLog("ADMIN", "bazaar", $"[bazaar] {said}");
             StateChanged?.Invoke();
             return new BazaarOutcome(true, said);
@@ -136,7 +136,7 @@ public sealed partial class ServerApiHost
         CoreEconomy.ReloadFromResources(Resources);
         foreach (BazaarItem one in done.Where(d => d.Starts)) SetResourceRunning(one.Id, true);
 
-        string text = I18n.F(!item.Starts ? "str.bz.installed_stopped_fmt" : IsRunning ? "str.bz.installed_fmt" : "str.bz.installed_closed_fmt", item.Id, item.Version);
+        string text = I18n.F(!item.Starts ? "str.bz.installed_stopped_fmt" : IsRunning && !InMaintenance ? "str.bz.installed_fmt" : "str.bz.installed_closed_fmt", item.Id, item.Version);
         return done.Count > 1 ? $"{text} {I18n.F("str.bz.also_fmt", string.Join(", ", done.Where(d => d != item).Select(d => d.Id)))}" : text;
     }
 

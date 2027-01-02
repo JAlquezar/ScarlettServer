@@ -55,7 +55,7 @@ public static class ServerConfigCheck
     };
 
     /// <summary>In these, zero has a meaning of its own: everybody, or the usual ones.</summary>
-    private static readonly string[] MayBeZero = [nameof(ServerConfig.ScopeRadiusMeters), nameof(ServerConfig.SyncHzFoot), nameof(ServerConfig.SyncHzCars), nameof(ServerConfig.SyncHzTraffic)];
+    internal static readonly string[] MayBeZero = [nameof(ServerConfig.ScopeRadiusMeters), nameof(ServerConfig.SyncHzFoot), nameof(ServerConfig.SyncHzCars), nameof(ServerConfig.SyncHzTraffic)];
 
     public static readonly IReadOnlyDictionary<string, string[]> Words = new Dictionary<string, string[]>
     {
@@ -120,6 +120,33 @@ public static class ServerConfigCheck
         if (config.RconEnabled && config.RconPort == config.InfoPort) problems.Add($"'RconPort' and 'InfoPort' are both {config.InfoPort}.");
         if (config.EnableLanDiscovery && config.LanDiscoveryPort == config.RelayPort) problems.Add($"'LanDiscoveryPort' and 'RelayPort' are both {config.RelayPort}.");
         if (config.RconEnabled && config.RconPassword.Length == 0) problems.Add("'RconEnabled' is true, and 'RconPassword' is empty.");
+    }
+
+    private const int MostLetters = 20_000, MostLines = 200;
+
+    /// <summary>One setting that somebody sends from outside. Null in the second is that it may be that.</summary>
+    internal static (object? Value, string? Wrong) Read(PropertyInfo setting, JsonElement sent)
+    {
+        object? value = null;
+        try { value = sent.Deserialize(setting.PropertyType); }
+        catch (JsonException) { /* said below */ }
+        if (value is null) return (null, $"'{setting.Name}' must be {Kind(setting.PropertyType)}.");
+        if (value is double number && !double.IsFinite(number)) return (null, $"'{setting.Name}' must be a number.");
+        if (value is string text)
+        {
+            if (text.Length > MostLetters) return (null, $"'{setting.Name}' is too long.");
+            value = new string([.. text.Replace("\r\n", "\n").Where(l => l is '\n' or '\t' || !char.IsControl(l))]).Trim();
+            if (Words.TryGetValue(setting.Name, out string[]? words) && words.FirstOrDefault(w => w.Equals((string)value, StringComparison.OrdinalIgnoreCase)) is { } exact) value = exact;
+        }
+        if (value is List<string> lines)
+        {
+            if (lines.Count > MostLines || lines.Any(l => l is null || l.Length > 1000)) return (null, $"'{setting.Name}' is too long.");
+            value = lines.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        }
+        string? wrong = Wrong(setting.Name, value);
+        if (setting.Name == nameof(ServerConfig.WebAllow) && WebPlace.Words((string)value).FirstOrDefault(w => WebPlace.Read(w) is null) is { } place) wrong = $"'WebAllow' has \"{place}\", that is not a name, an address or a range.";
+        if (setting.Name == nameof(ServerConfig.AntiCheatPenalties) && ((string)value).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault(p => Security.AntiCheatPenalty.Read(p).Count == 0) is { } one) wrong = $"'AntiCheatPenalties' has \"{one}\". Each one is a rule and what is done, such as teleport=kick or speed=ban:1d.";
+        return (value, wrong);
     }
 
     private static string? Wrong(string name, object value)

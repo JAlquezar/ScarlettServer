@@ -104,7 +104,7 @@ public sealed partial class ServerApiHost
             await WriteJsonAsync(ctx.Response, 400, new { ok = false, message = "Missing banId, playerId or ip." });
             return true;
         }
-        (IReadOnlyList<BanRecord> lifted, bool several) = Unban(who, "RemoteAPI");
+        (IReadOnlyList<BanRecord> lifted, bool several) = Unban(who, RemoteActor);
         int status = lifted.Count > 0 ? 200 : several ? 409 : 404;
         await WriteJsonAsync(ctx.Response, status, new { ok = status == 200, removed = lifted.Select(b => b.Id).ToArray(), message = status == 200 ? "" : several ? "Several bans have that name: use the banId." : "There is no such ban." });
         return true;

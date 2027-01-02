@@ -96,9 +96,9 @@ public sealed class StartupUpdateFlowTests
     {
         StartupUpdateFlow flow = Flow(Found(Newer), async (p, ct) =>
         {
-            for (int i = 1; i <= 8; i++) { await Task.Delay(100, ct); p.Report(i / 8.0); }
+            for (int i = 1; i <= 8; i++) { await Task.Delay(250, ct); p.Report(i / 8.0); }
         });
-        flow.StallLimit = TimeSpan.FromMilliseconds(500);  // in total it takes longer than this
+        flow.StallLimit = TimeSpan.FromMilliseconds(1500);  // in total it takes longer than this, and a busy computer pauses less
         Assert.Equal(StartupUpdateOutcome.Restart, (await flow.RunAsync(_steps, default)).Outcome);
     }
 

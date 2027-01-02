@@ -19,7 +19,7 @@ public sealed class PassageHostTests
 
     private static IPEndPoint GameOf(UdpTestServer server) => new(IPAddress.Loopback, server.Config.RelayPort);
 
-    private static async Task<PassagePort> CallAsync(UdpTestServer server)
+    internal static async Task<PassagePort> CallAsync(UdpTestServer server)
     {
         PassagePort port = NewPort();
         Assert.True(await port.OpenAsync(() => [GameOf(server)], k => k == server.Host.HubIntegration.ServerPublicKeyHex, TimeSpan.FromSeconds(5)));
@@ -27,7 +27,7 @@ public sealed class PassageHostTests
     }
 
     /// <summary>As the launcher does it, but each connection begins in the passage and not in the network.</summary>
-    private static HttpClient Web(PassagePort port)
+    internal static HttpClient Web(PassagePort port)
     {
         var handler = new SocketsHttpHandler
         {

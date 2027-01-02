@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -15,16 +14,7 @@ public sealed record RconExecutionResult(bool Ok, string Command, IReadOnlyList<
 /// </summary>
 public sealed class RconService : IDisposable
 {
-    public const int MaxAuthFailures = 5;
-    public const int LockoutSeconds = 60;
-
-    private sealed class AuthFailureBucket
-    {
-        public int Count;
-        public DateTimeOffset BlockedUntilUtc = DateTimeOffset.MinValue;
-    }
-
-    private readonly ConcurrentDictionary<string, AuthFailureBucket> _authFailures = new(StringComparer.Ordinal);
+    private readonly Security.FailedTries _tries = new();
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
 
@@ -145,7 +135,7 @@ public sealed class RconService : IDisposable
 
                 if (!authed)
                 {
-                    if (IsIpLocked(remoteIp))
+                    if (_tries.IsLocked(remoteIp))
                     {
                         await writer.WriteLineAsync("ERR LOCKED");
                         break;
@@ -156,14 +146,14 @@ public sealed class RconService : IDisposable
                         string supplied = trimmed[5..];
                         if (ConstantTimeEquals(config.RconPassword, supplied))
                         {
-                            _authFailures.TryRemove(remoteIp, out _);
+                            _tries.Passed(remoteIp);
                             authed = true;
                             await writer.WriteLineAsync("OK AUTHENTICATED");
                             continue;
                         }
                     }
 
-                    bool lockedNow = RecordAuthFailure(remoteIp);
+                    bool lockedNow = _tries.Failed(remoteIp);
                     await writer.WriteLineAsync(lockedNow ? "ERR LOCKED" : "ERR AUTH_FAILED");
                     if (lockedNow) break;
                     continue;
@@ -174,32 +164,6 @@ public sealed class RconService : IDisposable
                     await writer.WriteLineAsync(outLine);
                 await writer.WriteLineAsync(res.Ok ? "OK END" : "ERR UNKNOWN_COMMAND");
             }
-        }
-    }
-
-    public bool IsIpLocked(string ip)
-    {
-        if (!_authFailures.TryGetValue(ip, out AuthFailureBucket? b)) return false;
-        lock (b)
-        {
-            if (b.BlockedUntilUtc > DateTimeOffset.UtcNow) return true;
-            if (b.BlockedUntilUtc != DateTimeOffset.MinValue) { b.BlockedUntilUtc = DateTimeOffset.MinValue; b.Count = 0; }
-            return false;
-        }
-    }
-
-    private bool RecordAuthFailure(string ip)
-    {
-        AuthFailureBucket b = _authFailures.GetOrAdd(ip, _ => new AuthFailureBucket());
-        lock (b)
-        {
-            b.Count++;
-            if (b.Count >= MaxAuthFailures)
-            {
-                b.BlockedUntilUtc = DateTimeOffset.UtcNow.AddSeconds(LockoutSeconds);
-                return true;
-            }
-            return false;
         }
     }
 

@@ -17,7 +17,7 @@ public sealed partial class ServerApiHost
         try
         {
             if (!IsPlayerOnline(record.PlayerId)) return;
-            if (Ace.IsAllowed(ScriptWorld.PrincipalsOf(_world?.NumberOf(record.PlayerId) ?? 0, record.PlayerId, UdpRelay?.FindPlayer(record.PlayerId)?.Address, Access.GetRole(record.PlayerId)), "command.kick"))
+            if (Ace.IsAllowed(ScriptWorld.PrincipalsOf(_world?.NumberOf(record.PlayerId) ?? 0, record.PlayerId, InGame(record.PlayerId)?.Address, Access.GetRole(record.PlayerId)), "command.kick"))
             {
                 EmitLog("INFO", "host", $"[anticheat] {record.PlayerId} may throw others out, so nothing is done: {penalty}");
                 return;

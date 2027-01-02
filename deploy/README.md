@@ -50,6 +50,10 @@ To update, stop the service, unpack the new version in the same folder and start
 
 Import `pterodactyl-egg-scarlett.json`. The installation downloads the last version and checks it. The server needs its port and another one of UDP: write the second in `UDP_PORT`.
 
+## Servers for other people
+
+`SCARLETT_HOSTED=1` keeps the owner of a server inside of it, and `SCARLETT_MAINTENANCE=1` opens only its administration. Both are in [docs/ADMIN_API.md](../docs/ADMIN_API.md#a-server-in-the-computer-of-somebody-else).
+
 ## From the code
 
 With the SDK of .NET 8 or later, and a C++ compiler for the engine of the scripts:

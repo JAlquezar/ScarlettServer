@@ -323,6 +323,8 @@ El launcher de cada jugador tiene que seguir abierto mientras juega en un servid
 
 `/restart` y `ScheduledRestartMinutes` cierran el servidor y lo abren otra vez dentro del mismo programa. Cuando algo vuelve a abrir el programa cada vez que termina, como systemd, Docker o el script que crea el panel, es mejor terminarlo: con la variable `SCARLETT_SUPERVISED` en `1` termina con el código 75. Los archivos de este repositorio ya lo dicen. `/stop` termina con 0.
 
+Desde otro programa, o desde un panel tuyo, todo se pide por HTTP con la clave: [ADMIN_API.md](ADMIN_API.md), en inglés. Quien aloja servidores de otros tiene ahí `SCARLETT_HOSTED` y `SCARLETT_MAINTENANCE`.
+
 En Linux viene de dos formas, para x64: una imagen de Docker, `ghcr.io/jalquezar/scarlett-server`, y un paquete con todo dentro en cada versión publicada. Los pasos están en [deploy/README.md](../deploy/README.md).
 
 El registro de cada día está en `logs/server-<día>.log`. Se guardan 30 días, y nunca más de 256 MB: los más antiguos se borran primero. Lo que hacen los administradores está en `logs/audit.log`.
@@ -367,7 +369,7 @@ El servidor no trae los códigos: salen de dónde tiene calles el juego de tus j
 
 ## Copias de seguridad
 
-Son archivos `.zip` en la carpeta `backups`, con todo lo que hay en `data` y los ajustes. El servidor hace una cada hora, y el panel hace una cuando se la pides.
+Son archivos `.zip` en la carpeta `backups`, con todo lo que hay en `data`, los ajustes, `server.cfg` y las carpetas `resources` y `server-mods`. Si una de estas dos pasa de 256 MB se queda fuera, y la consola lo dice. El servidor hace una cada hora, y el panel hace una cuando se la pides.
 
 - Las bases de datos se copian enteras aunque los recursos estén escribiendo, y la copia se comprueba. Si una está dañada, la consola lo dice con un ERROR y no se borran las copias antiguas.
 - Para restaurar una, pulsa "Restaurar" en la página Seguridad del panel. Se puede hacer con el servidor abierto, y antes se guarda cómo estaba todo. Una base de datos que esté dañada dentro de la copia no se restaura: se queda la de ahora.

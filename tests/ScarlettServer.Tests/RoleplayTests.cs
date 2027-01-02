@@ -247,8 +247,17 @@ public sealed class RoleplayTests
         long before = s.Money("ana").Item1 + s.Money("ana").Item2;
         s.Do($"/arrest {ana.Number} 3");
         await ana.Told("You are arrested. You pay $600");
-        Assert.Contains(ana.Notices, n => n.Contains("You are in handcuffs"));
         await cop.Told("Ana has been arrested, with 3 stars");
+        // To the street of a police station, and the agents leave them alone. The game arrests again until they are far: that costs nothing.
+        Assert.True(await s.Until(() => ana.Events("scarlett-roleplay:arrested").Any()), "nobody takes them out of there");
+        Assert.Equal(2, ana.Events("scarlett-roleplay:arrested").Single()[0]!.AsArray().Count(n => n is not null));
+        s.Do("/most " + ana.Number);
+        await s.Say($"most\t{ana.Number}\t0");
+        s.Do($"/arrest {ana.Number} 3");
+        await s.Quiet();
+        Assert.Single(ana.Events("scarlett-roleplay:arrested"));
+        Assert.DoesNotContain(ana.Notices, n => n.Contains("You are in handcuffs"));
+        Assert.Empty(ana.Events("scarlett:hold"));
         Assert.Equal(before - 600, s.Money("ana").Item1 + s.Money("ana").Item2);
         await cop.Opens("job", "Police");
         await cop.Picks("The fund", "The fund");

@@ -123,19 +123,44 @@ local function fine(player, other, id, why, amount)
     notify(player, T('%s pays %s', '%s paga %s', Scarlett.name(other), Scarlett.cash(amount)), 'good')
 end
 
--- The police of the game arrests somebody. Their game already let them go, without stars: what it costs is decided here.
+-- The police of the game arrests somebody. What it costs is decided here, once: the game arrests them again while its agents are around, so they
+-- are taken out of there, to the street of the nearest police station, and for a while nobody looks for them.
+local LONGEST = 25  -- seconds that the way there may take
+local arrested = {}  -- player -> { minutes }: they are on the way
+
+local function station(player)
+    local at, best, metres = GetEntityCoords(GetPlayerPed(player)), nil, nil
+    for _, one in ipairs(Config.stations or {}) do
+        local far = #(vector2(at.x, at.y) - vector2(one.x, one.y))
+        if not metres or far < metres then best, metres = one, far end
+    end
+    return best
+end
+
+local function out(player, mine)
+    if arrested[player] ~= mine then return end
+    arrested[player] = nil
+    LeaveAlone(player, Config.arrest_quiet or 30)
+    if mine.minutes > 0 then cuff(player, true, GetGameTimer() + math.floor(mine.minutes * 60000)) end
+end
+RegisterNetEvent('scarlett-roleplay:out', function() local player = tonumber(source) out(player, arrested[player]) end)
+AddEventHandler('playerDropped', function() arrested[tonumber(source)] = nil end)
+
 AddEventHandler('scarlett:playerArrested', function(player, stars)
-    if Aside() then return end
+    if Aside() or arrested[player] then return end
     local id
     for name, crew in pairs(Crews.job) do if crew.does == 'police' and (not id or name < id) then id = name end end
     if not id then return end
-    local amount, minutes = math.floor(stars * Config.arrest_fine), stars * Config.arrest_cuffs
+    local amount, mine, to = math.floor(stars * Config.arrest_fine), { minutes = stars * (Config.arrest_cuffs or 0) }, station(player)
+    arrested[player] = mine
+    LeaveAlone(player, LONGEST + (Config.arrest_quiet or 30))
+    TriggerClientEvent('scarlett-roleplay:arrested', player, to and { to.x, to.y } or {}, Config.arrest_quiet or 30)
+    SetTimeout(LONGEST * 1000, function() out(player, mine) end)  -- their game did not answer
     local paid = amount > 0 and Scarlett.money.take(player, amount, 'fine: arrested')
     if paid then
         MoveFund('job', id, amount)
         notify(player, T('You are arrested. You pay %s', 'Te han detenido. Pagas %s', Scarlett.cash(amount)), 'bad')
     else notify(player, T('You are arrested', 'Te han detenido'), 'bad') end
-    if minutes > 0 then cuff(player, true, GetGameTimer() + math.floor(minutes * 60000)) end
     for _, one in ipairs(Working(id)) do notify(one, T('%s has been arrested, with %d stars', 'Han detenido a %s, con %d estrellas', Scarlett.name(player), stars)) end
 end)
 

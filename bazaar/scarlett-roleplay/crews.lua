@@ -90,11 +90,19 @@ local function tune(player)
         before[player] = nil
     end
 end
--- The police of the game does not look for one of its own.
+-- The police of the game does not look for one of its own, nor for who has just been arrested.
+local quiet = {}  -- player -> until when
 local function spare(player)
-    if not ScarlettSetMaxStars or not Config.police_safe or not GetPlayerName(player) then return end
+    if not ScarlettSetMaxStars or not GetPlayerName(player) then return end
     local crew = MyCrew(player, 'job')
-    if OnDuty[player] and crew and crew.does == 'police' then ScarlettSetMaxStars(player, 0) else ScarlettSetMaxStars(player) end
+    local own = Config.police_safe and OnDuty[player] and crew and crew.does == 'police'
+    if own or (quiet[player] or 0) > GetGameTimer() then ScarlettSetMaxStars(player, 0) else ScarlettSetMaxStars(player) end
+end
+function LeaveAlone(player, seconds)
+    local till = GetGameTimer() + math.floor(seconds * 1000)
+    quiet[player] = till
+    spare(player)
+    SetTimeout(math.floor(seconds * 1000) + 50, function() if quiet[player] == till then quiet[player] = nil spare(player) end end)
 end
 function SetDuty(player, on)
     OnDuty[player] = on or nil
@@ -128,7 +136,7 @@ function Working(id)
     for player in pairs(OnDuty) do local _, _, mine = MyCrew(player, 'job') if mine == id then all[#all + 1] = player end end
     return all
 end
-AddEventHandler('playerDropped', function() OnDuty[tonumber(source)], before[tonumber(source)] = nil, nil end)
+AddEventHandler('playerDropped', function() local player = tonumber(source) OnDuty[player], before[player], quiet[player] = nil, nil, nil end)
 AddEventHandler('onResourceStop', function(name) if name == GetCurrentResourceName() then for player in pairs(before) do SetDuty(player, false) end end end)
 
 -- ---------------------------------------------------------------- for other resources

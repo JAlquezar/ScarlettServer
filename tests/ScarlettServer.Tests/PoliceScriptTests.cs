@@ -51,6 +51,34 @@ public sealed class PoliceScriptTests
         Assert.False(Said("leaked"), All());
     }
 
+    /// <summary>The game arrests somebody again and again until its agents are gone. What they pay for some stars they pay once.</summary>
+    [Fact]
+    public async Task TheSameStarsAreArrestedOnce_AndNewOnesAgain()
+    {
+        await using UdpTestServer srv = Open("AddEventHandler('scarlett:playerArrested', function(player, stars) print('arrested', player, stars) end)");
+        ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
+        byte stars = 2;
+        uint sequence = 0;
+        c.Extra = () => [(Movement("p", ++sequence, 0, stars: stars), false)];
+        int Times() { lock (_log) return _log.Count(l => l.Contains("arrested\t")); }
+        async Task Arrest() { c.Emit("scarlett:arrested", new MpWriter().Array(1).Int(2)); await c.Quiet(200); }
+        await c.Until(() => srv.Relay.FindPlayer("p") is not null, "nobody is there");
+        await c.Quiet(300);
+        await Arrest();
+        Assert.Equal(1, Times());
+        await c.Quiet(2000);  // the same stars are still there
+        await Arrest();
+        Assert.Equal(1, Times());
+        stars = 0;
+        await c.Quiet(300);
+        await Arrest();
+        Assert.Equal(1, Times());
+        stars = 1;
+        await c.Quiet(300);
+        await Arrest();
+        Assert.Equal(2, Times());
+    }
+
     [Fact]
     public async Task AResourceSaysHowManyThereMayBe_AndNothingStaysWithoutIt()
     {

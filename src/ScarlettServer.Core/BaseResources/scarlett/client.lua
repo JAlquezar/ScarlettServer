@@ -29,6 +29,7 @@ exports('notify', notify)
 -- ---------------------------------------------------------------- being held still
 
 local held
+local STEPS = { 21, 22, 23, 24, 25, 30, 31, 32, 33, 34, 35, 44, 140, 141, 142 }  -- to walk, run, jump, get in, hit and shoot
 RegisterNetEvent('scarlett:hold', function(on)
     local mine = on == true and {} or nil
     held = mine
@@ -42,7 +43,7 @@ RegisterNetEvent('scarlett:hold', function(on)
             mine.hangs = IsEntityAttached(me)  -- somebody carries them: a body that is nailed to its place would not go along
             FreezeEntityPosition(me, not mine.hangs)
         end
-        if mine.hangs then for _, control in ipairs({ 24, 25, 140, 141, 142 }) do DisableControlAction(0, control, true) end end  -- no blows and no shots from there
+        for _, control in ipairs(STEPS) do DisableControlAction(0, control, true) end  -- nailed to its place, a body that is told to walk walks on the spot
         Wait(0)
     end
 end)

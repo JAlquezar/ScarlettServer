@@ -22,7 +22,8 @@ public sealed partial class ScriptWorld
     private const int AreasPerResource = 64, MostAreas = 256, StarsKeptMs = 15_000, ArrestEveryMs = 2000;
 
     private sealed record PoliceArea(string Resource, double X, double Y, double Z, double Metres, int Stars);
-    private sealed class Stars { public int Now, Last; public long LastMs = long.MinValue / 2, ArrestMs = long.MinValue / 2; }
+    /// <summary>Paid: they have already been arrested for the ones that they have, or had.</summary>
+    private sealed class Stars { public int Now, Last; public long LastMs = long.MinValue / 2, ArrestMs = long.MinValue / 2; public bool Paid; }
 
     private readonly SortedDictionary<int, PoliceArea> _policeAreas = [];
     /// <summary>(resource, number of the player or zero for everybody) -> the most that it lets them have.</summary>
@@ -139,16 +140,20 @@ public sealed partial class ScriptWorld
             int before = s.Now;
             if (before == stars) return;
             (s.Now, s.Last, s.LastMs) = (stars, Math.Max(before, stars), (long)Now);
+            if (stars > before) s.Paid = false;
             Emit("scarlett:starsChanged", new MpWriter().Array(3).Int(m.Number).Int(stars).Int(before).ToArray());
         });
     }
 
-    /// <summary>The game of that player says so. How many stars they had is what was seen here, and without any of them it was no arrest.</summary>
+    /// <summary>
+    /// The game of that player says so. How many stars they had is what was seen here, and without any of them it was no arrest. It arrests them
+    /// again every few seconds while its agents are near: for the same stars, only the first one counts.
+    /// </summary>
     private void Arrested(Member m)
     {
         long now = (long)Now;
-        if (_stars.GetValueOrDefault(m.Number) is not { } s || (s.Now == 0 && now - s.LastMs > StarsKeptMs) || s.Last == 0 || now - s.ArrestMs < ArrestEveryMs) return;
-        s.ArrestMs = now;
+        if (_stars.GetValueOrDefault(m.Number) is not { } s || (s.Now == 0 && now - s.LastMs > StarsKeptMs) || s.Last == 0 || s.Paid || now - s.ArrestMs < ArrestEveryMs) return;
+        (s.ArrestMs, s.Paid) = (now, true);
         int stars = s.Now > 0 ? s.Now : s.Last;
         Emit("scarlett:playerArrested", new MpWriter().Array(2).Int(m.Number).Int(stars).ToArray());
     }

@@ -18,9 +18,18 @@ Config = {
     bleeds_under = 0.4,
     -- Minutes that handcuffs last if nobody takes them off.
     cuffs = 10,
-    -- When the police of the game arrests somebody: what they pay for each star, for the fund of the police, and the minutes in handcuffs for each one.
+    -- When the police of the game arrests somebody: what they pay for each star, for the fund of the police. They come out in the street of the nearest of
+    -- these police stations (east and north in the map), and for so many seconds the agents leave them alone. arrest_cuffs: minutes in handcuffs there
+    -- for each star. Without stations they stay where they were.
     arrest_fine = 200,
-    arrest_cuffs = 1,
+    arrest_quiet = 30,
+    arrest_cuffs = 0,
+    stations = {
+        vector2(-1257.5, -1409.7), vector2(-781.8, 784.1), vector2(1483.4, 404.6), vector2(1383.1, 2579.0),  -- Vice City and Vice Beach
+        vector2(-2645.9, -3531.3), vector2(-4989.0, -3375.9), vector2(-3980.7, -2441.0),  -- Hamlet, Watson Bay and Mariana County
+        vector2(-2776.7, -6232.9), vector2(-7040.5, 196.1), vector2(-6239.0, 3120.5),  -- Key Lento, Capri and Port Gellhorn
+        vector2(-2844.4, 4271.4), vector2(-1457.5, 2861.4), vector2(144.2, 4109.0),  -- Ambrosia, Belville and Waning Sands
+    },
     -- Where somebody hangs from who carries them, across the shoulders, and from who leads them by the arm: right, ahead and up in metres, and the turn in degrees.
     carry = { at = vector3(0.0, -0.05, 0.65), turn = vector3(0.0, 90.0, 0.0) },
     lead = { at = vector3(0.35, 0.35, 0.0), turn = vector3(0.0, 0.0, 0.0) },

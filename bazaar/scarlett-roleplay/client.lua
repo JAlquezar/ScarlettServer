@@ -66,6 +66,76 @@ RegisterNetEvent('scarlett-roleplay:cuffs', function(on)
 end)
 AddEventHandler('onClientResourceStop', function(name) if name == GetCurrentResourceName() and cuffed then cuffed = false free() end end)
 
+-- The police of the game has them. Their agents arrest them again while they are near, so the game forgets it, they go to the street of a police
+-- station, and nobody looks at them for a while. Nobody knows how high the ground is until that part of the city is there: if it does not come,
+-- or there is no street near, they stay where they were.
+local HIGH, AWAY = 900.0, 200.0
+local taken
+
+local function untilTrue(done, limit)
+    local last = GetGameTimer() + limit
+    while not done() and GetGameTimer() < last do Wait(50) end
+    return done()
+end
+local function letGo()
+    local me = PlayerPedId()
+    if ResetPlayerArrestState then ResetPlayerArrestState(PlayerId()) end
+    ClearPlayerWantedLevel(PlayerId())
+    ClearPedTasksImmediately(me)
+    UncuffPed(me)
+end
+local function streetOf(x, y)
+    local ground, found = 0.0, false
+    SetEntityCoordsNoOffset(PlayerPedId(), x, y, HIGH, false, false, false)
+    untilTrue(function()
+        RequestCollisionAtCoord(x, y, HIGH)
+        found, ground = GetGroundZFor_3dCoord(x, y, HIGH, false)
+        return found
+    end, 8000)
+    if not found then return nil end
+    local edge, at = GetPointOnRoadSide(x, y, ground, -1)
+    return edge and #(vector2(at.x, at.y) - vector2(x, y)) < AWAY and at or nil
+end
+local function put(at)
+    SetEntityCoordsNoOffset(PlayerPedId(), at.x, at.y, at.z, false, false, false)
+    untilTrue(function()
+        RequestCollisionAtCoord(at.x, at.y, at.z)
+        return HasCollisionLoadedAroundEntity(PlayerPedId())
+    end, 5000)
+end
+
+RegisterNetEvent('scarlett-roleplay:arrested', function(to, seconds)
+    if taken then return end
+    local mine = { from = GetEntityCoords(PlayerPedId()) }
+    taken = mine
+    SetPoliceIgnorePlayer(PlayerId(), true)
+    DoScreenFadeOut(600)
+    untilTrue(IsScreenFadedOut, 1500)
+    letGo()
+    if to[1] then
+        FreezeEntityPosition(PlayerPedId(), true)
+        local street = streetOf(to[1], to[2])
+        put(street and vector3(street.x, street.y, street.z + 1.0) or mine.from)
+        FreezeEntityPosition(PlayerPedId(), false)
+        letGo()
+    end
+    mine.from = nil
+    DoScreenFadeIn(800)
+    TriggerServerEvent('scarlett-roleplay:out')
+    Wait(math.floor(seconds * 1000))
+    if taken ~= mine then return end
+    taken = nil
+    SetPoliceIgnorePlayer(PlayerId(), false)
+end)
+AddEventHandler('onClientResourceStop', function(name)
+    if name ~= GetCurrentResourceName() or not taken then return end
+    SetPoliceIgnorePlayer(PlayerId(), false)
+    if not taken.from then return end
+    SetEntityCoordsNoOffset(PlayerPedId(), taken.from.x, taken.from.y, taken.from.z, false, false, false)
+    FreezeEntityPosition(PlayerPedId(), false)
+    DoScreenFadeIn(0)
+end)
+
 -- On one knee while they search somebody. What the character does, the others already see.
 local KNEEL = 0x0A7E6674
 RegisterNetEvent('scarlett-roleplay:searching', function(on)

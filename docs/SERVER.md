@@ -198,7 +198,7 @@ A name with a letter wrong does nothing. The server says so when it starts, with
 | `SyncHzFoot` | `40` | Times per second of who goes on foot, from 5 to 60. 0 for the usual ones. See `/synchz`. |
 | `SyncHzCars` | `20` | The same for the cars, from 5 to 60. |
 | `SyncHzTraffic` | `10` | The same for the traffic, from 5 to 30. |
-| `TrafficLimit` | `90` | Cars of the traffic that each game shares, from 16 to 110. See `/trafficlimit`. |
+| `TrafficLimit` | `90` | The most cars of the traffic that each game shares, from 16 to 110. With players together, each game shares only the ones that the others can show, about 76 in all. See `/trafficlimit`. |
 | `NetBatching` | `true` | Movements that leave together. See `/netbatch`. |
 | `NetSaving` | `true` | Movements in fewer bytes, and as many as the line of each player takes. See `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` or `aes`. See `/cipher`. |

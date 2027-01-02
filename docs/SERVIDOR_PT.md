@@ -198,7 +198,7 @@ Um nome com uma letra errada não faz nada. O servidor avisa ao ligar, com o nom
 | `SyncHzFoot` | `40` | Vezes por segundo de quem está a pé, de 5 a 60. 0 para as normais. Veja `/synchz`. |
 | `SyncHzCars` | `20` | O mesmo para os carros, de 5 a 60. |
 | `SyncHzTraffic` | `10` | O mesmo para o trânsito, de 5 a 30. |
-| `TrafficLimit` | `90` | Carros do trânsito que cada jogo compartilha, de 16 a 110. Veja `/trafficlimit`. |
+| `TrafficLimit` | `90` | Máximo de carros do trânsito que cada jogo compartilha, de 16 a 110. Com jogadores juntos, cada jogo compartilha só os que os outros podem mostrar, uns 76 no total. Veja `/trafficlimit`. |
 | `NetBatching` | `true` | Movimentos que saem juntos. Veja `/netbatch`. |
 | `NetSaving` | `true` | Movimentos em menos bytes, e tantos quantos a conexão de cada jogador aguentar. Veja `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` ou `aes`. Veja `/cipher`. |

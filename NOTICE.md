@@ -396,3 +396,5 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
 - 2027-01-02: the image of Docker is made on `mcr.microsoft.com/dotnet/runtime:10.0` (Microsoft, MIT; Ubuntu 24.04 inside) and adds the packages `libsqlite3-0` (public domain), `curl`,
   `tzdata` and `ca-certificates` of Ubuntu. The package for Linux brings the runtime of .NET 10 (MIT) inside of the program. The engine of the scripts has the C++ library of GCC inside,
   with its runtime library exception.
+- 2027-01-02: Room for the traffic (`EntityRegistry.Room.cs`). From reading FasterMP (GPL-3.0), the idea that whoever makes a street keeps to what the games
+  beside it can show. How much room each game has was measured in our own sessions. Original Apache-2.0 work.

@@ -198,7 +198,7 @@ Un nombre con una letra mal no hace nada. El servidor lo dice al arrancar, con e
 | `SyncHzFoot` | `40` | Veces por segundo de quien va a pie, de 5 a 60. 0 para las normales. Ver `/synchz`. |
 | `SyncHzCars` | `20` | Lo mismo para los coches, de 5 a 60. |
 | `SyncHzTraffic` | `10` | Lo mismo para el tráfico, de 5 a 30. |
-| `TrafficLimit` | `90` | Coches del tráfico que comparte cada juego, de 16 a 110. Ver `/trafficlimit`. |
+| `TrafficLimit` | `90` | Máximo de coches del tráfico que comparte cada juego, de 16 a 110. Con jugadores juntos, cada juego comparte solo los que los demás pueden mostrar, unos 76 en total. Ver `/trafficlimit`. |
 | `NetBatching` | `true` | Movimientos que salen juntos. Ver `/netbatch`. |
 | `NetSaving` | `true` | Movimientos en menos bytes, y tantos como aguante la línea de cada jugador. Ver `/netsave`. |
 | `Cipher` | `"chacha"` | `chacha` o `aes`. Ver `/cipher`. |

@@ -1,27 +1,28 @@
-# Scarlett Server v2.31.0
+# Scarlett Server v2.32.0
 
-Un cambio para quien aloja servidores de otras personas y un arreglo para los servidores en Linux. Si tienes tu servidor en Windows, todo sigue igual que en la v2.30.0. Úsalo con Scarlett Launcher v2.23.1 o posterior: no hay cambios en la red.
-
-## Nuevo
-
-- **Los servidores de un hosting se identifican ante el hub** con un pase que firma quien los aloja (`SCARLETT_HOSTED_PASS`). Así salen como verificados y cada uno tiene su propio límite, aunque todos lleguen desde la misma dirección. Necesita un hub v0.29.0 o posterior. Está explicado en `docs/ADMIN_API.md`, en inglés.
+El tráfico vuelve a ser el mismo para todos los que están juntos. Úsalo con Scarlett Launcher v2.24.0, que quita además un parón del juego cada cinco segundos. La red no cambia: la v2.23.1 también entra.
 
 ## Arreglado
 
-- **En Linux, el servidor a veces no abría** y decía `Failed to start: Value cannot be null`. Pasaba si alguien preguntaba justo en el instante de arrancar, por ejemplo un launcher al reiniciar el servidor.
+- **Coches que uno ve y el otro no.** El juego admite cien coches copiados, y el servidor dejaba a cada jugador crear más de los que cabían en la pantalla de al lado. Sobraban coches, y a veces el que faltaba era el más cercano. Ahora quien crea la calle crea solo los que los demás pueden ver, y los más cercanos van primero.
+- **Coches que tardaban en aparecer** en la pantalla del otro cuando la calle estaba llena. Ya no esperan a que se vaya uno lejano.
+- **Coches que se iban y volvían a los cinco segundos.** Cuando el juego retira por su cuenta uno de los suyos que otro tiene delante, vuelve en segundo y medio.
+
+Con varios jugadores juntos, cada juego comparte menos coches lejanos que antes. `/trafficlimit` sigue siendo el máximo de cada uno.
 
 ## English
 
-- Fixed on Linux: the server could fail to start with `Value cannot be null` when somebody was asking for it at that very moment, for example a launcher during a restart.
-- Servers run by a host can now prove who runs them to the hub, with a pass signed by the host in `SCARLETT_HOSTED_PASS`. Each one gets its own request limit and shows up as verified, even when they all share one address.
-- It needs hub v0.29.0 or later. See `docs/ADMIN_API.md`.
-- Nothing changes for a server on Windows. The network did not change either: use it with Scarlett Launcher v2.23.1 or later.
+- Players who are together see the same traffic again: a game now makes only the cars that the players beside it can show, nearest first.
+- Near cars no longer wait for far ones to leave before they appear on the other screen.
+- A car that the game removes by itself while somebody else is looking at it comes back in a second and a half instead of five.
+- With several players together, each game shares fewer distant cars. `/trafficlimit` is still the maximum for each one.
+- Not played in GTA VI yet. Use it with Scarlett Launcher v2.24.0.
 
 ## Estado
 
 | Comprobación | Resultado |
 |---|---|
-| Compilado | Sí, en Windows y en Linux |
-| Tests automáticos | 1672 de 1672 en Windows |
-| Con un hub real y servidores alojados | Pendiente |
-| Jugado en GTA VI | Pendiente |
+| Compilado | Sí |
+| Tests automáticos | 1678 de 1678 en Windows |
+| Calculado con los registros de una partida entre dos | Sí: la misma calle hasta unos 130 metros; aquella noche faltaba algún coche a partir de unos 50 |
+| Validado en partida | Pendiente |

@@ -1427,6 +1427,7 @@ public sealed class ServerCoreTests
             RequireInitialCharacterCreator = true,
             EnableMasterDirectory = false,
             AutoBackupEnabled = false,
+            BaseResources = "-character",  // with the page, the game is not asked for its own menu: CharacterResourceTests
             AllowLegacyTextProtocol = true,
         };
         ServerConfigStore.Save(cfg, cfgPath);

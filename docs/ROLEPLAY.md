@@ -56,7 +56,7 @@ Who works as police stops the cars of the street: with `/pullover` the one in fr
 
 Anybody can search who is dead in the street, or who gave up when the police told them to: near them, with `/search` or by looking at them. It takes four seconds, each one is searched only once, and there is little: up to $60, and sometimes water, food or a bandage. Each player gets $250 and eight searches every twenty minutes at most. It is changed in `config.lua`: `stops` and `bodies`.
 
-When the police of the game arrests somebody, they lose their stars, pay a fine to the fund of the police and stay in handcuffs: one minute and $200 for each star. Who works as police is told, and the police of the game does not look for them. It is changed in `config.lua`: `arrest_fine`, `arrest_cuffs` and `police_safe`.
+When the police of the game arrests somebody, they lose their stars, pay a fine to the fund of the police, $200 for each star, and come out free in the street of the nearest police station. For half a minute the agents of the game do not look at them. Who works as police is told, and the police of the game does not look for them. It is changed in `config.lua`: `arrest_fine`, `arrest_quiet` (seconds of calm), `arrest_cuffs` (minutes in handcuffs for each star; none from the factory), `stations` (the police stations) and `police_safe`.
 
 ### The money of the game is the one of the server
 

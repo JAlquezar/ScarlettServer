@@ -5,7 +5,7 @@ scarlett_dialect 'fivem'
 name 'scarlett'
 author 'Scarlett'
 description 'What the other resources share: menus, notices and questions on one page, the money, also the one of the game, what is kept of each player, their bag and the places of the map'
-version '1.3.0'
+version '1.3.1'
 license 'Apache-2.0'
 
 -- Your resource uses it with these two lines:   dependency 'scarlett'   and   shared_script '@scarlett/lib.lua'

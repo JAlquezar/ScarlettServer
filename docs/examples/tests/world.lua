@@ -77,3 +77,13 @@ test('Turn off something of the story, and the dots of the players on the map', 
     VimpSetGlobalBlips(true)
     equal(GetConvar('playerblips_global', ''), 'true')
 end)
+
+-- ES: El personaje que el servidor guarda de cada jugador
+test('The character that the server keeps of each player', function(player)
+    equal(ScarlettGetCharacter(player.number).created, false)  -- they have not made it
+    equal(ScarlettSaveCharacter(player.number, 'lucia', nil, { 0xC1676513 }), true)
+    local kept = ScarlettGetCharacter(player.number)
+    equal({ kept.base, kept.pieces }, { 'lucia', { 0xC1676513 } })
+    local asks, making, world = ScarlettCreatorSettings()
+    equal({ asks, #making, #world }, { true, 4, 4 })  -- x, y, z and where to look
+end)

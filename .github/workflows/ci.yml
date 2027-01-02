@@ -67,7 +67,7 @@ jobs:
 
       - name: Test the pages (no browser needed)
         if: needs.what-changed.outputs.code == 'true'
-        run: node --test tests/pages/chat-complete.test.mjs
+        run: node --test tests/pages/chat-complete.test.mjs tests/pages/character-look.test.mjs
 
       - name: Run Unit & Load Tests
         if: needs.what-changed.outputs.code == 'true'

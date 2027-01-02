@@ -398,3 +398,9 @@ Entering by one port and with a code (2027), in `Services/Passage`, `Services/Me
   with its runtime library exception.
 - 2027-01-02: Room for the traffic (`EntityRegistry.Room.cs`). From reading FasterMP (GPL-3.0), the idea that whoever makes a street keeps to what the games
   beside it can show. How much room each game has was measured in our own sessions. Original Apache-2.0 work.
+- 2027-01-02: `BaseResources/character`, where each player makes their character. From reading `vimp-appearance` (VI-MP, GPL-3.0), the ideas that it is a page of a resource with the
+  character in front, that it turns and comes closer with the mouse, and that the camera is let go when the resource stops. From reading FasterMP (GPL-3.0), that the people of the street go in groups with a
+  search. That nobody is moved until the page is seen, what is kept, the looks by chance and all the code are our own. The numbers and the names of the clothes and of the bodies come from
+  the lists that Scarlett Launcher already had, from the data of Kerosene (MIT, Copyright (c) 2026 ACDevkit and the Kerosene contributors).
+- 2027-01-02: The arrests of `bazaar/scarlett-roleplay`: where the thirteen police stations of the map are comes from the documentation of AmericasM (AGPL-3.0). From reading FasterMP (GPL-3.0), the ideas that
+  the state of the arrest of the game is cleared and that the agents leave the player alone for a while. Original Apache-2.0 work.

@@ -26,6 +26,7 @@ internal sealed class TestWorld : IDisposable
         public DoorVerdict? Verdict { get; set; }
         public RelayPlayer? At { get; set; }
         public long Cash { get; set; } = StartingMoney;
+        public CharacterAppearance Looks { get; set; } = new();
         public long Bank { get; set; }
         public bool ChatMuted { get; set; }
         public bool VoiceMuted { get; set; }
@@ -78,6 +79,14 @@ internal sealed class TestWorld : IDisposable
             ChangeWorld = w =>
             {
                 _sky = new WorldWish(w.Hour ?? _sky.Hour, w.Minute ?? _sky.Minute, w.Weather ?? _sky.Weather, w.Traffic ?? _sky.Traffic, w.Peds ?? _sky.Peds, w.Cops ?? _sky.Cops);
+                return true;
+            },
+            CharacterOf = id => Of(id)?.Looks, Creator = () => (true, default, default),
+            SaveCharacter = (id, made, _) =>
+            {
+                if (Of(id) is not { } g) return false;
+                made.Completed = true;
+                g.Looks = made;
                 return true;
             },
             MoneyOf = id => Of(id) is { } g ? (g.Cash, g.Bank) : null,

@@ -83,7 +83,7 @@ jobs:
           if (-not (Test-Path "native/ScarlettScript/out/scarlett_script.dll")) { throw "scarlett_script.dll not built" }
 
       - name: Test the pages (no browser needed)
-        run: node --test tests/pages/chat-complete.test.mjs
+        run: node --test tests/pages/chat-complete.test.mjs tests/pages/character-look.test.mjs
 
       - name: Run Tests
         run: dotnet test tests/ScarlettServer.Tests/ScarlettServer.Tests.csproj -c Release --nologo

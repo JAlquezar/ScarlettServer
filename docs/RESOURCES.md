@@ -222,6 +222,7 @@ In Claude Code it is one line: `claude mcp add scarlett -- C:\Scarlett\ScarlettS
 | How many stars there may be | `ScarlettSetMaxStars(player, stars)`, `ScarlettAddPoliceArea(x, y, z, metres, stars)`, `ScarlettRemovePoliceArea(area)` | Server |
 | The shops of the game | `ScarlettCloseGameShops(player, true)`, `ScarlettSetShopPrice(thing, dollars)` | Server |
 | The systems of the story | `ScarlettSetWorldSystem(player, 'ATMs', false)` | Server |
+| The character that the server keeps | `ScarlettGetCharacter(player)`, `ScarlettSaveCharacter(player, body, model, pieces)`, `ScarlettCreatorSettings()` | Server |
 | The doors of the buildings | `ScarlettLockDoors(player, x, y, z, metres, true)` | Server |
 | The streets of a dimension | `ScarlettSetPopulation(dimension, traffic, people, police)` | Server |
 | A square or a street with another amount | `ScarlettAddPopulationArea(x, y, z, metres, traffic, people[, dimension])`, `ScarlettRemovePopulationArea(number)` | Server |
@@ -270,7 +271,7 @@ The street of a player who is alone is not registered, because nobody else would
 
 `SetPedToRagdoll` and `SetPedToRagdollWithFall` make a player fall, from the server or from their own game, up to ten seconds. The others see it. Nobody falls inside of a vehicle.
 In `ScarlettSetMaxStars`, the player -1 is everybody, and without stars it takes away what your resource had put. An area without stars has no police. The lowest number always wins, and when your resource stops what it put goes away.
-The server fires `scarlett:starsChanged` (player, stars, the ones before) and `scarlett:playerArrested` (player, the stars that they had) when the police of the game arrests them: the game lets them go without stars, and your resource decides what it costs. `scarlett-roleplay` fines them and puts them in handcuffs.
+The server fires `scarlett:starsChanged` (player, stars, the ones before) and `scarlett:playerArrested` (player, the stars that they had) when the police of the game arrests them: the game lets them go without stars, and your resource decides what it costs. The same stars count only once, even if the game says the arrest again. `scarlett-roleplay` fines them and takes them to the street of a police station.
 `ScarlettCloseGameShops` closes every shop of the game, and the pumps of its petrol stations with them, for a player or for everybody (-1). It opens them again with `false`, or when your resource stops; whoever is at the door has to go away and come back. To change one price, look at it in the shop and ask, in a script of the player, for what costs that with `ScarlettFindShopItems(45)`: the numbers that it gives are the ones for `ScarlettSetShopPrice('1a2b3c4d', 150)`. Without the dollars it costs what the game says. The armouries also have a list of their own, which does not change.
 Each bite and each sip of the food of the game fires `scarlett:itemConsumed`: in the server with the player, `'food'`, `'drink'` or `'alcohol'`, and the number of the thing; in the game without the player. It comes from the game of that player, so use it for hunger and not to give money. `scarlett-roleplay` counts it for hunger and thirst.
 In a server no mission of the story begins. What the story leaves in the streets is turned off and on with `ScarlettSetWorldSystem`, for a player or for everybody (-1), and it comes back without the last value or when your resource stops. The names are `ATMs`, `Rentals`, `Shops`, `PlayerVehicles`, `FenceContact`, `RealEstate`, `Collectibles`, `ActivityLocations`, `Basketball`, `Stunts`, `PhotoOps`, `Enterprises`, `AmbientMisc` and `EntityInteractions`: they are the ones that the game uses, and what each one takes away has not been looked at one by one yet.
@@ -495,6 +496,14 @@ Each player chooses how the chat looks: `/chat window` or `/chat transparent`, `
 Each player also chooses which panels of the game they see: `/hidehud` opens the list, and what they hide stays hidden in their PC.
 
 When somebody enters, a camera comes down from the sky to them as the loading screen goes away. Walking or jumping cuts it short, and `/sky` shows it again. It does not show for who is making their character, or if another resource shows a camera of its own. `setr scarlett_sky off` leaves it out, also with the server running.
+
+### The character of each player
+
+Who enters for the first time chooses their body, their face and their clothes in a page, with the character in front. The resource `character`, that every server has, does it. They are alone while they choose, and nobody is moved until the page is on the screen. Later, each one changes with `/character` wherever they are.
+
+- **Turning it off.** `/creator off` in the console: nobody has to make their character. `setr scarlett_character_edit off`: nobody changes later with `/character`. `/base character off`: the menu that the launcher drew comes back.
+- **Knowing that somebody made it.** The server fires `scarlett:characterMade` (player, `'jason'`, `'lucia'` or `'ped'`, and whether it is the first time).
+- **Making your own.** Turn ours off and keep it with `ScarlettSaveCharacter`: the server remembers it, puts it on each time that player enters and shows it to the others. `pieces` is a list of numbers of clothes, up to 32, and `model` is only needed with `'ped'`. It answers whether it was kept. `ScarlettGetCharacter` gives what is kept, or nothing, and `ScarlettCreatorSettings` gives whether the owner asks for a character, the place where it is made and the place where players appear.
 
 ## Pages
 

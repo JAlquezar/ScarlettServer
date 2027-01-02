@@ -15,7 +15,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 |---|---|---|
 | Seen | 0 | 0 |
 | Fails | 0 | 0 |
-| Not seen | 2786 | 364 |
+| Not seen | 2786 | 367 |
 | Does nothing | 334 | 11 |
 
 ## Every function
@@ -2011,6 +2011,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettChatTake` | Not seen |  |
 | `ScarlettCloseGameShops` |  | Not seen |
 | `ScarlettCloseSocket` |  | Not seen |
+| `ScarlettCreatorSettings` |  | Not seen |
 | `ScarlettDb` |  | Not seen |
 | `ScarlettDbAll` |  | Not seen |
 | `ScarlettDbNow` |  | Not seen |
@@ -2033,6 +2034,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettGameMoney` | Not seen |  |
 | `ScarlettGameNotice` | Not seen |  |
 | `ScarlettGetCameraOwner` | Not seen |  |
+| `ScarlettGetCharacter` |  | Not seen |
 | `ScarlettGetClothes` | Not seen |  |
 | `ScarlettGetDoors` | Not seen |  |
 | `ScarlettGetHudParts` | Not seen |  |
@@ -2098,6 +2100,7 @@ To help: install `scarlett-lab` from the Resources page, write `/lab functions` 
 | `ScarlettRemovePoliceArea` |  | Not seen |
 | `ScarlettRemovePopulationArea` |  | Not seen |
 | `ScarlettRemovePrompt` | Not seen |  |
+| `ScarlettSaveCharacter` |  | Not seen |
 | `ScarlettScreenCard` | Not seen |  |
 | `ScarlettScreenEffect` | Not seen |  |
 | `ScarlettScreenFilter` | Not seen |  |

@@ -56,7 +56,7 @@ Quien trabaja de policía para los coches de la calle: con `/pullover` el que ti
 
 Cualquiera puede registrar a quien está muerto en la calle, o a quien se rindió porque se lo dijo la policía: cerca de él, con `/search` o mirándolo. Tarda cuatro segundos, a cada uno se le registra una sola vez, y hay poco: hasta 60 $, y a veces agua, comida o una venda. Cada jugador saca 250 $ y ocho registros cada veinte minutos como mucho. Se cambia en `config.lua`: `stops` y `bodies`.
 
-Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía y se queda esposado: un minuto y 200 $ por cada estrella. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_cuffs` y `police_safe`.
+Cuando la policía del juego detiene a alguien, pierde las estrellas, paga una multa al fondo de la policía, 200 $ por cada estrella, y aparece suelto en la calle de la comisaría más cercana. Durante medio minuto los agentes del juego no se fijan en él. Quien trabaja de policía recibe un aviso, y la policía del juego no lo busca. Se cambia en `config.lua`: `arrest_fine`, `arrest_quiet` (segundos de calma), `arrest_cuffs` (minutos esposado por cada estrella; de fábrica, ninguno), `stations` (las comisarías) y `police_safe`.
 
 ### El dinero del juego es el del servidor
 

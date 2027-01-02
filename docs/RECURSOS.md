@@ -222,6 +222,7 @@ Los `shared_scripts` se ejecutan en los dos lados. Es el sitio de los ajustes y 
 | Cuántas estrellas puede haber | `ScarlettSetMaxStars(jugador, estrellas)`, `ScarlettAddPoliceArea(x, y, z, metros, estrellas)`, `ScarlettRemovePoliceArea(zona)` | Servidor |
 | Las tiendas del juego | `ScarlettCloseGameShops(jugador, true)`, `ScarlettSetShopPrice(cosa, dólares)` | Servidor |
 | Los sistemas de la historia | `ScarlettSetWorldSystem(jugador, 'ATMs', false)` | Servidor |
+| El personaje que guarda el servidor | `ScarlettGetCharacter(jugador)`, `ScarlettSaveCharacter(jugador, cuerpo, modelo, piezas)`, `ScarlettCreatorSettings()` | Servidor |
 | Las puertas de los edificios | `ScarlettLockDoors(jugador, x, y, z, metros, true)` | Servidor |
 | Las calles de una dimensión | `ScarlettSetPopulation(dimensión, tráfico, gente, policía)` | Servidor |
 | Una plaza o una calle con otra cantidad | `ScarlettAddPopulationArea(x, y, z, metros, tráfico, gente[, dimensión])`, `ScarlettRemovePopulationArea(número)` | Servidor |
@@ -270,7 +271,7 @@ La calle de un jugador que está solo no se registra, porque nadie más la verí
 
 `SetPedToRagdoll` y `SetPedToRagdollWithFall` hacen caer a un jugador, desde el servidor o desde su propio juego, diez segundos como mucho. Lo ven los demás. Dentro de un vehículo no se cae nadie.
 En `ScarlettSetMaxStars`, el jugador -1 son todos, y sin estrellas quita lo que tu recurso había puesto. Una zona sin estrellas no tiene policía. Gana siempre el número más bajo, y al parar tu recurso se va lo suyo.
-El servidor lanza `scarlett:starsChanged` (jugador, estrellas, las de antes) y `scarlett:playerArrested` (jugador, estrellas que tenía) cuando la policía del juego lo detiene: el juego lo suelta sin estrellas, y tu recurso decide qué le cuesta. `scarlett-roleplay` le cobra una multa y lo esposa.
+El servidor lanza `scarlett:starsChanged` (jugador, estrellas, las de antes) y `scarlett:playerArrested` (jugador, estrellas que tenía) cuando la policía del juego lo detiene: el juego lo suelta sin estrellas, y tu recurso decide qué le cuesta. Las mismas estrellas solo se cuentan una vez, aunque el juego repita la detención. `scarlett-roleplay` le cobra una multa y lo lleva a la calle de una comisaría.
 `ScarlettCloseGameShops` cierra todas las tiendas del juego, y con ellas los surtidores de sus gasolineras, para un jugador o para todos (-1). Se abren otra vez con `false`, o al parar tu recurso; quien esté en la puerta tiene que irse y volver. Para cambiar un precio, míralo en la tienda y pregunta, en un script del jugador, qué cuesta eso con `ScarlettFindShopItems(45)`: los números que da son los de `ScarlettSetShopPrice('1a2b3c4d', 150)`. Sin los dólares, cuesta lo que dice el juego. Las armerías tienen además una lista propia, que no cambia.
 Cada bocado y cada trago de la comida del juego lanza `scarlett:itemConsumed`: en el servidor con el jugador, `'food'`, `'drink'` o `'alcohol'`, y el número de la cosa; en el juego, sin el jugador. Lo dice el juego de ese jugador, así que úsalo para el hambre y no para dar dinero. `scarlett-roleplay` lo cuenta para el hambre y la sed.
 En un servidor no empieza ninguna misión de la historia. Lo que la historia deja en la calle se apaga y se enciende con `ScarlettSetWorldSystem`, para un jugador o para todos (-1), y vuelve si no pones el último valor o al parar tu recurso. Los nombres son `ATMs`, `Rentals`, `Shops`, `PlayerVehicles`, `FenceContact`, `RealEstate`, `Collectibles`, `ActivityLocations`, `Basketball`, `Stunts`, `PhotoOps`, `Enterprises`, `AmbientMisc` y `EntityInteractions`: son los que usa el juego, y lo que quita cada uno todavía no se ha mirado uno por uno.
@@ -494,7 +495,15 @@ Cada jugador elige cómo ve el chat: `/chat window` o `/chat transparent`, `/cha
 
 Cada jugador elige también qué paneles del juego ve: `/hidehud` abre la lista, y lo que esconde sigue escondido en su PC.
 
-Cuando alguien entra, una cámara baja del cielo hasta él mientras se va la pantalla de carga. Andar o saltar la corta, y `/sky` la enseña otra vez. No sale a quien está haciendo su personaje, ni si otro recurso enseña una cámara suya. `setr scarlett_sky off` la quita, también con el servidor en marcha.
+Cuando alguien entra, una cámara baja del cielo hasta él mientras se va la pantalla de carga. Andar o saltar la corta, y `/sky` la enseña otra vez. No sale a quien está haciendo su personaje hasta que termina, ni si otro recurso enseña una cámara suya. `setr scarlett_sky off` la quita, también con el servidor en marcha.
+
+### El personaje de cada jugador
+
+Quien entra por primera vez elige su cuerpo, su cara y su ropa en una página, con el personaje delante. Lo hace el recurso `character`, que tienen todos los servidores. Está solo mientras elige, y nadie se mueve de su sitio hasta que la página se ve. Después, cada uno se cambia con `/character` allí donde esté.
+
+- **Apagarlo.** `/creator off` en la consola: nadie tiene que hacer su personaje. `setr scarlett_character_edit off`: nadie se cambia después con `/character`. `/base character off`: vuelve el menú que dibujaba el launcher.
+- **Saber que alguien lo ha hecho.** El servidor lanza `scarlett:characterMade` (jugador, `'jason'`, `'lucia'` o `'ped'`, y si es la primera vez).
+- **Hacer el tuyo.** Apaga el nuestro y guarda con `ScarlettSaveCharacter`: el servidor lo recuerda, lo pone cada vez que ese jugador entra y se lo enseña a los demás. `piezas` es una lista de números de ropa, hasta 32, y `modelo` solo hace falta con `'ped'`. Responde si lo ha guardado. `ScarlettGetCharacter` da lo guardado, o nada, y `ScarlettCreatorSettings` da si el dueño pide el personaje, el sitio donde se hace y el sitio donde se aparece.
 
 ## Páginas
 

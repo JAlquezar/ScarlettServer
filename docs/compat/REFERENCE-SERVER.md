@@ -225,6 +225,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettAttachPlayer` | `equal(ScarlettAttachPlayer(leo.number, GetPlayerPed(player.number), 0, 0.3, 0.1, 0.6, 0.0, 0.0, 0.0), true)` | [Carry a player, and let go](../examples/tests/placed.lua#L34). Llevar a un jugador a cuestas, y soltarlo |
 | `ScarlettCloseGameShops` | `equal(ScarlettCloseGameShops(-1, true), true)` | [The doors of the buildings, the shops of the game and their prices](../examples/tests/world.lua#L63). Las puertas de los edificios, las tiendas del juego y sus precios |
 | `ScarlettCloseSocket` | Inside of `ConnectWebSocket`: use that one | |
+| `ScarlettCreatorSettings` | `local asks, making, world = ScarlettCreatorSettings()` | [The character that the server keeps of each player](../examples/tests/world.lua#L82). El personaje que el servidor guarda de cada jugador |
 | `ScarlettDb` | Inside of `VimpDbQuery`: use that one | |
 | `ScarlettDbAll` | Inside of `VimpDbQuery`: use that one | |
 | `ScarlettDbNow` | Inside of `VimpDbQuery`: use that one | |
@@ -234,6 +235,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettDoor` | Inside of `AddEventHandler`: use that one | |
 | `ScarlettEntitiesNow` | Inside of `GetGamePool`: use that one | |
 | `ScarlettFreeStreetCar` | `ScarlettFreeStreetCar(one.car)  -- gets in again, and goes on its way` | [To stop the nearest car of the street, take its driver out and let them go](../examples/tests/street.lua#L3). Parar el coche de la calle más cercano, bajar a quien lo conduce y dejar que siga |
+| `ScarlettGetCharacter` | `equal(ScarlettGetCharacter(player.number).created, false)  -- they have not made it` | [The character that the server keeps of each player](../examples/tests/world.lua#L82). El personaje que el servidor guarda de cada jugador |
 | `ScarlettGetParkedVehicle` | `equal(DoesEntityExist(ScarlettGetParkedVehicle(spot)), true)` | [A parked car that waits for somebody to take it, and then there is another](../examples/tests/entities.lua#L104). Un coche aparcado que espera a que alguien lo coja, y luego hay otro |
 | `ScarlettGetPedTask` | `equal(ScarlettGetPedTask(ped), nil)` | [A character that runs to a car, drives to a place, gets out and smokes](../examples/tests/characters.lua#L8). Un personaje que corre a un coche, conduce a un sitio, se baja y se pone a fumar |
 | `ScarlettGetPlaced` | `equal(ScarlettGetPlaced(bench), vector3(10.0, 20.0, 5.0))` | [Leave a bench and a guard in the street, for everybody and for whoever comes later](../examples/tests/placed.lua#L4). Dejar un banco y un guardia en la calle, para todos y también para quien llegue después |
@@ -260,6 +262,7 @@ En español: cada línea es de un ejemplo que se ejecuta cada vez que Scarlett c
 | `ScarlettRemovePlaced` | `equal(ScarlettRemovePlaced(box), true)` | [A box in the right hand of a player, that everybody sees](../examples/tests/placed.lua#L18). Una caja en la mano derecha de un jugador, que ven todos |
 | `ScarlettRemovePoliceArea` | `equal(ScarlettRemovePoliceArea(quiet), true)` | [The police: stars, the most that there may be, and places without it](../examples/tests/world.lua#L36). La policía: estrellas, el máximo y las zonas sin ella |
 | `ScarlettRemovePopulationArea` | `equal(ScarlettRemovePopulationArea(square), true)` | [A square without cars, and the street beside it as always](../examples/tests/world.lua#L30). Una plaza sin coches, y la calle de al lado como siempre |
+| `ScarlettSaveCharacter` | `equal(ScarlettSaveCharacter(player.number, 'lucia', nil, { 0xC1676513 }), true)` | [The character that the server keeps of each player](../examples/tests/world.lua#L82). El personaje que el servidor guarda de cada jugador |
 | `ScarlettSendSocket` | Inside of `ConnectWebSocket`: use that one | |
 | `ScarlettServeWeb` | Inside of `SetHttpHandler`: use that one | |
 | `ScarlettSetMaxStars` | `equal(ScarlettSetMaxStars(-1, 2), true)  -- -1 is everybody` | [The police: stars, the most that there may be, and places without it](../examples/tests/world.lua#L36). La policía: estrellas, el máximo y las zonas sin ella |

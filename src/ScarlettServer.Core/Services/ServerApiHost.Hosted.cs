@@ -56,20 +56,10 @@ public sealed partial class ServerApiHost
     private CancellationToken OpenWeb(int port)
     {
         string lanPrefix = $"http://+:{port}/", localPrefix = $"http://localhost:{port}/";
-        _listener = new HttpListener();
-        try
-        {
-            _listener.Prefixes.Add(lanPrefix);
-            _listener.Start();
-            BoundPrefix = lanPrefix;
-        }
+        try { (_listener, BoundPrefix) = (WebPort.Open(lanPrefix), lanPrefix); }
         catch (HttpListenerException)
         {
-            _listener.Close();
-            _listener = new HttpListener();
-            _listener.Prefixes.Add(localPrefix);
-            _listener.Start();
-            BoundPrefix = localPrefix;
+            (_listener, BoundPrefix) = (WebPort.Open(localPrefix), localPrefix);
             EmitHttpBindWarning(lanPrefix, localPrefix);
         }
 

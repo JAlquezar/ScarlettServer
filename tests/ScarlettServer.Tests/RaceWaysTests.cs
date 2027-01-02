@@ -132,10 +132,7 @@ public sealed class RaceWaysTests
     [Fact]
     public async Task WhatTheOwnerTurnsOff_IsNotThere()
     {
-        await using OfficialScript s = Open(more: [("air = { gap = 300.0, reach = 50.0 }", "air = false"), ("sprint = {", "nothing = {")]);
-        string config = Path.Combine(s.Folder, "config.lua");
-        File.WriteAllText(config, File.ReadAllText(config) + "\nConfig.sprint = false\nConfig.hosts = false\n");
-        s.Do("/resource restart scarlett-races");
+        await using OfficialScript s = Open(more: [("air = { gap = 300.0, reach = 50.0 }", "air = false"), ("sprint = {", "sprint = false, nothing = {"), ("hosts = {", "hosts = false, nobody = {")]);
         ScriptClient a = await s.EnterAsync("a", "Ana");
         OfficialScript.Driver plane = new(s, a, "a");
         await s.Seated((a, "a", plane));

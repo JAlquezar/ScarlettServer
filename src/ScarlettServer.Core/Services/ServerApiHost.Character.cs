@@ -65,7 +65,7 @@ public sealed partial class ServerApiHost
             bio = rec.Bio,
             characterModel = rec.CharacterModel,
             characterCreated = rec.Appearance.Completed,
-            requireCreator = _config.RequireInitialCharacterCreator,
+            requireCreator = _config.RequireInitialCharacterCreator && !CreatorByPage,
             appearance = rec.Appearance,
             creatorSpawn = new
             {
@@ -116,7 +116,7 @@ public sealed partial class ServerApiHost
             PresetName = body.PresetName ?? "",
         };
 
-        PlayerRecord? updated = Players.SaveAppearance(session.PlayerId, clean, body.Completed);
+        PlayerRecord? updated = KeepCharacter(session.PlayerId, clean, body.Completed, session.Username);
         if (updated is null)
         {
             await WriteJsonAsync(ctx.Response, 404, new { ok = false, message = "Player not found." });
@@ -125,20 +125,9 @@ public sealed partial class ServerApiHost
         if (!string.IsNullOrWhiteSpace(body.SaveSlotName))
             updated = Players.SaveCharacterSlot(session.PlayerId, body.SaveSlotName, updated.Appearance) ?? updated;
 
-        string summaryItems = updated.Appearance.Items.Count > 0
-            ? string.Join(",", updated.Appearance.Items)
-            : "";
-        if (!string.IsNullOrWhiteSpace(summaryItems))
-        {
-            string pkt = $"OUTFIT:{session.PlayerId}|{summaryItems}";
-            UdpRelay?.CacheAndBroadcastOutfit(session.PlayerId, pkt);
-        }
-
         if (body.Completed)
             UdpRelay?.ExpectTeleport(session.PlayerId, _config.WorldSpawnX, _config.WorldSpawnY, _config.WorldSpawnZ, "creator_finish");
 
-        EmitLog("INFO", "character", $"Saved appearance for {session.Username} ({updated.Appearance.BaseType}, {updated.Appearance.Items.Count} items)");
-        StateChanged?.Invoke();
         await WriteJsonAsync(ctx.Response, 200, new
         {
             ok = true,
@@ -154,6 +143,35 @@ public sealed partial class ServerApiHost
         });
     }
 
+    /// <summary>The resource "character" asks for the character with its page. Without it, or without pages, the game of each player does it alone.</summary>
+    private bool CreatorByPage => _world is not null && Resources.IsRunning(Scripting.ScriptWorld.CreatorResource) && NuiOption.Normalize(_config.Nui) != NuiOption.Off;
+
+    private (bool Asks, Scripting.StandPoint Making, Scripting.StandPoint World) CreatorSettings() => (_config.RequireInitialCharacterCreator,
+        new(_config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, _config.CreatorSpawnHeading * 180 / Math.PI),
+        new(_config.WorldSpawnX, _config.WorldSpawnY, _config.WorldSpawnZ, _config.WorldSpawnHeading * 180 / Math.PI));
+
+    private PlayerRecord? KeepCharacter(string playerId, CharacterAppearance made, bool completed, string by)
+    {
+        if (Players.SaveAppearance(playerId, made, completed) is not { } updated) return null;
+        if (updated.Appearance.Items is { Count: > 0 } items) UdpRelay?.CacheAndBroadcastOutfit(playerId, $"OUTFIT:{playerId}|{string.Join(",", items)}");
+        EmitLog("INFO", "character", $"Saved appearance for {updated.Username} ({updated.Appearance.BaseType}, {updated.Appearance.Items.Count} items), from {by}");
+        StateChanged?.Invoke();
+        return updated;
+    }
+
+    /// <summary>Sends somebody to make their character, with the page or with what the game of each one has.</summary>
+    public void OpenCreator(string playerId)
+    {
+        if (CreatorByPage && _world is { } world) { world.AskForCharacter(playerId); return; }
+        Commands.Enqueue(playerId, "creator", new Dictionary<string, string>
+        {
+            ["x"] = _config.CreatorSpawnX.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["y"] = _config.CreatorSpawnY.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["z"] = _config.CreatorSpawnZ.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        });
+        UdpRelay?.ExpectTeleport(playerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "creator");
+    }
+
     private async Task HandleAdminCreatorAsync(HttpListenerContext ctx, string body)
     {
         AdminCreatorRequest? req = JsonSerializer.Deserialize<AdminCreatorRequest>(body, JsonOptions);
@@ -166,13 +184,7 @@ public sealed partial class ServerApiHost
         if (req.ResetCompleted)
             Players.ResetCharacterCreation(req.PlayerId);
 
-        Commands.Enqueue(req.PlayerId, "creator", new Dictionary<string, string>
-        {
-            ["x"] = _config.CreatorSpawnX.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["y"] = _config.CreatorSpawnY.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["z"] = _config.CreatorSpawnZ.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        });
-        UdpRelay?.ExpectTeleport(req.PlayerId, _config.CreatorSpawnX, _config.CreatorSpawnY, _config.CreatorSpawnZ, "admin_creator");
+        OpenCreator(req.PlayerId);
         Logs.WriteAudit(RemoteActor, "open_creator", req.PlayerId, req.ResetCompleted ? "reset" : "open");
         StateChanged?.Invoke();
         await WriteJsonAsync(ctx.Response, 200, new { ok = true, playerId = req.PlayerId });

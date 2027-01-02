@@ -1,0 +1,32 @@
+Texts = {
+    en = {
+        title = 'Your character', first = 'Choose how you look. You can change it later with /character', later = 'What you choose is seen by everybody', wait = 'One moment',
+        body = 'Body', face = 'Face', clothes = 'Clothes', extras = 'Extras', him = 'Him', her = 'Her', street = 'Somebody from the street', who = 'Who you are',
+        street_note = 'Nearly everybody that you see in the city. Their face and their clothes cannot be changed', search = 'Search', nobody = 'Nobody is called like that',
+        as_is = 'As it is', none = 'None', random = 'Surprise me', ready = 'Ready', enter = 'Enter the server', save = 'Keep it', turning = 'Drag to turn, wheel to come closer',
+        pick = 'Choose', change = 'Change', list = 'See all', back = 'Back', leave = 'Leave it as it was', tabs = 'Section', turn = 'Turn',
+        dressing = 'Changing clothes', changing = 'Changing body', refused = 'That does not go with this body', stays = 'That cannot be taken off here', failed = 'The game did not change the body. Try again',
+        help = 'Changes how you look', not_now = 'Not now: you have to be on foot, without another menu open', no_page = 'The menu of the character did not open. You are in with the one of the game: try /character', no_edit = 'In this server the character is not changed like this',
+        kept = 'Your character is kept', lost = 'The server could not keep your character. Try /character',
+    },
+    es = {
+        title = 'Tu personaje', first = 'Elige tu aspecto. Luego puedes cambiarlo con /character', later = 'Lo que elijas lo ven los demás', wait = 'Un momento',
+        body = 'Cuerpo', face = 'Cara', clothes = 'Ropa', extras = 'Extras', him = 'Él', her = 'Ella', street = 'Alguien de la calle', who = 'Quién eres',
+        street_note = 'Casi cualquiera que veas por la ciudad. Su cara y su ropa no se pueden cambiar', search = 'Buscar', nobody = 'Nadie se llama así',
+        as_is = 'Como está', none = 'Nada', random = 'Sorpréndeme', ready = 'Listo', enter = 'Entrar al servidor', save = 'Guardarlo', turning = 'Arrastra para girar, rueda para acercar',
+        pick = 'Elegir', change = 'Cambiar', list = 'Ver todo', back = 'Atrás', leave = 'Dejarlo como estaba', tabs = 'Sección', turn = 'Girar',
+        dressing = 'Cambiando la ropa', changing = 'Cambiando de cuerpo', refused = 'Eso no va con este cuerpo', stays = 'Eso no se puede quitar aquí', failed = 'El juego no ha cambiado el cuerpo. Prueba otra vez',
+        help = 'Cambia tu aspecto', not_now = 'Ahora no: tienes que estar a pie y sin otro menú abierto', no_page = 'El menú del personaje no se ha abierto. Has entrado con el del juego: prueba /character', no_edit = 'En este servidor el personaje no se cambia así',
+        kept = 'Tu personaje está guardado', lost = 'El servidor no ha podido guardar tu personaje. Prueba /character',
+    },
+    pt = {
+        title = 'Seu personagem', first = 'Escolha como você é. Depois dá para mudar com /character', later = 'O que você escolher, os outros veem', wait = 'Um momento',
+        body = 'Corpo', face = 'Rosto', clothes = 'Roupa', extras = 'Extras', him = 'Ele', her = 'Ela', street = 'Alguém da rua', who = 'Quem é você',
+        street_note = 'Quase qualquer pessoa que você vê na cidade. O rosto e a roupa dela não mudam', search = 'Buscar', nobody = 'Ninguém tem esse nome',
+        as_is = 'Como está', none = 'Nada', random = 'Me surpreenda', ready = 'Pronto', enter = 'Entrar no servidor', save = 'Salvar', turning = 'Arraste para girar, roda para aproximar',
+        pick = 'Escolher', change = 'Mudar', list = 'Ver tudo', back = 'Voltar', leave = 'Deixar como estava', tabs = 'Seção', turn = 'Girar',
+        dressing = 'Trocando a roupa', changing = 'Trocando de corpo', refused = 'Isso não combina com este corpo', stays = 'Isso não dá para tirar aqui', failed = 'O jogo não trocou o corpo. Tente de novo',
+        help = 'Muda a sua aparência', not_now = 'Agora não: você tem que estar a pé e sem outro menu aberto', no_page = 'O menu do personagem não abriu. Você entrou com o do jogo: tente /character', no_edit = 'Neste servidor o personagem não muda assim',
+        kept = 'Seu personagem está salvo', lost = 'O servidor não conseguiu salvar o seu personagem. Tente /character',
+    },
+}

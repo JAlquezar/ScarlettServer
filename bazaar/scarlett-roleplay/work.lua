@@ -154,6 +154,7 @@ AddEventHandler('scarlett:playerArrested', function(player, stars)
     local amount, mine, to = math.floor(stars * Config.arrest_fine), { minutes = stars * (Config.arrest_cuffs or 0) }, station(player)
     arrested[player] = mine
     LeaveAlone(player, LONGEST + (Config.arrest_quiet or 30))
+    if VimpAllowTeleport then VimpAllowTeleport(player, LONGEST * 1000) end  -- it is us who take them there
     TriggerClientEvent('scarlett-roleplay:arrested', player, to and { to.x, to.y } or {}, Config.arrest_quiet or 30)
     SetTimeout(LONGEST * 1000, function() out(player, mine) end)  -- their game did not answer
     local paid = amount > 0 and Scarlett.money.take(player, amount, 'fine: arrested')

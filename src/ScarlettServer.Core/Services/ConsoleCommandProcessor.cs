@@ -237,12 +237,7 @@ public static partial class ConsoleCommandProcessor
                     ActiveSession? target = FindOnline(apiHost, arg1);
                     string targetId = target?.PlayerId ?? arg1.Trim();
                     apiHost.Players.ResetCharacterCreation(targetId);
-                    apiHost.Commands.Enqueue(targetId, "creator", new Dictionary<string, string>
-                    {
-                        ["x"] = config.CreatorSpawnX.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        ["y"] = config.CreatorSpawnY.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        ["z"] = config.CreatorSpawnZ.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    });
+                    apiHost.OpenCreator(targetId);
                     apiHost.Logs.WriteAudit("Console", "open_creator", targetId, target?.Username ?? "");
                     apiHost.EmitLog("ADMIN", "cmd", $"Sent '{target?.Username ?? targetId}' to Character Creator Studio.");
                     onUiRefresh?.Invoke();

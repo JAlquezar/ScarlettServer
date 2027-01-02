@@ -155,6 +155,9 @@ public sealed partial class ServerApiHost
                 Logs.WriteAudit(resource, "bank_give", id, $"{amount} {why}");
                 return true;
             },
+            CharacterOf = id => Players.GetById(id) is { } rec ? rec.Appearance ?? new CharacterAppearance() : null,
+            SaveCharacter = (id, made, resource) => KeepCharacter(id, made, true, resource) is not null,
+            Creator = CreatorSettings,
             AllowJumps = (id, ms) => UdpRelay?.AllowJumps(id, ms),
             Hide = (id, hidden) => UdpRelay?.Hide(id, hidden),
             IsHidden = id => UdpRelay?.IsHidden(id) == true,

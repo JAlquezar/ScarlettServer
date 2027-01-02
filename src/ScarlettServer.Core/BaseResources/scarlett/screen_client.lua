@@ -100,6 +100,7 @@ CreateThread(function()
     if not entering or not entering() then return end  -- it was started again in the middle of the game
     while entering() and not (IsScreenFadedIn() and DoesEntityExist(PlayerPedId())) do Wait(50) end
     if GetConvar('scarlett_sky', 'on') == 'off' or IsEntityDead(PlayerPedId()) then return end
+    if LocalPlayer.state['scarlett:making'] then return end  -- they are going to make their character: it comes down at the end
     fromTheSky(entering)
 end)
 RegisterCommand('sky', function() CreateThread(function() fromTheSky() end) end, false)

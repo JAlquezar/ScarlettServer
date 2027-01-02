@@ -974,6 +974,8 @@
     "str.srv.mod_sounds_about": "For the scripts that ask xsound or interact-sound: their files are heard from their place.",
     "str.srv.mod_photos": "Photos",
     "str.srv.mod_photos_about": "For the scripts that ask screenshot-basic for photos of the game.",
+    "str.srv.mod_character": "Making the character",
+    "str.srv.mod_character_about": "Who enters for the first time chooses how they look: body, face, hair and clothes.",
     "str.srv.mod_heldphones": "Phones in the hand",
     "str.srv.mod_heldphones_about": "The phone that a player takes out is also seen by the others.",
     "str.srv.mod_builder": "Builder",

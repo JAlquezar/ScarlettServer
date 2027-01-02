@@ -73,6 +73,11 @@ public sealed partial record ScriptWorldServices
     public Func<string, long, string, string, bool> BankMoney { get; init; } = (_, _, _, _) => false;
     /// <summary>(player, how much, which resource, why). Money that comes from outside and goes to the bank.</summary>
     public Func<string, long, string, string, bool> GiveBank { get; init; } = (_, _, _, _) => false;
+    public Func<string, CharacterAppearance?> CharacterOf { get; init; } = _ => null;
+    /// <summary>(player, the character that they have made, which resource).</summary>
+    public Func<string, CharacterAppearance, string, bool> SaveCharacter { get; init; } = (_, _, _) => false;
+    /// <summary>Whether a new player has to make a character, where, and where they come out.</summary>
+    public Func<(bool Asks, StandPoint Making, StandPoint World)> Creator { get; init; } = () => default;
     /// <summary>For so many milliseconds, where this player appears is not suspicious.</summary>
     public Action<string, int> AllowJumps { get; init; } = (_, _) => { };
     /// <summary>The rest stops seeing that player, or sees it again.</summary>

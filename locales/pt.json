@@ -962,6 +962,8 @@
     "str.srv.mod_sounds_about": "Para os scripts que usam xsound ou interact-sound: os arquivos deles são ouvidos do lugar de onde vêm.",
     "str.srv.mod_photos": "Fotos",
     "str.srv.mod_photos_about": "Para os scripts que pedem fotos do jogo ao screenshot-basic.",
+    "str.srv.mod_character": "Criar o personagem",
+    "str.srv.mod_character_about": "Quem entra pela primeira vez escolhe como é: corpo, rosto, cabelo e roupa.",
     "str.srv.mod_heldphones": "Celulares na mão",
     "str.srv.mod_heldphones_about": "O celular que um jogador pega também é visto pelos outros.",
     "str.srv.mod_builder": "Construtor",

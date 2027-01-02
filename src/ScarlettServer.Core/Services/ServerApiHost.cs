@@ -269,7 +269,8 @@ public sealed partial class ServerApiHost : IDisposable
             Players.SetPosition(playerId, x, y, z);
         }
 
-        if (!Commands.Enqueue(playerId, type, payload))
+        if (type == "creator" && CreatorByPage) OpenCreator(playerId);
+        else if (!Commands.Enqueue(playerId, type, payload))
             return false;
 
         RegisterAntiCheatAdminEffect(playerId, type, payload);

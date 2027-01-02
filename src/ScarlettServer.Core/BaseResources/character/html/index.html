@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Where the character is made (Apache-2.0). To see it without the game: "python -m http.server" in the folder of the resource, and http://localhost:8000/html/?look -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scarlett: the character</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage" hidden></div>
+<main id="maker" hidden>
+  <h1 id="title"></h1>
+  <p id="note"></p>
+  <nav id="tabs" role="tablist"></nav>
+  <label id="finding" hidden><input id="find" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <div id="rows" role="listbox"></div>
+  <p id="more" role="status"></p>
+  <div id="end"></div>
+  <p id="keys"></p>
+</main>
+<p id="hint" hidden></p>
+<script src="catalogue.js"></script>
+<script src="people.js"></script>
+<script src="look.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

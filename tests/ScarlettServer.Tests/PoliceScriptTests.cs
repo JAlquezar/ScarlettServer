@@ -55,26 +55,36 @@ public sealed class PoliceScriptTests
     [Fact]
     public async Task TheSameStarsAreArrestedOnce_AndNewOnesAgain()
     {
-        await using UdpTestServer srv = Open("AddEventHandler('scarlett:playerArrested', function(player, stars) print('arrested', player, stars) end)");
+        await using UdpTestServer srv = Open("""
+            AddEventHandler('scarlett:starsChanged', function(player, now) print('stars', now) end)
+            AddEventHandler('scarlett:playerArrested', function(player, stars) print('arrested', player, stars) end)
+            RegisterNetEvent('mark', function(n) print('mark', n, 'heard') end)
+            """);
         ScriptClient c = await ScriptClient.EnterAsync(srv, "p", "P");
-        byte stars = 2;
+        byte stars = 0;
         uint sequence = 0;
+        int marks = 0;
         c.Extra = () => [(Movement("p", ++sequence, 0, stars: stars), false)];
         int Times() { lock (_log) return _log.Count(l => l.Contains("arrested\t")); }
-        async Task Arrest() { c.Emit("scarlett:arrested", new MpWriter().Array(1).Int(2)); await c.Quiet(200); }
-        await c.Until(() => srv.Relay.FindPlayer("p") is not null, "nobody is there");
-        await c.Quiet(300);
+        // What is sent goes in order: once the mark is heard, the arrest before it was looked at, however slow the machine is.
+        async Task Arrest()
+        {
+            string mark = $"mark\t{++marks}\theard";
+            c.Emit("scarlett:arrested", new MpWriter().Array(1).Int(2));
+            c.Emit("mark", new MpWriter().Array(1).Int(marks));
+            await c.Until(() => Said(mark), "the arrest was not looked at", 15000);
+        }
+        async Task Have(byte many) { stars = many; await c.Until(() => Said($"stars\t{many}"), $"{many} stars were not seen", 15000); }
+        await Have(2);
         await Arrest();
         Assert.Equal(1, Times());
-        await c.Quiet(2000);  // the same stars are still there
+        await c.Quiet(2100);  // the same stars are still there
         await Arrest();
         Assert.Equal(1, Times());
-        stars = 0;
-        await c.Quiet(300);
+        await Have(0);
         await Arrest();
         Assert.Equal(1, Times());
-        stars = 1;
-        await c.Quiet(300);
+        await Have(1);
         await Arrest();
         Assert.Equal(2, Times());
     }

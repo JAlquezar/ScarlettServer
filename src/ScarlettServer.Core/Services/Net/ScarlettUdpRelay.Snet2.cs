@@ -102,6 +102,12 @@ public sealed partial class ScarlettUdpRelay
             return;
 
         PeerEntry peer = _peers.GetOrAdd(dispatch.SenderKey, _ => new PeerEntry { Key = dispatch.SenderKey, EndPoint = remote });
+        if (!_snet2.TryGetSessionByPlayerId(dispatch.PlayerId, out Snet2ServerSession? own) || own?.SessionId != dispatch.SessionId)
+        {
+            // Put out while this was being read. Without a session nobody comes back in; whoever put them out takes the entry that was there.
+            if (peer.CachedExtrasSessionId == 0) _peers.TryRemove(KeyValuePair.Create(dispatch.SenderKey, peer));
+            return;
+        }
         peer.EndPoint = remote;
         peer.PlayerId = dispatch.PlayerId;
         peer.IsSnet2 = true;
@@ -113,8 +119,7 @@ public sealed partial class ScarlettUdpRelay
         // feedback loop: VEH_LOOK -> ACK -> all cached VEH_LOOK -> ACK -> ...
         if (peer.CachedExtrasSessionId != dispatch.SessionId)
         {
-            peer.DisplayName = _snet2.TryGetSessionByPlayerId(peer.PlayerId, out Snet2ServerSession? own) && own is not null
-                && _authority is not null && _authority.TryFindByToken(own.SessionToken, out Snet2SessionGrant? grant)
+            peer.DisplayName = _authority is not null && _authority.TryFindByToken(own.SessionToken, out Snet2SessionGrant? grant)
                 ? grant.Username : peer.PlayerId;
             await SendCachedExtrasToSnet2PeerAsync(udp, peer, ct);
             peer.CachedExtrasSessionId = dispatch.SessionId;

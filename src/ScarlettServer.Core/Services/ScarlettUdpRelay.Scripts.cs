@@ -65,6 +65,8 @@ public sealed partial class ScarlettUdpRelay
         if (_scripts is null && !alsoOff) return;
         lock (_scriptGate)
         {
+            // Whoever is put out leaves the list first, and waits at this gate to be forgotten: nobody is announced after it.
+            if (!_peers.TryGetValue(peer.Key, out PeerEntry? still) || !ReferenceEquals(still, peer)) return;
             _scriptPeers.TryRemove(peer.PlayerId, out _);
             ushort number = _scripts?.PlayerSeen(peer.PlayerId, peer.DisplayName) ?? 0;
             _numbers[peer.PlayerId] = number;
@@ -141,7 +143,7 @@ public sealed partial class ScarlettUdpRelay
     {
         _scriptPeers.TryRemove(gone.PlayerId, out _);
         ForgetLines(gone.PlayerId);
-        _scripts?.PlayerGone(gone.PlayerId, Describe(gone));
+        lock (_scriptGate) _scripts?.PlayerGone(gone.PlayerId, Describe(gone));
     }
 
     public RelayPlayer? FindPlayer(string playerId) => _peers.TryGetValue(Snet2ServerSession.PeerKeyOf(playerId), out PeerEntry? p) ? Describe(p) : null;

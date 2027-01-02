@@ -227,6 +227,29 @@ public sealed class DoorTests
         await Say("left\t1\tWo\tlicense:worker\tToo much noise");
     }
 
+    /// <summary>It is put out while its first words are being read: it does not stay inside without a session, where nobody would ever say that it left.</summary>
+    [Fact]
+    public async Task WhoeverIsPutOutAsItComesIn_IsNotLeftInside()
+    {
+        await using UdpTestServer srv = Open(("book/fxmanifest.lua", Manifest), ("book/s.lua", """
+            AddEventHandler('playerJoining', function() print('in', GetPlayerName(source), #GetPlayers()) end)
+            AddEventHandler('playerDropped', function() print('out', GetPlayerName(source)) end)
+            """));
+        bool putOut = false;
+        srv.Relay.Line += line =>
+        {
+            if (putOut || !line.Contains("early")) return;
+            putOut = true;
+            srv.Host.KickPlayer("early", "Not today");
+        };
+        Snet2UdpClient c = srv.Client("early", await srv.JoinAsync("early", "Soon"));
+        await c.ConnectAsync(TimeSpan.FromSeconds(3));
+        await UdpTestServer.WaitUntil(() => putOut);
+        await ScriptClient.EnterAsync(srv, "later", "Wo");
+        await Say("in\tWo\t1");
+        Assert.False(Said("Soon\t"), string.Join('\n', _log));
+    }
+
     [Theory]
     [InlineData("command.kick", true)]
     [InlineData("command", true)]

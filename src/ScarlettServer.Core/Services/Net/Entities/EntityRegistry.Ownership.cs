@@ -75,7 +75,7 @@ public sealed partial class EntityRegistry
                         break;
                     case Snet2EntityStateKind.Gone:
                         Tell(Note("gone", e, p)?.Int("mine", isOwner ? 1 : 0));
-                        DropView(e, p, nowMs + _opt.FailedRetryMs / 12, batch);
+                        DropView(e, p, nowMs + _opt.GoneRetryMs, batch);
                         if (isOwner) OwnerLostIt(e, nowMs, batch);
                         break;
                 }
@@ -94,8 +94,7 @@ public sealed partial class EntityRegistry
 
     private static void DropView(Entity e, Peer p, long untilMs, EntityOutboundBatch batch)
     {
-        e.Ready.Remove(p.Id);
-        e.Scope.Remove(p.Id);
+        TakeFrom(e, p.Id);
         e.BlockedUntil[p.Id] = untilMs;
         SendDespawn(e, p.Id, Snet2EntityDespawnReason.ScopeExit, batch);
     }

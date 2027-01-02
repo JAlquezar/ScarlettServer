@@ -101,7 +101,7 @@ public sealed class SyncRatesTests
     public void Inherited_MoreThanFitsInAGame_LosesWhatNobodyHasNear()
     {
         // The fifth game: a connection went silent again and again, and the other game ended up with 109 cars and a quota of 64.
-        var r = new EntityRegistry(new EntityRegistryOptions { SpawnsPerSecond = 1000, AmbientVehiclesPerOwner = 6, AmbientVehiclesPerViewer = 20, AmbientPerGame = 40, CreatesPerPass = 100 });
+        var r = new EntityRegistry(new EntityRegistryOptions { SpawnsPerSecond = 1000, AmbientVehiclesPerOwner = 6, AmbientVehiclesPerViewer = 20, CreatesPerPass = 100 });
         r.SetMode(EntityAuthorityMode.All);
         long now = 100_000;
         void Place(string id, double x) => r.UpdatePeer(new EntityPeerUpdate(id, 0, x, 80, 0, -1, 0, true), now);

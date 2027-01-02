@@ -669,7 +669,7 @@ public sealed class EntityRegistryTests
     [Fact]
     public void Traffic_WhoeverHasALotOfItsOwn_StillSeesTheNearestOfTheOthers()
     {
-        EntityRegistry r = New(options: new EntityRegistryOptions { AmbientPedsPerViewer = 4, AmbientCopiesMin = 2, AmbientPedsPerOwner = 4, AmbientPerGame = 4 });
+        EntityRegistry r = New(options: new EntityRegistryOptions { AmbientPedsPerViewer = 4, AmbientCopiesMin = 2, AmbientPedsPerOwner = 4, AmbientPedsPerGame = 4 });
         Place(r, "A", 10);
         Place(r, "B", 170); // the next cell
         Tick(r);

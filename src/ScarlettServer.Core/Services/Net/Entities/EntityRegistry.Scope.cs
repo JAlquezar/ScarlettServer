@@ -43,7 +43,7 @@ public sealed partial class EntityRegistry
         var inSight = new HashSet<uint>();
         var ambientVehicles = new List<(double Key, Entity Root)>();
         var ambientPeds = new List<(double Key, Entity Root)>();
-        int vehicles = 0, peds = 0, ownVehicles = 0, ownPeds = 0, pedRoom = _opt.AmbientPedsPerViewer;
+        int vehicles = 0, peds = 0, guests = 0, ownPeds = 0, pedRoom = _opt.AmbientPedsPerViewer;
 
         foreach (Entity e in _entities.Values)
         {
@@ -71,8 +71,9 @@ public sealed partial class EntityRegistry
             (e.Kind == Snet2EntityKind.Vehicle ? ambientVehicles : ambientPeds).Add((meters - (sees ? _opt.StickyBonusMeters : 0), e));
         }
 
-        int vehicleRoom = RoomFor(_opt.AmbientVehiclesPerViewer, ownVehicles);
-        pedRoom = RoomFor(_opt.AmbientPedsPerViewer, ownPeds);
+        int vehicleRoom = RoomForCopies(guests);
+        p.CarRoom = vehicleRoom - ambientVehicles.Count;
+        pedRoom = Math.Max(Math.Min(_opt.AmbientPedsPerViewer, _opt.AmbientCopiesMin), Math.Min(_opt.AmbientPedsPerViewer, _opt.AmbientPedsPerGame - ownPeds));
         foreach ((_, Entity root) in ambientVehicles.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
             if (vehicles < vehicleRoom) Want(root);
         foreach ((_, Entity root) in ambientPeds.OrderBy(c => c.Key).ThenBy(c => c.Root.NetId))
@@ -85,8 +86,7 @@ public sealed partial class EntityRegistry
             bool want = wanted.Contains(e.NetId);
             if (sees && !want)
             {
-                e.Scope.Remove(p.Id);
-                e.Ready.Remove(p.Id);
+                TakeFrom(e, p.Id);
                 SendDespawn(e, p.Id, Snet2EntityDespawnReason.ScopeExit, batch);
                 Tell(Note("leave", e, p)?.Text("why", inSight.Contains(RootOf(e).NetId) ? "no room for it" : "far"));
             }
@@ -96,8 +96,6 @@ public sealed partial class EntityRegistry
                 Show(e, p, batch);
             }
         }
-
-        int RoomFor(int budget, int own) => Math.Max(Math.Min(budget, _opt.AmbientCopiesMin), Math.Min(budget, _opt.AmbientPerGame - own));
 
         void Want(Entity root)
         {
@@ -112,8 +110,8 @@ public sealed partial class EntityRegistry
                     if (mine) ownPeds++;
                     else peds++;
                 }
-                else if (m.IsAmbient && mine) ownVehicles++;
-                else if (m.IsAmbient) vehicles++;
+                else if (m.IsAmbient && !mine) vehicles++;
+                else if (IsGuest(m, p)) guests++;
                 wanted.Add(m.NetId);
             }
         }

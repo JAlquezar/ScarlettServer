@@ -22,6 +22,8 @@ public sealed partial class EntityRegistry
         public required long CreatedMs { get; init; }
         public Snet2EntityOrigin Origin;
         public string Creator = "";
+        /// <summary>Whose game made it by itself and still has it. Empty: in every game it is a copy, made by a script.</summary>
+        public string MadeBy = "";
         public string Owner = "";
         public string LastDriver = "";
         public string Thief = "", Robbed = "";
@@ -77,6 +79,8 @@ public sealed partial class EntityRegistry
         public uint OtherVehicleNetId;
         public long LastDeniedMs, SilentUntilMs, HeardMs;
         public string SentRules = "";
+        /// <summary>Cars of the traffic that still fit in this game. Below zero, some of those around it are not there.</summary>
+        public int CarRoom = int.MaxValue;
         public double SeesTo;
         public string? Watched;
         public RateWindow Spawns, Claims, Hits, States, Poses;

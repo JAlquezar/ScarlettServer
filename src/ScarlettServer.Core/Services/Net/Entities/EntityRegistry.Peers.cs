@@ -70,6 +70,8 @@ public sealed partial class EntityRegistry
             if (!_peers.Remove(playerId, out Peer? p)) return batch;
             LeaveSeat(p);
             ForgetView(p);
+            // If they come back, it is with another game.
+            foreach (Entity e in _entities.Values) if (Same(e.MadeBy, p.Id)) e.MadeBy = "";
             foreach ((int, int, int) key in _cells.Where(kv => Same(kv.Value, p.Id)).Select(kv => kv.Key).ToList()) _cells.Remove(key);
             foreach (Entity e in _entities.Values.Where(e => e.Parent == 0 && Same(e.Owner, p.Id)).ToList())
             {

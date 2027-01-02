@@ -99,9 +99,15 @@ public sealed partial class EntityRegistry
             if (CellOf(e.Bucket, e.X, e.Y) == cell) here++;
         }
         bool cellFull = here >= (vehicle ? _opt.AmbientVehiclesPerCell : _opt.AmbientPedsPerCell);
-        if (!cellFull && owned < (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner)) return Snet2SpawnPermitResult.Granted;
-        if (FarthestAmbient(p, req, cellFull ? cell : null) is not { } far) return Snet2SpawnPermitResult.Quota;
-        DeleteGroup(far, Snet2EntityDespawnReason.AmbientNoScope, batch, "gave its place");
+        List<Peer> beside = vehicle ? Beside(p, req) : [], full = beside.FindAll(v => v.CarRoom <= 0);
+        if (cellFull || full.Count > 0 || owned >= (vehicle ? _opt.AmbientVehiclesPerOwner : _opt.AmbientPedsPerOwner))
+        {
+            if (FarthestAmbient(p, req, cellFull ? cell : null, full) is not { } far) return Snet2SpawnPermitResult.Quota;
+            foreach (Peer v in beside) if (HasInSight(v, far)) v.CarRoom++;
+            DeleteGroup(far, Snet2EntityDespawnReason.AmbientNoScope, batch, "gave its place");
+        }
+        // Until the next pass counts them again.
+        foreach (Peer v in beside) v.CarRoom--;
         return Snet2SpawnPermitResult.Granted;
     }
 
@@ -110,13 +116,14 @@ public sealed partial class EntityRegistry
     /// for it. The one that everybody is farthest from gives its place to one that is clearly closer. Never one that somebody has near.
     /// At speed, what counts is where each one will be in a moment: what was left behind goes first, and what comes gets its place.
     /// </summary>
-    private Entity? FarthestAmbient(Peer p, Snet2EntitySpawnReq req, (int, int, int)? cell)
+    /// <param name="full">Those with no room for it: what leaves has to be something that they have too.</param>
+    private Entity? FarthestAmbient(Peer p, Snet2EntitySpawnReq req, (int, int, int)? cell, List<Peer> full)
     {
         List<Peer> people = _peers.Values.Where(o => o.Capable && o.Bucket == p.Bucket).ToList();
         double limit = Math.Max(_opt.AmbientUnseenMeters, people.Min(o => Soon(req.X, req.Y, req.Z, 0, 0, o)) + _opt.AmbientReplaceMeters);
         return _entities.Values
             .Where(e => e.IsAmbient && !e.IsPursuit && !Waits(e) && e.Kind == req.Kind && e.Parent == 0 && e.Players.Count == 0 && Same(e.Owner, p.Id)
-                && (cell is null || CellOf(e.Bucket, e.X, e.Y) == cell))
+                && (cell is null || CellOf(e.Bucket, e.X, e.Y) == cell) && full.TrueForAll(v => HasInSight(v, e)))
             .Select(e => (Entity: e, Soon: people.Min(o => Soon(e, o)), Meters: people.Min(o => Distance(e, o))))
             .Where(c => c.Soon > limit && c.Meters > (c.Soon > c.Meters + _opt.AmbientReplaceMeters ? _opt.AmbientPassedMeters : _opt.AmbientUnseenMeters))
             .OrderByDescending(c => c.Soon).ThenBy(c => c.Entity.NetId)
@@ -140,7 +147,7 @@ public sealed partial class EntityRegistry
             NetId = NextNetId(), Bucket = p.Bucket, Kind = req.Kind, ModelHash = req.ModelHash, CreatedMs = nowMs,
             IsTrailer = ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Trailer),
             IsPursuit = req.Origin == Snet2EntityOrigin.Ambient && ((Snet2SpawnFlags)req.Flags).HasFlag(Snet2SpawnFlags.Pursuit),
-            Origin = req.Origin, Creator = p.Id, Owner = p.Id, OwnerSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs, UsedMs = nowMs,
+            Origin = req.Origin, Creator = p.Id, MadeBy = req.Origin == Snet2EntityOrigin.Ambient ? p.Id : "", Owner = p.Id, OwnerSinceMs = nowMs, LastPoseMs = nowMs, UnseatedSinceMs = nowMs, UsedMs = nowMs,
             X = req.X, Y = req.Y, Z = req.Z, Yaw = req.HeadingRad, Health = req.Health, Metadata = req.Metadata,
         };
         e.Scope.Add(p.Id);

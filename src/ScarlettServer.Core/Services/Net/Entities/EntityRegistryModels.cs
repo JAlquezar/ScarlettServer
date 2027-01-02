@@ -57,8 +57,13 @@ public sealed record EntityRegistryOptions
     /// <summary>Copies of what others simulate. What a player simulates does not count.</summary>
     public int AmbientVehiclesPerViewer { get; init; } = NormalTraffic;
     public int AmbientPedsPerViewer { get; init; } = 60;
-    /// <summary>Of each kind, own and copies together. Measured: from some 115 on, the game cancels most of the cars that it is asked for.</summary>
-    public int AmbientPerGame { get; init; } = 110;
+    /// <summary>Own and copies together.</summary>
+    public int AmbientPedsPerGame { get; init; } = 110;
+    /// <summary>
+    /// Cars that one game has and did not make by itself: copies, what it took over from another one and those of players and resources.
+    /// The game refuses the 101st, its copies of the traffic wait from 86 on, and it always has three or four of its own missions.
+    /// </summary>
+    public int GuestCarsPerGame { get; init; } = 76;
     /// <summary>Of each kind. Somebody whose own traffic fills the budget must still see what the others have nearby.</summary>
     public int AmbientCopiesMin { get; init; } = 16;
     public int CreatesPerPass { get; init; } = 12;
@@ -80,6 +85,8 @@ public sealed record EntityRegistryOptions
     public int ParkedNearby { get; init; } = 12;
     public double ParkedTogetherMeters { get; init; } = 60;
     public int FailedRetryMs { get; init; } = 60_000;
+    /// <summary>A game removed its own car behind its player, and another game goes on with it. Until this player has it again, as a copy.</summary>
+    public int GoneRetryMs { get; init; } = 1500;
     public int UnseatedPedMs { get; init; } = 5000;
 
     /// <summary>Metres per second. Nobody is pulled out of a car that goes faster.</summary>

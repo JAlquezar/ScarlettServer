@@ -122,7 +122,11 @@ RegisterNetEvent('scarlett-roleplay:arrested', function(to, seconds)
     mine.from = nil
     DoScreenFadeIn(800)
     TriggerServerEvent('scarlett-roleplay:out')
-    Wait(math.floor(seconds * 1000))
+    local till = GetGameTimer() + math.floor(seconds * 1000)
+    while taken == mine and GetGameTimer() < till do  -- said again and again: whoever comes back to life is somebody else for them
+        SetPoliceIgnorePlayer(PlayerId(), true)
+        Wait(1000)
+    end
     if taken ~= mine then return end
     taken = nil
     SetPoliceIgnorePlayer(PlayerId(), false)

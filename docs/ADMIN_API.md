@@ -83,6 +83,6 @@ For who runs servers for others, each one in its container. `SCARLETT_HOSTED=1` 
 - The owner never sees the address of a player, but can ban it: another one that is made up, and always the same, takes its place. `SCARLETT_HOSTED_VEIL` is the secret that it comes from.
 - Players receive no programs from it, as `.asi` or `.dll`, and the notices only go to Discord.
 
-`SCARLETT_HOSTED_HUB` is the hub where it is announced. With `SCARLETT_MAINTENANCE=1` the server opens only its administration, without the game: for its files, its settings and its backups.
+`SCARLETT_HOSTED_HUB` is the hub where it is announced. `SCARLETT_HOSTED_PASS` goes with each notice, for a hub that knows who runs the servers and has to tell them from others that come from the same address. With `SCARLETT_MAINTENANCE=1` the server opens only its administration, without the game: for its files, its settings and its backups.
 
 These variables keep the settings and the orders inside. The scripts of a resource are limited by the container: give each server its own, without privileges, with its own network and with ceilings of memory, processor and disk.

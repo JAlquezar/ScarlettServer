@@ -20,6 +20,9 @@ public sealed class HostedMode
     public int MostMbps { get; init; } = 200;
     /// <summary>Empty for the hub of always.</summary>
     public string Hub { get; init; } = "";
+    /// <summary>What whoever runs the servers signed for this place, so that the hub knows that it is one of theirs: they all come from the same address. It is of no use anywhere else.</summary>
+    public string Pass { get; init; } = "";
+    public const string PassHeader = "X-Scarlett-Hosted";
     /// <summary>Only whoever runs the servers knows it. With it the addresses of the players are hidden from the owner.</summary>
     public string VeilKey { get; init; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
@@ -65,6 +68,7 @@ public sealed class HostedMode
             MostBackups = Number("SCARLETT_HOSTED_BACKUPS", 3, 100),
             MostMbps = Number("SCARLETT_HOSTED_MBPS", 100, 10_000),
             Hub = (read("SCARLETT_HOSTED_HUB") ?? "").Trim(),
+            Pass = (read("SCARLETT_HOSTED_PASS") ?? "").Trim(),
             VeilKey = new[] { read("SCARLETT_HOSTED_VEIL"), read("SCARLETT_ADMIN_KEY") }.FirstOrDefault(k => !string.IsNullOrWhiteSpace(k)) ?? Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
         };
     }

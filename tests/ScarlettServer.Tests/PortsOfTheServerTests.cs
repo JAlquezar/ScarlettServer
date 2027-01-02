@@ -20,6 +20,7 @@ public sealed class PortsOfTheServerTests
         public string Url { get; } = $"http://127.0.0.1:{UdpTestServer.FreePort(tcp: true)}";
         public ConcurrentQueue<(string Path, string Body)> Asked { get; } = new();
         public string Answer { get; set; } = "{}";
+        public string? LastPass { get; private set; }
 
         public FakeHub()
         {
@@ -35,6 +36,7 @@ public sealed class PortsOfTheServerTests
                 while (true)
                 {
                     HttpListenerContext c = await _http.GetContextAsync();
+                    LastPass = c.Request.Headers["X-Scarlett-Hosted"];
                     Asked.Enqueue((c.Request.Url!.AbsolutePath, await new StreamReader(c.Request.InputStream).ReadToEndAsync()));
                     await c.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(Answer));
                     c.Response.Close();
@@ -113,6 +115,23 @@ public sealed class PortsOfTheServerTests
         hub.Answer = hub.Answer.Replace(":600", ":0");
         await server.Host.SendHeartbeatOnceAsync(CancellationToken.None);
         Assert.Equal(PortVerdictKind.Good, server.Host.PortVerdict.Kind);
+    }
+
+    /// <summary>All the servers of a hosting come from one address: the hub knows each one by what its node signed.</summary>
+    [Fact]
+    public async Task AServerOfAHosting_SendsItsPass_AndTheOthersNone()
+    {
+        using var hub = new FakeHub { Answer = "{\"ok\":true,\"verifiedReachable\":true}" };
+        var mode = new Services.Hosting.HostedMode { Hub = hub.Url, Pass = "play.test|28001|c2lnbmVk" };
+        await using (UdpTestServer hosted = new(c => (c.Visibility, c.UseGlobalBanlist, c.MasterServerUrl) = ("public", false, hub.Url), host => host.Hosted = mode))
+        {
+            await hosted.Host.SendHeartbeatOnceAsync(CancellationToken.None);
+            Assert.Equal(mode.Pass, hub.LastPass);
+            Assert.True(hosted.Host.MasterHeartbeatVerified);
+        }
+        await using UdpTestServer own = new(c => (c.Visibility, c.UseGlobalBanlist, c.MasterServerUrl) = ("public", false, hub.Url));
+        await own.Host.SendHeartbeatOnceAsync(CancellationToken.None);
+        Assert.Null(hub.LastPass);
     }
 
     [Fact]

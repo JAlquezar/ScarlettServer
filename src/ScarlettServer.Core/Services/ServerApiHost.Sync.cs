@@ -90,11 +90,12 @@ public sealed partial class ServerApiHost
             return;
         }
 
-        using HttpResponseMessage res = await Http.PostAsJsonAsync(
-            masterUrl.TrimEnd('/') + "/api/heartbeat",
-            HubIntegration.BuildSignedHeartbeatPayload(BuildInfo(_config.PublicHost), udpProbeKeyHex: ProbeKeyHex),
-            JsonOptions,
-            ct);
+        using var notice = new HttpRequestMessage(HttpMethod.Post, masterUrl.TrimEnd('/') + "/api/heartbeat")
+        {
+            Content = JsonContent.Create(HubIntegration.BuildSignedHeartbeatPayload(BuildInfo(_config.PublicHost), udpProbeKeyHex: ProbeKeyHex), options: JsonOptions),
+        };
+        if (Hosted is { Pass.Length: > 0 } hosted) notice.Headers.TryAddWithoutValidation(Hosting.HostedMode.PassHeader, hosted.Pass);
+        using HttpResponseMessage res = await Http.SendAsync(notice, ct);
         if (_config.UseGlobalBanlist)
             _ = await HubIntegration.RefreshGlobalBanlistAsync(masterUrl, Http, ct);
         string body = await res.Content.ReadAsStringAsync(ct);
